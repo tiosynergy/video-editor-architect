@@ -404,8 +404,8 @@ function chequeoVision(raiz: string, s: Sistema): Chequeo {
 	const python = pythonVenv({raiz, sistema: s});
 	const instalar = `corre ${INSTALAR_VENV}`;
 	if (!existsSync(python)) return {item, ok: false, obligatorio: true, detalle: `motor Python sin .venv → ${instalar}`};
-	const r = ejecutar(python, ['-c', 'import rapidocr_onnxruntime, mediapipe, numpy; print(mediapipe.__version__)'], 60_000);
-	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `motor Python: no importa rapidocr-onnxruntime o mediapipe → ${instalar}`};
+	const r = ejecutar(python, ['-c', 'import rapidocr, mediapipe, numpy; print(mediapipe.__version__)'], 60_000);
+	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `motor Python: no importa rapidocr o mediapipe → ${instalar}`};
 	const faltanBin = s === 'mac' ? herramientas.filter((h) => !existsSync(binarioVision(h, raiz))) : [];
 	const nota = faltanBin.length ? ` (en macOS puedes compilar Apple Vision: sh herramientas/vision/compilar.sh y compilar-cara.sh)` : '';
 	return {item, ok: true, obligatorio: true, detalle: `RapidOCR + MediaPipe ${r.salida.trim().split(/\s+/).pop()} · modelos en ${corta(rutaModelos())}${nota}`};

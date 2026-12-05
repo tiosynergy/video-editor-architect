@@ -85,7 +85,7 @@ import {idiomaVozDe, leerCreador} from '../lib/creador.ts';
 import {correr, esPrincipal, fallo} from '../lib/fallo.ts';
 import {correrFfmpeg, sondear} from '../lib/ffprobe.ts';
 import {RAIZ} from '../lib/manifest.ts';
-import {asegurarOcr, comandoOcr, compactarTexto, lanzarOcr, lineasDeCajas, ocrCuadros, parsearLineaOcr, similitud, type CajaOcr, type Rect} from '../lib/ocr.ts';
+import {asegurarOcr, comandoOcr, compactarTexto, idiomasOcrDelCreador, lanzarOcr, lineasDeCajas, ocrCuadros, parsearLineaOcr, similitud, type CajaOcr, type Rect} from '../lib/ocr.ts';
 import {
 	ajustarPorEnergia,
 	aplicarCorrecciones,
@@ -341,12 +341,12 @@ export type Imagen = {pix: Buffer; w: number; h: number};
  * gris del tamaño de la mayor (el binario pide cuadros de tamaño fijo) y las cajas se pasan a coordenadas
  * normalizadas de su imagen.
  */
-export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' | 'accurate'} = {}): Promise<CajaOcr[][]> {
+export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' | 'accurate'; idiomas?: readonly string[]} = {}): Promise<CajaOcr[][]> {
 	asegurarOcr();
 	if (imgs.length === 0) return Promise.resolve([]);
 	const W = Math.max(2, ...imgs.map((i) => Math.ceil(i.w / 2) * 2));
 	const H = Math.max(2, ...imgs.map((i) => Math.ceil(i.h / 2) * 2));
-	const args = ['--ancho', String(W), '--alto', String(H), '--fps', '1', '--modo', op.modo ?? 'accurate', '--hilos', String(op.hilos ?? 2), '--palabras-cajas'];
+	const args = ['--ancho', String(W), '--alto', String(H), '--fps', '1', '--modo', op.modo ?? 'accurate', '--hilos', String(op.hilos ?? 2), '--palabras-cajas', '--idiomas', (op.idiomas ?? idiomasOcrDelCreador()).join(',')];
 	return new Promise((resolver, rechazar) => {
 		const motor = comandoOcr();
 		const oc = lanzarOcr(args);
