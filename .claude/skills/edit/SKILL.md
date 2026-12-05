@@ -75,6 +75,10 @@ npx tsx herramientas/editar.ts --slug <slug> --final --version N
 
 Передайте: путь к `salida/final-vN.mp4`, `portada-vN.jpg`, текст из `pie.md`, файлы других форматов (если делали), «выполнено X из Y проверок (Z N/A)», что вы решили как режиссёр и что ждёт решения автора. Любую его правку запишите в историю профиля (дословно, с датой).
 
+## Несколько видео и длинное видео
+- **Пакет:** `npx tsx herramientas/lote.ts <папка> [--prefijo тема] [--todo]` запускает `editar.ts` для каждого видео в папке по очереди. Без `--todo` каждое останавливается на тексте, чтобы вы проверили их вместе. Если одно видео падает, обработка идёт дальше. Итог пишется в `proyectos/_logs/lote-*.json`. Запускайте отдельным вызовом Bash.
+- **Длинное видео → несколько рилсов:** `ingesta.ts <видео> --slug <slug>`, затем `transcribir.ts <slug>`, затем `npx tsx herramientas/trocear.ts <slug> [--min 30 --max 90 --cantidad 5]`. Это предлагает фрагменты в `trozos.md`: начало с фразы после паузы, с крючком, без пересечений. Покажите их автору. После его «да» запустите с `--cortar`: это создаст `proyectos/<slug>/trozos/parte-NN.mov`, оригинал не меняется. Затем запустите `lote.ts proyectos/<slug>/trozos --prefijo <slug>`.
+
 ## Без остановок (полный контроль)
 ```
 npx tsx herramientas/editar.ts <crudo> --todo [--slug s]
