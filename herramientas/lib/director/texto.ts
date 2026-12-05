@@ -7,17 +7,34 @@
  * textos de tarjeta (1–3 palabras, ≤ 24 caracteres, mayúscula inicial). Todo puro.
  */
 
+import {
+	CENTENAS_CIR,
+	DECENAS_CIR,
+	DETERMINANTES_CIR,
+	GENERICOS_CIR,
+	MILES_CIR,
+	MILLONES_CIR,
+	MONEDAS_CIR,
+	PARADAS_CIR,
+	PORCIENTO_CIR,
+	UNIDADES_CIR,
+} from './cirilico.ts';
+
 export type Palabra = {i: number; t: string; d: number; h: number; tramo?: number};
 
 export const MAX_CARACTERES_TARJETA = 24;
 export const MAX_PALABRAS_TARJETA = 3;
 
-/** Minúsculas y sin acentos (la ñ se queda: "año" ≠ "ano"). */
+/**
+ * Minúsculas y sin acentos (la ñ se queda: "año" ≠ "ano"). En cirílico se quedan й y ї (son letras del ucraniano, no
+ * acentos), ё pasa a е, y los apóstrofos ’ ʼ ` pasan a ' ("пʼять" = "п'ять").
+ */
 export function normalizar(texto: string): string {
 	return texto
 		.normalize('NFD')
-		.replace(/(?!̃)\p{M}/gu, '')
+		.replace(/(?<![иИ])\u0306|(?<![іІ])\u0308|(?![\u0303\u0306\u0308])\p{M}/gu, '')
 		.normalize('NFC')
+		.replace(/[’ʼ`ʹ]/gu, "'")
 		.toLowerCase();
 }
 
@@ -51,26 +68,38 @@ export const PARADAS = new Set(
 		'se', 'te', 'me', 'nos', 'ya', 'ahi', 'ahí', 'aqui', 'aquí', 'tambien', 'también', 'pero', 'sino', 'ni', 'es', 'son', 'va', 'vas', 'van',
 		'hay', 'solo', 'sólo', 'muy', 'mas', 'más', 'entonces', 'pues', 'bueno', 'no', 'si', 'sí', 'yo', 'tu', 'tú', 'el', 'él', 'ella', 'esto',
 		'eso', 'aquello', 'sin', 'sobre', 'entre', 'hasta', 'desde', 'hacia', 'tienes', 'tiene', 'tengo', 'puedes', 'puede', 'vamos', 'voy',
+		...PARADAS_CIR,
 	].map(normalizar),
 );
 /** Artículos y determinantes que abren una frase nominal (se saltan). */
-export const DETERMINANTES = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'su', 'sus', 'tu', 'tus', 'mi', 'mis', 'este', 'esta', 'estos', 'estas', 'ese', 'esa', 'esos', 'esas', 'del', 'nuestro', 'nuestra', 'todo', 'toda', 'todos', 'todas']);
+export const DETERMINANTES = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'su', 'sus', 'tu', 'tus', 'mi', 'mis', 'este', 'esta', 'estos', 'estas', 'ese', 'esa', 'esos', 'esas', 'del', 'nuestro', 'nuestra', 'todo', 'toda', 'todos', 'todas', ...DETERMINANTES_CIR].map(normalizar));
 /** Sustantivos genéricos que, solos antes de "de", ceden el lugar a lo que sigue ("herramienta de Claude WebKit" → "Claude WebKit"). */
-export const GENERICOS = new Set(['parte', 'herramienta', 'aplicacion', 'seccion', 'boton', 'carpeta', 'folder', 'opcion', 'pestana', 'pestaña', 'menu', 'liga', 'link', 'enlace', 'pagina', 'agente', 'plataforma', 'app', 'modelo', 'cosa']);
+export const GENERICOS = new Set(['parte', 'herramienta', 'aplicacion', 'seccion', 'boton', 'carpeta', 'folder', 'opcion', 'pestana', 'pestaña', 'menu', 'liga', 'link', 'enlace', 'pagina', 'agente', 'plataforma', 'app', 'modelo', 'cosa', ...GENERICOS_CIR].map(normalizar));
 
 // ───────────────────────── cifras ─────────────────────────
 
-const UNIDADES: Record<string, number> = {
+const conCirilico = (base: Record<string, number>, cir: Readonly<Record<string, number>>): Record<string, number> => {
+	const r: Record<string, number> = {...base};
+	for (const [k, v] of Object.entries(cir)) r[normalizar(k)] = v;
+	return r;
+};
+const MILES = new Set(['mil', ...MILES_CIR.map(normalizar)]);
+const MILLONES = new Set(['millon', 'millones', ...MILLONES_CIR.map(normalizar)]);
+
+const UNIDADES_ES: Record<string, number> = {
 	cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
 	trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21,
 	veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
 };
-const DECENAS: Record<string, number> = {treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90};
-const CENTENAS: Record<string, number> = {
+const UNIDADES = conCirilico(UNIDADES_ES, UNIDADES_CIR);
+const DECENAS_ES: Record<string, number> = {treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90};
+const DECENAS = conCirilico(DECENAS_ES, DECENAS_CIR);
+const CENTENAS_ES: Record<string, number> = {
 	cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400,
 	quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600, setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800,
 	novecientos: 900, novecientas: 900,
 };
+const CENTENAS = conCirilico(CENTENAS_ES, CENTENAS_CIR);
 
 /** Número escrito con palabras desde `palabras[k]` (normalizadas y limpias). null si no empieza un número. */
 export function numeroEnPalabras(palabras: readonly string[], k: number): {valor: number; usadas: number} | null {
@@ -92,10 +121,10 @@ export function numeroEnPalabras(palabras: readonly string[], k: number): {valor
 		} else if (w === 'y' && alguno && actual % 100 >= 30 && actual % 10 === 0 && j + 1 < palabras.length && (UNIDADES[palabras[j + 1]] ?? 0) >= 1 && (UNIDADES[palabras[j + 1]] ?? 0) <= 9) {
 			j++;
 			continue;
-		} else if (w === 'mil') {
+		} else if (MILES.has(w)) {
 			total += (alguno ? actual : 1) * 1000;
 			actual = 0;
-		} else if (w === 'millon' || w === 'millones') {
+		} else if (MILLONES.has(w)) {
 			total += (alguno ? actual || 1 : 1) * 1_000_000;
 			actual = 0;
 		} else break;
@@ -112,6 +141,9 @@ export const conMiles = (n: number): string => (Number.isInteger(n) ? n.toLocale
 export type Cifra = {i0: number; i1: number; texto: string; valor: number; tipo: 'porcentaje' | 'dinero' | 'cantidad'};
 
 const MONEDAS: Record<string, string> = {dolares: 'dolar', dolar: 'dolar', dls: 'dolar', usd: 'dolar', pesos: 'peso', peso: 'peso', varos: 'peso', euros: 'euro', euro: 'euro'};
+/** En cirílico: el dólar va con "$"; las demás monedas se escriben como se dijeron ("500 гривень"). */
+const MONEDAS_CIRILICO: Record<string, 'dolar' | 'otra'> = Object.fromEntries(Object.entries(MONEDAS_CIR).map(([k, v]) => [normalizar(k), v]));
+const PORCIENTO = new Set(PORCIENTO_CIR.map(normalizar));
 
 /**
  * Cifras del transcript en dígitos: porcentajes ("cien por ciento" → "100%"), dinero ("veinte dólares" → "$20") y
@@ -147,8 +179,8 @@ export function detectarCifras(palabras: readonly Palabra[]): Cifra[] {
 		const sig2 = norm[k + usadas + 1] ?? '';
 		const ultima = palabras[k + usadas - 1];
 		const corta = terminaClausula(ultima.t);
-		if (pegadoPorciento || (!corta && sig === 'por' && sig2 === 'ciento') || (!corta && (sig === '%' || sig === 'porciento'))) {
-			const i1 = k + usadas + (pegadoPorciento ? 0 : sig === 'por' ? 2 : 1);
+		if (pegadoPorciento || (!corta && sig === 'por' && sig2 === 'ciento') || (!corta && (sig === '%' || sig === 'porciento' || PORCIENTO.has(sig)))) {
+			const i1 = k + usadas + (pegadoPorciento ? 0 : sig === 'por' && sig2 === 'ciento' ? 2 : 1);
 			salida.push({i0: k, i1, texto: `${conMiles(valor)}%`, valor, tipo: 'porcentaje'});
 			k = i1 - 1;
 			continue;
@@ -157,6 +189,13 @@ export function detectarCifras(palabras: readonly Palabra[]): Cifra[] {
 			const moneda = pegadoDinero ? 'dolar' : MONEDAS[sig];
 			const i1 = k + usadas + (pegadoDinero ? 0 : 1);
 			const texto = moneda === 'dolar' ? `$${conMiles(valor)}` : moneda === 'peso' ? `$${conMiles(valor)} pesos` : `${conMiles(valor)} euros`;
+			salida.push({i0: k, i1, texto, valor, tipo: 'dinero'});
+			k = i1 - 1;
+			continue;
+		}
+		if (!corta && Object.hasOwn(MONEDAS_CIRILICO, sig)) {
+			const i1 = k + usadas + 1;
+			const texto = MONEDAS_CIRILICO[sig] === 'dolar' ? `$${conMiles(valor)}` : `${conMiles(valor)} ${limpiar(palabras[k + usadas].t)}`;
 			salida.push({i0: k, i1, texto, valor, tipo: 'dinero'});
 			k = i1 - 1;
 			continue;

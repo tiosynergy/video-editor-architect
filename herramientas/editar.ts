@@ -24,6 +24,7 @@ import {correr, esPrincipal, fallo, FalloEditor, type CodigoFallo} from './lib/f
 import {RAIZ} from './lib/manifest';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {ingerir} from './ingesta';
+import {argvTsx} from './lib/tsx';
 
 const USO = 'npx tsx herramientas/editar.ts <crudo> [--slug s] | --slug s --aprobar-texto [archivo] | --slug s --borrador | --slug s --final [--version N] | <crudo> --todo';
 
@@ -51,7 +52,8 @@ function guardarRegistro(r: Registro): void {
 function etapa(r: Registro, nombre: string, script: string, args: string[]): void {
 	const inicio = Date.now();
 	console.log(`\n▶ ${nombre}`);
-	const res = spawnSync('npx', ['tsx', script, ...args], {cwd: RAIZ, stdio: 'inherit', env: process.env});
+	const [programa, argv] = argvTsx(script, args);
+	const res = spawnSync(programa, argv, {cwd: RAIZ, stdio: 'inherit', env: process.env});
 	const ok = res.status === 0;
 	r.etapas.push({etapa: nombre, inicio: new Date(inicio).toISOString(), duracion_s: Math.round((Date.now() - inicio) / 100) / 10, ok});
 	guardarRegistro(r);

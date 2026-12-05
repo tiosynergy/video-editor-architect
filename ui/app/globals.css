@@ -1,0 +1,204 @@
+/* Carbon comes precompiled (@carbon/styles/css): Sass through Turbopack failed on Windows. Tokens are CSS variables (--cds-*). */
+
+/* Dark theme everywhere: a video preview reads better on dark (UX plan). */
+:root {
+	background: var(--cds-background);
+	color: var(--cds-text-primary);
+}
+
+body {
+	margin: 0;
+	font-family: var(--rf-font), 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.rf-content {
+	padding: 4.5rem 2rem 2rem;
+	min-height: 100vh;
+	box-sizing: border-box;
+}
+
+@media (min-width: 66rem) {
+	.rf-content {
+		margin-left: 16rem;
+	}
+}
+
+.rf-page-title {
+	margin: 0 0 1.5rem;
+	font-size: 1.75rem;
+	font-weight: 400;
+}
+
+.rf-muted {
+	color: var(--cds-text-secondary);
+}
+
+.rf-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+	gap: 1rem;
+}
+
+.rf-tile-video {
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	max-height: 14rem;
+	object-fit: cover;
+	background: var(--cds-layer-02);
+	margin-bottom: 0.75rem;
+	display: block;
+}
+
+.rf-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.rf-row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+/* Reel workspace: transcript | preview | tabs, minimap underneath. */
+.rf-workspace {
+	display: grid;
+	grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 20rem) minmax(26rem, 1.3fr);
+	gap: 1rem;
+	align-items: start;
+}
+
+@media (max-width: 75rem) {
+	.rf-workspace {
+		grid-template-columns: 1fr;
+	}
+}
+
+.rf-panel {
+	background: var(--cds-layer-01);
+	padding: 1rem;
+	min-width: 0;
+}
+
+.rf-panel h3 {
+	margin: 0 0 0.75rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.rf-preview {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	background: #000;
+}
+
+.rf-preview video {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+/* Reels safe zone (x 135–945, y 220–1600 of 1080×1920), drawn over the preview. */
+.rf-safezone {
+	position: absolute;
+	left: 12.5%;
+	right: 12.5%;
+	top: 11.4583%;
+	bottom: 16.6667%;
+	border: 1px dashed rgba(255, 255, 255, 0.45);
+	pointer-events: none;
+}
+
+.rf-script {
+	width: 100%;
+	min-height: 22rem;
+	font-size: 0.95rem;
+	line-height: 1.6;
+}
+
+.rf-discarded {
+	text-decoration: line-through;
+	color: var(--cds-text-secondary);
+}
+
+.rf-minimap {
+	position: relative;
+	height: 3.5rem;
+	background: var(--cds-layer-01);
+	margin-top: 1rem;
+	cursor: pointer;
+	user-select: none;
+}
+
+.rf-minimap-mark {
+	position: absolute;
+	height: 0.5rem;
+	border-radius: 2px;
+	opacity: 0.85;
+}
+
+.rf-minimap-error {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: var(--cds-support-error);
+}
+
+.rf-minimap-head {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: var(--cds-text-primary);
+}
+
+.rf-log {
+	font-family: var(--rf-mono), 'IBM Plex Mono', ui-monospace, monospace;
+	font-size: 0.8rem;
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: var(--cds-layer-02);
+	padding: 0.75rem;
+	max-height: 26rem;
+	overflow: auto;
+	margin: 0;
+}
+
+.rf-sheets {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+	gap: 0.5rem;
+}
+
+.rf-sheets img {
+	width: 100%;
+	display: block;
+}
+
+.rf-toasts {
+	position: fixed;
+	right: 1rem;
+	bottom: 1rem;
+	z-index: 9000;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.rf-jobs-panel {
+	padding: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	overflow: auto;
+	max-height: calc(100vh - 3rem);
+	box-sizing: border-box;
+}
+
+.rf-tilegroup .cds--tile {
+	margin-bottom: 0.5rem;
+}

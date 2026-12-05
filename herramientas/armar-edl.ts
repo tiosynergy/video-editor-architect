@@ -24,7 +24,7 @@ import {validarEdicion} from './validar';
 const USO = 'npx tsx herramientas/armar-edl.ts <slug>';
 
 /** Campos que puede traer direccion.json; lo demás se ignora. */
-const CAMPOS_DIRECCION = ['titular', 'tarjetas', 'stickers', 'inserts', 'zooms', 'efectos', 'sfx_extra', 'resaltar_palabras'] as const;
+const CAMPOS_DIRECCION = ['titular', 'tarjetas', 'stickers', 'inserts', 'zooms', 'efectos', 'sfx_extra', 'resaltar_palabras', 'musica'] as const;
 
 export function versionesExistentes(dir: string): number[] {
 	if (!existsSync(dir)) return [];

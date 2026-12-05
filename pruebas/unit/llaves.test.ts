@@ -6,8 +6,9 @@
  * os.homedir() está simulado para que ninguna prueba pueda abrir tu ~/.config/claude-editor/.env real,
  * y todos los nombres de variables son inventados (nada de GEMINI_API_KEY ni GOOGLE_API_KEY).
  */
+import {execFileSync} from 'node:child_process';
 import {chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {tmpdir, userInfo} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {FalloEditor} from '../../herramientas/lib/fallo.ts';
@@ -216,7 +217,11 @@ describe('errores: dicen el nombre y dónde ponerla, nunca el valor', () => {
 	it('si el archivo existe pero no se puede leer, lanza código 3 sin mostrar nada de su contenido', () => {
 		if (process.getuid?.() === 0) return; // root lee todo: esta prueba no aplica
 		const ruta = escribirEnv(CONTENIDO_ENV);
-		chmodSync(ruta, 0o000);
+		// Quitar la lectura: chmod en macOS/Linux; en Windows chmod no toca la ACL, así que se niega la lectura con icacls.
+		const windows = process.platform === 'win32';
+		const usuario = userInfo().username;
+		if (windows) execFileSync('icacls', [ruta, '/deny', `${usuario}:(R)`], {stdio: 'ignore', windowsHide: true});
+		else chmodSync(ruta, 0o000);
 		try {
 			const error = capturar(() => obtenerLlave('CE_LLAVE_ARCHIVO', {home, entorno: {CE_LLAVE_ARCHIVO: VALORES.entorno}}));
 			expect(error.codigo).toBe(3);
@@ -225,7 +230,8 @@ describe('errores: dicen el nombre y dónde ponerla, nunca el valor', () => {
 			expectSinValores(error);
 			expect(capturar(() => fuenteDeLlave('CE_LLAVE_ARCHIVO', {home, entorno: {}})).codigo).toBe(3);
 		} finally {
-			chmodSync(ruta, 0o600);
+			if (windows) execFileSync('icacls', [ruta, '/remove:d', usuario], {stdio: 'ignore', windowsHide: true});
+			else chmodSync(ruta, 0o600);
 		}
 	});
 

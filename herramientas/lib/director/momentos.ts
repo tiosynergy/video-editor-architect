@@ -42,6 +42,25 @@ import {
 	textoDeTarjeta,
 	type Palabra,
 } from './texto.ts';
+import {
+	ACCIONES_DEMO_CIR,
+	CLITICOS_CIR,
+	CONCEPTOS_STICKER_CIR,
+	CONJUNCIONES_LISTA_CIR,
+	ENTRE_COMENTARIO_CIR,
+	ES_CIR,
+	esCirilico,
+	esVerboCirilico,
+	INICIO_PREGUNTA_CIR,
+	LLAMA_CIR,
+	MODO_CIR,
+	NO_ABREN_FRASE_CIR,
+	NO_EMPIEZAN_ITEM_CIR,
+	PASO_NUMERADO_CIR,
+	PASOS_CIR,
+	PIDE_COMENTARIO_CIR,
+	RELLENO_CIR,
+} from './cirilico.ts';
 
 export type ItemLista = {texto: string; t: number; i0: number};
 
@@ -157,8 +176,11 @@ export function detectarMarcas(palabras: readonly Palabra[], op: {terminos: read
 
 // ───────────────────────── tarjetas ─────────────────────────
 
-const PASOS = new Set(['primero', 'segundo', 'tercero', 'despues', 'luego', 'finalmente']);
-const LLAMA = new Set(['llama', 'llame', 'llaman', 'llamado', 'llamada', 'llamados', 'llamadas']);
+const PASOS = new Set(['primero', 'segundo', 'tercero', 'despues', 'luego', 'finalmente', ...PASOS_CIR.map(normalizar)]);
+const PASO_NUMERADO = new Set(PASO_NUMERADO_CIR.map(normalizar));
+const LLAMA = new Set(['llama', 'llame', 'llaman', 'llamado', 'llamada', 'llamados', 'llamadas', ...LLAMA_CIR.map(normalizar)]);
+const ES = new Set(['es', 'son', ...ES_CIR.map(normalizar)]);
+const MODO = new Set(['modo', ...MODO_CIR.map(normalizar)]);
 
 /**
  * Palabras de relleno o muy generales que nunca son "la palabra clave" de una frase (sin acentos). Las de PARADAS y
@@ -173,11 +195,12 @@ export const RELLENO = new Set(
 		'solamente', 'simplemente', 'obviamente', 'nuevamente', 'gusten', 'guste', 'quiera', 'esta', 'este', 'estos', 'estas', 'esto',
 		'eso', 'esa', 'ese', 'esos', 'esas', 'creas', 'crees', 'mande', 'mando', 'manda', 'mandas', 'regresa', 'enfrente', 'parte',
 		'calalo', 'chido', 'chida', 'nombre', 'unos', 'unas', 'todo', 'toda', 'todos', 'todas', 'mas', 'menos', 'tanto', 'tanta',
+		...RELLENO_CIR,
 	].map(normalizar),
 );
 
 /** Pronombres que van antes del verbo ("lo lees", "te regresa", "no me creas"): abren una frase verbal. */
-const CLITICOS = new Set(['lo', 'la', 'los', 'las', 'le', 'les', 'me', 'te', 'se', 'nos', 'no']);
+const CLITICOS = new Set(['lo', 'la', 'los', 'las', 'le', 'les', 'me', 'te', 'se', 'nos', 'no', ...CLITICOS_CIR.map(normalizar)]);
 
 /**
  * ¿Parece un verbo dicho a ti? (heurística, sin diccionario): termina en -as/-es de 2.ª persona ("copias", "pones") y no
@@ -186,6 +209,7 @@ const CLITICOS = new Set(['lo', 'la', 'los', 'las', 'le', 'les', 'me', 'te', 'se
 export function esVerbo(t: string): boolean {
 	const w = normalizar(limpiar(t));
 	if (w.length < 4 || PARADAS.has(w) || DETERMINANTES.has(w)) return false;
+	if (esCirilico(w)) return !RELLENO.has(w) && esVerboCirilico(w);
 	if (/(ar|er|ir)(lo|la|los|las|le|les|me|te|nos)$/.test(w) || /[aei](lo|la|me|te|nos)$/.test(w) && /[áéí]/.test(limpiar(t).toLowerCase())) return true;
 	// Plurales de sustantivo frecuentes que también terminan en -as/-es ("imágenes", "dependencias") no cuentan; "-ias" solo
 	// en palabras largas ("copias", "cambias" sí son verbos).
@@ -234,8 +258,13 @@ export const MAX_CARACTERES_PREGUNTA = 44;
 
 const INICIO_PREGUNTA = new Set(['que', 'cual', 'cuales', 'como', 'cuanto', 'cuantos', 'cuanta', 'cuantas', 'para', 'de', 'donde', 'quien', 'quienes', 'por']);
 const PIDE_COMENTARIO = /^(comenta|comentame|comentenme|comentalo|comentanos|cuentame|cuentanos|dime|escribeme|escribe)$/;
+const PIDE_COMENTARIO_C = new Set(PIDE_COMENTARIO_CIR.map(normalizar));
+const ENTRE_COMENTARIO_C = new Set(ENTRE_COMENTARIO_CIR.map(normalizar));
+const INICIO_PREGUNTA_C = new Set(INICIO_PREGUNTA_CIR.map(normalizar));
 /** Palabras que abren una cláusula pero no una frase de tarjeta ("y", "que", "entonces"…). */
-const NO_ABREN_FRASE = new Set(['y', 'e', 'o', 'u', 'que', 'pero', 'entonces', 'pues', 'porque', 'como', 'si', 'ya', 'de', 'a', 'en', 'con', 'para', 'por']);
+const NO_ABREN_FRASE = new Set(['y', 'e', 'o', 'u', 'que', 'pero', 'entonces', 'pues', 'porque', 'como', 'si', 'ya', 'de', 'a', 'en', 'con', 'para', 'por', ...NO_ABREN_FRASE_CIR.map(normalizar)]);
+/** Fin de pregunta: "?" al final de la palabra. */
+const terminaPregunta = (t: string): boolean => /\?["'”’»)]*$/u.test(t);
 
 /**
  * Candidatos a tarjeta (sin listas), cada uno con su tipo de palabra. `terminos` = términos del vocabulario: los que van
@@ -307,7 +336,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `lo que sigue a "${limpiar(palabras[k].t)}"`, f.tokens.some((x) => conMayuscula(x)) ? 'producto' : 'clave');
 		}
 		// 5) "es X" (adjetivo o sustantivo corto que cierra la cláusula: "es gratis", "es impresionante")
-		if ((w === 'es' || w === 'son') && !corta) {
+		if (ES.has(w) && !corta) {
 			const sig = palabras[k + 1];
 			if (sig && !PARADAS.has(norm(sig)) && !DETERMINANTES.has(norm(sig)) && !['de', 'del'].includes(norm(sig))) {
 				const tokens: string[] = [];
@@ -325,8 +354,23 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			}
 		}
 		// 6) Pasos: "primero…", "después…", "paso 2…" → la primera frase nominal con artículo de la misma frase.
-		const esPaso = PASOS.has(w) || (w === 'por' && norm(palabras[k + 1] ?? palabras[k]) === 'ultimo') || (w === 'paso' && /^\d+$|^(uno|dos|tres|cuatro|cinco)$/.test(norm(palabras[k + 1] ?? palabras[k])));
-		if (esPaso) {
+		const esPaso =
+			PASOS.has(w) ||
+			(w === 'por' && norm(palabras[k + 1] ?? palabras[k]) === 'ultimo') ||
+			(w === 'paso' && /^\d+$|^(uno|dos|tres|cuatro|cinco)$/.test(norm(palabras[k + 1] ?? palabras[k]))) ||
+			(PASO_NUMERADO.has(w) && /^\d+$/.test(norm(palabras[k + 1] ?? palabras[k])));
+		if (esPaso && esCirilico(w)) {
+			// En ucraniano y ruso no hay artículos: el paso es la primera frase nominal de contenido de la misma frase,
+			// después del verbo ("спочатку відкриваєш налаштування" → Налаштування).
+			const desde = PASO_NUMERADO.has(w) ? k + 2 : k + 1;
+			for (let j = desde; j < Math.min(palabras.length, k + 11); j++) {
+				if (j > k + 1 && terminaFrase(palabras[j - 1].t)) break;
+				if (!esContenido(palabras[j].t) || esVerbo(palabras[j].t)) continue;
+				const f = fraseNominal(palabras, j, 3);
+				if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `paso ("${limpiar(palabras[k].t)}…")`, 'clave');
+				break;
+			}
+		} else if (esPaso) {
 			for (let j = k + 1; j < Math.min(palabras.length, k + 11); j++) {
 				if (terminaFrase(palabras[j - 1].t)) break;
 				if (DETERMINANTES.has(norm(palabras[j])) && !['todo', 'toda', 'todos', 'todas', 'tu', 'tus', 'su', 'sus', 'mi', 'mis'].includes(norm(palabras[j]))) {
@@ -337,7 +381,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			}
 		}
 		// 7) "modo X" (funciones de una app: "modo plan")
-		if (w === 'modo' && !corta && palabras[k + 1] && !PARADAS.has(norm(palabras[k + 1]))) {
+		if (MODO.has(w) && !corta && palabras[k + 1] && !PARADAS.has(norm(palabras[k + 1]))) {
 			agregar(k, k + 2, textoDeTarjeta([limpiar(palabras[k].t), limpiar(palabras[k + 1].t)]), 3, '"modo X" (una función de la app)', 'clave');
 		}
 		// 8) Pregunta de tu cierre: "coméntame qué página vas a construir" → "¿Qué página vas a construir?".
@@ -350,6 +394,32 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			}
 			const texto = `¿${capitalizar(tokens.join(' '))}?`;
 			if (tokens.length >= 2) agregar(k + 1, j + 1, partirPregunta(texto), 4, `la pregunta de tu cierre ("${limpiar(palabras[k].t)} ${tokens.join(' ')}")`, 'pregunta');
+		}
+		// 8c) Pregunta de cierre en ucraniano o ruso: "напиши в коментарях, який інструмент ти спробуєш" →
+		//     "Який інструмент ти спробуєш?" (sin "¿": en cirílico no se usa).
+		if (PIDE_COMENTARIO_C.has(w)) {
+			let j = k + 1;
+			while (j < palabras.length && j - k <= 4 && ENTRE_COMENTARIO_C.has(norm(palabras[j])) && !terminaFrase(palabras[j].t)) j++;
+			if (!(j < palabras.length && INICIO_PREGUNTA_C.has(norm(palabras[j])) && !terminaFrase(palabras[j - 1].t))) j = -1;
+			if (j > 0) {
+				const tokens: string[] = [];
+				let b = j;
+				for (; b < palabras.length && tokens.length < 8; b++) {
+					tokens.push(limpiar(palabras[b].t));
+					if (terminaClausula(palabras[b].t)) break;
+				}
+				if (tokens.length >= 2) agregar(j, Math.min(b + 1, palabras.length), partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, `la pregunta de tu cierre ("${limpiar(palabras[k].t)} … ${tokens.join(' ')}")`, 'pregunta');
+			}
+		}
+		// 8d) Pregunta en cirílico que termina en "?" (whisper no pone "¿"): desde el inicio de la frase, hasta 8 palabras.
+		if (terminaPregunta(palabras[k].t) && esCirilico(palabras[k].t)) {
+			let a = k;
+			while (a > 0 && !terminaFrase(palabras[a - 1].t) && k - a < 7) a--;
+			if (a === 0 || terminaFrase(palabras[a - 1].t)) {
+				const tokens = palabras.slice(a, k + 1).map((p) => limpiar(p.t));
+				if (NO_ABREN_FRASE.has(normalizar(tokens[0])) && tokens.length > 2) tokens.shift();
+				if (tokens.length >= 2) agregar(a, k + 1, partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, 'una pregunta que hiciste', 'pregunta');
+			}
 		}
 		// 8b) Pregunta dicha con signos: "¿Y cómo las usas?".
 		if (palabras[k].t.startsWith('¿')) {
@@ -454,7 +524,9 @@ function deduplicar(c: Candidato[]): Candidato[] {
 
 // ───────────────────────── listas ─────────────────────────
 
-const NO_EMPIEZAN_ITEM = new Set(['no', 'lo', 'la', 'le', 'les', 'los', 'me', 'te', 'se', 'nos', 'que', 'ya', 'ahi', 'entonces', 'pues', 'bueno', 'si', 'pero', 'porque', 'como', 'cuando', 'es', 'son', 'va', 'vas', 'van', 'fue']);
+const NO_EMPIEZAN_ITEM = new Set(['no', 'lo', 'la', 'le', 'les', 'los', 'me', 'te', 'se', 'nos', 'que', 'ya', 'ahi', 'entonces', 'pues', 'bueno', 'si', 'pero', 'porque', 'como', 'cuando', 'es', 'son', 'va', 'vas', 'van', 'fue', ...NO_EMPIEZAN_ITEM_CIR.map(normalizar)]);
+/** Conjunciones que unen el último elemento de una lista. */
+const CONJ_LISTA = new Set(['y', 'o', 'e', 'u', ...CONJUNCIONES_LISTA_CIR.map(normalizar)]);
 
 /**
  * Enumeraciones: 3 o más cosas cortas seguidas (1–3 palabras, ≤ 24 caracteres, distintas, que no empiezan con
@@ -472,7 +544,7 @@ export function candidatosListas(palabras: readonly Palabra[]): Candidato[] {
 			let a = inicio;
 			for (let j = inicio; j <= k; j++) {
 				const w = norm(palabras[j]);
-				if ((w === 'y' || w === 'o' || w === 'e' || w === 'u') && j > a && j < k) {
+				if (CONJ_LISTA.has(w) && j > a && j < k) {
 					segmentos.push({i0: a, i1: j, tokens: palabras.slice(a, j).map((p) => limpiar(p.t))});
 					a = j + 1;
 				}
@@ -485,6 +557,9 @@ export function candidatosListas(palabras: readonly Palabra[]): Candidato[] {
 		if (s.tokens.length === 0 || s.tokens.length > MAX_PALABRAS_TARJETA) return false;
 		if (s.tokens.join(' ').length > MAX_CARACTERES_TARJETA) return false;
 		if (NO_EMPIEZAN_ITEM.has(normalizar(s.tokens[0]))) return false;
+		// En cirílico no hay artículos que marquen el sustantivo: un elemento no lleva palabras de función ni empieza con
+		// verbo ("тут є чат" no es un elemento; su última palabra sí, como en español).
+		if (esCirilico(s.tokens.join(' ')) && (s.tokens.some((x) => PARADAS.has(normalizar(x))) || esVerbo(s.tokens[0]))) return false;
 		return true;
 	};
 	const salida: Candidato[] = [];
@@ -611,6 +686,13 @@ const FRASES_STICKER: ReadonlyArray<{id: string; re: RegExp; etiquetas: string[]
 	{id: 'seguir', re: /^(sigueme|siguenos)$/, etiquetas: ['seguir', '+ seguir'], fuerza: 2},
 ];
 
+/** El concepto de sticker de una palabra en cirílico (mismo id, etiquetas y fuerza que su par en español). */
+function conceptoCirilico(w: string): (typeof CONCEPTOS_STICKER)[number] | undefined {
+	if (!esCirilico(w)) return undefined;
+	const c = CONCEPTOS_STICKER_CIR.find((x) => x.re.test(w));
+	return c ? CONCEPTOS_STICKER.find((x) => x.id === c.id) : undefined;
+}
+
 /** Candidatos a sticker: logos (la primera mención de cada marca del catálogo) y mascota por concepto. */
 export function candidatosStickers(palabras: readonly Palabra[], marcas: readonly Marca[]): Candidato[] {
 	const salida: Candidato[] = [];
@@ -643,7 +725,7 @@ export function candidatosStickers(palabras: readonly Palabra[], marcas: readonl
 		const dos = `${w} ${palabras[k + 1] ? norm(palabras[k + 1]) : ''}`.trim();
 		const tres = `${dos} ${palabras[k + 2] ? norm(palabras[k + 2]) : ''}`.trim();
 		const frase = FRASES_STICKER.find((f) => f.re.test(tres) || f.re.test(dos));
-		const concepto = frase ?? CONCEPTOS_STICKER.find((c) => c.re.test(w));
+		const concepto = frase ?? CONCEPTOS_STICKER.find((c) => c.re.test(w)) ?? conceptoCirilico(w);
 		if (!concepto) continue;
 		const n = (veces.get(concepto.id) ?? 0) + 1;
 		veces.set(concepto.id, n);
@@ -677,6 +759,7 @@ const ACCIONES_DEMO: ReadonlyArray<{accion: string; re: RegExp}> = [
 	{accion: 'dar clic', re: /^(le )?(das|da|dale|picas|aprietas|presionas) (clic|click|en)\b/},
 	{accion: 'entrar', re: /^(entras|entra|te metes|metete) (a|al|en)\b/},
 	{accion: 'cambiar de modo', re: /^(cambias|cambia) a\b/},
+	...ACCIONES_DEMO_CIR,
 ];
 
 /** Momentos que piden una demo de pantalla (para que Claude decida si graba o inserta una). */

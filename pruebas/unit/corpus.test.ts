@@ -11,7 +11,7 @@
  */
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename, join} from 'node:path';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 import {
 	argumentosYtDlp,
@@ -547,12 +547,12 @@ describe('recolectar + armarCorpus con carpetas sintéticas', () => {
 		expect(a.plays).toBe(2000); // pagination-2026-09-29 es la captura completa más nueva
 		expect(a.likes).toBe(150); // y sus likes no se mezclan con los de yt-dlp (160) ni los del perfil (101)
 		expect(a.fuente_metricas).toBe('insta-youtube/raw/pagination-2026-09-29');
-		expect(a.mp4?.endsWith('insta-youtube/data/videos/DAAAAAAAAAA.mp4')).toBe(true); // no el comp_* de 4K
+		expect(a.mp4?.endsWith(join('insta-youtube', 'data', 'videos', 'DAAAAAAAAAA.mp4'))).toBe(true); // no el comp_* de 4K
 		expect(a.resolucion).toBe('1440x2560');
 		expect(a.fps).toBe(60);
 		const b = reels.find((r) => r.shortCode === 'DBBBBBBBBBB') as ReelCorpus;
 		expect(b.plays).toBe(3000); // apify (24-ago) es más nueva que matriz-viral (20-ago)
-		expect(b.mp4?.endsWith('matriz-viral/videos/ig_01_DBBBBBBBBBB.mp4')).toBe(true);
+		expect(b.mp4?.endsWith(join('matriz-viral', 'videos', 'ig_01_DBBBBBBBBBB.mp4'))).toBe(true);
 		// C: publicado el 20-ago y capturado el 24-ago: fuera del ranking, y sus 9 M de plays no tocan la mediana.
 		const c = reels.find((r) => r.shortCode === 'DCCCCCCCCCC') as ReelCorpus;
 		expect(c.puntaje).toBeNull();
@@ -565,7 +565,7 @@ describe('recolectar + armarCorpus con carpetas sintéticas', () => {
 		expect(reels200?.cuentas_descartadas).toEqual(['externados/30000000081']);
 		expect(recoleccion.fuentes.some((f) => f.ruta.includes('ajenauno'))).toBe(false);
 		expect(recoleccion.fuentes.find((f) => f.fuente === 'insta-youtube/info')?.otra_cuenta).toBe(1);
-		expect(recoleccion.mp4_descartados.map((d) => d.ruta.split('/').pop()).sort()).toEqual(['DZZZZZZZZZZ.mp4', 'ig_02_DNOESTUYO1.mp4']);
+		expect(recoleccion.mp4_descartados.map((d) => basename(d.ruta)).sort()).toEqual(['DZZZZZZZZZZ.mp4', 'ig_02_DNOESTUYO1.mp4']);
 	});
 
 	it('validarCorpus corta (código 1) si se cuela un comp_*, un repetido o un mp4 fuera de tus carpetas', () => {
@@ -599,7 +599,7 @@ describe('yt-dlp sin cookies y textos de faltantes', () => {
 		expect(args).toContain('--ignore-config');
 		expect(args).not.toContain('--cookies');
 		expect(args.some((a) => a.startsWith('--cookies-from-browser'))).toBe(false);
-		expect(args[args.indexOf('-o') + 1]).toBe('/r/reels/DUpWpxikcxc.%(ext)s');
+		expect(args[args.indexOf('-o') + 1]).toBe(join('/r/reels', 'DUpWpxikcxc.%(ext)s'));
 		expect(args[args.length - 1]).toBe('https://www.instagram.com/reel/DUpWpxikcxc/');
 		expect(() => argumentosYtDlp('x; rm -rf ~', '/r')).toThrow(FalloEditor);
 	});

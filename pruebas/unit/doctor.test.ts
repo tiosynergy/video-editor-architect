@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 import {spawnSync} from 'node:child_process';
+import {TSX_CLI} from '../../herramientas/lib/tsx.ts';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -160,11 +161,11 @@ describe('llaves: estado sin valor (HOME temporal con .env falso)', () => {
 	it('el doctor completo (CLI) con HOME temporal no imprime ningún valor y sale con 0 o 2', () => {
 		const home = homeConEnv(contenido);
 		const cwd = carpetaTemporal('doctor-cwd-');
-		const env: NodeJS.ProcessEnv = {...process.env, HOME: home, GOOGLE_API_KEY: FALSO_ENTORNO};
+		const env: NodeJS.ProcessEnv = {...process.env, HOME: home, USERPROFILE: home, GOOGLE_API_KEY: FALSO_ENTORNO};
 		// Ninguna llave real de tu shell entra a esta prueba.
 		delete env.GEMINI_API_KEY;
 		delete env.APIFY_TOKEN;
-		const r = spawnSync(join(RAIZ, 'node_modules', '.bin', 'tsx'), [join(RAIZ, 'herramientas', 'doctor.ts')], {
+		const r = spawnSync(process.execPath, [TSX_CLI, join(RAIZ, 'herramientas', 'doctor.ts')], {
 			cwd,
 			env,
 			encoding: 'utf8',

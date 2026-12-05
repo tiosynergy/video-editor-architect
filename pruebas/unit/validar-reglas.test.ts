@@ -23,6 +23,7 @@ import {fraseReglas, textoHallazgo, validarEdicion, type OpcionesValidar} from '
 import type {Edicion} from '../../src/esquema/edicion.ts';
 import {ajustesDeDemo, DemoTerminalEsquema, prepararTerminal} from '../../src/estilo/terminal.ts';
 import {HAY_FUENTES, hay} from './requisitos.ts';
+import {TSX_CLI} from '../../herramientas/lib/tsx.ts';
 
 const SLUG = '_prueba-unit-validar';
 const DIR = join(RAIZ, 'proyectos', SLUG);
@@ -364,7 +365,7 @@ describe.runIf(HAY_REGLAS)('validar.ts: reglas', () => {
 		it('sale con 2 y escribe cada FAIL con su número y su origen', () => {
 			const ruta = join(DIR, 'edicion-v1.json');
 			writeFileSync(ruta, JSON.stringify(edl({stickers: [sticker('k1', 1, 2, 1500)]})));
-			const r = spawnSync('npx', ['tsx', 'herramientas/validar.ts', ruta], {cwd: RAIZ, encoding: 'utf8'});
+			const r = spawnSync(process.execPath, [TSX_CLI, 'herramientas/validar.ts', ruta], {cwd: RAIZ, encoding: 'utf8'});
 			expect(r.status).toBe(2);
 			expect(r.stdout).toMatch(/\[R2\] k1: cruza la franja de subtítulos/);
 			expect(r.stdout).toMatch(/cumple \d+ de \d+ reglas \(\d+ N\/A\)/);

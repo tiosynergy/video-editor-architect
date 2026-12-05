@@ -24,7 +24,7 @@
 import {execFile} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {join, resolve, sep} from 'node:path';
+import {basename, join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {expandirRuta, idiomaVozDe, leerCreador, requerirHandle} from './lib/creador.ts';
@@ -281,7 +281,7 @@ function corta(ruta: string): string {
 }
 
 function nombreCrudo(ruta: string): string {
-	return ruta.split('/').pop()!.replace(/\.mov$/i, '');
+	return basename(ruta).replace(/\.mov$/i, '');
 }
 
 function redondear(x: number | null, decimales: number): number | null {
