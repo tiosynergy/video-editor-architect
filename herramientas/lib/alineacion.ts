@@ -26,7 +26,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fallo, type CodigoFallo} from './fallo';
-import {pythonVenv} from './plataforma';
+import {ENV_PYTHON_UTF8, pythonVenv} from './plataforma';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = join(RAIZ, 'herramientas', 'alinear.py');
@@ -261,7 +261,7 @@ export function alinear(wav: string, palabras: PalabraEntrada[], opciones: Opcio
 		if (opciones.lote !== undefined) args.push('--lote', String(opciones.lote));
 		opciones.avisar?.(`Alineando ${palabras.length} palabras con ${modelo}…`);
 		const inicio = performance.now();
-		const r = spawnSync(python, args, {encoding: 'utf8', timeout: opciones.timeoutMs ?? 30 * 60 * 1000, maxBuffer: 16 * 1024 * 1024});
+		const r = spawnSync(python, args, {encoding: 'utf8', env: {...process.env, ...ENV_PYTHON_UTF8}, windowsHide: true, timeout: opciones.timeoutMs ?? 30 * 60 * 1000, maxBuffer: 16 * 1024 * 1024});
 		const tiempoS = (performance.now() - inicio) / 1000;
 		if (r.error) {
 			const codigo = (r.error as NodeJS.ErrnoException).code;

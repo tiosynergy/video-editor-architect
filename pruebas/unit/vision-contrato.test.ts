@@ -7,7 +7,7 @@
  *
  * - Siempre (si hay un Python 3): las funciones puras de ocr.py y cara.py (sin numpy ni modelos) contra líneas de
  *   ejemplo con la forma de ocr.swift y cara.swift: mismas claves, mismo orden y lo que acepta cada parser.
- * - Si el .venv trae rapidocr-onnxruntime: OCR de punta a punta de una imagen con texto hecha en el momento.
+ * - Si el .venv trae rapidocr (3.x) o rapidocr-onnxruntime: OCR de punta a punta de una imagen con texto hecha en el momento.
  * - Si además están los modelos de MediaPipe en la carpeta de modelos y el clip de prueba: cara.py de punta a punta.
  */
 import {spawnSync} from 'node:child_process';
@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {construirCara, type CuadroVision} from '../../herramientas/lib/cara.ts';
 import {parsearLineaOcr} from '../../herramientas/lib/ocr.ts';
-import {pythonVenv, RAIZ_PROYECTO, rutaModelos} from '../../herramientas/lib/plataforma.ts';
+import {ENV_PYTHON_UTF8, pythonVenv, RAIZ_PROYECTO, rutaModelos} from '../../herramientas/lib/plataforma.ts';
 
 const DIR_PY = join(RAIZ_PROYECTO, 'herramientas', 'py');
 const PYTHON = [pythonVenv(), 'python3', 'python'].find((p) => spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 9)'], {encoding: 'utf8'}).status === 0);
@@ -27,7 +27,7 @@ function py(codigo: string, entrada?: Buffer): {status: number | null; stdout: s
 		encoding: 'utf8',
 		maxBuffer: 64 * 1024 * 1024,
 		timeout: 120_000,
-		env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'},
+		env: {...process.env, ...ENV_PYTHON_UTF8, PYTHONDONTWRITEBYTECODE: '1'},
 	});
 	return {status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? ''};
 }
@@ -131,7 +131,7 @@ print(cara.json_cara(pts, cara.confianza_de(pts, []), 720, 1280, None, None))
 	});
 });
 
-const HAY_RAPIDOCR = importa('rapidocr_onnxruntime') && importa('PIL');
+const HAY_RAPIDOCR = (importa('rapidocr') || importa('rapidocr_onnxruntime')) && importa('PIL');
 
 describe.skipIf(!HAY_RAPIDOCR)('ocr.py de punta a punta (RapidOCR instalado)', () => {
 	it('lee un texto de una imagen hecha en el momento', () => {
