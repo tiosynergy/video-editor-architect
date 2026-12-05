@@ -86,6 +86,11 @@ export const NotasEsquema = z.object({
 	sin_stickers: z.boolean().optional(),
 	/** Fuente de SFX que se prefiere (p. ej. la de tus Foleys propios, biblioteca/sfx/seleccion.json → fuente); las reglas del selector no cambian. */
 	sfx_preferir_fuente: z.string().min(1).optional(),
+	/**
+	 * Música de fondo: {"asset": "p/<slug>/musica/x.mp3", "ganancia_db": -18, "duck_db": 10, …} (src/esquema/edicion.ts →
+	 * Musica) o false para ninguna. Sin la clave: la única pista de proyectos/<slug>/musica/, si hay una.
+	 */
+	musica: z.union([z.literal(false), z.looseObject({asset: z.string().min(1)})]).optional(),
 	/** Zooms por minuto para este reel (manda sobre el estilo); 0 = ninguno. */
 	zooms_por_min: z.number().min(0).max(20).optional(),
 	/** Sin zooms en este reel (manda sobre todo lo demás). */

@@ -217,6 +217,23 @@ export const Zoom = z.object({
 
 export const SfxExtra = z.object({en: segundos, sfx: Sfx});
 
+/**
+ * Música de fondo: suena todo el reel (en bucle si es más corta), con fundido de entrada y salida, y baja duck_db
+ * mientras hablas (los tramos de las palabras de los subtítulos; volumenMusica). El loudnorm del render nivela el total.
+ */
+export const Musica = z.object({
+	/** Relativa a public/ (p. ej. "p/<slug>/musica/pista.mp3" o "biblioteca/musica/x.mp3"). */
+	asset: z.string().min(1),
+	/** Nivel de la música sin voz, en dB relativos al archivo. */
+	ganancia_db: z.number().min(-40).max(-6).default(-18),
+	/** Cuánto baja mientras hablas. */
+	duck_db: z.number().min(0).max(24).default(10),
+	/** Fundido de entrada y de salida (s). */
+	fundido_s: z.number().min(0).max(4).default(1),
+	/** Desde qué segundo de la pista empieza. */
+	inicio_s: z.number().min(0).default(0),
+});
+
 export const EdicionBase = z.object({
 	version: z.literal(1),
 	estilo_version: z.string(),
@@ -238,6 +255,8 @@ export const EdicionBase = z.object({
 	zooms: z.array(Zoom),
 	efectos: z.array(Efecto).default([]),
 	sfx_extra: z.array(SfxExtra),
+	/** Música de fondo (opcional): Musica. */
+	musica: Musica.nullable().optional(),
 	estilos: Estilos.default({}),
 	/** Estilo "texto vivo" (src/estilo/texto-vivo.ts): titulares detrás de ti, píldoras, notas, tarjetas y subtítulos pegados a ti. */
 	texto_vivo: TextoVivoEsquema.optional(),
@@ -337,6 +356,42 @@ export const FUNDIDO_SFX_CUADROS = 3;
  * la ganancia hasta los últimos FUNDIDO_SFX_CUADROS cuadros, que bajan en línea recta hasta 0 en el cuadro
  * duracion_frames (de ahí en adelante, silencio; Reel.tsx además corta el Audio con su Sequence).
  */
+/** Rampa del duck (s): baja en ATAQUE_DUCK_S antes de la palabra y sube en SUELTA_DUCK_S después. */
+export const ATAQUE_DUCK_S = 0.12;
+export const SUELTA_DUCK_S = 0.35;
+/** Huecos entre palabras más cortos que esto no levantan la música (evita que "respire" entre palabras). */
+export const HUECO_DUCK_S = 0.45;
+
+/** Tramos de voz [desde, hasta] (s) a partir de las palabras de los subtítulos, con los huecos cortos unidos. */
+export function tramosVoz(subtitulos: ReadonlyArray<{palabras: ReadonlyArray<{d: number; h: number}>}>): Array<[number, number]> {
+	const ps = subtitulos.flatMap((s) => s.palabras.map((p) => [p.d, p.h] as [number, number])).sort((a, b) => a[0] - b[0]);
+	const salida: Array<[number, number]> = [];
+	for (const [d, h] of ps) {
+		const ultimo = salida.at(-1);
+		if (ultimo && d - ultimo[1] < HUECO_DUCK_S) ultimo[1] = Math.max(ultimo[1], h);
+		else salida.push([d, h]);
+	}
+	return salida;
+}
+
+/**
+ * Volumen lineal de la música en el cuadro `f` del reel: ganancia_db, menos duck_db (con rampas) mientras hablas, por el
+ * fundido de entrada y de salida. Puro: lo prueban las pruebas y lo usa Reel.tsx.
+ */
+export function volumenMusica(f: number, m: {ganancia_db: number; duck_db: number; fundido_s: number}, voz: ReadonlyArray<readonly [number, number]>, duracion_s: number): number {
+	const t = f / 30;
+	let duck = 0;
+	for (const [d, h] of voz) {
+		if (t < d - ATAQUE_DUCK_S || t > h + SUELTA_DUCK_S) continue;
+		const x = t < d ? (t - (d - ATAQUE_DUCK_S)) / ATAQUE_DUCK_S : t > h ? 1 - (t - h) / SUELTA_DUCK_S : 1;
+		duck = Math.max(duck, Math.min(1, Math.max(0, x)));
+		if (duck === 1) break;
+	}
+	const g = dbAGanancia(m.ganancia_db - m.duck_db * duck);
+	const fundido = m.fundido_s > 0 ? Math.min(1, t / m.fundido_s, Math.max(0, duracion_s - t) / m.fundido_s) : 1;
+	return g * Math.max(0, fundido);
+}
+
 export function volumenSfx(f: number, sfx: {ganancia_db: number; duracion_frames?: number}): number {
 	const g = dbAGanancia(sfx.ganancia_db);
 	const d = sfx.duracion_frames;

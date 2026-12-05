@@ -266,6 +266,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			if (x.sfx) referidos.push([`inserts.${x.id}.sfx`, x.sfx.asset]);
 		});
 		e.sfx_extra.forEach((x, i) => referidos.push([`sfx_extra.${i}`, x.sfx.asset]));
+		if (e.musica) referidos.push(['musica', e.musica.asset]);
 		for (const [donde, rel] of referidos) {
 			revisado('R11');
 			if (rel.startsWith('/') || rel.includes('..')) {
