@@ -124,7 +124,7 @@ describe('parsearWhisperJson', () => {
 	});
 
 	it('falla con código 1 si el JSON no tiene la forma de -ojf', () => {
-		expect(() => parsearWhisperJson(Buffer.from('{"otra":1}'), {desplazamientoS: 0})).toThrowError(/Siguiente paso:/);
+		expect(() => parsearWhisperJson(Buffer.from('{"otra":1}'), {desplazamientoS: 0})).toThrowError(/Следующий шаг:/);
 		try {
 			parsearWhisperJson(Buffer.from('no es json'), {desplazamientoS: 0});
 		} catch (error) {

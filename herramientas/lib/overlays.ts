@@ -203,8 +203,8 @@ export function leerCuadros(op: OpcionesCuadros): Promise<number> {
 	const w = op.w ?? ANALISIS_W;
 	const h = op.h ?? ANALISIS_H;
 	const nombre = basename(op.video);
-	const que = `leer los cuadros de ${nombre}`;
-	if (!existsSync(op.video)) return Promise.reject(fallo(que, `no existe ${op.video}`, 'revisa la ruta', 2));
+	const que = `прочитать кадры ${nombre}`;
+	if (!existsSync(op.video)) return Promise.reject(fallo(que, `нет файла ${op.video}`, 'проверьте путь', 2));
 	const filtros = [`scale=${w}:${h}:flags=area`];
 	if (op.desde !== undefined || op.hasta !== undefined) {
 		filtros.unshift(`select='between(n,${op.desde ?? 0},${op.hasta ?? 1e9})'`);
@@ -238,13 +238,13 @@ export function leerCuadros(op: OpcionesCuadros): Promise<number> {
 		ff.on('error', (e: NodeJS.ErrnoException) =>
 			rechazar(
 				e.code === 'ENOENT'
-					? fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú)', 2, e)
-					: fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e),
+					? fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts)', 2, e)
+					: fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e),
 			),
 		);
 		ff.on('close', (codigo) => {
 			if (codigo !== 0) {
-				rechazar(fallo(que, `ffmpeg terminó con error (${errores.trim().split('\n').pop() ?? codigo})`, 'revisa que el video esté completo', 1, {args, errores}));
+				rechazar(fallo(que, `ffmpeg завершился с ошибкой (${errores.trim().split('\n').pop() ?? codigo})`, 'проверьте, что видео целое', 1, {args, errores}));
 				return;
 			}
 			resolver(k);

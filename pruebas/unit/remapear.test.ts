@@ -17,7 +17,7 @@ import {
 	type Tramo,
 } from '../../herramientas/lib/remapear.ts';
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 
 /**
  * Crudo de 10 s con 3 tramos que se quedan:

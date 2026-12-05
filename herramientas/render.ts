@@ -75,11 +75,11 @@ export function versionesEdicion(dir: string): number[] {
 export function elegirVersion(dir: string, pedida?: number): number {
 	const versiones = versionesEdicion(dir);
 	if (versiones.length === 0) {
-		throw fallo('encontrar la edición', `no hay ningún edicion-vN.json en ${relative(RAIZ, dir) || dir}`, 'escribe primero la EDL del proyecto (edicion-v1.json)', 2);
+		throw fallo('найти монтаж', `в ${relative(RAIZ, dir) || dir} нет ни одного edicion-vN.json`, 'сначала напишите EDL проекта (edicion-v1.json)', 2);
 	}
 	if (pedida === undefined) return versiones[versiones.length - 1];
 	if (!versiones.includes(pedida)) {
-		throw fallo('encontrar la edición', `no existe edicion-v${pedida}.json (hay ${versiones.map((v) => `v${v}`).join(', ')})`, 'revisa el número de --version', 2);
+		throw fallo('найти монтаж', `нет edicion-v${pedida}.json (есть ${versiones.map((v) => `v${v}`).join(', ')})`, 'проверьте номер в --version', 2);
 	}
 	return pedida;
 }
@@ -206,19 +206,19 @@ export function parsearLoudnorm(stderr: string): MedidaLoudnorm {
 	const desde = inicio >= 0 ? stderr.indexOf('{', inicio) : stderr.lastIndexOf('{');
 	const hasta = desde >= 0 ? stderr.indexOf('}', desde) : -1;
 	if (desde < 0 || hasta < 0) {
-		throw fallo('medir la loudness', 'ffmpeg loudnorm no imprimió su JSON', 'revisa proyectos/_logs/fallos.log y avísame', 1, {stderr: stderr.slice(-2000)});
+		throw fallo('измерить громкость', 'ffmpeg loudnorm не вывел свой JSON', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {stderr: stderr.slice(-2000)});
 	}
 	let crudo: Record<string, unknown>;
 	try {
 		crudo = JSON.parse(stderr.slice(desde, hasta + 1));
 	} catch (error) {
-		throw fallo('medir la loudness', 'el JSON de loudnorm no se pudo leer', 'revisa proyectos/_logs/fallos.log y avísame', 1, {error, texto: stderr.slice(desde, hasta + 1)});
+		throw fallo('измерить громкость', 'JSON из loudnorm не читается', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {error, texto: stderr.slice(desde, hasta + 1)});
 	}
 	const medida = {normalization_type: String(crudo.normalization_type ?? '')} as MedidaLoudnorm;
 	for (const campo of CAMPOS_LOUDNORM) {
 		const valor = numeroLoudnorm(crudo[campo]);
 		if (Number.isNaN(valor)) {
-			throw fallo('medir la loudness', `loudnorm no trae "${campo}" numérico`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {crudo});
+			throw fallo('измерить громкость', `в loudnorm нет числового "${campo}"`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {crudo});
 		}
 		medida[campo] = valor;
 	}
@@ -235,7 +235,7 @@ export function filtroLoudnormMedir(o: Objetivo): string {
 /** 2ª pasada: aplica con lo medido (modo lineal si loudnorm puede; si no, él mismo pasa a dinámico). */
 export function filtroLoudnormAplicar(o: Objetivo, m: MedidaLoudnorm): string {
 	if (!Number.isFinite(m.input_i) || !Number.isFinite(m.input_tp) || !Number.isFinite(m.input_thresh)) {
-		throw fallo('normalizar el audio', `el audio está en silencio (loudnorm midió I = ${m.input_i} LUFS)`, 'revisa que la base de la EDL traiga tu voz', 2);
+		throw fallo('нормализовать звук', `в аудио тишина (loudnorm измерил I = ${m.input_i} LUFS)`, 'проверьте, что в базе EDL есть ваш голос', 2);
 	}
 	return (
 		`loudnorm=I=${o.I}:TP=${o.TP}:LRA=${o.LRA}` +
@@ -258,7 +258,7 @@ export function parsearEbur128(stderr: string): Ebur128 {
 	const LRA = num(/LRA:\s+(-?[\d.]+|-?inf)\s+LU\b/);
 	const TP = num(/True peak:\s*\n\s*Peak:\s+(-?[\d.]+|-?inf)\s+dBFS/);
 	if (I === null || LRA === null || TP === null) {
-		throw fallo('medir la loudness del MP4', 'ffmpeg ebur128 no imprimió su resumen (I, LRA y pico real)', 'revisa proyectos/_logs/fallos.log y avísame', 1, {stderr: stderr.slice(-2000)});
+		throw fallo('измерить громкость MP4', 'ffmpeg ebur128 не вывел сводку (I, LRA и истинный пик)', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {stderr: stderr.slice(-2000)});
 	}
 	return {I, LRA, TP};
 }
@@ -288,17 +288,17 @@ export const tpDeReintento = (tpObjetivo: number): number => Math.min(tpObjetivo
 function ffmpeg(args: string[], que: string): string {
 	const r = spawnSync('ffmpeg', args, {encoding: 'utf8', maxBuffer: 256 * 1024 * 1024});
 	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ENOENT') {
-		throw fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2);
+		throw fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2);
 	}
 	if (r.status !== 0) {
 		const ultima = (r.stderr ?? '').trim().split('\n').pop()?.trim() || `código ${r.status ?? r.signal}`;
-		throw fallo(que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.slice(-4000)});
+		throw fallo(que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.slice(-4000)});
 	}
 	return r.stderr ?? '';
 }
 
 export function medirLoudnorm(wav: string, o: Objetivo): MedidaLoudnorm {
-	return parsearLoudnorm(ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-i', wav, '-af', filtroLoudnormMedir(o), '-f', 'null', '-'], 'medir la loudness (1ª pasada)'));
+	return parsearLoudnorm(ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-i', wav, '-af', filtroLoudnormMedir(o), '-f', 'null', '-'], 'измерить громкость (1-й проход)'));
 }
 
 /** 2ª pasada → WAV a 48 kHz con exactamente `muestras` muestras (lo que dura el video). */
@@ -316,7 +316,7 @@ export function mux(video: string, audio: string, salida: string): void {
 }
 
 export function medirEbur128(mp4: string): Ebur128 {
-	return parsearEbur128(ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-i', mp4, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'], 'medir la loudness del MP4 final'));
+	return parsearEbur128(ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-i', mp4, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'], 'измерить громкость финального MP4'));
 }
 
 // ───────────────────────── entradas y parámetros ─────────────────────────
@@ -386,10 +386,10 @@ function falloRemotion(que: string, error: unknown, slug: string): FalloEditor {
 	const sandbox = /bootstrap_check_in|Failed to launch|Mach|sandbox|Operation not permitted|EPERM/i.test(texto);
 	return fallo(
 		que,
-		`Remotion falló (${primera})`,
+		`Remotion упал (${primera})`,
 		sandbox
-			? `corre \`npx tsx herramientas/render.ts ${slug}\` solo en su llamada de Bash: es un comando excluido del sandbox porque Chrome no arranca dentro`
-			: 'revisa proyectos/_logs/fallos.log y avísame',
+			? `запустите \`npx tsx herramientas/render.ts ${slug}\` отдельным вызовом Bash: команда исключена из песочницы, потому что Chrome внутри не запускается`
+			: 'посмотрите proyectos/_logs/fallos.log и напишите мне',
 		1,
 		error,
 	);
@@ -446,13 +446,13 @@ export function validarParaRender(rutaEdl: string): Edicion {
 	try {
 		datos = JSON.parse(readFileSync(rutaEdl, 'utf8'));
 	} catch (error) {
-		throw fallo('leer la edición', `${relative(RAIZ, rutaEdl)} no es JSON válido`, 'corrige el JSON y vuelve a renderizar', 2, error);
+		throw fallo('прочитать монтаж', `${relative(RAIZ, rutaEdl)} — некорректный JSON`, 'исправьте JSON и отрендерьте снова', 2, error);
 	}
 	const {edicion, hallazgos} = validarEdicion(datos);
 	if (hallazgos.length > 0 || !edicion) {
 		console.log(`✖ ${relative(RAIZ, rutaEdl)}: ${hallazgos.length} problema(s)`);
 		for (const h of hallazgos) console.log(`  - [${h.regla}] ${h.donde}: ${h.detalle}`);
-		throw fallo('renderizar', `la edición no pasa validar.ts (${hallazgos.length} problema(s))`, 'corrige los puntos de arriba y vuelve a renderizar', 2, hallazgos);
+		throw fallo('отрендерить', `монтаж не проходит validar.ts (проблем: ${hallazgos.length})`, 'исправьте пункты выше и отрендерьте снова', 2, hallazgos);
 	}
 	return edicion;
 }
@@ -463,7 +463,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const slug = validarSlug(op.slug);
 	const dir = dirProyecto(slug, proyectos);
-	if (!existsSync(dir)) throw fallo(`renderizar ${slug}`, `no existe proyectos/${slug}`, 'revisa el slug (la carpeta de proyectos/)', 2);
+	if (!existsSync(dir)) throw fallo(`отрендерить ${slug}`, `нет папки proyectos/${slug}`, 'проверьте slug (папку в proyectos/)', 2);
 	const version = elegirVersion(dir, op.version);
 	const borrador = Boolean(op.borrador);
 	const rutaEdl = rutaEdicion(dir, version);
@@ -479,12 +479,12 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 
 	// 1. Validación: antes de tocar Remotion, Chrome o la carpeta de salida.
 	const cuatroK = Boolean(op.cuatroK);
-	if (cuatroK && borrador) throw fallo('leer los argumentos', '--4k y --borrador no van juntos', `usa ${USO}`, 2);
+	if (cuatroK && borrador) throw fallo('прочитать аргументы', '--4k и --borrador нельзя использовать вместе', `используйте ${USO}`, 2);
 	const validada = await cronometrar('validacion', () => validarParaRender(rutaEdl));
 	// En 4K solo cambia el video de fondo: la misma EDL (posiciones en base 1080×1920) se dibuja a ×1.5.
 	const edicion: Edicion = cuatroK ? {...validada, base: validada.base.replace(/base\.mp4$/, RENDER.cuatroK.base)} : validada;
 	if (cuatroK && (edicion.base === validada.base || !existsSync(rutaEnPublic(edicion.base)))) {
-		throw fallo(`renderizar ${slug} en 4K`, `falta proyectos/${slug}/${RENDER.cuatroK.base}`, `corre primero npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json --4k`, 2);
+		throw fallo(`отрендерить ${slug} в 4K`, `нет proyectos/${slug}/${RENDER.cuatroK.base}`, `сначала запустите npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json --4k`, 2);
 	}
 	const cuadros = Math.max(1, Math.round(edicion.duracion_s * FPS));
 	const objetivo: Objetivo = {I: edicion.audio.lufs, TP: edicion.audio.pico_dbtp, LRA: RENDER.loudnorm.LRA};
@@ -527,12 +527,12 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 			throw falloRemotion('cargar Remotion', error, slug);
 		}));
 		// 2. Bundle
-		avisar(`Render ${borrador ? 'borrador' : cuatroK ? 'final 4K (2160×3840)' : 'final'} de ${slug} v${version} (${cuadros} cuadros)…`);
+		avisar(`Рендер ${borrador ? 'черновика' : cuatroK ? 'финала 4K (2160×3840)' : 'финала'} ${slug} v${version} (кадров: ${cuadros})…`);
 		serveUrl = await cronometrar('bundle', async () => {
 			try {
 				return await motor.bundle({entryPoint: join(RAIZ, 'src', 'index.ts'), rootDir: RAIZ, publicDir: join(RAIZ, 'public'), symlinkPublicDir: true, enableCaching: true, onProgress: () => {}});
 			} catch (error) {
-				throw falloRemotion(`armar el bundle de ${slug}`, error, slug);
+				throw falloRemotion(`собрать бандл ${slug}`, error, slug);
 			}
 		});
 
@@ -550,11 +550,11 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 				try {
 					return await motor.selectComposition({...comun, id: RENDER.composicion});
 				} catch (error) {
-					throw falloRemotion(`leer la composición ${RENDER.composicion}`, error, slug);
+					throw falloRemotion(`прочитать композицию ${RENDER.composicion}`, error, slug);
 				}
 			});
 			if (composicion.durationInFrames !== cuadros || composicion.fps !== FPS) {
-				throw fallo('preparar el render', `la composición da ${composicion.durationInFrames} cuadros a ${composicion.fps} fps y la EDL pide ${cuadros} a ${FPS}`, 'revisa calculateMetadata en src/Root.tsx', 1);
+				throw fallo('подготовить рендер', `композиция даёт ${composicion.durationInFrames} кадров при ${composicion.fps} fps, а EDL просит ${cuadros} при ${FPS}`, 'проверьте calculateMetadata в src/Root.tsx', 1);
 			}
 			const progreso = (que: string) => {
 				let ultimo = -1;
@@ -587,7 +587,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 						onProgress: progreso(borrador ? 'borrador' : 'video'),
 					});
 				} catch (error) {
-					throw falloRemotion(`renderizar el video de ${slug} v${version}`, error, slug);
+					throw falloRemotion(`отрендерить видео ${slug} v${version}`, error, slug);
 				}
 			});
 			if (!borrador) {
@@ -595,7 +595,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 					try {
 						await motor.renderMedia({...comun, composition: composicion, codec: 'wav', outputLocation: rutaWav, overwrite: true, enforceAudioTrack: true, sampleRate: RENDER.audio.muestreo, onProgress: progreso('audio')});
 					} catch (error) {
-						throw falloRemotion(`renderizar el audio de ${slug} v${version}`, error, slug);
+						throw falloRemotion(`отрендерить звук ${slug} v${version}`, error, slug);
 					}
 				});
 			}
@@ -606,7 +606,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 		// Borrador: sin loudnorm. Se verifica y se publica.
 		if (borrador) {
 			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaVideo), {ancho: RENDER.borrador.ancho, alto: RENDER.borrador.alto, cuadros}, `ffprobe de salida/${nombreSalida}`));
-			if (verif.problemas.length > 0) throw fallo(`verificar el borrador de ${slug} v${version}`, verif.problemas.join('; '), `revisa ${relative(RAIZ, rutaVideo)} y avísame`, 1, verif.datos);
+			if (verif.problemas.length > 0) throw fallo(`проверить черновик ${slug} v${version}`, verif.problemas.join('; '), `посмотрите ${relative(RAIZ, rutaVideo)} и напишите мне`, 1, verif.datos);
 			mkdirSync(join(dir, 'salida'), {recursive: true});
 			renameSync(rutaVideo, destino);
 		} else {
@@ -621,17 +621,17 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 				await cronometrar('mux', () => mux(rutaVideo, rutaWavNorm, rutaFinal));
 				const final = await cronometrar('medicion', () => medirEbur128(rutaFinal));
 				intentos.push({tp_objetivo: tp, primera_pasada: primera, segunda_pasada: segunda, final});
-				avisar(`  loudness con TP ${tp}: I ${final.I} LUFS, pico real ${final.TP} dBTP (loudnorm ${segunda.normalization_type})`);
+				avisar(`  громкость при TP ${tp}: I ${final.I} LUFS, истинный пик ${final.TP} dBTP (loudnorm ${segunda.normalization_type})`);
 				if (final.TP <= RENDER.tpMaximo) break;
 			}
 			const ultimo = intentos[intentos.length - 1].final;
 			if (ultimo.TP > RENDER.tpMaximo) {
 				registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros, extra: {tiempos_s: tiempos, intentos}}, proyectos);
 				fallidaRegistrada = true;
-				throw fallo(`dejar el pico real del final de ${slug} v${version} en ${RENDER.tpMaximo} dBTP o menos`, `con TP ${intentos.map((x) => x.tp_objetivo).join(' y ')} el MP4 midió ${intentos.map((x) => x.final.TP).join(' y ')} dBTP`, `revisa ${relative(RAIZ, rutaFinal)} y avísame`, 1, intentos);
+				throw fallo(`удержать истинный пик финала ${slug} v${version} на ${RENDER.tpMaximo} dBTP или ниже`, `при TP ${intentos.map((x) => x.tp_objetivo).join(' и ')} MP4 показал ${intentos.map((x) => x.final.TP).join(' и ')} dBTP`, `посмотрите ${relative(RAIZ, rutaFinal)} и напишите мне`, 1, intentos);
 			}
 			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaFinal), cuatroK ? {ancho: RENDER.cuatroK.ancho, alto: RENDER.cuatroK.alto, cuadros} : {ancho: 1440, alto: 2560, cuadros}, `ffprobe de salida/${nombreSalida}`));
-			if (verif.problemas.length > 0) throw fallo(`verificar el final de ${slug} v${version}`, verif.problemas.join('; '), `revisa ${relative(RAIZ, rutaFinal)} y avísame`, 1, verif.datos);
+			if (verif.problemas.length > 0) throw fallo(`проверить финал ${slug} v${version}`, verif.problemas.join('; '), `посмотрите ${relative(RAIZ, rutaFinal)} и напишите мне`, 1, verif.datos);
 			mkdirSync(join(dir, 'salida'), {recursive: true});
 			renameSync(rutaFinal, destino);
 		}
@@ -694,10 +694,10 @@ async function main(): Promise<void> {
 		options: {version: {type: 'string'}, borrador: {type: 'boolean', default: false}, '4k': {type: 'boolean', default: false}, forzar: {type: 'boolean', default: false}},
 	});
 	const slug = positionals[0];
-	if (!slug) throw fallo('renderizar', 'falta el slug del proyecto', `usa ${USO}`, 2);
+	if (!slug) throw fallo('отрендерить', 'не указан slug проекта', `используйте ${USO}`, 2);
 	const version = values.version === undefined ? undefined : Number(values.version);
 	if (version !== undefined && !(Number.isInteger(version) && version >= 1)) {
-		throw fallo('renderizar', `--version tiene que ser un entero ≥ 1 (me llegó "${values.version}")`, `usa ${USO}`, 2);
+		throw fallo('отрендерить', `--version должен быть целым числом ≥ 1 (получено "${values.version}")`, `используйте ${USO}`, 2);
 	}
 	const r = await renderizar({slug, version, borrador: values.borrador, cuatroK: values['4k'], forzar: values.forzar});
 	console.log(r.resumen);

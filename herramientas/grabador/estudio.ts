@@ -252,9 +252,9 @@ function perfilDePrueba(ruta: string): string {
 	const abs = resolve(ruta);
 	const dentro = (base: string) => abs === resolve(base) || abs.startsWith(resolve(base) + sep);
 	if (!dentro(tmpdir()) && !dentro(join(RAIZ, 'out')) && !dentro(process.env.TMPDIR ?? tmpdir())) {
-		throw fallo('usar el perfil de prueba', `${ruta} no está en $TMPDIR ni en out/`, 'usa una carpeta temporal', 2);
+		throw fallo('использовать тестовый профиль', `${ruta} не в $TMPDIR и не в out/`, 'используйте временную папку', 2);
 	}
-	if (abs === resolve(PERFIL_ESTUDIO)) throw fallo('usar el perfil de prueba', 'esa es la carpeta del perfil real', 'usa una carpeta temporal', 2);
+	if (abs === resolve(PERFIL_ESTUDIO)) throw fallo('использовать тестовый профиль', 'это папка настоящего профиля', 'используйте временную папку', 2);
 	return abs;
 }
 
@@ -269,7 +269,7 @@ export function leerSitios(dirDemo: string): string[] | null {
 		.map((l) => l.replace(/#.*/, '').trim().toLowerCase())
 		.filter(Boolean)
 		.map((l) => l.replace(/^https?:\/\//, '').replace(/\/.*$/, ''));
-	if (sitios.length === 0) throw fallo('leer sitios.txt', `${ruta} no trae ningún dominio`, 'escribe un dominio por línea (p. ej. github.com)', 2);
+	if (sitios.length === 0) throw fallo('прочитать sitios.txt', `в ${ruta} нет ни одного домена`, 'пишите по одному домену в строке (например github.com)', 2);
 	return sitios;
 }
 
@@ -335,20 +335,20 @@ function errorDeLanzamiento(error: unknown): FalloEditor {
 	// Dentro del sandbox de macOS Chrome no puede crear su socket ni leer sus carpetas: no es un Chrome abierto.
 	if (/Failed to create socket directory|bootstrap_check_in .*Permission denied|Crashpad\/settings\.dat: Operation not permitted/i.test(m)) {
 		return fallo(
-			'abrir el estudio',
-			'Chrome no puede arrancar dentro del sandbox',
-			'corre el comando solo en su llamada de Bash, sin cd, && ni tuberías (así sale del sandbox por excludedCommands)',
+			'открыть студию',
+			'Chrome не запускается внутри песочницы',
+			'запустите команду отдельным вызовом Bash, без cd, && и пайпов (так она выйдет из песочницы через excludedCommands)',
 			2,
 			m,
 		);
 	}
 	if (/ProcessSingleton|already (in use|running)|SingletonLock|profile.*in use/i.test(m)) {
-		return fallo('abrir el estudio', 'ya hay un Chrome abierto con el perfil del estudio', `ciérralo (${sistema() === 'mac' ? 'Cmd+Q' : 'Alt+F4'} en esa ventana) y vuelve a intentar`, 2, m);
+		return fallo('открыть студию', 'Chrome с профилем студии уже открыт', `закройте его (${sistema() === 'mac' ? 'Cmd+Q' : 'Alt+F4'} в том окне) и попробуйте снова`, 2, m);
 	}
 	if (/Chromium distribution 'chrome' is not found|Executable doesn't exist/i.test(m)) {
-		return fallo('abrir el estudio', 'no encuentro Google Chrome', `instala Google Chrome (${comoInstalar('chrome')})`, 2, m);
+		return fallo('открыть студию', 'не нахожу Google Chrome', `установите Google Chrome (${comoInstalar('chrome')})`, 2, m);
 	}
-	return fallo('abrir el estudio', m.split('\n')[0].slice(0, 200), 'revisa proyectos/_logs/fallos.log y avísame', 1, m);
+	return fallo('открыть студию', m.split('\n')[0].slice(0, 200), 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, m);
 }
 
 /** Mantiene la pantalla despierta mientras viva este proceso (caffeinate -d -u). */
@@ -504,13 +504,13 @@ function raizDemos(opcion: string | undefined): string {
 	if (!opcion) return DIR_DEMOS;
 	const abs = resolve(RAIZ, opcion);
 	if (!(abs === DIR_DEMOS || abs.startsWith(DIR_DEMOS + sep))) {
-		throw fallo('usar --raiz', `${opcion} no está dentro de demos/`, 'usa una carpeta dentro de demos/, como demos/_prueba', 2);
+		throw fallo('использовать --raiz', `${opcion} не внутри demos/`, 'используйте папку внутри demos/, например demos/_prueba', 2);
 	}
 	return abs;
 }
 
 function dirDeDemo(slug: string, raiz: string): string {
-	if (!esSlugValido(slug)) throw fallo(`usar el slug "${slug}"`, REGLA_SLUG, 'usa algo como 2026-10-03-github-brag', 2);
+	if (!esSlugValido(slug)) throw fallo(`использовать slug "${slug}"`, REGLA_SLUG, 'используйте что-то вроде 2026-10-03-github-brag', 2);
 	return join(raiz, slug);
 }
 
@@ -545,7 +545,7 @@ function reportarVentana(v: Ventana): void {
 	const objetivo = `${VIEWPORT.ancho}×${VIEWPORT.alto} a DPR ${DPR_OBJETIVO}`;
 	const real = `${v.viewport.ancho}×${v.viewport.alto} a DPR ${v.dpr}`;
 	console.log(`Ventana: ${v.nota}; viewport ${real}${v.exacta && v.dpr === DPR_OBJETIVO ? '' : ` (objetivo ${objetivo})`}.`);
-	if (v.modo === 'forzado') console.log('Aviso: sin pantalla Retina activa, la toma usa --force-device-scale-factor=2.');
+	if (v.modo === 'forzado') console.log('Предупреждение: нет активного Retina-экрана, дубль использует --force-device-scale-factor=2.');
 }
 
 // ───────────────────────── argumentos ─────────────────────────
@@ -565,10 +565,10 @@ export function parsearArgs(argv: readonly string[]): Args {
 		const [nombre, valorPegado] = a.includes('=') ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a, undefined];
 		if (CON_VALOR.has(nombre)) {
 			const valor = valorPegado ?? argv[++i];
-			if (valor === undefined || valor === '') throw fallo('leer los argumentos', `${nombre} necesita un valor`, `escríbelo así: ${nombre} <valor>`, 2);
+			if (valor === undefined || valor === '') throw fallo('прочитать аргументы', `для ${nombre} нужно значение`, `пишите так: ${nombre} <значение>`, 2);
 			opciones.set(nombre, valor);
 		} else if (BANDERAS.has(nombre)) banderas.add(nombre);
-		else if (a.startsWith('--')) throw fallo('leer los argumentos', `no conozco la opción ${a}`, 'revisa el uso al inicio de herramientas/grabador/estudio.ts', 2);
+		else if (a.startsWith('--')) throw fallo('прочитать аргументы', `неизвестная опция ${a}`, 'посмотрите использование в начале herramientas/grabador/estudio.ts', 2);
 		else posicionales.push(a);
 	}
 	return {posicionales, opciones, banderas};
@@ -581,7 +581,7 @@ function sitiosPara(dir: string, url: string): {sitios: string[]; implicito: boo
 	try {
 		host = new URL(url).hostname.toLowerCase();
 	} catch {
-		throw fallo('leer la URL', `"${url}" no es una URL válida`, 'usa una URL completa, como https://github.com/latent-spaces/brag', 2);
+		throw fallo('прочитать URL', `"${url}" — некорректный URL`, 'укажите полный URL, например https://github.com/latent-spaces/brag', 2);
 	}
 	return {sitios: [host], implicito: true};
 }
@@ -593,18 +593,18 @@ async function login(args: Args): Promise<void> {
 	const pruebaPerfil = args.opciones.get('--perfil-prueba');
 	const perfil = pruebaPerfil ? perfilDePrueba(pruebaPerfil) : PERFIL_ESTUDIO;
 	const cerrarTras = args.opciones.has('--cerrar-tras') ? Number(args.opciones.get('--cerrar-tras')) : null;
-	if (cerrarTras !== null && !(Number.isFinite(cerrarTras) && cerrarTras > 0)) throw fallo('leer --cerrar-tras', 'no es un número de milisegundos', 'usa --cerrar-tras 3000', 2);
+	if (cerrarTras !== null && !(Number.isFinite(cerrarTras) && cerrarTras > 0)) throw fallo('прочитать --cerrar-tras', 'не число миллисекунд', 'используйте --cerrar-tras 3000', 2);
 	if (url) {
 		try {
 			new URL(url);
 		} catch {
-			throw fallo('leer la URL', `"${url}" no es una URL válida`, 'usa una URL completa, como https://github.com/login', 2);
+			throw fallo('прочитать URL', `"${url}" — некорректный URL`, 'укажите полный URL, например https://github.com/login', 2);
 		}
 	}
 	// Sin blur, sin sitios, sin screencast, sin eventos, sin capturas, sin leer cookies: solo la ventana para ti.
 	const estudio = await abrirEstudio({sesion: true, perfil, sitios: null, selectores: null});
 	reportarVentana(estudio.ventana);
-	console.log(`Inicia sesión a mano en la ventana del estudio. Cuando termines, cierra la ventana (o ${sistema() === 'mac' ? 'Cmd+Q' : 'Alt+F4'}).`);
+	console.log(`Войдите вручную в окне студии. Когда закончите, закройте окно (или ${sistema() === 'mac' ? 'Cmd+Q' : 'Alt+F4'}).`);
 	const termino = new Promise<void>((listo) => {
 		const revisar = () => {
 			if (estudio.contexto.pages().length === 0) listo();
@@ -617,43 +617,43 @@ async function login(args: Args): Promise<void> {
 	if (url) await estudio.pagina.goto(url, {waitUntil: 'domcontentloaded', timeout: 30000}).catch(() => {});
 	await termino;
 	await estudio.cerrar();
-	console.log(pruebaPerfil ? 'Listo (perfil de prueba).' : 'Listo: tu sesión quedó guardada en el perfil del estudio.');
+	console.log(pruebaPerfil ? 'Готово (тестовый профиль).' : 'Готово: ваш вход сохранён в профиле студии.');
 }
 
 async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Promise<void> {
 	const url = args.posicionales[0];
-	if (!url) throw fallo(modo, 'falta la URL', `usa: estudio.ts ${modo} <url> [--slug s]`, 2);
+	if (!url) throw fallo(modo, 'не указан URL', `использование: estudio.ts ${modo} <url> [--slug s]`, 2);
 	const raiz = raizDemos(args.opciones.get('--raiz'));
 	const slug = args.opciones.get('--slug') ?? (modo === 'explorar' ? '_explorar' : '_capturas');
 	const dir = dirDeDemo(slug, raiz);
 	const {sitios, implicito} = sitiosPara(dir, url);
-	if (!urlPermitida(url, sitios)) throw fallo(`${modo} ${url}`, `${new URL(url).hostname} no está en ${rel(join(dir, 'sitios.txt'))}`, 'agrega el dominio a sitios.txt si es tuyo', 2);
+	if (!urlPermitida(url, sitios)) throw fallo(`${modo} ${url}`, `${new URL(url).hostname} нет в ${rel(join(dir, 'sitios.txt'))}`, 'добавьте домен в sitios.txt, если он ваш', 2);
 	let paso: Paso | null = null;
 	if (args.opciones.has('--paso')) {
 		let crudo: unknown;
 		try {
 			crudo = JSON.parse(args.opciones.get('--paso')!);
 		} catch {
-			throw fallo('leer --paso', 'no es JSON válido', `pásalo así: --paso '{"accion":"clic","rol":"button","nombre":"Code","riesgo":"lectura"}'`, 2);
+			throw fallo('прочитать --paso', 'некорректный JSON', `передайте так: --paso '{"accion":"clic","rol":"button","nombre":"Code","riesgo":"lectura"}'`, 2);
 		}
 		const r = Paso.safeParse(crudo);
-		if (!r.success) throw fallo('leer --paso', `no cumple el formato (${r.error.issues[0].message})`, 'revisa los campos del paso', 2);
+		if (!r.success) throw fallo('прочитать --paso', `не соответствует формату (${r.error.issues[0].message})`, 'проверьте поля шага', 2);
 		paso = r.data;
 		revisarRiesgo(paso, 0, {aprobado: false}, process.argv); // en explorar solo hay pasos de lectura
 	}
 	const selectores = leerSelectores(dir);
 	const temaPedido = args.opciones.get('--tema');
 	const temaLeido = temaPedido === undefined ? undefined : TemaDemo.safeParse(temaPedido);
-	if (temaLeido && !temaLeido.success) throw fallo(modo, `--tema ${temaPedido} no existe`, 'usa --tema oscuro, oscuro-forzado o claro', 2);
+	if (temaLeido && !temaLeido.success) throw fallo(modo, `--tema ${temaPedido} не существует`, 'используйте --tema oscuro, oscuro-forzado или claro', 2);
 	const idiomaPedido = args.opciones.get('--idioma');
 	const idiomaLeido = idiomaPedido === undefined ? undefined : IdiomaDemo.safeParse(idiomaPedido);
-	if (idiomaLeido && !idiomaLeido.success) throw fallo(modo, `--idioma ${idiomaPedido} no es un código de idioma`, 'usa --idioma es o es-MX', 2);
+	if (idiomaLeido && !idiomaLeido.success) throw fallo(modo, `--idioma ${idiomaPedido} — не код языка`, 'используйте --idioma es или es-MX', 2);
 	const estudio = await abrirEstudio({sesion: !args.banderas.has('--sin-sesion'), sitios, selectores, tema: temaLeido?.data, idioma: idiomaLeido?.data});
 	try {
 		reportarVentana(estudio.ventana);
-		if (implicito) console.log(`Sin sitios.txt en ${rel(dir)}: solo se permite ${sitios[0]}.`);
+		if (implicito) console.log(`В ${rel(dir)} нет sitios.txt: разрешён только ${sitios[0]}.`);
 		await estudio.pagina.goto(url, {waitUntil: 'load', timeout: 30000}).catch((e) => {
-			throw fallo(`abrir ${url}`, `la página no cargó (${String(e?.message ?? e).split('\n')[0].slice(0, 120)})`, 'revisa la URL o tu conexión', 3, e);
+			throw fallo(`открыть ${url}`, `страница не загрузилась (${String(e?.message ?? e).split('\n')[0].slice(0, 120)})`, 'проверьте URL или подключение', 3, e);
 		});
 		await estudio.pagina.waitForLoadState('networkidle', {timeout: 6000}).catch(() => {});
 		if (paso) {
@@ -670,14 +670,14 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 			const sel = args.opciones.get('--selector')!;
 			const loc = estudio.pagina.locator(sel).filter({visible: true}).first();
 			await loc.waitFor({state: 'visible', timeout: 15000}).catch(() => {
-				throw fallo('capturar', `no encontré ${sel} en la página`, 'revisa el selector con estudio explorar', 2);
+				throw fallo('capturar', `не нашёл ${sel} на странице`, 'проверьте селектор через estudio explorar', 2);
 			});
 			await loc.evaluate((el) => el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
 			await estudio.pagina.waitForTimeout(400);
 		}
-		if (estudio.bloqueos.length) throw fallo(modo, `la página intentó ir a ${estudio.bloqueos[0]}, que no está en sitios.txt`, 'agrega el dominio a sitios.txt si es tuyo', 2);
+		if (estudio.bloqueos.length) throw fallo(modo, `страница пыталась перейти на ${estudio.bloqueos[0]}, которого нет в sitios.txt`, 'добавьте домен в sitios.txt, если он ваш', 2);
 		const nombre = modo === 'explorar' ? `explorar-${marcaDeTiempo()}` : (args.opciones.get('--archivo') ?? `captura-${marcaDeTiempo()}`);
-		if (!/^[A-Za-z0-9_-]{1,60}$/.test(nombre)) throw fallo('nombrar la captura', `"${nombre}" no es un nombre válido`, 'usa letras, números, - o _', 2);
+		if (!/^[A-Za-z0-9_-]{1,60}$/.test(nombre)) throw fallo('назвать снимок', `"${nombre}" — некорректное имя`, 'используйте буквы, цифры, - или _', 2);
 		const ruta = join(dir, 'capturas', `${nombre}.png`);
 		const dims = await capturarViewport(estudio.pagina, ruta);
 		await estudio.cerrar();
@@ -685,7 +685,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 		if (modo === 'explorar') {
 			if (escaneo.hallazgos.length) {
 				taparEnPng(ruta, escaneo.hallazgos.map((h) => h.caja));
-				console.log(`Aviso: el OCR vio ${escaneo.hallazgos.length} posible(s) secreto(s) (${[...new Set(escaneo.hallazgos.map((h) => h.tipo))].join(', ')}); los tapé en negro en el PNG.`);
+				console.log(`Предупреждение: OCR нашёл возможных секретов: ${escaneo.hallazgos.length} (${[...new Set(escaneo.hallazgos.map((h) => h.tipo))].join(', ')}); я закрасил их чёрным в PNG.`);
 			}
 			console.log(`PNG (${dims.ancho}×${dims.alto}): ${rel(ruta)}`);
 			return;
@@ -693,7 +693,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 		const revision = registrarEscaneo(dir, escaneo, ruta);
 		const tamano = dims.ancho === VIEWPORT.ancho * DPR_OBJETIVO && dims.alto === VIEWPORT.alto * DPR_OBJETIVO ? '' : ` (objetivo ${VIEWPORT.ancho * DPR_OBJETIVO}×${VIEWPORT.alto * DPR_OBJETIVO})`;
 		console.log(`Captura ${dims.ancho}×${dims.alto}${tamano}: ${rel(ruta)}`);
-		console.log(`Revisión: ${revision.estado} — ${revision.motivo}.`);
+		console.log(`Проверка: ${revision.estado} — ${revision.motivo}.`);
 	} finally {
 		await estudio.cerrar();
 	}
@@ -723,16 +723,16 @@ export async function grabar(op: {
 	// 1) Todo lo que puede fallar por tu lado, antes de abrir nada.
 	revisarGuion(op.guion, op.argv); // código 3 si hay pasos con riesgo sin tu sí
 	const sitios = leerSitios(dir);
-	if (!sitios) throw fallo('grabar la demo', `falta ${rel(join(dir, 'sitios.txt'))}`, 'escribe ahí los dominios permitidos, uno por línea', 2);
+	if (!sitios) throw fallo('записать демо', `нет ${rel(join(dir, 'sitios.txt'))}`, 'впишите туда разрешённые домены, по одному в строке', 2);
 	op.guion.pasos.forEach((p, i) => {
 		if (p.accion === 'ir' && !urlPermitida(p.url, sitios)) {
-			throw fallo(`correr el paso ${i + 1}`, `${p.url} no está en sitios.txt`, 'agrega el dominio a sitios.txt si es tuyo, o quita el paso', 2);
+			throw fallo(`выполнить шаг ${i + 1}`, `${p.url} нет в sitios.txt`, 'добавьте домен в sitios.txt, если он ваш, или уберите шаг', 2);
 		}
 	});
 	const selectores = leerSelectores(dir);
 	const rutaToma = join(dir, 'toma.mp4');
 	if (existsSync(rutaToma) && !op.reemplazar) {
-		throw fallo('grabar la demo', `ya existe ${rel(rutaToma)}`, 'corre con --reemplazar (la anterior se mueve a anteriores/, no se borra)', 2);
+		throw fallo('записать демо', `${rel(rutaToma)} уже существует`, 'запустите с --reemplazar (прежний дубль переедет в anteriores/, а не удалится)', 2);
 	}
 
 	const estudio = await abrirEstudio({sesion: op.sesion, perfil: op.perfil, sitios, selectores, despertar: true, tema: op.guion.tema, idioma: op.guion.idioma});
@@ -767,7 +767,7 @@ export async function grabar(op: {
 			await ejecutor(pasos[0], 0);
 			pasos.shift();
 		}
-		if (estudio.bloqueos.length) throw fallo('grabar la demo', `la página intentó ir a ${estudio.bloqueos[0]}, fuera de sitios.txt`, 'agrega el dominio a sitios.txt si es tuyo', 2);
+		if (estudio.bloqueos.length) throw fallo('записать демо', `страница пыталась перейти на ${estudio.bloqueos[0]}, вне sitios.txt`, 'добавьте домен в sitios.txt, если он ваш', 2);
 		// 3) Graba.
 		const grabadora = new Grabadora(estudio.cdp, {dir: dirCuadros, formato: op.formato, calidad: CAPTURA.calidad, maxAncho: tope.ancho, maxAlto: tope.alto});
 		pagina.on('framenavigated', (marco) => {
@@ -790,7 +790,7 @@ export async function grabar(op: {
 		if (pasos.length) {
 			crudos.push(
 				...(await ejecutarGuion(guionRestante, op.argv, (paso, i) => ejecutor(paso, i + (op.guion.pasos.length - pasos.length)), async () => {
-					if (estudio.bloqueos.length) throw fallo('grabar la demo', `la página intentó ir a ${estudio.bloqueos[0]}, fuera de sitios.txt`, 'agrega el dominio a sitios.txt si es tuyo', 2);
+					if (estudio.bloqueos.length) throw fallo('записать демо', `страница пыталась перейти на ${estudio.bloqueos[0]}, вне sitios.txt`, 'добавьте домен в sitios.txt, если он ваш', 2);
 					// El blur se revisa en cada marco después de cada paso; si falla, la toma queda BLOQUEADA (no se tira).
 					for (const m of await revisarOcultos(pagina, selectores)) {
 						const host = (() => {
@@ -817,7 +817,7 @@ export async function grabar(op: {
 	await estudio.cerrar();
 	if (cuadros.length === 0) {
 		rmSync(dirCuadros, {recursive: true, force: true});
-		throw fallo('grabar la demo', 'Chrome no mandó ningún cuadro', 'revisa que la ventana del estudio estuviera en pantalla y vuelve a intentar', 1);
+		throw fallo('записать демо', 'Chrome не прислал ни одного кадра', 'проверьте, что окно студии было на экране, и попробуйте снова', 1);
 	}
 
 	// 4) Compresión, CFR y eventos.
@@ -864,26 +864,26 @@ export async function grabar(op: {
 	registrarEscaneo(dir, await escanearVideo(rutaToma, {ancho: toma.cuadro.ancho, alto: toma.cuadro.alto, fps: FPS, totalCuadros, nombre: 'toma.mp4'}), rutaToma, [...avisosBlur]);
 	for (const c of capturas) registrarEscaneo(dir, await escanearImagen(c, relativaPosix(dir, c)), c);
 	const revision = estadoRevision(dir);
-	if (anterior) console.log(`La toma anterior quedó en ${rel(anterior)}.`);
+	if (anterior) console.log(`Прежний дубль лежит в ${rel(anterior)}.`);
 	return {dir, toma: rutaToma, eventos: rutaEventos, cuadros, estadistica, revision};
 }
 
 async function grabarCli(args: Args): Promise<void> {
 	const slug = args.posicionales[0];
-	if (!slug) throw fallo('grabar', 'falta el slug', 'usa: estudio.ts grabar <slug> --guion demos/<slug>/guion.json', 2);
+	if (!slug) throw fallo('записать демо', 'не указан slug', 'использование: estudio.ts grabar <slug> --guion demos/<slug>/guion.json', 2);
 	const rutaGuion = args.opciones.get('--guion');
-	if (!rutaGuion) throw fallo('grabar', 'falta --guion', 'usa: --guion demos/<slug>/guion.json', 2);
+	if (!rutaGuion) throw fallo('записать демо', 'не указан --guion', 'использование: --guion demos/<slug>/guion.json', 2);
 	const abs = isAbsolute(rutaGuion) ? rutaGuion : resolve(RAIZ, rutaGuion);
-	if (!existsSync(abs)) throw fallo('grabar', `no existe ${rutaGuion}`, 'escribe el guion primero', 2);
+	if (!existsSync(abs)) throw fallo('записать демо', `нет файла ${rutaGuion}`, 'сначала напишите сценарий', 2);
 	let datos: unknown;
 	try {
 		datos = JSON.parse(readFileSync(abs, 'utf8'));
 	} catch (error) {
-		throw fallo('leer el guion', `${rutaGuion} no es JSON válido`, 'revisa comas y comillas', 2, error);
+		throw fallo('прочитать сценарий', `${rutaGuion} — некорректный JSON`, 'проверьте запятые и кавычки', 2, error);
 	}
 	const guion = validarGuion(datos, rutaGuion);
 	const formato = (args.opciones.get('--formato') ?? CAPTURA.formato) as FormatoCaptura;
-	if (formato !== 'jpeg' && formato !== 'png') throw fallo('leer --formato', `"${formato}" no es jpeg ni png`, 'usa --formato jpeg o --formato png', 2);
+	if (formato !== 'jpeg' && formato !== 'png') throw fallo('прочитать --formato', `"${formato}" — не jpeg и не png`, 'используйте --formato jpeg или --formato png', 2);
 	const pruebaPerfil = args.opciones.get('--perfil-prueba');
 	const r = await grabar({
 		slug,
@@ -896,26 +896,26 @@ async function grabarCli(args: Args): Promise<void> {
 		perfil: pruebaPerfil ? perfilDePrueba(pruebaPerfil) : undefined,
 	});
 	console.log(`Toma: ${rel(r.toma)} · eventos: ${rel(r.eventos)}`);
-	console.log(`Captura: ${r.estadistica.cuadros} cuadros, ${r.estadistica.unicos_por_tiempo} únicos por tiempo (${r.estadistica.fps_efectivos} por segundo en promedio, n = ${r.estadistica.duracion_s} s).`);
-	console.log(`Revisión: ${r.revision.estado} — ${r.revision.motivo}.`);
-	if (r.revision.estado === 'BLOQUEADA') console.log('La toma queda BLOQUEADA hasta que la revises tú (mira revision.json).');
+	console.log(`Запись: кадров ${r.estadistica.cuadros}, уникальных по времени ${r.estadistica.unicos_por_tiempo} (в среднем ${r.estadistica.fps_efectivos} в секунду, n = ${r.estadistica.duracion_s} с).`);
+	console.log(`Проверка: ${r.revision.estado} — ${r.revision.motivo}.`);
+	if (r.revision.estado === 'BLOQUEADA') console.log('Дубль ЗАБЛОКИРОВАН, пока вы сами его не проверите (см. revision.json).');
 }
 
 function revisionCli(args: Args): void {
 	const slug = args.posicionales[0];
-	if (!slug) throw fallo('revisar', 'falta el slug', 'usa: estudio.ts revision <slug>', 2);
+	if (!slug) throw fallo('проверить демо', 'не указан slug', 'использование: estudio.ts revision <slug>', 2);
 	const dir = dirDeDemo(slug, raizDemos(args.opciones.get('--raiz')));
 	if (args.banderas.has('--aprobar')) {
-		console.log('Ojo: --aprobar es tuyo (del creador); Claude no lo corre por su cuenta.');
+		console.log('Внимание: --aprobar — ваш флаг (автора); Claude не запускает его сам.');
 		const r = aprobarRevision(dir);
-		console.log(`Revisión: ${r.estado} — ${r.motivo}.`);
+		console.log(`Проверка: ${r.estado} — ${r.motivo}.`);
 		return;
 	}
 	const r = leerRevision(dir);
 	const vigente = estadoRevision(dir);
-	console.log(`Revisión de ${rel(dir)}: ${vigente.estado} — ${vigente.motivo}.`);
+	console.log(`Проверка ${rel(dir)}: ${vigente.estado} — ${vigente.motivo}.`);
 	for (const f of r?.fuentes ?? []) {
-		for (const h of f.hallazgos) console.log(`  ${f.archivo}${h.t !== null ? ` t=${h.t} s` : ''}: ${h.tipo} ${h.muestra} en (${h.caja.x}, ${h.caja.y}) ${h.caja.w}×${h.caja.h} px`);
+		for (const h of f.hallazgos) console.log(`  ${f.archivo}${h.t !== null ? ` t=${h.t} с` : ''}: ${h.tipo} ${h.muestra} в (${h.caja.x}, ${h.caja.y}) ${h.caja.w}×${h.caja.h} px`);
 	}
 }
 
@@ -958,7 +958,7 @@ async function main(): Promise<void> {
 		case 'ventana':
 			return ventanaCli();
 		default:
-			throw fallo('correr el estudio', sub ? `no conozco "${sub}"` : 'falta el subcomando', 'usa --login, explorar, captura, grabar, revision o pantallas', 2);
+			throw fallo('запустить студию', sub ? `неизвестная подкоманда "${sub}"` : 'не указана подкоманда', 'используйте --login, explorar, captura, grabar, revision или pantallas', 2);
 	}
 }
 

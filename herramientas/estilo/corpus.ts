@@ -58,7 +58,7 @@ export type Dueno = {username: string; id: string | null};
 
 /** El dueño según creador.json (código 2 si no trae handle). */
 export function duenoDe(creador: Creador): Dueno {
-	return {username: requerirHandle(creador, 'armar el corpus').toLowerCase(), id: creador.corpus.instagram_id};
+	return {username: requerirHandle(creador, 'собрать корпус').toLowerCase(), id: creador.corpus.instagram_id};
 }
 let duenoLeido: Dueno | null = null;
 /** El dueño de creador.json, leído una vez por proceso. */
@@ -608,9 +608,9 @@ export function rankear(reels: readonly ReelCorpus[], dias = DIAS_MINIMOS): Rank
 	const elegibles = reels.filter((r) => motivos.get(r.shortCode) === null);
 	if (elegibles.length === 0) {
 		throw fallo(
-			'armar el ranking',
-			`ningún reel tiene plays y likes con ${dias} días o más al capturarse`,
-			'revisa que tus JSON de Apify sigan en las carpetas de creador.json → corpus',
+			'построить рейтинг',
+			`ни у одного рилса нет просмотров и лайков через ${dias} дней или позже после съёмки данных`,
+			'проверьте, что JSON из Apify всё ещё лежат в папках creador.json → corpus',
 			2,
 		);
 	}
@@ -618,9 +618,9 @@ export function rankear(reels: readonly ReelCorpus[], dias = DIAS_MINIMOS): Rank
 	const medianaLikes = mediana(elegibles.map((r) => r.likes as number));
 	if (!(medianaPlays > 0) || !(medianaLikes > 0)) {
 		throw fallo(
-			'armar el ranking',
-			`la mediana de plays (${medianaPlays}) o de likes (${medianaLikes}) es 0 y el puntaje no se puede calcular`,
-			'revisa que las capturas traigan videoPlayCount y likesCount',
+			'построить рейтинг',
+			`медиана просмотров (${medianaPlays}) или лайков (${medianaLikes}) равна 0, и оценку не посчитать`,
+			'проверьте, что в данных есть videoPlayCount и likesCount',
 			2,
 		);
 	}
@@ -753,19 +753,19 @@ export function validarCorpus(reels: readonly ReelCorpus[], rutas: RutasFuentes 
 	const vistos = new Set<string>();
 	const carpetasMp4 = [rutas.instaVideos, rutas.matrizVideos, rutas.referencias];
 	for (const r of reels) {
-		if (vistos.has(r.shortCode)) throw fallo('validar el corpus', `el reel ${r.shortCode} aparece dos veces`, 'avísame: es un bug de corpus.ts', 1);
+		if (vistos.has(r.shortCode)) throw fallo('проверить корпус', `рилс ${r.shortCode} встречается дважды`, 'напишите мне: это ошибка corpus.ts', 1);
 		vistos.add(r.shortCode);
 		if (r.fuentes.some((f) => /comp_/i.test(f))) {
-			throw fallo('validar el corpus', `el reel ${r.shortCode} trae una fuente comp_* (de otra cuenta)`, 'avísame: es un bug de corpus.ts', 1);
+			throw fallo('проверить корпус', `у рилса ${r.shortCode} источник comp_* (другой аккаунт)`, 'напишите мне: это ошибка corpus.ts', 1);
 		}
 		if (r.mp4 !== null) {
 			const nombre = basename(r.mp4);
 			const enCarpeta = carpetasMp4.some((c) => relative(c, r.mp4 as string) === nombre);
 			if (/^comp_/i.test(nombre) || !enCarpeta) {
-				throw fallo('validar el corpus', `el mp4 de ${r.shortCode} (${r.mp4}) no es de una carpeta de reels tuyos`, 'avísame: es un bug de corpus.ts', 1);
+				throw fallo('проверить корпус', `mp4 рилса ${r.shortCode} (${r.mp4}) не из папки ваших рилсов`, 'напишите мне: это ошибка corpus.ts', 1);
 			}
 			if (r.mp4.startsWith(rutas.matrizVideos) && !PATRON_MP4_MATRIZ.test(nombre)) {
-				throw fallo('validar el corpus', `el mp4 de ${r.shortCode} en matriz-viral no es un ig_0*`, 'avísame: es un bug de corpus.ts', 1);
+				throw fallo('проверить корпус', `mp4 рилса ${r.shortCode} в matriz-viral — не ig_0*`, 'напишите мне: это ошибка corpus.ts', 1);
 			}
 		}
 	}
@@ -785,7 +785,7 @@ export function lineaDeError(stderr: string): string {
 /** Argumentos de yt-dlp para bajar un reel SIN cookies (ni de archivo ni del navegador) y sin leer configs. */
 export function argumentosYtDlp(shortCode: string, carpeta: string): string[] {
 	if (!PATRON_SHORTCODE.test(shortCode)) {
-		throw fallo('preparar la bajada', `"${shortCode}" no parece un shortCode de Instagram`, 'revisa el corpus', 1);
+		throw fallo('подготовить скачивание', `"${shortCode}" не похож на shortCode Instagram`, 'проверьте корпус', 1);
 	}
 	return [
 		'--ignore-config',
@@ -987,9 +987,9 @@ export async function recolectar(rutas: RutasFuentes = rutasDe(leerCreador()), s
 
 	if (capturas.length === 0) {
 		throw fallo(
-			'armar el corpus',
-			'no encontré ninguna captura tuya en APIFY, insta-youtube ni matriz-viral',
-			'revisa que las carpetas de creador.json → corpus sigan en su lugar',
+			'собрать корпус',
+			'не нашёл ваших данных ни в APIFY, ни в insta-youtube, ни в matriz-viral',
+			'проверьте, что папки creador.json → corpus на месте',
 			2,
 		);
 	}
@@ -1166,7 +1166,7 @@ async function main(): Promise<void> {
 		}));
 	} catch (error) {
 		const motivo = error instanceof Error ? error.message.split('\n')[0] : String(error);
-		throw fallo('leer las opciones', `no las entiendo (${motivo})`, 'usa: npx tsx herramientas/estilo/corpus.ts [--muestra] [--bajar]', 2);
+		throw fallo('прочитать опции', `не понимаю их (${motivo})`, 'использование: npx tsx herramientas/estilo/corpus.ts [--muestra] [--bajar]', 2);
 	}
 
 	const creador = leerCreador();
@@ -1179,12 +1179,12 @@ async function main(): Promise<void> {
 	let intentos = leerIntentos(RUTAS.referencias);
 	if (values.bajar) {
 		const faltan = top10().filter((r) => r.mp4 === null || r.mp4_incompleto);
-		if (faltan.length === 0) console.log('Bajadas: el top 10 ya tiene todos sus mp4 en local; no bajo nada.');
+		if (faltan.length === 0) console.log('Скачивание: у топ-10 уже есть все mp4 локально; ничего не скачиваю.');
 		const nuevos: Intento[] = [];
 		for (const r of faltan) {
-			console.log(`Bajando ${r.shortCode} con yt-dlp (sin cookies)…`);
+			console.log(`Скачиваю ${r.shortCode} через yt-dlp (без cookies)…`);
 			const intento = await bajarReel(r.shortCode, RUTAS.referencias);
-			console.log(intento.ok ? `  bajó: ${ETIQUETA_RUTA(intento.archivo as string)}` : `  no bajó: ${intento.error}`);
+			console.log(intento.ok ? `  скачано: ${ETIQUETA_RUTA(intento.archivo as string)}` : `  не скачано: ${intento.error}`);
 			nuevos.push(intento);
 		}
 		if (nuevos.length > 0) {
@@ -1266,15 +1266,15 @@ async function main(): Promise<void> {
 		.map(([k, v]) => `${v} en ${k.replace('x', '×')}`)
 		.join(', ');
 	console.log(
-		`Corpus: ${resumen.reels} reels tuyos (${resumen.de_otra_cuenta_descartados} items de otra cuenta descartados, 0 comp_*), ` +
-			`${resumen.con_plays_y_likes} con plays y likes; ${resumen.con_mp4} con mp4 local (${res}).`,
+		`Корпус: ваших рилсов ${resumen.reels} (отброшено элементов другого аккаунта: ${resumen.de_otra_cuenta_descartados}, comp_*: 0),` +
+			`с просмотрами и лайками: ${resumen.con_plays_y_likes}; с локальным mp4: ${resumen.con_mp4} (${res}).`,
 	);
 	console.log(
 		`Ranking: ${ranking.n} reels (fuera: ${Object.entries(resumen.fuera_de_ranking)
 			.map(([k, v]) => `${v} ${k}`)
 			.join(', ')}). Medianas: plays ${miles(ranking.mediana_plays)}, likes ${miles(ranking.mediana_likes)}.`,
 	);
-	console.log('Top 10 histórico:');
+	console.log('Топ-10 за всё время:');
 	for (const t of top) {
 		const donde = t.mp4 ? `${t.resolucion} (${t.mp4_fuente})` : `SIN mp4: ${t.falta}`;
 		console.log(`  ${String(t.rank).padStart(2)}. ${t.shortCode}  puntaje ${t.puntaje?.toFixed(2)}  plays ${miles(t.plays ?? 0)}  ${donde}`);
@@ -1282,7 +1282,7 @@ async function main(): Promise<void> {
 
 	if (values.muestra) {
 		const pares = shortCodesDePares(leerJsonOpcional(RUTA_PARES));
-		if (pares.length === 0) console.warn('Aviso: no encontré pares aceptados en pruebas/pares.json; la muestra no excluye ninguno.');
+		if (pares.length === 0) console.warn('Предупреждение: в pruebas/pares.json нет принятых пар; выборка никого не исключает.');
 		const muestra = elegirMuestra(reels, {...MUESTRA_POR_DEFECTO, excluir: new Set(pares), medianaPuntaje: ranking.mediana_puntaje});
 		const sinMp4 = muestra.miembros.filter((m) => m.mp4 === null).map((m) => m.shortCode);
 		const faltanMotivos = sinMp4.filter((sc) => !motivosInsta.has(sc));
@@ -1306,12 +1306,12 @@ async function main(): Promise<void> {
 			reels: muestra.miembros,
 		});
 		console.log(
-			`Muestra: top ${muestra.n.top} · recientes ${muestra.n.recientes} (de ${muestra.candidatos.recientes} candidatos, ${muestra.candidatos.recientes_con_puntaje} con puntaje) · ` +
-				`resto ${muestra.n.resto} (de ${muestra.candidatos.resto}) = ${muestra.n.total}. Sin los pares: ${pares.join(', ') || 'ninguno'}.`,
+			`Выборка: топ ${muestra.n.top} · недавние ${muestra.n.recientes} (из ${muestra.candidatos.recientes} кандидатов, с оценкой ${muestra.candidatos.recientes_con_puntaje}) ·` +
+				`остальные ${muestra.n.resto} (из ${muestra.candidatos.resto}) = ${muestra.n.total}. Без пар: ${pares.join(', ') || 'нет'}.`,
 		);
-		console.log(`Escribí ${relative(RAIZ, SALIDA_CORPUS)} y ${relative(RAIZ, SALIDA_MUESTRA)}.`);
+		console.log(`Записано: ${relative(RAIZ, SALIDA_CORPUS)} и ${relative(RAIZ, SALIDA_MUESTRA)}.`);
 	} else {
-		console.log(`Escribí ${relative(RAIZ, SALIDA_CORPUS)}.`);
+		console.log(`Записано: ${relative(RAIZ, SALIDA_CORPUS)}.`);
 	}
 }
 

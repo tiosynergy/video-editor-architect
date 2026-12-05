@@ -88,12 +88,12 @@ export function quitarCroma(img: ImagenRGBA, croma: Croma | 'auto' = 'verde'): R
 	const elegido = croma === 'auto' ? detectarCroma(llave) : croma;
 	const hex = `#${llave.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 	if (!elegido) {
-		throw fallo('quitar el croma', `la orilla de la imagen (${hex}) no parece verde, azul ni magenta`, 'pásame el sticker sobre croma, o usa procesar.ts para fondos lisos', 2);
+		throw fallo('убрать хромакей', `край изображения (${hex}) не похож на зелёный, синий или пурпурный`, 'дайте мне стикер на хромакее или используйте procesar.ts для однотонного фона', 2);
 	}
 	const sK = excesoCroma(llave[0], llave[1], llave[2], elegido);
 	const qK = sK / Math.max(1, brilloCroma(llave[0], llave[1], llave[2], elegido));
 	if (sK < 40 || qK < 0.25) {
-		throw fallo('quitar el croma', `la orilla de la imagen (${hex}) no parece croma ${elegido}`, `revisa --croma (verde, azul o magenta) o usa --croma auto`, 2);
+		throw fallo('убрать хромакей', `край изображения (${hex}) не похож на хромакей ${elegido}`, `проверьте --croma (verde, azul или magenta) или используйте --croma auto`, 2);
 	}
 	const {ancho, alto, datos} = img;
 	const n = ancho * alto;
@@ -162,14 +162,14 @@ async function main(): Promise<void> {
 		},
 	});
 	if (positionals.length !== 1) {
-		throw fallo('leer los argumentos', 'espero exactamente una imagen', 'usa: npx tsx herramientas/stickers/ia-post.ts <png> [--croma verde]', 2);
+		throw fallo('прочитать аргументы', 'нужно ровно одно изображение', 'использование: npx tsx herramientas/stickers/ia-post.ts <png> [--croma verde]', 2);
 	}
 	const croma = values.croma as Croma | 'auto';
 	if (!['verde', 'azul', 'magenta', 'auto'].includes(croma)) {
-		throw fallo('leer las opciones', `--croma debe ser verde, azul, magenta o auto (llegó ${values.croma})`, 'usa --croma verde', 2);
+		throw fallo('прочитать опции', `--croma должен быть verde, azul, magenta или auto (получено ${values.croma})`, 'используйте --croma verde', 2);
 	}
 	const ruta = resolve(positionals[0]);
-	if (!existsSync(ruta)) throw fallo('leer la imagen', `no existe ${positionals[0]}`, 'revisa la ruta del PNG que bajaste de Higgsfield', 2);
+	if (!existsSync(ruta)) throw fallo('прочитать изображение', `нет файла ${positionals[0]}`, 'проверьте путь к PNG, скачанному из Higgsfield', 2);
 	const destino = revisarDestino(values.destino!);
 	const rutaCatalogo = join(destino, 'catalogo.json');
 	let catalogo = leerCatalogo(rutaCatalogo);
@@ -178,15 +178,15 @@ async function main(): Promise<void> {
 	const origenSha = sha256(bytes);
 	const ocupados = new Map(catalogo.map((f) => [f.id, String((f.origen as {sha256?: string} | undefined)?.sha256 ?? '')]));
 	const id = values.id ? aSlug(values.id) : idParaArchivo('ia', basename(ruta), ocupados, origenSha);
-	if (!id) throw fallo('leer las opciones', '--id quedó vacío', 'usa letras y números (ej. --id ia-mascota-laptop)', 2);
+	if (!id) throw fallo('прочитать опции', '--id пустой', 'используйте буквы и цифры (например --id ia-mascota-laptop)', 2);
 	const previa = catalogo.find((f) => f.id === id);
 	const archivoSalida = join(destino, `${id}.png`);
 	if (previa && !values.forzar && existsSync(archivoSalida) && (previa.origen as {sha256?: string} | undefined)?.sha256 === origenSha) {
-		console.log(`Saltado: ${relative(RAIZ, archivoSalida)} ya está en el catálogo con la misma imagen (usa --forzar para rehacerlo).`);
+		console.log(`Пропущено: ${relative(RAIZ, archivoSalida)} уже есть в каталоге с тем же изображением (используйте --forzar, чтобы пересоздать).`);
 		return;
 	}
 	if (previa && !values.forzar && (previa.origen as {sha256?: string} | undefined)?.sha256 !== origenSha) {
-		throw fallo('guardar el sticker', `ya existe ${id} hecho con otra imagen`, 'elige otro --id o usa --forzar para reemplazarlo', 2);
+		throw fallo('сохранить стикер', `${id} уже существует, сделанный из другого изображения`, 'выберите другой --id или используйте --forzar, чтобы заменить его', 2);
 	}
 
 	const original = decodificarImagen(ruta);

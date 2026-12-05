@@ -134,16 +134,16 @@ export function leerPerfilMotor(opciones: {raiz?: string; estilo?: string} = {})
 	const raiz = opciones.raiz ?? RAIZ_CREADOR;
 	const id = opciones.estilo ?? leerCreador({raiz}).estilo_activo;
 	if (!id) return structuredClone(MOTOR_NEUTRO);
-	if (!PATRON_ID_ESTILO.test(id)) throw fallo('leer el perfil del estilo', `"${id}" no es un id de estilo válido`, 'usa minúsculas, números y guiones (la carpeta de estilo/estilos/)', 2);
+	if (!PATRON_ID_ESTILO.test(id)) throw fallo('прочитать профиль стиля', `"${id}" — некорректный id стиля`, 'используйте строчные буквы, цифры и дефисы (папка в estilo/estilos/)', 2);
 	const ruta = rutaPerfil(id, raiz);
 	if (!existsSync(ruta)) {
-		throw fallo('leer el perfil del estilo', `no existe ${rel(raiz, ruta)} (estilo "${id}")`, 'revisa estilo_activo en creador.json o crea el estilo', 2);
+		throw fallo('прочитать профиль стиля', `нет файла ${rel(raiz, ruta)} (стиль "${id}")`, 'проверьте estilo_activo в creador.json или создайте стиль', 2);
 	}
 	let perfil: unknown;
 	try {
 		perfil = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer el perfil del estilo', `${rel(raiz, ruta)} no es JSON válido`, 'corrígelo', 2);
+		throw fallo('прочитать профиль стиля', `${rel(raiz, ruta)} — некорректный JSON`, 'исправьте его', 2);
 	}
 	const crudo = typeof perfil === 'object' && perfil !== null ? (perfil as {motor?: unknown}).motor : undefined;
 	const base = structuredClone(MOTOR_NEUTRO);
@@ -152,7 +152,7 @@ export function leerPerfilMotor(opciones: {raiz?: string; estilo?: string} = {})
 	const r = PerfilMotorParcialEsquema.safeParse(crudo);
 	if (!r.success) {
 		const detalle = r.error.issues.map((i) => `motor.${i.path.join('.')}: ${i.message}`).join('; ');
-		throw fallo('leer el perfil del estilo', `${rel(raiz, ruta)} trae un "motor" con forma mala (${detalle})`, 'corrígelo (forma en herramientas/lib/perfil-estilo.ts)', 2, r.error.issues);
+		throw fallo('прочитать профиль стиля', `в ${rel(raiz, ruta)} раздел "motor" неправильной формы (${detalle})`, 'исправьте его (форма описана в herramientas/lib/perfil-estilo.ts)', 2, r.error.issues);
 	}
 	const p = r.data;
 	const claves = (['velocidad', 'aires', 'zona', 'ritmo', 'zooms', 'decisiones'] as const).filter((k) => p[k] !== undefined);

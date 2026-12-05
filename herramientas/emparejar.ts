@@ -293,7 +293,7 @@ function redondear(x: number | null, decimales: number): number | null {
 /** Candado: todo lo que escribimos queda dentro del proyecto (tus originales son solo lectura). */
 function asegurarDentroDelProyecto(ruta: string): void {
 	if (!resolve(ruta).startsWith(RAIZ + sep)) {
-		throw fallo('escribir un archivo de trabajo', `${ruta} queda fuera del proyecto`, 'avísame: es un error del emparejador', 1);
+		throw fallo('записать рабочий файл', `${ruta} вне проекта`, 'напишите мне: это ошибка сопоставителя', 1);
 	}
 }
 
@@ -376,13 +376,13 @@ async function main(): Promise<void> {
 	console.log('Emparejar · crudo ↔ reel publicado\n');
 	requerirHandle(CREADOR, 'emparejar crudos con reels');
 	if (!existsSync(CARPETA_CRUDOS)) {
-		throw fallo('buscar tus crudos', `no existe ${corta(CARPETA_CRUDOS)}`, 'dime en qué carpeta están tus IMG_*.MOV', 2);
+		throw fallo('найти ваши исходники', `нет папки ${corta(CARPETA_CRUDOS)}`, 'скажите, в какой папке ваши IMG_*.MOV', 2);
 	}
 	if (!existsSync(MODELO_WHISPER)) {
 		throw fallo(
-			'confirmar los pares por texto',
-			`no encuentro el modelo de whisper en ${corta(MODELO_WHISPER)}`,
-			'corre npx tsx herramientas/doctor.ts y arregla lo marcado con ✖',
+			'подтвердить пары по тексту',
+			`модели whisper нет в ${corta(MODELO_WHISPER)}`,
+			'запустите npx tsx herramientas/doctor.ts и исправьте отмеченное ✖',
 			2,
 		);
 	}
@@ -411,9 +411,9 @@ async function main(): Promise<void> {
 	const fuentes = [...fuentesRaw, ...(existsSync(ARCHIVO_APIFY) ? [ARCHIVO_APIFY] : [])];
 	if (fuentes.length === 0) {
 		throw fallo(
-			'leer tus reels publicados',
-			`no hay JSON en ${corta(CARPETA_RAW)} ni ${corta(ARCHIVO_APIFY)}`,
-			'dime dónde están los datos de tus reels',
+			'прочитать ваши опубликованные рилсы',
+			`нет JSON ни в ${corta(CARPETA_RAW)}, ни в ${corta(ARCHIVO_APIFY)}`,
+			'скажите, где лежат данные ваших рилсов',
 			2,
 		);
 	}
@@ -429,7 +429,7 @@ async function main(): Promise<void> {
 		const hecho = palabrasPorFuente.get(fuente);
 		if (hecho) return hecho;
 		const {texto, guardado} = await textoInicio(fuente, base, rehacer);
-		console.log(`  ${guardado ? 'texto ya guardado' : 'transcribí'}: primeros ${SEGUNDOS_TEXTO} s de ${base}`);
+		console.log(`  ${guardado ? 'текст уже сохранён' : 'транскрибировано'}: первые ${SEGUNDOS_TEXTO} с из ${base}`);
 		const palabras = normalizarPalabras(texto);
 		palabrasPorFuente.set(fuente, palabras);
 		return palabras;
@@ -511,9 +511,9 @@ async function main(): Promise<void> {
 	const aceptados = pares.filter((p) => p.aceptado);
 	const conCandidato = new Set(candidatos.map((c) => c.crudo.nombre));
 	const sinReel = crudos.filter((c) => !conCandidato.has(c.nombre)).map((c) => c.nombre);
-	console.log(`\nCrudos: ${crudos.length} IMG_*.MOV de ≥ ${DURACION_MINIMA_S} s (de ${movs.length} en ${corta(CARPETA_CRUDOS)})`);
-	console.log(`Reels tuyos: ${reels.length} únicos (${fuentes.length} archivos JSON)`);
-	console.log(`Candidatos por fecha (0–${VENTANA_HORAS} h después de grabar): ${candidatos.length}\n`);
+	console.log(`\nИсходники: ${crudos.length} IMG_*.MOV ≥ ${DURACION_MINIMA_S} с (из ${movs.length} в ${corta(CARPETA_CRUDOS)})`);
+	console.log(`Ваши рилсы: ${reels.length} уникальных (JSON-файлов: ${fuentes.length})`);
+	console.log(`Кандидатов по дате (0–${VENTANA_HORAS} ч после съёмки): ${candidatos.length}\n`);
 	for (const p of pares) {
 		const sim = p.similitud === null ? '   —  ' : p.similitud.toFixed(3);
 		console.log(
@@ -521,21 +521,21 @@ async function main(): Promise<void> {
 		);
 	}
 	const probables = pares.filter((p) => p.probable);
-	console.log(`\nPares aceptados: ${aceptados.length} de ${pares.length} → pruebas/pares.json`);
+	console.log(`\nПринятых пар: ${aceptados.length} из ${pares.length} → pruebas/pares.json`);
 	if (probables.length) {
 		console.log(
-			`Probables pares que la regla de 60 s no acepta (revísalos): ${probables.map((p) => `${nombreCrudo(p.crudo)} → ${p.shortCode}`).join(', ')}`,
+			`Вероятные пары, которые правило 60 с не принимает (проверьте их): ${probables.map((p) => `${nombreCrudo(p.crudo)} → ${p.shortCode}`).join(', ')}`,
 		);
 	}
-	if (sinReel.length) console.log(`Crudos sin reel en la ventana: ${sinReel.join(', ')}`);
-	if (sinFecha.length) console.log(`Crudos sin creation_time (no se pueden emparejar por fecha): ${sinFecha.join(', ')}`);
-	if (ilegibles.length) console.log(`MOV que ffprobe no pudo leer: ${ilegibles.join(', ')}`);
+	if (sinReel.length) console.log(`Исходники без рилса в окне: ${sinReel.join(', ')}`);
+	if (sinFecha.length) console.log(`Исходники без creation_time (по дате не сопоставить): ${sinFecha.join(', ')}`);
+	if (ilegibles.length) console.log(`MOV, которые ffprobe не смог прочитать: ${ilegibles.join(', ')}`);
 
 	if (aceptados.length === 0) {
 		throw fallo(
-			'confirmar ningún par crudo ↔ reel',
-			`de ${candidatos.length} candidatos por fecha, ninguno pasó la similitud de ${UMBRAL_SIMILITUD}`,
-			'dime 1 crudo de ~/Downloads y el shortCode de su reel publicado',
+			'подтвердить хоть одну пару исходник ↔ рилс',
+			`из ${candidatos.length} кандидатов по дате ни один не прошёл порог сходства ${UMBRAL_SIMILITUD}`,
+			'дайте мне 1 исходник из ~/Downloads и shortCode его опубликованного рилса',
 			2,
 		);
 	}

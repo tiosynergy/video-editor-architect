@@ -50,7 +50,7 @@ describe('WebP animado', () => {
 		expect(r.cuadros).toHaveLength(3);
 		expect(r.cuadros[0]).toEqual({ancho: 499, alto: 447, x: 6, y: 28, duracion_ms: 30, desecho: 'fondo', fusion: false});
 		expect(r.cuadros[2]).toMatchObject({duracion_ms: 40, desecho: 'nada', fusion: false});
-		expect(() => parsearInfoWebp('nada')).toThrow(/lienzo/);
+		expect(() => parsearInfoWebp('nada')).toThrow(/холста/);
 	});
 
 	it('PAM RGBA de ida y vuelta', () => {

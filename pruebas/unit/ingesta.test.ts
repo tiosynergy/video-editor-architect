@@ -139,7 +139,7 @@ describe('sondear() con el fixture clip-6s.mp4', () => {
 		const error = await sondear(join(tmp, 'no-existe.mov')).catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(2);
-		expect((error as FalloEditor).message).toMatch(/^No pude .+: .+\. Siguiente paso: .+\.$/);
+		expect((error as FalloEditor).message).toMatch(/^Не получилось .+: .+\. Следующий шаг: .+\.$/);
 	});
 });
 
@@ -161,14 +161,14 @@ describe('detección de HDR (objetos simulados)', () => {
 		expect(s.video.hdr).toBe(true);
 		const error = falloDe(() => revisarApto(s));
 		expect(error.codigo).toBe(2);
-		expect(error.message).toContain('HDR (HLG, arib-std-b67)');
-		expect(error.message).toMatch(/^No pude preparar IMG_9999\.MOV: .+\. Siguiente paso: .+\.$/);
+		expect(error.message).toContain('HDR-видео (HLG, arib-std-b67)');
+		expect(error.message).toMatch(/^Не получилось подготовить IMG_9999\.MOV: .+\. Следующий шаг: .+\.$/);
 	});
 
 	it('un clip PQ (HDR10) también es HDR', () => {
 		const s = interpretarSondeo(crudoSimulado({video: {color_transfer: 'smpte2084'}}), '/x/a.mp4');
 		expect(s.video.hdr).toBe(true);
-		expect(falloDe(() => revisarApto(s)).message).toContain('HDR (PQ, smpte2084)');
+		expect(falloDe(() => revisarApto(s)).message).toContain('HDR-видео (PQ, smpte2084)');
 	});
 
 	it('SDR bt709 o sin dato de color no es HDR', () => {
@@ -496,7 +496,7 @@ describe('CLI de ingesta con un clip HLG real (generado al vuelo)', () => {
 		const slug = '_prueba-unit-hdr';
 		const cli = spawnSync(process.execPath, [TSX_CLI, 'herramientas/ingesta.ts', clip, '--slug', slug], {cwd: RAIZ, encoding: 'utf8'});
 		expect(cli.status).toBe(2);
-		expect(cli.stderr.trim().split('\n').at(-1)).toMatch(/^No pude preparar hlg\.mp4: es un video HDR \(HLG, arib-std-b67\).+\. Siguiente paso: .+\.$/);
+		expect(cli.stderr.trim().split('\n').at(-1)).toMatch(/^Не получилось подготовить hlg\.mp4: это HDR-видео \(HLG, arib-std-b67\).+\. Следующий шаг: .+\.$/);
 		expect(existsSync(join(RAIZ, 'proyectos', slug))).toBe(false);
 	}, 60_000);
 });

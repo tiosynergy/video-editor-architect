@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * Pruebas de herramientas/lib/fallo.ts: el formato de una sola frase con "Siguiente paso:"
+ * Pruebas de herramientas/lib/fallo.ts: el formato de una sola frase con "Следующий шаг:"
  * y los códigos de salida de correr() (1 interno, 2 entrada, 3 servicio/llave/gasto).
  */
 import {spawnSync} from 'node:child_process';
@@ -24,13 +24,13 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TSX = join(RAIZ, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const URL_FALLO = pathToFileURL(join(RAIZ, 'herramientas', 'lib', 'fallo.ts')).href;
 
-/** "No pude <qué>: <por qué>. Siguiente paso: <qué hacer>." en una sola línea. */
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+/** "Не получилось <qué>: <por qué>. Следующий шаг: <qué hacer>." en una sola línea. */
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 
 describe('fallo()', () => {
 	it('arma el mensaje exacto: qué, por qué y siguiente paso', () => {
 		const error = fallo('leer el crudo', 'el archivo no existe', 'revisa la ruta que me diste', 2);
-		expect(error.message).toBe('No pude leer el crudo: el archivo no existe. Siguiente paso: revisa la ruta que me diste.');
+		expect(error.message).toBe('Не получилось leer el crudo: el archivo no existe. Следующий шаг: revisa la ruta que me diste.');
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect(error).toBeInstanceOf(Error);
 		expect(error.name).toBe('FalloEditor');
@@ -39,11 +39,11 @@ describe('fallo()', () => {
 		expect(error.siguientePaso).toBe('revisa la ruta que me diste');
 	});
 
-	it.each([1, 2, 3] as CodigoFallo[])('conserva el código %i y da una sola frase con un solo "Siguiente paso:"', (codigo) => {
+	it.each([1, 2, 3] as CodigoFallo[])('conserva el código %i y da una sola frase con un solo "Следующий шаг:"', (codigo) => {
 		const error = fallo('renderizar el reel', 'Remotion se detuvo', 'vuelve a correr el render', codigo, {interno: 'x'});
 		expect(error.codigo).toBe(codigo);
 		expect(error.message).toMatch(FORMATO);
-		expect(error.message.split('Siguiente paso:')).toHaveLength(2);
+		expect(error.message.split('Следующий шаг:')).toHaveLength(2);
 		expect(error.message).not.toContain('\n');
 		expect(error.detalle).toEqual({interno: 'x'});
 	});
@@ -74,7 +74,7 @@ describe('correr() dentro del proceso', () => {
 		expect(process.exitCode).toBe(codigo);
 		expect(consolaError).toHaveBeenCalledTimes(1);
 		expect(consolaError).toHaveBeenCalledWith(
-			'No pude usar Gemini: no encontré la llave. Siguiente paso: ponla en tu archivo de llaves.',
+			'Не получилось usar Gemini: no encontré la llave. Следующий шаг: ponla en tu archivo de llaves.',
 		);
 		expect(consolaLog).not.toHaveBeenCalled();
 	});
@@ -85,7 +85,7 @@ describe('correr() dentro del proceso', () => {
 			throw fallo('leer el EDL', 'no es JSON', 'revisa edicion-v1.json', 2);
 		});
 		expect(process.exitCode).toBe(2);
-		expect(consolaError).toHaveBeenCalledWith('No pude leer el EDL: no es JSON. Siguiente paso: revisa edicion-v1.json.');
+		expect(consolaError).toHaveBeenCalledWith('Не получилось leer el EDL: no es JSON. Следующий шаг: revisa edicion-v1.json.');
 	});
 
 	it('con un Error genérico sale con 1 y solo muestra su primera línea', async () => {
@@ -96,7 +96,7 @@ describe('correr() dentro del proceso', () => {
 		expect(consolaError).toHaveBeenCalledTimes(1);
 		const mensaje = String(consolaError.mock.calls[0][0]);
 		expect(mensaje).toBe(
-			'No pude terminar: se rompió algo. Siguiente paso: revisa proyectos/_logs/fallos.log y avísame.',
+			'Не получилось закончить: se rompió algo. Следующий шаг: посмотрите proyectos/_logs/fallos.log и напишите мне.',
 		);
 		expect(mensaje).toMatch(FORMATO);
 		expect(mensaje).not.toContain('detalleInterno');
@@ -108,7 +108,7 @@ describe('correr() dentro del proceso', () => {
 		});
 		expect(process.exitCode).toBe(1);
 		expect(consolaError).toHaveBeenCalledWith(
-			'No pude terminar: texto suelto. Siguiente paso: revisa proyectos/_logs/fallos.log y avísame.',
+			'Не получилось закончить: texto suelto. Следующий шаг: посмотрите proyectos/_logs/fallos.log и напишите мне.',
 		);
 	});
 
@@ -162,7 +162,7 @@ describe('correr() como proceso real (npx tsx)', () => {
 			`void correr(() => { throw fallo('leer el crudo', 'no existe', 'revisa la ruta', ${codigo}); });`,
 		);
 		expect(r.codigo).toBe(codigo);
-		expect(r.stderr).toBe('No pude leer el crudo: no existe. Siguiente paso: revisa la ruta.\n');
+		expect(r.stderr).toBe('Не получилось leer el crudo: no existe. Следующий шаг: revisa la ruta.\n');
 		expect(r.stdout).toBe('');
 		const log = join(r.carpeta, 'proyectos', '_logs', 'fallos.log');
 		expect(existsSync(log)).toBe(true);
@@ -173,7 +173,7 @@ describe('correr() como proceso real (npx tsx)', () => {
 		const r = correrScript(`void correr(() => { throw new Error('algo inesperado'); });`);
 		expect(r.codigo).toBe(1);
 		expect(r.stderr).toBe(
-			'No pude terminar: algo inesperado. Siguiente paso: revisa proyectos/_logs/fallos.log y avísame.\n',
+			'Не получилось закончить: algo inesperado. Следующий шаг: посмотрите proyectos/_logs/fallos.log и напишите мне.\n',
 		);
 	});
 

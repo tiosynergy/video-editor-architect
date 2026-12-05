@@ -535,7 +535,7 @@ describe('estilo.json armado', () => {
 		}
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(2);
-		expect(() => leerEstilo(join(tmp, 'no-existe.json'))).toThrow(/no existe/);
+		expect(() => leerEstilo(join(tmp, 'no-existe.json'))).toThrow(/нет файла/);
 	});
 
 	it('compatibilidad: leerMiniEstilo (subtitulos.ts) lee la sección subtitulos de estilo.json', () => {

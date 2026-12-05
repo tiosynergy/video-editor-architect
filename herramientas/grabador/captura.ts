@@ -77,7 +77,7 @@ export function dimensionesImagen(buf: Buffer): {ancho: number; alto: number; fo
 			i += 2 + largo;
 		}
 	}
-	throw fallo('leer el tamaño de la imagen', 'no es un PNG ni un JPEG que pueda leer', 'revisa el archivo', 1);
+	throw fallo('прочитать размер изображения', 'это не PNG и не JPEG, который я могу прочитать', 'проверьте файл', 1);
 }
 
 export type OpcionesGrabadora = {
@@ -170,7 +170,7 @@ export type ResultadoCodificar = {cuadros: number; duracion_s: number; segundos:
  * toma a medias nunca queda con el nombre final.
  */
 export async function codificarToma(op: OpcionesCodificar): Promise<ResultadoCodificar> {
-	if (op.cuadros.length === 0) throw fallo('codificar la toma', 'no llegó ningún cuadro', 'revisa que la ventana del estudio estuviera visible al grabar', 1);
+	if (op.cuadros.length === 0) throw fallo('закодировать дубль', 'не пришло ни одного кадра', 'проверьте, что окно студии было видно во время записи', 1);
 	const t0Ms = performance.now();
 	const tiempos = op.cuadros.map((c) => c.ts - op.t0);
 	const ultimo = op.keep[op.keep.length - 1];
@@ -199,7 +199,7 @@ export async function codificarToma(op: OpcionesCodificar): Promise<ResultadoCod
 	});
 	const cierre = new Promise<number | null>((listo, falla) => {
 		ff.on('error', (e: NodeJS.ErrnoException) =>
-			falla(e.code === 'ENOENT' ? fallo('codificar la toma', 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú)', 2, e) : e),
+			falla(e.code === 'ENOENT' ? fallo('закодировать дубль', 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts)', 2, e) : e),
 		);
 		ff.on('close', (c) => listo(c));
 	});
@@ -235,7 +235,7 @@ export async function codificarToma(op: OpcionesCodificar): Promise<ResultadoCod
 	const codigo = await fin;
 	if (codigo !== 0) {
 		rmSync(tmp, {force: true});
-		throw fallo('codificar la toma', `ffmpeg salió con ${codigo}`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, err});
+		throw fallo('закодировать дубль', `ffmpeg завершился с ${codigo}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, err});
 	}
 	renameSync(tmp, op.salida);
 	return {cuadros: salidaK.length, duracion_s: salidaK.length / FPS, segundos: (performance.now() - t0Ms) / 1000, repetidos};
@@ -248,7 +248,7 @@ export function miniatura(entrada: string | Buffer, ancho: number, opciones: {ti
 	args.push('-i', typeof entrada === 'string' ? entrada : 'pipe:0', '-frames:v', '1', '-vf', `scale=${ancho}:-2:flags=lanczos`, '-q:v', '3', '-f', 'mjpeg', 'pipe:1');
 	const r = spawnSync('ffmpeg', args, {input: typeof entrada === 'string' ? undefined : entrada, maxBuffer: 64 * 1024 * 1024});
 	if (r.status !== 0 || !r.stdout?.length) {
-		throw fallo('hacer la miniatura', `ffmpeg salió con ${r.status}`, 'revisa que el archivo exista y sea una imagen o video', 1, r.stderr?.toString());
+		throw fallo('сделать миниатюру', `ffmpeg завершился с ${r.status}`, 'проверьте, что файл существует и это изображение или видео', 1, r.stderr?.toString());
 	}
 	return r.stdout;
 }
@@ -265,7 +265,7 @@ export async function hojaDeContacto(
 	op: {columnas: number; titulo: string},
 ): Promise<string> {
 	const {Resvg} = await import('@resvg/resvg-js');
-	if (minis.length === 0) throw fallo('armar la hoja de contacto', 'no hay miniaturas', 'revisa la prueba', 1);
+	if (minis.length === 0) throw fallo('собрать контактный лист', 'нет миниатюр', 'проверьте тест', 1);
 	const dims = minis.map((m) => dimensionesImagen(m.jpeg));
 	const anchoCelda = Math.max(...dims.map((d) => d.ancho));
 	const altoCelda = Math.max(...dims.map((d) => d.alto));

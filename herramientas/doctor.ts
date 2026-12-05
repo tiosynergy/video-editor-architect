@@ -122,7 +122,7 @@ function seguro(item: string, obligatorio: boolean, fn: () => Chequeo): Chequeo 
 		return fn();
 	} catch (error) {
 		const motivo = error instanceof Error ? error.message.split('\n')[0] : String(error);
-		return {item, ok: false, obligatorio, detalle: `no pude revisarlo (${motivo})`};
+		return {item, ok: false, obligatorio, detalle: `не удалось проверить (${motivo})`};
 	}
 }
 
@@ -176,7 +176,7 @@ export function revisarConfigsPlaywright(rutas: string[], home = homedir()): Che
 		try {
 			datos = JSON.parse(readFileSync(ruta, 'utf8'));
 		} catch {
-			hallazgos.push(`${corta(ruta, home)} no es JSON válido`);
+			hallazgos.push(`${corta(ruta, home)} — некорректный JSON`);
 			continue;
 		}
 		const problemas = problemasConfigPlaywright(datos);
@@ -187,7 +187,7 @@ export function revisarConfigsPlaywright(rutas: string[], home = homedir()): Che
 			item,
 			ok: false,
 			obligatorio: true,
-			detalle: `${hallazgos.join('; ')} → quita esas claves (o borra el archivo) para que el navegador quede en memoria`,
+			detalle: `${hallazgos.join('; ')} → уберите эти ключи (или удалите файл), чтобы браузер работал в памяти`,
 		};
 	}
 	return {
@@ -197,7 +197,7 @@ export function revisarConfigsPlaywright(rutas: string[], home = homedir()): Che
 		detalle:
 			revisados === 0
 				? 'sin config (perfil en memoria por defecto)'
-				: `${revisados} config sin userDataDir, isolated:false ni cdpEndpoint`,
+				: `конфигов без userDataDir, isolated:false и cdpEndpoint: ${revisados}`,
 	};
 }
 
@@ -269,7 +269,7 @@ export function chequeosLlaves({home, env}: {home: string; env: Entorno}): {
 	if (soloEntorno.length) {
 		const una = soloEntorno.length === 1;
 		notas.push(
-			`${soloEntorno.join(' y ')} ${una ? 'está' : 'están'} solo en tu shell: cualquier proceso ${una ? 'la' : 'las'} ve. Recomendado: ${una ? 'pásala' : 'pásalas'} a ~/.config/claude-editor/.env (600) y quita el export de tu perfil.`,
+			`${soloEntorno.join(' и ')} ${una ? 'есть' : 'есть'} только в вашей оболочке: любой процесс ${una ? 'её' : 'их'} видит. Рекомендуется ${una ? 'перенести её' : 'перенести их'} в ~/.config/claude-editor/.env (600) и убрать export из профиля.`,
 		);
 	}
 	const enAmbos = revisadas.filter((l) => l.enEntorno && l.enArchivo).map((l) => l.nombre);
@@ -299,7 +299,7 @@ function chequeoNode(): Chequeo {
 	const mayor = Number(version.split('.')[0]);
 	return mayor >= 24
 		? {item: 'Node ≥ 24', ok: true, obligatorio: true, detalle: `v${version}`}
-		: {item: 'Node ≥ 24', ok: false, obligatorio: true, detalle: `tienes v${version}: instala Node 24 o más nuevo (${comoInstalar('node')})`};
+		: {item: 'Node ≥ 24', ok: false, obligatorio: true, detalle: `у вас v${version}: установите Node 24 или новее (${comoInstalar('node')})`};
 }
 
 function chequeoFfmpeg(s: Sistema): Chequeo {
@@ -307,20 +307,20 @@ function chequeoFfmpeg(s: Sistema): Chequeo {
 	const requeridos = filtrosRequeridos(s);
 	const v = ejecutar('ffmpeg', ['-hide_banner', '-version']);
 	if (!v.ok) {
-		return {item, ok: false, obligatorio: true, detalle: `no está en tu PATH → ${comoInstalar('ffmpeg', s)}`};
+		return {item, ok: false, obligatorio: true, detalle: `нет в PATH → ${comoInstalar('ffmpeg', s)}`};
 	}
 	const version = /ffmpeg version (\S+)/.exec(v.salida)?.[1] ?? '¿?';
 	const filtros = ejecutar('ffmpeg', ['-hide_banner', '-filters']);
 	const faltan = filtrosFaltantes(filtros.salida, requeridos);
 	if (!filtros.ok || faltan.length) {
-		return {item, ok: false, obligatorio: true, detalle: `${version} · faltan filtros: ${(filtros.ok ? faltan : ['(no pude listar filtros)']).join(', ')}`};
+		return {item, ok: false, obligatorio: true, detalle: `${version} · не хватает фильтров: ${(filtros.ok ? faltan : ['(не удалось получить список фильтров)']).join(', ')}`};
 	}
 	return {item, ok: true, obligatorio: true, detalle: `${version} · ${requeridos.length} de ${requeridos.length} filtros (${requeridos.join(', ')})`};
 }
 
 function chequeoFfprobe(s: Sistema): Chequeo {
 	const v = ejecutar('ffprobe', ['-hide_banner', '-version']);
-	if (!v.ok) return {item: 'ffprobe', ok: false, obligatorio: true, detalle: `no está en tu PATH → viene con ffmpeg (${comoInstalar('ffmpeg', s)})`};
+	if (!v.ok) return {item: 'ffprobe', ok: false, obligatorio: true, detalle: `нет в PATH → идёт вместе с ffmpeg (${comoInstalar('ffmpeg', s)})`};
 	return {item: 'ffprobe', ok: true, obligatorio: true, detalle: /ffprobe version (\S+)/.exec(v.salida)?.[1] ?? 'versión desconocida'};
 }
 
@@ -336,18 +336,18 @@ function versionWhisper(binario: string): string | null {
 function chequeoBinarioWhisper(nombre: BinarioWhisper, s: Sistema): Chequeo {
 	const ruta = binarioWhisper(nombre);
 	if (!ruta) {
-		return {item: nombre, ok: false, obligatorio: true, detalle: `no está en tu PATH → viene con whisper.cpp: ${comoInstalar('whisper-cpp', s)}`};
+		return {item: nombre, ok: false, obligatorio: true, detalle: `нет в PATH → идёт вместе с whisper.cpp: ${comoInstalar('whisper-cpp', s)}`};
 	}
 	const ayuda = ejecutar(ruta, ['-h'], 20_000);
 	if (!ayuda.ok) return {item: nombre, ok: false, obligatorio: true, detalle: `${corta(ruta)} no arranca (falló \`-h\`)`};
 	const version = versionWhisper(ruta);
-	const nota = version && version !== WHISPER_FIJO ? ` (los tiempos se calibraron con ${WHISPER_FIJO})` : '';
+	const nota = version && version !== WHISPER_FIJO ? ` (тайминги калибровались на ${WHISPER_FIJO})` : '';
 	return {item: nombre, ok: true, obligatorio: true, detalle: `${version ?? corta(ruta)}${nota}`};
 }
 
 function chequeoArchivo(item: string, ruta: string, minimoBytes: number, comoConseguirlo: string): Chequeo {
 	if (!existsSync(ruta)) {
-		return {item, ok: false, obligatorio: true, detalle: `no está en ${corta(ruta)} → ${comoConseguirlo}`};
+		return {item, ok: false, obligatorio: true, detalle: `нет в ${corta(ruta)} → ${comoConseguirlo}`};
 	}
 	const tamano = statSync(ruta).size;
 	if (tamano < minimoBytes) {
@@ -359,38 +359,38 @@ function chequeoArchivo(item: string, ruta: string, minimoBytes: number, comoCon
 function chequeoSwift(): Chequeo {
 	const v = ejecutar('swiftc', ['--version']);
 	if (!v.ok) {
-		return {item: 'swiftc', ok: false, obligatorio: false, detalle: `no responde → ${comoInstalar('swift', 'mac')} (sin él se usa el motor de visión en Python)`};
+		return {item: 'swiftc', ok: false, obligatorio: false, detalle: `не отвечает → ${comoInstalar('swift', 'mac')} (без него используется движок зрения на Python)`};
 	}
 	return {item: 'swiftc', ok: true, obligatorio: false, detalle: `Swift ${/Swift version (\S+)/.exec(v.salida)?.[1] ?? '¿?'}`};
 }
 
 function chequeoUv(s: Sistema): Chequeo {
 	const v = ejecutar('uv', ['--version']);
-	if (!v.ok) return {item: 'uv', ok: false, obligatorio: true, detalle: `no está en tu PATH → ${comoInstalar('uv', s)}`};
+	if (!v.ok) return {item: 'uv', ok: false, obligatorio: true, detalle: `нет в PATH → ${comoInstalar('uv', s)}`};
 	return {item: 'uv', ok: true, obligatorio: true, detalle: /uv (\S+)/.exec(v.salida)?.[1] ?? 'versión desconocida'};
 }
 
 function chequeoYtDlp(s: Sistema): Chequeo {
 	const v = ejecutar('yt-dlp', ['--version']);
-	if (!v.ok) return {item: 'yt-dlp', ok: false, obligatorio: false, detalle: `no está en tu PATH (hace falta para bajar reels de referencia) → ${comoInstalar('yt-dlp', s)}`};
+	if (!v.ok) return {item: 'yt-dlp', ok: false, obligatorio: false, detalle: `нет в PATH (нужен, чтобы скачивать рилсы-образцы) → ${comoInstalar('yt-dlp', s)}`};
 	return {item: 'yt-dlp', ok: true, obligatorio: false, detalle: v.salida.trim().split(/\s+/)[0] || 'versión desconocida'};
 }
 
-const INSTALAR_VENV = 'uv venv .venv --python 3.12 y uv pip install --python <python del .venv> -r herramientas/py/requirements.txt';
+const INSTALAR_VENV = 'uv venv .venv --python 3.12 и uv pip install --python <python из .venv> -r herramientas/py/requirements.txt';
 
 function chequeoVenv(raiz: string, s: Sistema): Chequeo {
 	const item = '.venv (fonttools + pathops)';
-	const instalar = `corre ${INSTALAR_VENV}`;
+	const instalar = `запустите ${INSTALAR_VENV}`;
 	const python = pythonVenv({raiz, sistema: s});
-	if (!existsSync(python)) return {item, ok: false, obligatorio: true, detalle: `no existe .venv → ${instalar}`};
+	if (!existsSync(python)) return {item, ok: false, obligatorio: true, detalle: `нет .venv → ${instalar}`};
 	const r = ejecutar(python, ['-c', 'import sys, fontTools, pathops; print(sys.version.split()[0], fontTools.version, pathops.__version__)']);
-	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `no importa fontTools o pathops → ${instalar}`};
+	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `не импортируются fontTools или pathops → ${instalar}`};
 	const [py, fonttools, pathops] = r.salida.trim().split(/\s+/);
 	const instancer = ejecutar(python, ['-m', 'fontTools', 'varLib.instancer', '--help']);
-	if (!instancer.ok) return {item, ok: false, obligatorio: true, detalle: `\`fonttools varLib.instancer --help\` falla → ${instalar}`};
+	if (!instancer.ok) return {item, ok: false, obligatorio: true, detalle: `\`fonttools varLib.instancer --help\` падает → ${instalar}`};
 	const detalle = `Python ${py} · fonttools ${fonttools} · skia-pathops ${pathops}`;
 	if (fonttools !== PINES_PYTHON.fonttools || pathops !== PINES_PYTHON.pathops) {
-		return {item, ok: false, obligatorio: true, detalle: `${detalle}, pero se fijan ${PINES_PYTHON.fonttools} y ${PINES_PYTHON.pathops} → ${instalar}`};
+		return {item, ok: false, obligatorio: true, detalle: `${detalle}, а зафиксированы ${PINES_PYTHON.fonttools} и ${PINES_PYTHON.pathops} → ${instalar}`};
 	}
 	return {item, ok: true, obligatorio: true, detalle};
 }
@@ -404,10 +404,10 @@ function chequeoVision(raiz: string, s: Sistema): Chequeo {
 		return {item, ok: true, obligatorio: true, detalle: 'Apple Vision (herramientas/bin/ocr, cara y mascara compilados)'};
 	}
 	const python = pythonVenv({raiz, sistema: s});
-	const instalar = `corre ${INSTALAR_VENV}`;
-	if (!existsSync(python)) return {item, ok: false, obligatorio: true, detalle: `motor Python sin .venv → ${instalar}`};
+	const instalar = `запустите ${INSTALAR_VENV}`;
+	if (!existsSync(python)) return {item, ok: false, obligatorio: true, detalle: `движок Python без .venv → ${instalar}`};
 	const r = ejecutar(python, ['-c', 'import rapidocr, mediapipe, numpy; print(mediapipe.__version__)'], 60_000);
-	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `motor Python: no importa rapidocr o mediapipe → ${instalar}`};
+	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `движок Python: не импортируются rapidocr или mediapipe → ${instalar}`};
 	const faltanBin = s === 'mac' ? herramientas.filter((h) => !existsSync(binarioVision(h, raiz))) : [];
 	const nota = faltanBin.length ? ` (en macOS puedes compilar Apple Vision: sh herramientas/vision/compilar.sh y compilar-cara.sh)` : '';
 	return {item, ok: true, obligatorio: true, detalle: `RapidOCR + MediaPipe ${r.salida.trim().split(/\s+/).pop()} · modelos en ${corta(rutaModelos())}${nota}`};
@@ -420,7 +420,7 @@ function chequeoAlinear(raiz: string, s: Sistema): Chequeo {
 	const r = existsSync(python) ? ejecutar(python, ['-c', 'import ctc_forced_aligner, onnxruntime']) : {ok: false, salida: '', noExiste: true};
 	return r.ok
 		? {item, ok: true, obligatorio: false, detalle: 'ctc-forced-aligner + onnxruntime (el modelo se baja la primera vez a ~/.cache/huggingface)'}
-		: {item, ok: false, obligatorio: false, detalle: 'falta ctc-forced-aligner en el .venv (solo para alinear un texto al audio) → uv pip install --python <python del .venv> ctc-forced-aligner==1.0.2'};
+		: {item, ok: false, obligatorio: false, detalle: 'в .venv нет ctc-forced-aligner (нужен только для выравнивания текста по аудио) → uv pip install --python <python из .venv> ctc-forced-aligner==1.0.2'};
 }
 
 function chequeoChrome(home: string, s: Sistema, env: Entorno): Chequeo {
@@ -429,17 +429,17 @@ function chequeoChrome(home: string, s: Sistema, env: Entorno): Chequeo {
 	if (s === 'mac') {
 		const apps = ['/Applications/Google Chrome.app', join(home, 'Applications', 'Google Chrome.app')];
 		const app = apps.find((a) => existsSync(join(a, 'Contents', 'MacOS', 'Google Chrome')));
-		if (!app) return {item, ok: false, obligatorio: true, detalle: `no está en /Applications → ${instalar}`};
+		if (!app) return {item, ok: false, obligatorio: true, detalle: `нет в /Applications → ${instalar}`};
 		const v = ejecutar('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(app, 'Contents', 'Info.plist')]);
 		return {item, ok: true, obligatorio: true, detalle: v.ok ? v.salida.trim() : corta(app, home)};
 	}
 	if (s === 'windows') {
 		const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter((b): b is string => !!b);
 		const exe = bases.map((b) => join(b, 'Google', 'Chrome', 'Application', 'chrome.exe')).find((r) => existsSync(r));
-		return exe ? {item, ok: true, obligatorio: true, detalle: corta(exe, home)} : {item, ok: false, obligatorio: true, detalle: `no lo encuentro → ${instalar}`};
+		return exe ? {item, ok: true, obligatorio: true, detalle: corta(exe, home)} : {item, ok: false, obligatorio: true, detalle: `не нахожу → ${instalar}`};
 	}
 	const bin = ['google-chrome', 'google-chrome-stable'].map((n) => ejecutable(n)).find(Boolean);
-	if (!bin) return {item, ok: false, obligatorio: true, detalle: `no está en tu PATH → ${instalar}`};
+	if (!bin) return {item, ok: false, obligatorio: true, detalle: `нет в PATH → ${instalar}`};
 	const v = ejecutar(bin, ['--version']);
 	return {item, ok: true, obligatorio: true, detalle: v.ok ? v.salida.trim() : bin};
 }
@@ -471,24 +471,24 @@ function chequeoChromiumPlaywright(raiz: string, home: string, s: Sistema, env: 
 			item,
 			ok: false,
 			obligatorio: true,
-			detalle: `falta chromium-${chromium.revision} (playwright ${versionPlaywright}) en ${corta(cache, home)} → corre \`npx playwright install chromium\` (descarga gratis)`,
+			detalle: `нет chromium-${chromium.revision} (playwright ${versionPlaywright}) в ${corta(cache, home)} → запустите \`npx playwright install chromium\` (бесплатная загрузка)`,
 		};
 	}
-	return {item, ok: true, obligatorio: true, detalle: `chromium-${chromium.revision}${chromium.browserVersion ? ` (${chromium.browserVersion})` : ''} para playwright ${versionPlaywright}`};
+	return {item, ok: true, obligatorio: true, detalle: `chromium-${chromium.revision}${chromium.browserVersion ? ` (${chromium.browserVersion})` : ''} для playwright ${versionPlaywright}`};
 }
 
 function chequeoRetina(): Chequeo {
 	const r = ejecutar('system_profiler', ['SPDisplaysDataType'], 60_000);
-	if (!r.ok) return {item: 'Pantalla Retina', ok: false, obligatorio: false, detalle: 'no pude leer system_profiler'};
+	if (!r.ok) return {item: 'Pantalla Retina', ok: false, obligatorio: false, detalle: 'не удалось прочитать system_profiler'};
 	const retina = detectarRetina(r.salida);
 	return retina.hay
 		? {item: 'Pantalla Retina', ok: true, obligatorio: false, detalle: retina.detalle}
-		: {item: 'Pantalla Retina', ok: false, obligatorio: false, detalle: 'no la veo: si es una laptop, abre la tapa (sirve para grabar demos nítidas; sin ella se fuerza DPR 2)'};
+		: {item: 'Pantalla Retina', ok: false, obligatorio: false, detalle: 'не вижу его: если это ноутбук, откройте крышку (нужно для чётких демо; без него принудительно DPR 2)'};
 }
 
 /** Aviso fijo: Remotion tiene su propia licencia. */
 export const NOTA_REMOTION =
-	'Remotion es gratis para personas y empresas chicas; una empresa con más de 3 empleados necesita su licencia de empresa (https://www.remotion.dev/license).';
+	'Remotion бесплатен для частных лиц и небольших компаний; компании больше 3 сотрудников нужна корпоративная лицензия (https://www.remotion.dev/license).';
 
 // ───────────────────────── tabla de dependencias ─────────────────────────
 
@@ -576,20 +576,20 @@ export function diagnosticar({
 
 async function main(): Promise<void> {
 	const {chequeos, notas} = diagnosticar();
-	console.log(`Doctor · Claude Editor de Video (${sistema()})\n`);
+	console.log(`Doctor · Claude Video Editor (${sistema()})\n`);
 	console.log(formatearTabla(chequeos));
 	const obligatorios = chequeos.filter((c) => c.obligatorio);
 	const faltan = obligatorios.filter((c) => !c.ok);
 	const avisos = chequeos.filter((c) => !c.obligatorio);
 	console.log(
-		`\nObligatorio: ${obligatorios.length - faltan.length} de ${obligatorios.length} ✔ · Avisos: ${avisos.filter((c) => c.ok).length} de ${avisos.length} ✔ (no cambian el código de salida)`,
+		`\nОбязательное: ${obligatorios.length - faltan.length} из ${obligatorios.length} ✔ · Предупреждения: ${avisos.filter((c) => c.ok).length} из ${avisos.length} ✔ (не влияют на код выхода)`,
 	);
 	for (const nota of notas) console.log(`Nota: ${nota}`);
 	if (faltan.length) {
 		throw fallo(
-			'dejar listo tu entorno',
-			`falta lo obligatorio en ${faltan.length} ${faltan.length === 1 ? 'punto' : 'puntos'} (${faltan.map((c) => c.item).join(', ')})`,
-			'arregla lo marcado con ✖ (cada fila dice cómo) y vuelve a correr npx tsx herramientas/doctor.ts',
+			'подготовить окружение',
+			`не хватает обязательного: ${faltan.length} ${faltan.length === 1 ? 'пункт' : 'пунктов'} (${faltan.map((c) => c.item).join(', ')})`,
+			'исправьте отмеченное ✖ (в каждой строке написано как) и снова запустите npx tsx herramientas/doctor.ts',
 			2,
 		);
 	}

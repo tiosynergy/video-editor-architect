@@ -115,7 +115,7 @@ function leerJson(ruta: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(`leer ${basename(ruta)}`, 'no es JSON válido', `corrige ${relative(RAIZ, ruta)} y vuelve a correr ajustar.ts`, 2, error);
+		throw fallo(`прочитать ${basename(ruta)}`, 'некорректный JSON', `исправьте ${relative(RAIZ, ruta)} и снова запустите ajustar.ts`, 2, error);
 	}
 }
 
@@ -133,7 +133,7 @@ export function ajustar(op: {slug: string; desde?: number; proyectos?: string}):
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const slug = validarSlug(op.slug);
 	const dir = dirProyecto(slug, proyectos);
-	if (!existsSync(dir)) throw fallo(`ajustar ${slug}`, `no existe proyectos/${slug}`, 'revisa el slug (la carpeta de proyectos/)', 2);
+	if (!existsSync(dir)) throw fallo(`ajustar ${slug}`, `нет папки proyectos/${slug}`, 'проверьте slug (папку в proyectos/)', 2);
 	const desde = elegirVersion(dir, op.desde);
 	const nueva = desde + 1;
 	const rutaDesde = rutaEdicion(dir, desde);
@@ -155,9 +155,9 @@ export function ajustar(op: {slug: string; desde?: number; proyectos?: string}):
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {desde: {type: 'string'}, json: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('ajustar', 'falta el slug del proyecto', `usa ${USO}`, 2);
+	if (!slug) throw fallo('ajustar', 'не указан slug проекта', `используйте ${USO}`, 2);
 	const desde = values.desde === undefined ? undefined : Number(values.desde);
-	if (desde !== undefined && !(Number.isInteger(desde) && desde >= 1)) throw fallo('ajustar', `--desde tiene que ser un entero ≥ 1 (me llegó "${values.desde}")`, `usa ${USO}`, 2);
+	if (desde !== undefined && !(Number.isInteger(desde) && desde >= 1)) throw fallo('ajustar', `--desde должен быть целым числом ≥ 1 (получено "${values.desde}")`, `используйте ${USO}`, 2);
 
 	const r = ajustar({slug, desde});
 	const relNueva = relative(RAIZ, r.ruta);
@@ -165,11 +165,11 @@ async function main(): Promise<void> {
 		console.log(JSON.stringify({desde: r.desde, nueva: r.nueva, creada: r.creada, valida: r.hallazgos.length === 0, hallazgos: r.hallazgos, cambios: r.cambios}, null, '\t'));
 	} else {
 		if (r.creada) {
-			console.log(`Listo: ${relNueva} es una copia de v${r.desde} (v${r.desde} queda de solo lectura).`);
-			console.log(`Edita ${relNueva} y vuelve a correr \`npx tsx herramientas/ajustar.ts ${r.slug} --desde ${r.desde}\` para validarla y ver el diff.`);
+			console.log(`Готово: ${relNueva} — копия v${r.desde} (v${r.desde} остаётся только для чтения).`);
+			console.log(`Отредактируйте ${relNueva} и снова запустите \`npx tsx herramientas/ajustar.ts ${r.slug} --desde ${r.desde}\`, чтобы проверить её и увидеть diff.`);
 		}
 		if (!r.creada) {
-			console.log(`Diff v${r.desde} → v${r.nueva}: ${r.cambios.length} cambio(s)${r.cambios.length === 0 ? ` (todavía no editas ${relNueva})` : ''}`);
+			console.log(`Diff v${r.desde} → v${r.nueva}: изменений: ${r.cambios.length}${r.cambios.length === 0 ? ` (вы ещё не редактировали ${relNueva})` : ''}`);
 			for (const linea of formatearDiff(r.cambios)) console.log(`  ${linea}`);
 		}
 	}
@@ -178,9 +178,9 @@ async function main(): Promise<void> {
 			console.log(`✖ ${relNueva}: ${r.hallazgos.length} problema(s)`);
 			for (const h of r.hallazgos) console.log(`  - [${h.regla}] ${h.donde}: ${h.detalle}`);
 		}
-		throw fallo(`validar ${basename(r.ruta)}`, `${r.hallazgos.length} regla(s) no se cumplen`, `corrige ${relNueva} y vuelve a correr ajustar.ts`, 2);
+		throw fallo(`проверить ${basename(r.ruta)}`, `не выполнено правил: ${r.hallazgos.length}`, `исправьте ${relNueva} и снова запустите ajustar.ts`, 2);
 	}
-	if (!values.json) console.log(`✔ ${relNueva}: válida`);
+	if (!values.json) console.log(`✔ ${relNueva}: корректно`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

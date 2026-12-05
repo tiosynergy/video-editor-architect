@@ -262,11 +262,11 @@ function escanear(v: Video, anchoA: number, altoA: number, alCuadro: (n: number,
 			}
 		});
 		ff.on('error', (e: NodeJS.ErrnoException) =>
-			rechazar(e.code === 'ENOENT' ? fallo('leer el video', 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú)', 2, e) : e),
+			rechazar(e.code === 'ENOENT' ? fallo('прочитать видео', 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts)', 2, e) : e),
 		);
 		ff.on('close', (codigo) => {
 			if (fallado) return rechazar(fallado);
-			if (codigo !== 0) return rechazar(fallo(`escanear ${basename(v.ruta)}`, `ffmpeg terminó con error (${err.trim().split('\n').pop() ?? codigo})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, err}));
+			if (codigo !== 0) return rechazar(fallo(`escanear ${basename(v.ruta)}`, `ffmpeg завершился с ошибкой (${err.trim().split('\n').pop() ?? codigo})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, err}));
 			resolver(n);
 		});
 	});
@@ -324,8 +324,8 @@ export async function extraerCuadros(v: Video, cuadros: number[], alCuadro: (n: 
 			ff.on('error', rechazar);
 			ff.on('close', (codigo) => {
 				if (fallado) return rechazar(fallado);
-				if (codigo !== 0) return rechazar(fallo(`leer cuadros de ${basename(v.ruta)}`, `ffmpeg terminó con error (${err.trim().split('\n').pop() ?? codigo})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, err}));
-				if (i !== lote.length) return rechazar(fallo(`leer cuadros de ${basename(v.ruta)}`, `ffmpeg entregó ${i} de ${lote.length} cuadros`, 'revisa que el video esté completo', 1, {lote}));
+				if (codigo !== 0) return rechazar(fallo(`прочитать кадры ${basename(v.ruta)}`, `ffmpeg завершился с ошибкой (${err.trim().split('\n').pop() ?? codigo})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, err}));
+				if (i !== lote.length) return rechazar(fallo(`прочитать кадры ${basename(v.ruta)}`, `ffmpeg отдал ${i} из ${lote.length} кадров`, 'проверьте, что видео целое', 1, {lote}));
 				resolver();
 			});
 		});
@@ -354,7 +354,7 @@ export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' |
 		const lineas: Array<{cajas: CajaOcr[]}> = [];
 		oc.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-6000)));
 		oc.stdin.on('error', () => {});
-		oc.on('error', (e) => rechazar(fallo('leer el texto con el OCR', `no pude arrancar ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)));
+		oc.on('error', (e) => rechazar(fallo('прочитать текст через OCR', `не удалось запустить ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)));
 		createInterface({input: oc.stdout}).on('line', (l) => {
 			if (l.trim()) lineas.push(parsearLineaOcr(l));
 		});
@@ -362,10 +362,10 @@ export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' |
 			if (codigo !== 0) {
 				const desde = err.lastIndexOf('No pude ');
 				const frase = desde >= 0 ? err.slice(desde).split('\n')[0].trim() : `ocr salió con ${codigo}`;
-				const siguiente = motor.motor === 'vision' ? 'corre este comando fuera del sandbox (es comando excluido) y recompila herramientas/bin/ocr si sigue' : motor.comoInstalar;
-				return rechazar(fallo('leer el texto con el OCR', frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, ''), siguiente, codigo === 2 ? 2 : 1, {args, err}));
+				const siguiente = motor.motor === 'vision' ? 'запустите эту команду вне песочницы (она исключена) и, если не поможет, пересоберите herramientas/bin/ocr' : motor.comoInstalar;
+				return rechazar(fallo('прочитать текст через OCR', frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, ''), siguiente, codigo === 2 ? 2 : 1, {args, err}));
 			}
-			if (lineas.length !== imgs.length) return rechazar(fallo('leer el texto con el OCR', `devolvió ${lineas.length} lecturas para ${imgs.length} imágenes`, `${motor.comoInstalar} y avísame`, 1));
+			if (lineas.length !== imgs.length) return rechazar(fallo('прочитать текст через OCR', `вернул ${lineas.length} чтений на ${imgs.length} изображений`, `${motor.comoInstalar} и напишите мне`, 1));
 			resolver(
 				lineas.map((l, k) => {
 					const {w, h} = imgs[k];
@@ -401,7 +401,7 @@ export function guardarPng(ruta: string, pix: Uint8Array, w: number, h: number):
 		let err = '';
 		ff.stderr.on('data', (d: Buffer) => (err += d.toString()));
 		ff.on('error', rechazar);
-		ff.on('close', (c) => (c === 0 ? resolver() : rechazar(fallo(`guardar ${basename(ruta)}`, `ffmpeg terminó con error (${err.trim().split('\n').pop()})`, 'revisa proyectos/_logs/fallos.log', 1))));
+		ff.on('close', (c) => (c === 0 ? resolver() : rechazar(fallo(`сохранить ${basename(ruta)}`, `ffmpeg завершился с ошибкой (${err.trim().split('\n').pop()})`, 'посмотрите proyectos/_logs/fallos.log', 1))));
 		ff.stdin.end(Buffer.from(pix.buffer, pix.byteOffset, pix.byteLength));
 	});
 }
@@ -465,7 +465,7 @@ export async function transcribirReel(
 		}
 	}
 	const wav = join(dirTrabajo, 'audio16k.wav');
-	await correrFfmpeg(['-v', 'error', '-nostdin', '-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], {que: `sacar el audio de ${basename(video)}`});
+	await correrFfmpeg(['-v', 'error', '-nostdin', '-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], {que: `извлечь звук из ${basename(video)}`});
 	const h = ubicarHerramientas();
 	const idioma = idiomaVozDe(leerCreador());
 	const r = transcribirAudio(wav, {dirTramos: join(dirTrabajo, 'tramos'), herramientas: h, avisar, idioma});
@@ -532,11 +532,11 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 	const avisar = op.alProgreso ?? (() => {});
 	const tiempos: Record<string, number> = {};
 	const marca = (k: string, desde: number) => (tiempos[k] = Number(((performance.now() - desde) / 1000).toFixed(2)));
-	if (!existsSync(mp4)) throw fallo(`medir ${basename(mp4)}`, `no existe ${mp4}`, 'revisa la ruta', 2);
+	if (!existsSync(mp4)) throw fallo(`измерить ${basename(mp4)}`, `нет файла ${mp4}`, 'проверьте путь', 2);
 	asegurarOcr();
 	const so = await sondear(mp4);
 	const fps = so.video.fpsNominal > 0 ? so.video.fpsNominal : so.video.fpsReal;
-	if (!(fps > 0)) throw fallo(`medir ${basename(mp4)}`, 'ffprobe no reporta sus fps', 'revisa que el video esté completo', 2);
+	if (!(fps > 0)) throw fallo(`измерить ${basename(mp4)}`, 'ffprobe не сообщает его fps', 'проверьте, что видео целое', 2);
 	const v: Video = {
 		ruta: mp4,
 		ancho: so.video.anchoVisible,
@@ -555,7 +555,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 
 	// 1) Escaneo de tarjetas a fps nativos.
 	let tPaso = performance.now();
-	avisar(`buscando tarjetas en los ${v.totalCuadros} cuadros (${anchoA}×${altoA}, ${v.fps} fps)…`);
+	avisar(`ищу карточки в ${v.totalCuadros} кадрах (${anchoA}×${altoA}, ${v.fps} fps)…`);
 	const detector = new DetectorTarjetas(anchoA, altoA, tablaClases(), {...OPCIONES_TARJETAS, escala: anchoA / BASE_W});
 	const rastreador = new RastreadorTarjetas();
 	const descartesPorMotivo: Record<string, number> = {};
@@ -571,7 +571,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 	const minCuadros = Math.max(3, Math.round(0.1 * v.fps));
 	const pistas = unirAnimaciones(rastreador.terminar()).filter((p) => p.detecciones.length >= minCuadros);
 	marca('escaneo', tPaso);
-	avisar(`  ${pistas.length} pistas de ≥ ${minCuadros} cuadros en ${tiempos.escaneo} s`);
+	avisar(`  треков ≥ ${minCuadros} кадров: ${pistas.length} за ${tiempos.escaneo} с`);
 
 	// 2) Cuadros a resolución completa: principio y final de cada pista.
 	tPaso = performance.now();
@@ -635,7 +635,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 			}
 		}
 	}
-	avisar(`leyendo el texto de ${imagenes.length} recortes con Vision…`);
+	avisar(`читаю текст ${imagenes.length} вырезок через Vision…`);
 	const lecturas = await ocrImagenes(imagenes, {hilos});
 	const ocrDe = new Map<string, CajaOcr[]>();
 	indice.forEach(({p, cual}, i) => ocrDe.set(`${p.k}:${cual}`, lecturas[i]));
@@ -867,13 +867,13 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 	if (!op.sinHabla) {
 		tPaso = performance.now();
 		const dir = op.dirReferencia ?? join(RAIZ, 'referencias', 'reels', nombre);
-		avisar('transcribiendo el audio del reel (whisper large-v3)…');
+		avisar('транскрибирую звук рилса (whisper large-v3)…');
 		const tr = await transcribirReel(mp4, dir, (m) => avisar(`  ${m}`), op.dirTrabajo);
 		const palabras: PalabraHabla[] = tr.palabras.map((p) => ({i: p.i, t: p.t, d: p.d, h: p.h}));
 		tarjetas = tarjetas.map((t) => ({...t, habla: emparejarHabla(t.texto.replace(/\n/g, ' '), t.desde, t.hasta, palabras) as Coincidencia}));
 		habla = {fuente: relative(RAIZ, tr.ruta), palabras: palabras.length, metodo: tr.metodo};
 		marca('habla', tPaso);
-		avisar(`  ${palabras.length} palabras${tr.reusada ? ' (transcripción guardada)' : ''}`);
+		avisar(`  слов: ${palabras.length}${tr.reusada ? ' (сохранённая транскрипция)' : ''}`);
 	}
 
 	const resumen = resumirTarjetas(tarjetas, listas, v.duracion, !op.sinHabla);
@@ -943,7 +943,7 @@ export function confiableSubtitulos(m: MedicionSubtitulos | null): boolean {
 async function medirTitular(v: Video, op: {hilos: number; fps: number; subtitulos: MedicionSubtitulos | null; avisar: (m: string) => void; png: string | null}): Promise<Titular> {
 	const paso = Math.max(1, Math.round(v.fps / op.fps));
 	const banda: Rect = {x: 0, y: 0, w: v.ancho, h: Math.round(FRANJA_TITULAR * v.alto)};
-	op.avisar(`buscando el titular (Vision a ${(v.fps / paso).toFixed(1)} fps en el ${Math.round(FRANJA_TITULAR * 100)} % de arriba)…`);
+	op.avisar(`ищу заголовок (Vision на ${(v.fps / paso).toFixed(1)} fps в верхних ${Math.round(FRANJA_TITULAR * 100)} %)…`);
 	const lect = await ocrCuadros({video: v.ruta, ancho: v.ancho, alto: v.alto, fps: v.fps, totalCuadros: v.totalCuadros, seleccion: {tipo: 'paso', paso}, recorte: banda, modo: 'accurate', minAlto: 0.02, palabrasCajas: true, hilos: op.hilos});
 	const lineas = lineasFijas(lect.cuadros.map((c) => ({n: c.n, cajas: c.cajas})));
 	if (lineas.length === 0) return {presente: false, motivo: 'ninguna línea de arriba se repite en ≥ 70 % de las lecturas', lecturas: lect.cuadros.length};
@@ -1095,7 +1095,7 @@ export async function hojaDeTarjetas(m: MedicionCapas, salida: string): Promise<
 		const ruta = salida.replace(/\.png$/i, '') + `-${String(hoja).padStart(2, '0')}.png`;
 		await correrFfmpeg(
 			['-v', 'error', '-nostdin', '-y', '-i', m.video, '-vf', [...cajas, `select='${cuadros.map((n) => `eq(n,${n})`).join('+')}'`, 'scale=270:-2', `tile=8x${filas}:padding=4:color=0x202020`].join(','), '-fps_mode', 'passthrough', '-frames:v', '1', ruta],
-			{que: 'armar la hoja de contacto de tarjetas'},
+			{que: 'собрать контактный лист карточек'},
 		);
 		rutas.push(ruta);
 	}
@@ -1117,7 +1117,7 @@ async function main(): Promise<void> {
 		},
 	});
 	if (positionals.length !== 1) {
-		throw fallo('medir el titular y las tarjetas', 'falta el video (o sobran argumentos)', 'usa: npx tsx herramientas/estilo/medir-capas.ts <reel.mp4> [--salida x.json] [--sin-habla]', 2);
+		throw fallo('измерить заголовок и карточки', 'не указано видео (или лишние аргументы)', 'использование: npx tsx herramientas/estilo/medir-capas.ts <reel.mp4> [--salida x.json] [--sin-habla]', 2);
 	}
 	const video = resolve(positionals[0]);
 	const nombre = basename(video, extname(video));
@@ -1128,7 +1128,7 @@ async function main(): Promise<void> {
 		try {
 			subtitulos = JSON.parse(readFileSync(resolve(values.subtitulos), 'utf8')) as MedicionSubtitulos;
 		} catch {
-			throw fallo('leer la medición de subtítulos', `${values.subtitulos} no existe o no es JSON`, 'pásame la salida de herramientas/estilo/medir.ts', 2);
+			throw fallo('прочитать измерение субтитров', `${values.subtitulos} не существует или не JSON`, 'дайте мне результат herramientas/estilo/medir.ts', 2);
 		}
 	}
 	const m = await medirCapas(video, {
@@ -1148,9 +1148,9 @@ async function main(): Promise<void> {
 	const r = m.resumen;
 	const t = m.titular;
 	console.log(`${nombre}: ${m.duracion_s.toFixed(1)} s, ${m.fps} fps.`);
-	console.log(t.presente ? `  titular (${t.n_lineas} líneas): "${t.texto.replace(/\n/g, ' / ')}" · Y 1.ª línea ${t.y_primera_linea} · mayúscula ${t.lineas[0].alto_mayuscula} px · contorno ${t.lineas[0].contorno.grosor} px · sombra ${t.lineas[0].halo?.sombra ? 'sí' : 'no'} · tipografía vs subtítulos: ${t.tipografia_vs_subtitulos.veredicto}` : `  sin titular (${t.motivo})`);
-	console.log(`  tarjetas: ${r.n} (${r.por_minuto}/min) · duración p50 ${r.duracion_s.p50} s · centro Y p50 ${r.centro_y.p50} · mayúscula p50 ${r.alto_mayuscula_p50} px · padding ${r.padding_h_p50}/${r.padding_v_p50} px · radio p50 ${r.radio_p50} px · listas ${r.n_listas}`);
-	if (r.habla) console.log(`  habla: desfase p50 ${r.habla.desfase_cuadros.p50} cuadros · literal ${r.habla.pct_literal}% · parafraseo ${r.habla.pct_parafraseo}% · sin coincidencia ${r.habla.pct_sin_coincidencia}%`);
+	console.log(t.presente ? `  заголовок (строк: ${t.n_lineas}): "${t.texto.replace(/\n/g, ' / ')}" · Y 1-й строки ${t.y_primera_linea} · высота заглавной ${t.lineas[0].alto_mayuscula} px · обводка ${t.lineas[0].contorno.grosor} px · тень ${t.lineas[0].halo?.sombra ? 'да' : 'нет'} · шрифт против субтитров: ${t.tipografia_vs_subtitulos.veredicto}` : `  нет заголовка (${t.motivo})`);
+	console.log(`  карточки: ${r.n} (${r.por_minuto}/мин) · длительность p50 ${r.duracion_s.p50} с · центр Y p50 ${r.centro_y.p50} · заглавная p50 ${r.alto_mayuscula_p50} px · отступы ${r.padding_h_p50}/${r.padding_v_p50} px · радиус p50 ${r.radio_p50} px · списков ${r.n_listas}`);
+	if (r.habla) console.log(`  речь: сдвиг p50 ${r.habla.desfase_cuadros.p50} кадров · дословно ${r.habla.pct_literal}% · пересказ ${r.habla.pct_parafraseo}% · без совпадения ${r.habla.pct_sin_coincidencia}%`);
 	console.log(`Tiempo: ${m.tiempos_s.total} s. Detalle: ${relative(RAIZ, salida)}`);
 }
 

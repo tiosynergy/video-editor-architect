@@ -43,16 +43,16 @@ export function parsearSiGasto(argv: readonly string[]): number | null {
 	for (const arg of argv) {
 		if (arg === '--') break;
 		if (arg === BANDERA) {
-			throw fallo(`leer ${BANDERA}`, 'viene sin monto', `escríbelo pegado con signo igual, como ${EJEMPLO}`, 2);
+			throw fallo(`прочитать ${BANDERA}`, 'указан без суммы', `пишите слитно со знаком равенства, например ${EJEMPLO}`, 2);
 		}
 		if (arg.startsWith(`${BANDERA}=`)) valores.push(arg.slice(BANDERA.length + 1));
 	}
 	if (valores.length === 0) return null;
 	if (valores.length > 1) {
 		throw fallo(
-			`leer ${BANDERA}`,
-			`viene ${valores.length} veces y no sé cuál vale`,
-			`déjalo una sola vez, como ${EJEMPLO}`,
+			`прочитать ${BANDERA}`,
+			`указан ${valores.length} раз(а), и непонятно, какой действует`,
+			`оставьте один раз, например ${EJEMPLO}`,
 			2,
 		);
 	}
@@ -61,7 +61,7 @@ export function parsearSiGasto(argv: readonly string[]): number | null {
 	const monto = MONTO_VALIDO.test(texto) ? Number(texto) : Number.NaN;
 	if (!Number.isFinite(monto)) {
 		const porque = texto === '' ? 'viene sin monto' : `«${mostrar(texto)}» no es un monto en dólares`;
-		throw fallo(`leer ${BANDERA}`, porque, `escríbelo solo con números y punto decimal, como ${EJEMPLO}`, 2);
+		throw fallo(`прочитать ${BANDERA}`, porque, `пишите только цифрами с точкой, например ${EJEMPLO}`, 2);
 	}
 	return monto;
 }
@@ -76,11 +76,11 @@ export function exigirSiGasto(argv: readonly string[], opciones: OpcionesGasto):
 	const estimado = revisarEstimado(opciones?.estimadoUsd, servicio);
 	const aprobado = parsearSiGasto(argv);
 	const pedir = montoParaAprobar(estimado);
-	const siguientePaso = `dime sí a US$${pedir} y lo corro con ${BANDERA}=${pedir}`;
+	const siguientePaso = `скажите «да» на US$${pedir}, и я запущу с ${BANDERA}=${pedir}`;
 	if (aprobado === null) {
 		throw fallo(
-			`usar ${servicio}`,
-			`el gasto estimado es US$${formatearUsd(estimado)} y no tengo tu sí (falta ${BANDERA})`,
+			`использовать ${servicio}`,
+			`ожидаемый расход US$${formatearUsd(estimado)}, а вашего «да» нет (нет ${BANDERA})`,
 			siguientePaso,
 			3,
 			{servicio, estimadoUsd: estimado},
@@ -88,8 +88,8 @@ export function exigirSiGasto(argv: readonly string[], opciones: OpcionesGasto):
 	}
 	if (aprobado + TOLERANCIA_USD < estimado) {
 		throw fallo(
-			`usar ${servicio}`,
-			`el gasto estimado es US$${formatearUsd(estimado)} y solo aprobaste US$${formatearUsd(aprobado)}`,
+			`использовать ${servicio}`,
+			`ожидаемый расход US$${formatearUsd(estimado)}, а вы одобрили только US$${formatearUsd(aprobado)}`,
 			siguientePaso,
 			3,
 			{servicio, estimadoUsd: estimado, aprobadoUsd: aprobado},
@@ -113,9 +113,9 @@ export function montoParaAprobar(estimadoUsd: number): string {
 function revisarServicio(servicio: unknown): string {
 	if (typeof servicio !== 'string' || servicio.trim() === '') {
 		throw fallo(
-			'revisar el gasto',
-			'el script no dijo qué servicio cobra',
-			'pásale a exigirSiGasto el nombre del servicio, como Gemini o Apify',
+			'проверить расход',
+			'скрипт не сказал, какой сервис берёт деньги',
+			'передайте exigirSiGasto название сервиса, например Gemini или Apify',
 			1,
 		);
 	}
@@ -125,9 +125,9 @@ function revisarServicio(servicio: unknown): string {
 function revisarEstimado(estimado: unknown, servicio = 'este servicio'): number {
 	if (typeof estimado !== 'number' || !Number.isFinite(estimado) || estimado < 0) {
 		throw fallo(
-			`calcular el gasto de ${servicio}`,
-			`el estimado (${String(estimado)}) no es un monto en dólares válido`,
-			'arregla el cálculo del costo en el script, porque sin un estimado válido no gasto nada',
+			`посчитать расход на ${servicio}`,
+			`оценка (${String(estimado)}) — некорректная сумма в долларах`,
+			'исправьте расчёт стоимости в скрипте: без корректной оценки я ничего не трачу',
 			1,
 		);
 	}

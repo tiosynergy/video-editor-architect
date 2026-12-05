@@ -58,7 +58,7 @@ import {HAY_FUENTES} from './requisitos.ts';
 const tmp = mkdtempSync(join(tmpdir(), 'velocidad-'));
 afterAll(() => rmSync(tmp, {recursive: true, force: true}));
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 
 function falloDe(fn: () => unknown): FalloEditor {
 	try {

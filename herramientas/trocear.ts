@@ -107,14 +107,14 @@ export function proponerTrozos(p: readonly P[], o: Partial<OpcionesTrozos> = {})
 export const nombreTrozo = (n: number): string => `parte-${String(n).padStart(2, '0')}.mov`;
 
 export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Partial<OpcionesTrozos>; proyectos?: string}): Promise<{trozos: Trozo[]; rutaJson: string; rutaMd: string; cortados: string[]}> {
-	if (!esSlugValido(o.slug)) throw fallo('trocear', `"${o.slug}" no es un slug válido`, REGLA_SLUG, 2);
+	if (!esSlugValido(o.slug)) throw fallo('trocear', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const proyectos = o.proyectos ?? DIR_PROYECTOS;
 	const dir = join(proyectos, o.slug);
 	const rutaTr = join(dir, 'transcripcion.json');
-	if (!existsSync(rutaTr)) throw fallo('trocear', `falta proyectos/${o.slug}/transcripcion.json`, `corre npx tsx herramientas/transcribir.ts ${o.slug}`, 2);
+	if (!existsSync(rutaTr)) throw fallo('trocear', `нет proyectos/${o.slug}/transcripcion.json`, `запустите npx tsx herramientas/transcribir.ts ${o.slug}`, 2);
 	const palabras = ((JSON.parse(readFileSync(rutaTr, 'utf8')) as {palabras?: P[]}).palabras ?? []).filter((x) => typeof x?.t === 'string' && Number.isFinite(x.d) && Number.isFinite(x.h));
 	const op = {...OPCIONES_TROZOS, ...Object.fromEntries(Object.entries(o.opciones ?? {}).filter(([, v]) => v !== undefined))} as OpcionesTrozos;
-	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('trocear', `opciones inválidas (min ${op.min_s}, max ${op.max_s}, cantidad ${op.cantidad})`, 'usa --min < --max y --cantidad ≥ 1', 2);
+	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('trocear', `некорректные опции (min ${op.min_s}, max ${op.max_s}, количество ${op.cantidad})`, 'используйте --min < --max и --cantidad ≥ 1', 2);
 	const trozos = proponerTrozos(palabras, op);
 	const rutaJson = join(dir, 'trozos.json');
 	const rutaMd = join(dir, 'trozos.md');
@@ -124,7 +124,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 	const cortados: string[] = [];
 	if (o.cortar && trozos.length) {
 		const original = (leerManifest(o.slug, proyectos) as {original?: {ruta?: string}} | null)?.original?.ruta;
-		if (!original || !existsSync(original)) throw fallo('cortar los trozos', 'no encuentro el original en manifest.json', `vuelve a correr la ingesta: npx tsx herramientas/ingesta.ts <video> --slug ${o.slug}`, 2);
+		if (!original || !existsSync(original)) throw fallo('нарезать фрагменты', 'в manifest.json нет оригинала', `снова запустите ингест: npx tsx herramientas/ingesta.ts <видео> --slug ${o.slug}`, 2);
 		const dirTrozos = join(dir, 'trozos');
 		mkdirSync(dirTrozos, {recursive: true});
 		for (const t of trozos) {
@@ -139,11 +139,11 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {min: {type: 'string'}, max: {type: 'string'}, cantidad: {type: 'string'}, cortar: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('trocear', 'falta el slug', `usa ${USO}`, 2);
+	if (!slug) throw fallo('trocear', 'не указан slug', `используйте ${USO}`, 2);
 	const num = (x: string | undefined): number | undefined => (x === undefined ? undefined : Number(x));
 	const r = await trocear({slug, cortar: values.cortar, opciones: {min_s: num(values.min), max_s: num(values.max), cantidad: num(values.cantidad)} as Partial<OpcionesTrozos>});
 	for (const t of r.trozos) console.log(`${t.n}. ${t.desde.toFixed(1)}–${t.hasta.toFixed(1)} s (${t.duracion.toFixed(0)} s): «${t.primera_frase.slice(0, 70)}» · ${t.motivo}`);
-	console.log(`${relative(RAIZ, r.rutaMd)}${r.cortados.length ? ` · ${r.cortados.length} trozo(s) en ${relative(RAIZ, join(DIR_PROYECTOS, slug, 'trozos'))}: npx tsx herramientas/lote.ts ${relative(RAIZ, join(DIR_PROYECTOS, slug, 'trozos'))}` : ' · para cortarlos: --cortar'}`);
+	console.log(`${relative(RAIZ, r.rutaMd)}${r.cortados.length ? ` · фрагментов: ${r.cortados.length} в ${relative(RAIZ, join(DIR_PROYECTOS, slug, 'trozos'))}: npx tsx herramientas/lote.ts ${relative(RAIZ, join(DIR_PROYECTOS, slug, 'trozos'))}` : ' · чтобы нарезать: --cortar'}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

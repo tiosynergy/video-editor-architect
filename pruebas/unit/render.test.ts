@@ -164,7 +164,7 @@ describe('render.ts — versiones y compuerta de validación', () => {
 		expect(versionesEdicion(dir)).toEqual([1, 3]);
 		expect(elegirVersion(dir)).toBe(3);
 		expect(elegirVersion(dir, 1)).toBe(1);
-		expect(() => elegirVersion(dir, 2)).toThrow(/no existe edicion-v2\.json/);
+		expect(() => elegirVersion(dir, 2)).toThrow(/нет edicion-v2\.json/);
 		expect(() => elegirVersion(join(tmp, 'vacio'))).toThrow(FalloEditor);
 	});
 
@@ -199,7 +199,7 @@ describe('render.ts — versiones y compuerta de validación', () => {
 		log.mockRestore();
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(2);
-		expect((error as FalloEditor).message).toMatch(/^No pude renderizar: la edición no pasa validar\.ts/);
+		expect((error as FalloEditor).message).toMatch(/^Не получилось отрендерить: монтаж не проходит validar\.ts/);
 		expect(llamadas).toEqual([]);
 		expect(existsSync(join(dir, 'salida'))).toBe(false);
 		expect(leerManifest(slug, proyectos)).toBeNull();
@@ -225,7 +225,7 @@ describe('render.ts — versiones y compuerta de validación', () => {
 			const r = spawnSync(process.execPath, [TSX_CLI, 'herramientas/render.ts', slugCli], {cwd: RAIZ, encoding: 'utf8'});
 			expect(r.status, r.stderr).toBe(2);
 			expect(r.stdout).toMatch(/\[esquema\] lienzo\.w/);
-			expect(r.stderr.trim().split('\n').at(-1)).toMatch(/^No pude renderizar: la edición no pasa validar\.ts \(1 problema\(s\)\)\. Siguiente paso: .+\.$/);
+			expect(r.stderr.trim().split('\n').at(-1)).toMatch(/^Не получилось отрендерить: монтаж не проходит validar\.ts \(проблем: 1\)\. Следующий шаг: .+\.$/);
 			expect(r.stderr).not.toMatch(/Render final de/);
 			expect(existsSync(join(dirCli, 'salida'))).toBe(false);
 			expect(existsSync(join(dirCli, 'manifest.json'))).toBe(false);
@@ -339,7 +339,7 @@ describe('lib/reporte.ts', () => {
 
 	it('"cumple X de Y checks (Z N/A)": los N/A no cuentan en Y', () => {
 		expect(contarChecks(checks)).toEqual({cumple: 1, total: 2, na: 1, fallan: 1});
-		expect(fraseConteo(contarChecks(checks))).toBe('cumple 1 de 2 checks (1 N/A)');
+		expect(fraseConteo(contarChecks(checks))).toBe('выполнено 1 из 2 проверок (1 N/A)');
 	});
 
 	it('escribe reporte.json y reporte.md con la versión más reciente primero y lo que impide subir arriba', () => {
@@ -349,10 +349,10 @@ describe('lib/reporte.ts', () => {
 		const r = actualizarReporte('_prueba-reporte', 2, 'qa', {titulo: 'QA', checks, detalle: ['línea de detalle']}, proyectos);
 		expect(r.conteo).toEqual({cumple: 1, total: 2, na: 1, fallan: 1});
 		const md = readFileSync(r.rutaMd, 'utf8');
-		expect(md.indexOf('## v2 (la más reciente) · cumple 1 de 2 checks (1 N/A)')).toBeGreaterThan(0);
-		expect(md.indexOf('## v2')).toBeLessThan(md.indexOf('## v1 · cumple 1 de 1 checks (0 N/A)'));
-		expect(md.indexOf('Lo que impide subir')).toBeLessThan(md.indexOf('Lo estético'));
-		expect(md).toContain('| **total** | **43.3 s** |');
+		expect(md.indexOf('## v2 (последняя) · выполнено 1 из 2 проверок (1 N/A)')).toBeGreaterThan(0);
+		expect(md.indexOf('## v2')).toBeLessThan(md.indexOf('## v1 · выполнено 1 из 1 проверок (0 N/A)'));
+		expect(md.indexOf('Что мешает публикации')).toBeLessThan(md.indexOf('Внешний вид'));
+		expect(md).toContain('| **итого** | **43.3 s** |');
 		expect(md).toContain('falta medir.ts');
 		expect(leerReporte('_prueba-reporte', proyectos).versiones['2'].secciones.qa.checks).toHaveLength(3);
 		expect(generarMarkdown(leerReporte('_prueba-reporte', proyectos), null)).toBe(md);
@@ -377,15 +377,15 @@ describe('qa.ts', () => {
 		const proyectos = join(tmp, 'veredicto');
 		const slug = '_prueba-veredicto';
 		mkdirSync(join(proyectos, slug), {recursive: true});
-		expect(() => registrarVeredicto(slug, 1, 'si', proyectos)).toThrow(/todavía no tiene A\/B/);
+		expect(() => registrarVeredicto(slug, 1, 'si', proyectos)).toThrow(/ещё нет A\/B/);
 		const pendiente = crearCheck({id: 'ab.veredicto', nombre: 'Tu veredicto', nivel: 'estetico', pasa: null, valor: null, criterio: '"sí"', n: null, fuente: 'ab-v1.mp4', nota: 'pendiente'});
 		const texto = crearCheck({id: 'ab.texto', nombre: 'Texto', nivel: 'estetico', pasa: true, valor: 0.98, criterio: '≥ 0.9', n: 292, fuente: 'whisper'});
 		actualizarReporte(slug, 1, 'ab', {titulo: 'A/B', checks: [texto, pendiente]}, proyectos);
-		expect(registrarVeredicto(slug, 1, 'si', proyectos)).toBe('cumple 2 de 2 checks (0 N/A)');
+		expect(registrarVeredicto(slug, 1, 'si', proyectos)).toBe('выполнено 2 из 2 проверок (0 N/A)');
 		const checks = leerReporte(slug, proyectos).versiones['1'].secciones.ab.checks;
 		expect(checks.find((c) => c.id === 'ab.veredicto')).toMatchObject({estado: 'PASA', valor: 'sí'});
 		expect(checks.find((c) => c.id === 'ab.texto')).toEqual(texto);
-		expect(registrarVeredicto(slug, 1, 'no', proyectos)).toBe('cumple 1 de 2 checks (0 N/A)');
+		expect(registrarVeredicto(slug, 1, 'no', proyectos)).toBe('выполнено 1 из 2 проверок (0 N/A)');
 	});
 
 	it('verificarVideo: pasa con 1440×2560, 90 cuadros y audio a 0.3 cuadros', () => {

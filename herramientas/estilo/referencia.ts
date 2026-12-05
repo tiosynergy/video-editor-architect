@@ -49,7 +49,7 @@ export type Ritmo = {
 
 /** Ritmo de cortes de un reel: tomas entre cortes (incluye la primera y la última). Pura. */
 export function calcularRitmo(cortes: readonly number[], duracion: number, umbral = UMBRAL_ESCENA): Ritmo {
-	if (!(duracion > 0)) throw fallo('medir el ritmo', `la duración no sirve (${duracion})`, 'revisa que el archivo sea un video', 2);
+	if (!(duracion > 0)) throw fallo('измерить ритм', `длительность не подходит (${duracion})`, 'проверьте, что файл — видео', 2);
 	const dentro = [...new Set(cortes.filter((c) => c > 0.05 && c < duracion - 0.05).map((c) => +c.toFixed(3)))].sort((a, b) => a - b);
 	const bordes = [0, ...dentro, duracion];
 	const tomas = bordes.slice(1).map((b, i) => b - bordes[i]);
@@ -73,7 +73,7 @@ export function nombreDeReferencia(entrada: string): string {
 	const ig = entrada.match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
 	const base = ig ? ig[1] : basename(entrada, extname(entrada));
 	const limpio = base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
-	if (!limpio) throw fallo('nombrar la referencia', `no saco un nombre de "${entrada}"`, 'pasa --nombre', 2);
+	if (!limpio) throw fallo('назвать образец', `не получается вывести имя из "${entrada}"`, 'pasa --nombre', 2);
 	return limpio.slice(0, 60);
 }
 
@@ -85,8 +85,8 @@ function ejecutar(cmd: string, args: string[]): {codigo: number; salida: string;
 function principal(argv: string[]): void {
 	const {values: v, positionals} = parseArgs({args: argv, allowPositionals: true, options: {estilo: {type: 'string'}, nombre: {type: 'string'}}});
 	const entrada = positionals[0];
-	if (!entrada || !v.estilo) throw fallo('preparar la referencia', 'faltan argumentos', 'usa: npx tsx herramientas/estilo/referencia.ts <reel.mp4 | URL> --estilo <id> [--nombre x]', 2);
-	if (!/^[a-z0-9-]+$/.test(v.estilo)) throw fallo('preparar la referencia', `--estilo "${v.estilo}" no es un id válido`, 'usa minúsculas, números y guiones', 2);
+	if (!entrada || !v.estilo) throw fallo('подготовить образец', 'не хватает аргументов', 'использование: npx tsx herramientas/estilo/referencia.ts <reel.mp4 | URL> --estilo <id> [--nombre x]', 2);
+	if (!/^[a-z0-9-]+$/.test(v.estilo)) throw fallo('подготовить образец', `--estilo "${v.estilo}" — некорректный id`, 'используйте строчные буквы, цифры и дефисы', 2);
 	const nombre = v.nombre ?? nombreDeReferencia(entrada);
 	const dir = join(RAIZ, 'referencias', 'estilos', v.estilo, nombre);
 	mkdirSync(dir, {recursive: true});
@@ -95,16 +95,16 @@ function principal(argv: string[]): void {
 	if (/^https?:\/\//.test(entrada)) {
 		if (!existsSync(video)) {
 			const r = ejecutar('yt-dlp', ['-f', 'mp4/best', '-o', video, '--no-playlist', '--quiet', entrada]);
-			if (r.codigo !== 0 || !existsSync(video)) throw fallo('bajar la referencia', `yt-dlp no pudo bajar ${entrada}`, 'pídele al creador el mp4 (o pasa la ruta local)', 3);
+			if (r.codigo !== 0 || !existsSync(video)) throw fallo('скачать образец', `yt-dlp не смог скачать ${entrada}`, 'попросите у автора mp4 (или укажите локальный путь)', 3);
 		}
 	} else {
-		if (!existsSync(entrada)) throw fallo('preparar la referencia', `no existe ${entrada}`, 'revisa la ruta', 2);
+		if (!existsSync(entrada)) throw fallo('подготовить образец', `нет файла ${entrada}`, 'проверьте путь', 2);
 		copyFileSync(entrada, video);
 	}
 
 	const sonda = ejecutar('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]);
 	const duracion = Number(sonda.salida.trim());
-	if (sonda.codigo !== 0 || !(duracion > 0)) throw fallo('leer la referencia', `${relative(RAIZ, video)} no parece un video`, 'pasa un mp4', 2);
+	if (sonda.codigo !== 0 || !(duracion > 0)) throw fallo('прочитать образец', `${relative(RAIZ, video)} не похож на видео`, 'укажите mp4', 2);
 
 	const escena = ejecutar('ffmpeg', ['-hide_banner', '-i', video, '-vf', `select='gt(scene,${UMBRAL_ESCENA})',showinfo`, '-an', '-f', 'null', '-']);
 	const ritmo = calcularRitmo(cortesDeShowinfo(escena.error), duracion);
@@ -115,7 +115,7 @@ function principal(argv: string[]): void {
 	ejecutar('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-vf', `fps=1,scale=180:-1,tile=${columnas}x${filas}`, '-frames:v', '1', join(dir, 'hoja.jpg')]);
 	ejecutar('ffmpeg', ['-y', '-loglevel', 'error', '-t', '3', '-i', video, '-vf', 'fps=4,scale=240:-1,tile=6x2', '-frames:v', '1', join(dir, 'gancho.jpg')]);
 
-	console.log(`Listo: ${relative(RAIZ, dir)}/ · ${ritmo.duracion_s} s · ${ritmo.cortes} cortes (${ritmo.cortes_por_min}/min, toma mediana ${ritmo.toma_mediana_s} s) · hoja.jpg y gancho.jpg`);
+	console.log(`Готово: ${relative(RAIZ, dir)}/ · ${ritmo.duracion_s} с · склеек ${ritmo.cortes} (${ritmo.cortes_por_min}/мин, медианный план ${ritmo.toma_mediana_s} с) · hoja.jpg и gancho.jpg`);
 }
 
 if (esPrincipal(import.meta.url)) correr(() => principal(process.argv.slice(2)));

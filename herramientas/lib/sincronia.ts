@@ -313,10 +313,10 @@ export function estadisticaSincronia(errores: readonly number[], nMinimo: number
 function correrFfmpegSincrono(args: string[], que: string, salida: 'stdout' | 'stderr'): string {
 	const r = spawnSync('ffmpeg', args, {encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024});
 	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ENOENT') {
-		throw fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2);
+		throw fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2);
 	}
 	if (r.status !== 0) {
-		throw fallo(que, `ffmpeg salió con código ${r.status ?? r.signal}`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.slice(-3000)});
+		throw fallo(que, `ffmpeg завершился с кодом ${r.status ?? r.signal}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.slice(-3000)});
 	}
 	return salida === 'stdout' ? r.stdout : r.stderr;
 }
@@ -326,7 +326,7 @@ export function medirSilencios(rutaWav: string): Pausa[] {
 	const {umbral, duracionMinS} = SINCRONIA.silencedetect;
 	const stderr = correrFfmpegSincrono(
 		['-nostdin', '-hide_banner', '-nostats', '-i', rutaWav, '-af', `silencedetect=n=${umbral}:d=${duracionMinS}`, '-f', 'null', '-'],
-		'medir los silencios',
+		'измерить паузы',
 		'stderr',
 	);
 	return parsearSilencios(stderr);
@@ -338,10 +338,10 @@ export function medirFlujo(rutaWav: string): Flujo {
 	// file='pipe\:1' escribe al stdout heredado. La compuerta de la Fase 0 usó file=/dev/stdout, que da lo mismo
 	// pero dentro del sandbox de macOS no se puede abrir por ruta ("Operation not permitted").
 	const filtro = `aspectralstats=win_size=${ventana}:overlap=${solape}:win_func=hann:measure=flux,ametadata=mode=print:key=lavfi.aspectralstats.1.flux:file='pipe\\:1'`;
-	const stdout = correrFfmpegSincrono(['-nostdin', '-hide_banner', '-nostats', '-loglevel', 'error', '-i', rutaWav, '-af', filtro, '-f', 'null', '-'], 'medir el flujo espectral', 'stdout');
+	const stdout = correrFfmpegSincrono(['-nostdin', '-hide_banner', '-nostats', '-loglevel', 'error', '-i', rutaWav, '-af', filtro, '-f', 'null', '-'], 'измерить спектральный поток', 'stdout');
 	const f = parsearFlujo(stdout);
 	if (f.t.length === 0) {
-		throw fallo('medir el flujo espectral', 'ffmpeg no devolvió valores de flux', 'confirma que tu ffmpeg trae el filtro aspectralstats (ffmpeg ≥ 5)', 1);
+		throw fallo('измерить спектральный поток', 'ffmpeg не вернул значения flux', 'проверьте, что в вашем ffmpeg есть фильтр aspectralstats (ffmpeg ≥ 5)', 1);
 	}
 	return f;
 }
@@ -351,7 +351,7 @@ function duracionAudio(ruta: string): number {
 	const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', ruta], {encoding: 'utf8'});
 	const d = Number(r.stdout?.trim());
 	if (r.status !== 0 || !Number.isFinite(d)) {
-		throw fallo('leer la duración del audio', `ffprobe no pudo leer ${ruta}`, 'revisa que el archivo exista y esté completo', 1, {stderr: r.stderr});
+		throw fallo('прочитать длительность аудио', `ffprobe не смог прочитать ${ruta}`, 'проверьте, что файл существует и целый', 1, {stderr: r.stderr});
 	}
 	return d;
 }

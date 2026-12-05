@@ -174,9 +174,9 @@ export function parsearWhisperJson(buffer: Uint8Array, opciones: OpcionesParseo)
 		datos = JSON.parse(normalizarJsonCrudo(crudo));
 	} catch (error) {
 		throw fallo(
-			'leer la transcripción de whisper',
-			'el JSON de -ojf no se pudo parsear',
-			'revisa el log del tramo en proyectos/<slug>/tramos/ y vuelve a correr transcribir.ts',
+			'прочитать транскрипцию whisper',
+			'JSON из -ojf не разбирается',
+			'посмотрите лог отрезка в proyectos/<slug>/tramos/ и снова запустите transcribir.ts',
 			1,
 			{error: String(error)},
 		);
@@ -185,9 +185,9 @@ export function parsearWhisperJson(buffer: Uint8Array, opciones: OpcionesParseo)
 	const segmentos = (datos as {transcription?: unknown})?.transcription;
 	if (!Array.isArray(segmentos)) {
 		throw fallo(
-			'leer la transcripción de whisper',
-			'el JSON no trae la lista "transcription"',
-			'confirma que whisper-cli corrió con -ojf y vuelve a correr transcribir.ts',
+			'прочитать транскрипцию whisper',
+			'в JSON нет списка "transcription"',
+			'проверьте, что whisper-cli запускался с -ojf, и снова запустите transcribir.ts',
 			1,
 		);
 	}

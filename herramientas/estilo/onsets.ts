@@ -45,7 +45,7 @@ export async function analizarOnsets(ruta: string, p: ParametrosOnsets = PARAMET
 	const t0 = performance.now();
 	const audio = await leerAudio(ruta, FS_ONSETS);
 	if (audio.duracionS < 0.5) {
-		throw fallo(`buscar SFX en ${basename(ruta)}`, `el audio dura ${audio.duracionS.toFixed(2)} s`, 'usa un audio de al menos medio segundo', 2);
+		throw fallo(`найти SFX в ${basename(ruta)}`, `длина аудио ${audio.duracionS.toFixed(2)} с`, 'возьмите аудио длиной хотя бы полсекунды', 2);
 	}
 	const r = detectarOnsets(audio.central, audio.fs, p, audio.lateral ?? undefined);
 	const porFuente: Partial<Record<FuenteOnset, number>> = {};
@@ -81,7 +81,7 @@ export function salidaPorDefecto(ruta: string, archivo = 'onsets.json'): string 
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {salida: {type: 'string'}}});
 	if (positionals.length !== 1) {
-		throw fallo('buscar SFX', 'falta el archivo (o sobran argumentos)', 'usa: npx tsx herramientas/estilo/onsets.ts <reel.mp4|audio.wav> [--salida x.json]', 2);
+		throw fallo('найти SFX', 'не указан файл (или лишние аргументы)', 'использование: npx tsx herramientas/estilo/onsets.ts <reel.mp4|audio.wav> [--salida x.json]', 2);
 	}
 	const ruta = resolve(positionals[0]);
 	const salida = resolve(values.salida ?? salidaPorDefecto(ruta));
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
 	mkdirSync(dirname(salida), {recursive: true});
 	writeFileSync(salida, `${JSON.stringify(reporte, null, '\t')}\n`);
 	const fuentes = Object.entries(reporte.por_fuente).map(([f, n]) => `${f} ${n}`).join(', ') || 'ninguna';
-	console.log(`${basename(ruta)}: ${reporte.n_onsets} onsets en ${reporte.duracion_s} s (${reporte.onsets_por_min}/min; ${fuentes}).`);
+	console.log(`${basename(ruta)}: онсетов ${reporte.n_onsets} за ${reporte.duracion_s} с (${reporte.onsets_por_min}/мин; ${fuentes}).`);
 	console.log(`  ${reporte.lateral.nota}.`);
 	console.log(`Tiempo: ${reporte.segundos} s. Detalle: ${relative(RAIZ, salida)}`);
 }

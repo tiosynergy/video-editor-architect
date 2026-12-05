@@ -118,7 +118,7 @@ export function pythonVenv(op: {env?: Entorno; sistema?: Sistema; raiz?: string}
 }
 
 /** Comando para crear el .venv e instalar los paquetes de visión (para mensajes de "siguiente paso"). */
-export const INSTALAR_PY_VISION = 'uv venv .venv --python 3.12 y uv pip install --python <python del .venv> -r herramientas/py/requirements.txt';
+export const INSTALAR_PY_VISION = 'uv venv .venv --python 3.12 и uv pip install --python <python из .venv> -r herramientas/py/requirements.txt';
 
 // ───────────────────────────── visión ─────────────────────────────
 
@@ -190,7 +190,7 @@ export function comandoVision(
 			prefijo: [],
 			requisitos: [bin],
 			nombre: `herramientas/bin/${herramienta}`,
-			comoInstalar: `compílalo con ${COMPILAR_VISION[herramienta]} (o usa el motor Python con EDITOR_VISION=python)`,
+			comoInstalar: `соберите его через ${COMPILAR_VISION[herramienta]} (или используйте движок Python: EDITOR_VISION=python)`,
 			env: {},
 		};
 	}
@@ -202,7 +202,7 @@ export function comandoVision(
 		prefijo: [script],
 		requisitos: [python, script],
 		nombre: `herramientas/py/${herramienta}.py`,
-		comoInstalar: `prepara el .venv: ${INSTALAR_PY_VISION}`,
+		comoInstalar: `подготовьте .venv: ${INSTALAR_PY_VISION}`,
 		env: {EDITOR_MODELOS: rutaModelos(op.env ?? process.env), ...ENV_PYTHON_UTF8, PYTHONDONTWRITEBYTECODE: '1'},
 	};
 }
@@ -218,32 +218,32 @@ export type Dependencia = 'node' | 'ffmpeg' | 'uv' | 'yt-dlp' | 'whisper-cpp' | 
 
 /** Comando o instrucción para instalar cada dependencia en cada sistema (null = no aplica en ese sistema). */
 export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = {
-	node: {mac: 'brew install node', windows: 'winget install OpenJS.NodeJS', linux: 'instala Node 24 con tu gestor de paquetes o desde https://nodejs.org'},
+	node: {mac: 'brew install node', windows: 'winget install OpenJS.NodeJS', linux: 'установите Node 24 менеджером пакетов или с https://nodejs.org'},
 	ffmpeg: {mac: 'brew install ffmpeg', windows: 'winget install Gyan.FFmpeg', linux: 'sudo apt install ffmpeg (o el paquete de tu distribución)'},
 	uv: {mac: 'brew install uv', windows: 'winget install astral-sh.uv', linux: 'curl -LsSf https://astral.sh/uv/install.sh | sh'},
 	'yt-dlp': {mac: 'brew install yt-dlp', windows: 'winget install yt-dlp.yt-dlp', linux: 'uv tool install yt-dlp'},
 	'whisper-cpp': {
 		mac: 'brew install whisper-cpp',
-		windows: 'baja whisper-bin-x64.zip de https://github.com/ggml-org/whisper.cpp/releases, descomprímelo y pon esa carpeta en el PATH (o su ruta en EDITOR_WHISPER_CLI)',
-		linux: 'compila whisper.cpp (https://github.com/ggml-org/whisper.cpp, cmake -B build && cmake --build build) y pon build/bin en el PATH',
+		windows: 'скачайте whisper-bin-x64.zip с https://github.com/ggml-org/whisper.cpp/releases, распакуйте и добавьте папку в PATH (или укажите путь в EDITOR_WHISPER_CLI); проще: npx tsx herramientas/instalar.ts --solo whisper-cpp --si',
+		linux: 'соберите whisper.cpp (https://github.com/ggml-org/whisper.cpp, cmake -B build && cmake --build build) и добавьте build/bin в PATH',
 	},
-	chrome: {mac: 'instálalo desde https://www.google.com/chrome', windows: 'winget install Google.Chrome', linux: 'instala Google Chrome desde https://www.google.com/chrome'},
+	chrome: {mac: 'instálalo desde https://www.google.com/chrome', windows: 'winget install Google.Chrome', linux: 'установите Google Chrome с https://www.google.com/chrome'},
 	swift: {mac: 'xcode-select --install', windows: null, linux: null},
 	'modelo-whisper': {
-		mac: 'baja https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin a la carpeta de modelos (o pon su ruta en EDITOR_WHISPER_MODELO)',
-		windows: 'baja https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin a la carpeta de modelos (o pon su ruta en EDITOR_WHISPER_MODELO)',
-		linux: 'baja https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin a la carpeta de modelos (o pon su ruta en EDITOR_WHISPER_MODELO)',
+		mac: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
+		windows: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
+		linux: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
 	},
 	'modelo-vad': {
-		mac: 'baja https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin a la carpeta de modelos (o pon su ruta en EDITOR_VAD_MODELO)',
-		windows: 'baja https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin a la carpeta de modelos (o pon su ruta en EDITOR_VAD_MODELO)',
-		linux: 'baja https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin a la carpeta de modelos (o pon su ruta en EDITOR_VAD_MODELO)',
+		mac: 'скачайте https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin в папку моделей (или укажите путь в EDITOR_VAD_MODELO)',
+		windows: 'скачайте https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin в папку моделей (или укажите путь в EDITOR_VAD_MODELO)',
+		linux: 'скачайте https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin в папку моделей (или укажите путь в EDITOR_VAD_MODELO)',
 	},
 };
 
 /** Cómo instalar una dependencia en este sistema (o en el que digas). */
 export function comoInstalar(dep: Dependencia, s: Sistema = sistema()): string {
-	return INSTALACION[dep][s] ?? `no hace falta en ${s}`;
+	return INSTALACION[dep][s] ?? `не нужен в ${s}`;
 }
 
 // ───────────────────────────── modelos de whisper ─────────────────────────────

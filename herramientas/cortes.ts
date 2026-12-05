@@ -219,11 +219,11 @@ export function leerVelocidadPreferida(ruta: string = rutaVelocidadPreferida()):
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer tu velocidad fija', `${relativa(ruta)} no es JSON válido`, 'corrígelo o bórralo para volver a la mediana medida', 2);
+		throw fallo('прочитать вашу фиксированную скорость', `${relativa(ruta)} — некорректный JSON`, 'исправьте его или удалите, чтобы вернуться к измеренной медиане', 2);
 	}
 	const r = VelocidadPreferidaEsquema.safeParse(datos);
 	if (!r.success || !esVelocidadValida(r.data.factor)) {
-		throw fallo('leer tu velocidad fija', `${relativa(ruta)} necesita {"factor": ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}, "decision": "…"}`, 'corrígelo o bórralo para volver a la mediana medida', 2);
+		throw fallo('прочитать вашу фиксированную скорость', `${relativa(ruta)} necesita {"factor": ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к измеренной медиане', 2);
 	}
 	return {archivo: ruta, factor: r.data.factor, decision: r.data.decision};
 }
@@ -256,11 +256,11 @@ export function leerAires(ruta: string = rutaAires()): AiresPreferidos | null {
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer tus aires', `${relativa(ruta)} no es JSON válido`, 'corrígelo o bórralo para volver a la calibración', 2);
+		throw fallo('прочитать ваши паузы', `${relativa(ruta)} — некорректный JSON`, 'исправьте его или удалите, чтобы вернуться к калибровке', 2);
 	}
 	const r = AiresEsquema.safeParse(datos);
 	if (!r.success || !esAireValido(r.data.hueco_minimo_s)) {
-		throw fallo('leer tus aires', `${relativa(ruta)} necesita {"hueco_minimo_s": ${AIRES_MIN_S}–${AIRES_MAX_S}, "decision": "…"}`, 'corrígelo o bórralo para volver a la calibración', 2);
+		throw fallo('прочитать ваши паузы', `${relativa(ruta)} necesita {"hueco_minimo_s": ${AIRES_MIN_S}–${AIRES_MAX_S}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к калибровке', 2);
 	}
 	return {
 		archivo: ruta,
@@ -303,7 +303,7 @@ export function preferenciasDeCortes(proyectos: string = DIR_PROYECTOS): {veloci
 export function huecoMinimoDeTexto(valor: string): number {
 	const n = Number(valor);
 	if (valor.trim() === '' || !esAireValido(n)) {
-		throw fallo('leer los argumentos', `--hueco-minimo tiene que ser un número de ${AIRES_MIN_S} a ${AIRES_MAX_S} s (me llegó "${valor}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--hueco-minimo должен быть числом от ${AIRES_MIN_S} до ${AIRES_MAX_S} с (получено "${valor}")`, `используйте ${USO}`, 2);
 	}
 	return n;
 }
@@ -320,7 +320,7 @@ export function resolverVelocidadCortes(
 ): VelocidadCortes {
 	if (pedida !== undefined) {
 		if (!esVelocidadValida(pedida)) {
-			throw fallo('leer los argumentos', `--velocidad tiene que ser un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX} (me llegó ${String(pedida)})`, `usa ${USO}`, 2);
+			throw fallo('прочитать аргументы', `--velocidad должен быть числом от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX} (получено ${String(pedida)})`, `используйте ${USO}`, 2);
 		}
 		return {factor: pedida, fuente: pedida === 1 ? '--velocidad 1 (sin acelerar)' : '--velocidad'};
 	}
@@ -362,15 +362,15 @@ export function leerCalibracionCortes(ruta: string = rutaCalibracionCortes(), ba
 	try {
 		datos = JSON.parse(texto);
 	} catch (error) {
-		throw fallo('leer la calibración de los cortes', `${relativa(ruta)} no es JSON válido`, 'vuelve a correr npx tsx herramientas/estilo/calibrar-cortes.ts o bórralo para usar los valores por defecto', 2, error);
+		throw fallo('прочитать калибровку нарезки', `${relativa(ruta)} — некорректный JSON`, 'снова запустите npx tsx herramientas/estilo/calibrar-cortes.ts или удалите файл, чтобы взять значения по умолчанию', 2, error);
 	}
 	const r = CalibracionCortesEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
 		throw fallo(
-			'leer la calibración de los cortes',
-			`${relativa(ruta)} no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`,
-			'vuelve a correr npx tsx herramientas/estilo/calibrar-cortes.ts o bórralo para usar los valores por defecto',
+			'прочитать калибровку нарезки',
+			`${relativa(ruta)} не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`,
+			'снова запустите npx tsx herramientas/estilo/calibrar-cortes.ts или удалите файл, чтобы взять значения по умолчанию',
 			2,
 			r.error.issues,
 		);
@@ -431,24 +431,24 @@ export function leerTranscripcion(ruta: string): Palabra[] {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-			throw fallo('armar los cortes', `no existe ${relativa(ruta)}`, 'corre primero npx tsx herramientas/transcribir.ts <slug>', 2);
+			throw fallo('собрать нарезку', `нет файла ${relativa(ruta)}`, 'сначала запустите npx tsx herramientas/transcribir.ts <slug>', 2);
 		}
-		throw fallo('armar los cortes', `${relativa(ruta)} no es JSON válido`, 'vuelve a correr npx tsx herramientas/transcribir.ts <slug>', 2, error);
+		throw fallo('собрать нарезку', `${relativa(ruta)} — некорректный JSON`, 'снова запустите npx tsx herramientas/transcribir.ts <slug>', 2, error);
 	}
 	const r = TranscripcionEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
 		throw fallo(
-			'armar los cortes',
-			`${relativa(ruta)} no trae "palabras": [{t, d, h}] (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`,
-			'vuelve a correr npx tsx herramientas/transcribir.ts <slug>',
+			'собрать нарезку',
+			`в ${relativa(ruta)} нет "palabras": [{t, d, h}] (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`,
+			'снова запустите npx tsx herramientas/transcribir.ts <slug>',
 			2,
 			r.error.issues,
 		);
 	}
 	const palabras = sanearPalabras(r.data.palabras);
 	if (palabras.length === 0) {
-		throw fallo('armar los cortes', `${relativa(ruta)} no trae ninguna palabra`, 'revisa que el crudo tenga tu voz y vuelve a transcribir', 2);
+		throw fallo('собрать нарезку', `в ${relativa(ruta)} нет ни одного слова`, 'проверьте, что в исходнике есть ваш голос, и транскрибируйте снова', 2);
 	}
 	return palabras;
 }
@@ -763,9 +763,9 @@ export function construirKeep(entrada: EntradaKeep): ResultadoKeep {
 	const juntas = entrada.juntas ?? new Set<number>();
 	const L: Limites[] = entrada.limites.map((x) => ({d: x.d, h: x.h}));
 	const n = L.length;
-	if (seleccion.length !== n) throw fallo('armar los cortes', 'la selección no tiene una marca por palabra', 'revisa proyectos/_logs/fallos.log y avísame', 1);
+	if (seleccion.length !== n) throw fallo('собрать нарезку', 'в выборке нет отметки на каждое слово', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1);
 	const fLimite = cuadroAbajo(entrada.limiteS);
-	if (fLimite < 1) throw fallo('armar los cortes', 'el crudo dura menos de un cuadro', 'revisa la ingesta del proyecto', 2);
+	if (fLimite < 1) throw fallo('собрать нарезку', 'исходник короче одного кадра', 'проверьте ингест проекта', 2);
 	const limiteS = fLimite / FPS;
 	const minimoCuadros = Math.max(1, Math.round(p.corteMinimoS * FPS));
 	const junturas: Juntura[] = [];
@@ -780,7 +780,7 @@ export function construirKeep(entrada: EntradaKeep): ResultadoKeep {
 		else grupos.push({primera: j, ultima: j});
 	}
 	if (grupos.length === 0) {
-		throw fallo('armar los cortes', 'no queda ninguna palabra que conservar', 'revisa el texto (no puede quedar vacío) y vuelve a correr', 2);
+		throw fallo('собрать нарезку', 'не осталось ни одного слова, которое нужно сохранить', 'проверьте текст (он не может быть пустым) и запустите снова', 2);
 	}
 
 	const moverInicio = (j: number, t: number) => {
@@ -922,7 +922,7 @@ export function construirKeep(entrada: EntradaKeep): ResultadoKeep {
 		if (sig.hasta < sig.desde + 1) sig.hasta = sig.desde + 1;
 	}
 	if (bloques.at(-1)!.hasta > fLimite) {
-		throw fallo('armar los cortes', 'el último tramo quedó después del final del crudo', 'revisa proyectos/_logs/fallos.log y avísame', 1, {bloques, fLimite});
+		throw fallo('собрать нарезку', 'последний отрезок оказался после конца исходника', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {bloques, fLimite});
 	}
 
 	const quedan = p.quitarSueltosS > 0 ? bloques.filter((b) => b.grupos.length > 0 || (b.hasta - b.desde) / FPS >= p.quitarSueltosS) : bloques;
@@ -1188,7 +1188,7 @@ export function alinearTexto(
 			pares.push({t0: i - 2, t1: i - 1, w0: j - 1, w1: j - 1});
 			i -= 2;
 		} else {
-			throw fallo('alinear el texto aprobado', 'la alineación quedó incompleta', 'revisa proyectos/_logs/fallos.log y avísame', 1);
+			throw fallo('выровнять утверждённый текст', 'выравнивание неполное', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1);
 		}
 		j = pj;
 	}
@@ -1260,7 +1260,7 @@ export function armarTranscripcionBase(
 	return salida.map((s, j) => {
 		const k = tramoDe[s.desde];
 		if (k < 0 || tramoDe[s.hasta] !== k) {
-			throw fallo('pasar las palabras a la base', `«${s.t}» no cae entera en un tramo`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {s, k});
+			throw fallo('перенести слова на базу', `«${s.t}» не попадает целиком в один отрезок`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {s, k});
 		}
 		let d = Math.min(...palabras.slice(s.desde, s.hasta + 1).map((p) => p.d));
 		let h = Math.max(...palabras.slice(s.desde, s.hasta + 1).map((p) => p.h));
@@ -1271,7 +1271,7 @@ export function armarTranscripcionBase(
 		if (b - a < 1e-6) a = Math.max(tramo.desde, b - 1e-6);
 		const r = remapearIntervalo(keep, a, b, velocidad);
 		if (!r || r.tramo !== k) {
-			throw fallo('pasar las palabras a la base', `«${s.t}» no quedó en su tramo al remapear`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {s, k, r});
+			throw fallo('перенести слова на базу', `«${s.t}» не остался в своём отрезке при пересчёте`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {s, k, r});
 		}
 		return {
 			i: palabras[s.desde].i,
@@ -1553,7 +1553,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 
 	const palabras = leerTranscripcion(rutaTranscripcion);
 	if (!existsSync(rutaAudio)) {
-		throw fallo('armar los cortes', `no existe ${relativa(rutaAudio)}`, `corre primero la ingesta del crudo con --slug ${slug}`, 2);
+		throw fallo('собрать нарезку', `нет файла ${relativa(rutaAudio)}`, `сначала запустите ингест исходника с --slug ${slug}`, 2);
 	}
 	const wav = leerWav(rutaAudio, 16000);
 	const limiteS = limiteDelCrudo(slug, proyectos, wav);
@@ -1579,11 +1579,11 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 		try {
 			contenido = readFileSync(ruta, 'utf8');
 		} catch {
-			throw fallo('aplicar el texto aprobado', `no existe ${relativa(ruta)}`, 'revisa la ruta del archivo con tu texto', 2);
+			throw fallo('применить утверждённый текст', `нет файла ${relativa(ruta)}`, 'проверьте путь к файлу с вашим текстом', 2);
 		}
 		const tokens = leerTextoAprobado(contenido);
 		if (tokens.length === 0) {
-			throw fallo('aplicar el texto aprobado', `${relativa(ruta)} no trae ninguna palabra (o su sección "## Guion" está vacía)`, 'pon el guion que quieres que quede y vuelve a correr', 2);
+			throw fallo('применить утверждённый текст', `в ${relativa(ruta)} нет слов (или раздел "## Guion" пуст)`, 'впишите сценарий, который должен остаться, и запустите снова', 2);
 		}
 		const equivalencias = leerEquivalencias(opciones.vocabulario);
 		const alineacion = alinearTexto(tokens, palabras, propuesta, equivalencias);
@@ -1591,9 +1591,9 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 			const explicaciones = explicarFaltantes(alineacion, tokens, palabras, equivalencias);
 			const lista = explicaciones.slice(0, 5).join('; ') + (explicaciones.length > 5 ? `; y ${explicaciones.length - 5} más` : '');
 			throw fallo(
-				'aplicar el texto aprobado',
-				`${explicaciones.length === 1 ? '1 palabra de tu texto no está' : `${explicaciones.length} palabras de tu texto no están`} en el audio en ese orden: ${lista}`,
-				'quítalas o déjalas como las dijiste (solo puedo quitar o recuperar lo que está en el audio, no agregar ni reordenar); si whisper entendió mal un nombre, agrega la corrección en biblioteca/vocabulario.json y vuelve a transcribir',
+				'применить утверждённый текст',
+				`${explicaciones.length === 1 ? '1 слова из вашего текста нет' : `${explicaciones.length} слов из вашего текста нет`} в аудио в таком порядке: ${lista}`,
+				'уберите их или оставьте так, как вы их сказали (я могу только убирать или возвращать то, что есть в аудио, но не добавлять и не переставлять); если whisper неправильно услышал название, добавьте исправление в biblioteca/vocabulario.json и транскрибируйте снова',
 				2,
 				{faltantes: alineacion.faltantes.map((k) => tokens[k])},
 			);
@@ -1623,9 +1623,9 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 	const verificacion = verificarCortes(r.keep, r.limites, seleccion);
 	if (!verificacionLimpia(verificacion)) {
 		throw fallo(
-			'verificar los cortes',
-			`${verificacion.dentroDePalabra.length} bordes dentro de una palabra, ${verificacion.partidas.length} palabras partidas y ${verificacion.descartadasDentro.length} descartadas dentro de un tramo`,
-			'revisa proyectos/_logs/fallos.log y avísame (es un error de cortes.ts)',
+			'проверить нарезку',
+			`границ внутри слова: ${verificacion.dentroDePalabra.length}, разрезанных слов: ${verificacion.partidas.length}, отброшенных слов внутри отрезка: ${verificacion.descartadasDentro.length}`,
+			'посмотрите proyectos/_logs/fallos.log и напишите мне (это ошибка cortes.ts)',
 			1,
 			verificacion,
 		);
@@ -1635,7 +1635,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 	const esperado = textoAprobado ? textoAprobado.tokens.map((t) => t.texto) : salida.map((s) => s.t);
 	const distintas = palabrasDistintas(palabrasBase.map((w) => w.t), esperado);
 	if (distintas !== 0 || palabrasBase.map((w) => w.t).join(' ') !== esperado.join(' ')) {
-		throw fallo('verificar el texto de la base', `quedaron ${distintas} palabras distintas al texto esperado`, 'revisa proyectos/_logs/fallos.log y avísame (es un error de cortes.ts)', 1);
+		throw fallo('проверить текст базы', `слов, отличающихся от ожидаемого текста: ${distintas}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне (это ошибка cortes.ts)', 1);
 	}
 
 	const duracionOriginalS = limiteS;
@@ -1859,14 +1859,14 @@ async function main(): Promise<void> {
 					? `a ${opcion} le falta el número`
 					: 'a --aplicar-texto le falta la ruta del archivo'
 				: 'los argumentos no tienen la forma esperada';
-		throw fallo('leer los argumentos', porque, `usa ${USO}`, 2, mensaje);
+		throw fallo('прочитать аргументы', porque, `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {
-		throw fallo('armar los cortes', posicionales.length === 0 ? 'falta el slug del proyecto' : 'me pasaste más de un slug', `usa ${USO}`, 2);
+		throw fallo('собрать нарезку', posicionales.length === 0 ? 'не указан slug проекта' : 'указано больше одного slug', `используйте ${USO}`, 2);
 	}
 	const resultado = await ejecutarCortes({
 		slug: posicionales[0],
@@ -1882,7 +1882,7 @@ async function main(): Promise<void> {
 export function velocidadDeTexto(valor: string): number {
 	const n = Number(valor);
 	if (valor.trim() === '' || !esVelocidadValida(n)) {
-		throw fallo('leer los argumentos', `--velocidad tiene que ser un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX} (me llegó "${valor}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--velocidad должен быть числом от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX} (получено "${valor}")`, `используйте ${USO}`, 2);
 	}
 	return n;
 }

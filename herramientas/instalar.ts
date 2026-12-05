@@ -147,7 +147,7 @@ export const BREW: Partial<Record<IdComponente, {paquete: string; cask?: boolean
 };
 
 export const INSTALAR_HOMEBREW = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"';
-export const INSTALAR_WINGET = 'instala "App Installer" desde Microsoft Store (trae winget): https://apps.microsoft.com/detail/9NBLGGH4NNS1';
+export const INSTALAR_WINGET = 'установите "App Installer" из Microsoft Store (в нём winget): https://apps.microsoft.com/detail/9NBLGGH4NNS1';
 export const URL_UV_LINUX = 'https://astral.sh/uv/install.sh';
 
 export const URL_MODELO_WHISPER = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODELO_WHISPER}`;
@@ -241,11 +241,11 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 
 	switch (id) {
 		case 'gestor':
-			return manual(s === 'mac' ? INSTALAR_HOMEBREW : INSTALAR_WINGET, s === 'mac' ? 'Homebrew pide tu contraseña: córrelo tú en la Terminal y vuelve a correr el instalador.' : 'Después abre una terminal nueva y vuelve a correr el instalador.');
+			return manual(s === 'mac' ? INSTALAR_HOMEBREW : INSTALAR_WINGET, s === 'mac' ? 'Homebrew просит пароль: запустите это сами в Терминале и снова запустите установщик.' : 'Потом откройте новый терминал и снова запустите установщик.');
 		case 'node':
-			return manual(s === 'windows' ? formatearArgv(argvWinget('OpenJS.NodeJS.LTS')) : (INSTALACION.node[s] ?? 'instala Node 24 desde https://nodejs.org'), 'Node es lo que está corriendo este instalador: actualízalo tú, abre una terminal nueva y vuelve a correrlo.');
+			return manual(s === 'windows' ? formatearArgv(argvWinget('OpenJS.NodeJS.LTS')) : (INSTALACION.node[s] ?? 'установите Node 24 с https://nodejs.org'), 'Этот установщик работает на Node: обновите его сами, откройте новый терминал и запустите снова.');
 		case 'swift':
-			return manual('xcode-select --install', 'Abre una ventana de macOS para aceptar la licencia. Sin Swift, el OCR y la cara usan el motor de Python del .venv.');
+			return manual('xcode-select --install', 'Откроется окно macOS для принятия лицензии. Без Swift OCR и лицо работают на движке Python из .venv.');
 		case 'ffmpeg':
 		case 'uv':
 		case 'yt-dlp':
@@ -253,7 +253,7 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 		case 'whisper-cpp':
 			if (s === 'mac') {
 				const b = BREW[id]!;
-				return conGestor(argvBrew(b.paquete, b.cask), id === 'whisper-cpp' ? {nota: 'Homebrew instala la versión más nueva; los tiempos se calibraron con whisper.cpp 1.8.4 (doctor.ts lo avisa).'} : {});
+				return conGestor(argvBrew(b.paquete, b.cask), id === 'whisper-cpp' ? {nota: 'Homebrew ставит самую новую версию; тайминги калибровались на whisper.cpp 1.8.4 (doctor.ts об этом предупредит).'} : {});
 			}
 			if (s === 'windows' && WINGET[id]) return conGestor(argvWinget(WINGET[id]!));
 			if (id === 'whisper-cpp') {
@@ -264,12 +264,12 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 					accion: {tipo: 'whisper-release', asset, carpeta: e.carpetaWhisper},
 					dependeDe: [],
 					bytesAprox: s === 'windows' ? 9_000_000 : 11_000_000,
-					nota: `Build oficial de github.com/ggml-org/whisper.cpp/releases; ${s === 'windows' ? 'fija EDITOR_WHISPER_CLI y EDITOR_VAD_CLI con setx (solo tu usuario)' : 'te deja la línea export de EDITOR_WHISPER_CLI y EDITOR_VAD_CLI para tu perfil'}. Los tiempos se calibraron con 1.8.4.`,
+					nota: `Официальная сборка с github.com/ggml-org/whisper.cpp/releases; ${s === 'windows' ? 'задаёт EDITOR_WHISPER_CLI и EDITOR_VAD_CLI через setx (только для вашего пользователя)' : 'оставляет строку export с EDITOR_WHISPER_CLI и EDITOR_VAD_CLI для вашего профиля'}. Тайминги калибровались на 1.8.4.`,
 				};
 			}
-			if (s === 'linux' && id === 'uv') return {...base, accion: {tipo: 'script-remoto', url: URL_UV_LINUX, interprete: 'sh'}, dependeDe: [], nota: 'Instalador oficial de uv (en tu carpeta de usuario, sin sudo).'};
+			if (s === 'linux' && id === 'uv') return {...base, accion: {tipo: 'script-remoto', url: URL_UV_LINUX, interprete: 'sh'}, dependeDe: [], nota: 'Официальный установщик uv (в папку пользователя, без sudo).'};
 			if (s === 'linux' && id === 'yt-dlp') return {...base, accion: {tipo: 'comandos', argvs: [['uv', 'tool', 'install', 'yt-dlp']]}, dependeDe: ['uv']};
-			return manual(INSTALACION[id === 'chrome' ? 'chrome' : 'ffmpeg'][s] ?? '', 'Pide permisos de administrador: córrelo tú y vuelve a correr el instalador.');
+			return manual(INSTALACION[id === 'chrome' ? 'chrome' : 'ffmpeg'][s] ?? '', 'Нужны права администратора: запустите это сами и снова запустите установщик.');
 		case 'venv': {
 			const req = join(e.raiz, 'herramientas', 'py', 'requirements.txt');
 			const argvs = [...(e.hayVenv ? [] : [['uv', 'venv', join(e.raiz, '.venv'), '--python', '3.12']]), ['uv', 'pip', 'install', '--python', e.python, '-r', req]];
@@ -278,17 +278,17 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 		case 'fuentes':
 			return {...base, accion: {tipo: 'fuentes'}, dependeDe: ['venv'], bytesAprox: 3_000_000, nota: 'OFL-1.1 de google/fonts en un commit fijo, con sha256.'};
 		case 'modelo-whisper':
-			return {...base, accion: {tipo: 'modelo', cual: 'whisper', url: URL_MODELO_WHISPER, destino: e.modeloWhisper}, dependeDe: [], bytesAprox: BYTES_MODELO_WHISPER, nota: 'Se puede cortar y retomar: vuelve a correr el instalador y sigue donde se quedó.'};
+			return {...base, accion: {tipo: 'modelo', cual: 'whisper', url: URL_MODELO_WHISPER, destino: e.modeloWhisper}, dependeDe: [], bytesAprox: BYTES_MODELO_WHISPER, nota: 'Можно прервать и продолжить: снова запустите установщик, он продолжит с места остановки.'};
 		case 'modelo-vad':
 			return {...base, accion: {tipo: 'modelo', cual: 'vad', url: URL_MODELO_VAD, destino: e.modeloVad}, dependeDe: [], bytesAprox: BYTES_MODELO_VAD};
 		case 'chromium-playwright':
-			if (!e.playwrightCli) return manual('npm ci && npx playwright install chromium', 'Primero instala lo de Node del proyecto (npm ci).');
+			if (!e.playwrightCli) return manual('npm ci && npx playwright install chromium', 'Сначала установите Node-зависимости проекта (npm ci).');
 			return {
 				...base,
 				accion: {tipo: 'comandos', argvs: [[e.node, e.playwrightCli, 'install', 'chromium']]},
 				dependeDe: [],
 				bytesAprox: 170_000_000,
-				...(s === 'linux' ? {nota: 'Si al abrirlo faltan librerías del sistema: sudo npx playwright install-deps chromium (lo corres tú).'} : {}),
+				...(s === 'linux' ? {nota: 'Если при запуске не хватает системных библиотек: sudo npx playwright install-deps chromium (запускаете вы).'} : {}),
 			};
 		case 'vision-swift': {
 			const v = (script: string, ...args: string[]) => ['bash', join(e.raiz, 'herramientas', 'vision', script), ...args];
@@ -317,7 +317,7 @@ export function leerSolo(valor: string | undefined, s: Sistema): IdComponente[] 
 	const validos = componentesDe(s).map((c) => c.id as string);
 	const malos = pedidos.filter((p) => !validos.includes(p));
 	if (malos.length) {
-		throw fallo('leer --solo', `no conozco ${malos.join(', ')} en ${s}`, `usa una o varias de: ${validos.join(', ')}`, 2);
+		throw fallo('прочитать --solo', `неизвестно для ${s}: ${malos.join(', ')}`, `используйте одно или несколько из: ${validos.join(', ')}`, 2);
 	}
 	return pedidos as IdComponente[];
 }
@@ -353,9 +353,9 @@ export function describirAccion(a: Accion, op: {node?: string; home?: string} = 
 		case 'whisper-release':
 			return `bajar ${a.asset} (última release de ggml-org/whisper.cpp) → ${c(a.carpeta)}`;
 		case 'script-remoto':
-			return `bajar ${a.url} y correrlo con ${a.interprete}`;
+			return `скачать ${a.url} и запустить через ${a.interprete}`;
 		case 'fuentes':
-			return 'bajar de google/fonts y sacar las instancias con fonttools del .venv';
+			return 'скачать из google/fonts и извлечь начертания через fonttools из .venv';
 		case 'manual':
 			return a.instruccion;
 	}
@@ -370,16 +370,16 @@ export function barra(hechos: number, total: number | undefined, ancho = 24): st
 }
 
 export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s: Sistema; arch: string; node?: string; home?: string}): string {
-	const lineas: string[] = [`Instalador · Claude Editor de Video (${op.s}, ${op.arch})`, ''];
-	if (plan.listos.length) lineas.push(`Ya está (${plan.listos.length}): ${plan.listos.map((id) => tituloDe(id, op.s)).join(' · ')}`, '');
+	const lineas: string[] = [`Установщик · Claude Video Editor (${op.s}, ${op.arch})`, ''];
+	if (plan.listos.length) lineas.push(`Уже есть (${plan.listos.length}): ${plan.listos.map((id) => tituloDe(id, op.s)).join(' · ')}`, '');
 	if (!plan.pasos.length) {
-		lineas.push('No falta nada. Confírmalo con: npx tsx herramientas/doctor.ts');
+		lineas.push('Ничего не нужно. Проверьте через: npx tsx herramientas/doctor.ts');
 		return lineas.join('\n');
 	}
-	lineas.push(`Falta (${plan.pasos.length} ${plan.pasos.length === 1 ? 'paso' : 'pasos'}):`);
+	lineas.push(`Не хватает (${plan.pasos.length} ${plan.pasos.length === 1 ? 'шаг' : 'шагов'}):`);
 	plan.pasos.forEach((p, i) => {
 		const peso = p.bytesAprox ? ` · baja ~${tamano(p.bytesAprox)}` : '';
-		const aMano = p.accion.tipo === 'manual' ? ' · LO CORRES TÚ' : '';
+		const aMano = p.accion.tipo === 'manual' ? ' · ЗАПУСКАЕТЕ ВЫ' : '';
 		const pendientes = p.dependeDe.filter((d) => !plan.listos.includes(d));
 		const dep = pendientes.length ? ` · después de: ${pendientes.map((d) => tituloDe(d, op.s)).join(', ')}` : '';
 		lineas.push(`  ${i + 1}. ${p.titulo}${peso}${aMano}${dep}`, `     ${describirAccion(p.accion, op)}`);
@@ -389,9 +389,9 @@ export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s:
 	const automaticos = plan.pasos.filter((p) => p.accion.tipo !== 'manual').length;
 	const gestor = op.s === 'mac' ? 'Homebrew' : op.s === 'windows' ? 'winget' : null;
 	const usaGestor = gestor !== null && plan.pasos.some((p) => p.accion.tipo === 'comandos' && p.bytesAprox === undefined);
-	const descargas = total > 0 ? `En total baja ~${tamano(total)}${usaGestor ? ` más lo que baje ${gestor}` : ''}` : usaGestor ? `Lo que baja lo dice ${gestor} al instalar` : 'No baja nada';
+	const descargas = total > 0 ? `Всего скачается ~${tamano(total)}${usaGestor ? ` плюс то, что скачает ${gestor}` : ''}` : usaGestor ? `Объём загрузки покажет ${gestor} при установке` : 'No baja nada';
 	lineas.push('', `${descargas} · ${automaticos} ${automaticos === 1 ? 'paso automático' : 'pasos automáticos'}, ${plan.pasos.length - automaticos} a mano.`);
-	lineas.push('Nada se instaló todavía. Para hacerlo: npx tsx herramientas/instalar.ts --si');
+	lineas.push('Пока ничего не установлено. Чтобы установить: npx tsx herramientas/instalar.ts --si');
 	return lineas.join('\n');
 }
 
@@ -404,7 +404,7 @@ export function verificarDescarga(real: {bytes: number; sha256?: string}, espera
 	if (esperado.bytes !== undefined && real.bytes !== esperado.bytes) return {ok: false, motivo: `pesa ${real.bytes} bytes y debía pesar ${esperado.bytes}`};
 	if (esperado.minimo !== undefined && real.bytes < esperado.minimo) return {ok: false, motivo: `pesa ${real.bytes} bytes, menos de lo mínimo (${esperado.minimo})`};
 	if (esperado.sha256 && real.sha256 !== undefined && real.sha256.toLowerCase() !== esperado.sha256.toLowerCase()) {
-		return {ok: false, motivo: `su sha256 (${real.sha256.slice(0, 12)}…) no es el publicado (${esperado.sha256.slice(0, 12)}…)`};
+		return {ok: false, motivo: `его sha256 (${real.sha256.slice(0, 12)}…) не совпадает с опубликованным (${esperado.sha256.slice(0, 12)}…)`};
 	}
 	return {ok: true};
 }
@@ -452,11 +452,11 @@ export async function descargar(url: string, destino: string, esperado: Esperado
 		try {
 			respuesta = await fetch(url, {headers: desde ? {Range: `bytes=${desde}-`} : {}, redirect: 'follow'});
 		} catch (error) {
-			throw fallo(`bajar ${que}`, `${url} no respondió (${error instanceof Error ? error.message : String(error)})`, 'revisa tu conexión y vuelve a correr el instalador: sigue donde se quedó', 3);
+			throw fallo(`скачать ${que}`, `${url} не ответил (${error instanceof Error ? error.message : String(error)})`, 'проверьте подключение и снова запустите установщик: он продолжит с места остановки', 3);
 		}
 		if (respuesta.status === 200 && desde) desde = null; // el servidor no aceptó el rango: de cero
 		if (!(respuesta.status === 200 || respuesta.status === 206) || !respuesta.body) {
-			throw fallo(`bajar ${que}`, `${url} respondió ${respuesta.status}`, 'vuelve a intentarlo en un rato; si se repite, bájalo a mano (doctor.ts dice la URL)', 3);
+			throw fallo(`скачать ${que}`, `${url} ответил ${respuesta.status}`, 'попробуйте позже; если повторится, скачайте вручную (doctor.ts покажет URL)', 3);
 		}
 		const largo = Number(respuesta.headers.get('content-length'));
 		const total = esperado.bytes ?? (Number.isFinite(largo) && largo > 0 ? largo + (desde ?? 0) : undefined);
@@ -478,7 +478,7 @@ export async function descargar(url: string, destino: string, esperado: Esperado
 			}
 		} catch (error) {
 			salida.end();
-			throw fallo(`bajar ${que}`, `se cortó la conexión en ${tamano(hechos)} (${error instanceof Error ? error.message : String(error)})`, 'vuelve a correr el instalador: sigue donde se quedó', 3);
+			throw fallo(`скачать ${que}`, `соединение оборвалось на ${tamano(hechos)} (${error instanceof Error ? error.message : String(error)})`, 'снова запустите установщик: он продолжит с места остановки', 3);
 		}
 		salida.end();
 		await once(salida, 'close');
@@ -490,7 +490,7 @@ export async function descargar(url: string, destino: string, esperado: Esperado
 	const v = verificarDescarga(real, esperado);
 	if (!v.ok) {
 		rmSync(parcial, {force: true});
-		throw fallo(`bajar ${que}`, `el archivo ${v.motivo}`, 'vuelve a correr el instalador para bajarlo de nuevo; si se repite, avísame', 3);
+		throw fallo(`скачать ${que}`, `файл ${v.motivo}`, 'снова запустите установщик, чтобы скачать заново; если повторится, напишите мне', 3);
 	}
 	renameSync(parcial, destino);
 }
@@ -518,15 +518,15 @@ export function revisarComponente(id: IdComponente, ctx: Contexto): Revision {
 	if (id === 'gestor') {
 		const [prog, args] = ctx.s === 'mac' ? ['brew', ['--version']] : ['winget', ['--version']];
 		const ok = responde(prog as string, args as string[]);
-		return {ok, detalle: ok ? `${prog} responde` : `no encontré ${prog}`};
+		return {ok, detalle: ok ? `${prog} responde` : `не нашёл ${prog}`};
 	}
 	if (id === 'fuentes') {
 		const faltan = fuentesFaltantes(ctx.raiz);
-		return {ok: faltan.length === 0, detalle: faltan.length ? `faltan ${faltan.length}: ${faltan.join(', ')}` : 'todas en biblioteca/fuentes'};
+		return {ok: faltan.length === 0, detalle: faltan.length ? `не хватает ${faltan.length}: ${faltan.join(', ')}` : 'todas en biblioteca/fuentes'};
 	}
 	if (id === 'vision-swift') {
 		const faltan = BINARIOS_VISION.filter((b) => !existsSync(binarioVision(b, ctx.raiz)));
-		return {ok: faltan.length === 0, detalle: faltan.length ? `sin compilar: ${faltan.join(', ')}` : 'ocr, cara, mascara y recortar compilados'};
+		return {ok: faltan.length === 0, detalle: faltan.length ? `не собрано: ${faltan.join(', ')}` : 'ocr, cara, mascara y recortar compilados'};
 	}
 	return {ok: false, detalle: 'sin comprobación'};
 }
@@ -577,8 +577,8 @@ async function correrArgv(argv: string[]): Promise<void> {
 		hijo.on('error', (e) => res([null, e as NodeJS.ErrnoException]));
 		hijo.on('close', (c) => res([c, undefined]));
 	});
-	if (error) throw fallo(`correr ${programa}`, error.code === 'ENOENT' ? `no encontré ${programa}` : error.message, 'abre una terminal nueva (para que se actualice el PATH) y vuelve a correr el instalador', 3);
-	if (codigo !== 0) throw fallo(`correr ${programa}`, `terminó con código ${codigo} (arriba está su salida)`, 'revisa el mensaje de arriba y vuelve a correr el instalador', 3);
+	if (error) throw fallo(`запустить ${programa}`, error.code === 'ENOENT' ? `не нахожу ${programa}` : error.message, 'откройте новый терминал (чтобы обновился PATH) и снова запустите установщик', 3);
+	if (codigo !== 0) throw fallo(`запустить ${programa}`, `завершился с кодом ${codigo} (его вывод выше)`, 'посмотрите сообщение выше и снова запустите установщик', 3);
 }
 
 function buscarArchivo(dir: string, nombre: string): string | null {
@@ -601,11 +601,11 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 		if (!r.ok) throw new Error(`respondió ${r.status}`);
 		releases = await r.json();
 	} catch (error) {
-		throw fallo('buscar whisper.cpp', `la API de GitHub no respondió (${error instanceof Error ? error.message : String(error)})`, `vuelve a intentarlo en un rato o ${INSTALACION['whisper-cpp'][s]}`, 3);
+		throw fallo('найти whisper.cpp', `API GitHub не ответил (${error instanceof Error ? error.message : String(error)})`, `попробуйте позже или ${INSTALACION['whisper-cpp'][s]}`, 3);
 	}
 	const elegido = elegirAssetWhisper(releases, asset);
-	if (!elegido) throw fallo('buscar whisper.cpp', `ninguna de las últimas releases trae ${asset}`, INSTALACION['whisper-cpp'][s] ?? 'compílalo desde github.com/ggml-org/whisper.cpp', 3);
-	console.log(`     ${elegido.nombre} de la release ${elegido.tag} (${tamano(elegido.bytes)}${elegido.sha256 ? ', con sha256' : ''})`);
+	if (!elegido) throw fallo('найти whisper.cpp', `ни в одном из последних релизов нет ${asset}`, INSTALACION['whisper-cpp'][s] ?? 'соберите его из github.com/ggml-org/whisper.cpp', 3);
+	console.log(`     ${elegido.nombre} из релиза ${elegido.tag} (${tamano(elegido.bytes)}${elegido.sha256 ? ', с sha256' : ''})`);
 	const temporal = mkdtempSync(join(tmpdir(), 'editor-whisper-'));
 	try {
 		const archivo = join(temporal, elegido.nombre);
@@ -615,7 +615,7 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 		mkdirSync(destino, {recursive: true});
 		await correrArgv(['tar', '-xf', archivo, '-C', destino]);
 		const cli = buscarArchivo(destino, nombreEjecutable('whisper-cli', s));
-		if (!cli) throw fallo('instalar whisper.cpp', `${elegido.nombre} no trae whisper-cli`, INSTALACION['whisper-cpp'][s] ?? 'compílalo', 1);
+		if (!cli) throw fallo('установить whisper.cpp', `в ${elegido.nombre} нет whisper-cli`, INSTALACION['whisper-cpp'][s] ?? 'соберите его', 1);
 		const vad = join(dirname(cli), nombreEjecutable('whisper-vad-speech-segments', s));
 		process.env.EDITOR_WHISPER_CLI = cli;
 		process.env.EDITOR_VAD_CLI = vad;
@@ -623,7 +623,7 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 		if (s === 'windows') {
 			await correrArgv(['setx', 'EDITOR_WHISPER_CLI', cli]);
 			await correrArgv(['setx', 'EDITOR_VAD_CLI', vad]);
-			avisos.push('Fijé EDITOR_WHISPER_CLI y EDITOR_VAD_CLI para tu usuario; las herramientas del editor las leen del registro, así que no hace falta reiniciar nada.');
+			avisos.push('Задал EDITOR_WHISPER_CLI и EDITOR_VAD_CLI для вашего пользователя; инструменты редактора читают их из реестра, так что ничего перезапускать не нужно.');
 		} else {
 			avisos.push(`Agrega a tu perfil (~/.bashrc o ~/.zshrc): export EDITOR_WHISPER_CLI="${cli}" EDITOR_VAD_CLI="${vad}"`);
 		}
@@ -690,13 +690,13 @@ async function ejecutarPlan(pasos: Paso[], listosIniciales: IdComponente[], ctx:
 		console.log(`\n▶ ${i + 1}/${pasos.length} · ${p.titulo}`);
 		const faltan = p.dependeDe.filter((d) => !listos.has(d));
 		if (faltan.length) {
-			const motivo = `falta antes: ${faltan.map((d) => tituloDe(d, ctx.s)).join(', ')}`;
+			const motivo = `сначала нужно: ${faltan.map((d) => tituloDe(d, ctx.s)).join(', ')}`;
 			console.log(`   omitido (${motivo})`);
 			resultados.push({paso: p, estado: 'omitido', motivo});
 			continue;
 		}
 		if (p.accion.tipo === 'manual') {
-			console.log(`   lo corres tú: ${p.accion.instruccion}`);
+			console.log(`   запускаете вы: ${p.accion.instruccion}`);
 			resultados.push({paso: p, estado: 'a-mano', motivo: p.accion.instruccion});
 			continue;
 		}
@@ -709,8 +709,8 @@ async function ejecutarPlan(pasos: Paso[], listosIniciales: IdComponente[], ctx:
 				console.log(`   ✔ verificado: ${v.detalle}`);
 				resultados.push({paso: p, estado: 'listo'});
 			} else {
-				const motivo = ctx.s === 'windows' ? `${v.detalle} (si se acaba de instalar, abre una terminal nueva: el PATH se actualiza ahí)` : v.detalle;
-				console.log(`   ✖ terminó, pero la comprobación no pasa: ${motivo}`);
+				const motivo = ctx.s === 'windows' ? `${v.detalle} (если только что установили, откройте новый терминал: PATH обновляется там)` : v.detalle;
+				console.log(`   ✖ завершилось, но проверка не проходит: ${motivo}`);
 				resultados.push({paso: p, estado: 'fallo', motivo, codigo: 3});
 			}
 		} catch (error) {
@@ -751,7 +751,7 @@ export function entradaPlan(ctx: Contexto, estado: Partial<Record<IdComponente, 
 async function main(): Promise<void> {
 	const {values} = parseArgs({options: {si: {type: 'boolean', default: false}, solo: {type: 'string'}, ayuda: {type: 'boolean', short: 'h'}}, allowPositionals: false});
 	if (values.ayuda) {
-		console.log('Uso: npx tsx herramientas/instalar.ts [--si] [--solo pieza,pieza]\nPiezas: ' + componentesDe(sistema()).map((c) => c.id).join(', '));
+		console.log('Использование: npx tsx herramientas/instalar.ts [--si] [--solo компонент,компонент]\nКомпоненты:' + componentesDe(sistema()).map((c) => c.id).join(', '));
 		return;
 	}
 	const ctx = contextoDoctor({raiz: RAIZ_PROYECTO});
@@ -761,7 +761,7 @@ async function main(): Promise<void> {
 	const ids = componentesDe(ctx.s)
 		.map((c) => c.id)
 		.filter((id) => !solo || solo.includes(id));
-	console.log('Revisando qué hay en esta computadora…');
+	console.log('Проверяю, что есть на этом компьютере…');
 	const estado: Partial<Record<IdComponente, boolean>> = {};
 	for (const id of ids) estado[id] = revisarComponente(id, ctx).ok;
 	// Las piezas de las que dependen las pedidas también cuentan como "listas" si ya están.
@@ -777,7 +777,7 @@ async function main(): Promise<void> {
 	const {resultados, avisos} = await ejecutarPlan(plan.pasos, [...plan.listos, ...listosFuera], ctx);
 	console.log(`\nResumen: ${resumen(resultados)}`);
 	for (const r of resultados.filter((x) => x.estado !== 'listo')) {
-		const etiqueta = r.estado === 'fallo' ? '✖' : r.estado === 'a-mano' ? '→ lo corres tú' : '· omitido';
+		const etiqueta = r.estado === 'fallo' ? '✖' : r.estado === 'a-mano' ? '→ запускаете вы' : '· omitido';
 		console.log(`  ${etiqueta} ${r.paso.titulo}: ${r.motivo ?? ''}`);
 	}
 	for (const a of avisos) console.log(`Nota: ${a}`);
@@ -785,21 +785,21 @@ async function main(): Promise<void> {
 	const pendientes = resultados.filter((r) => r.estado !== 'listo');
 	if (fallos.length) {
 		throw fallo(
-			'dejar lista la computadora',
-			`${fallos.length} ${fallos.length === 1 ? 'paso falló' : 'pasos fallaron'} (${fallos.map((r) => r.paso.componente).join(', ')})`,
-			'arregla lo marcado con ✖ (dice qué pasó) y vuelve a correr npx tsx herramientas/instalar.ts --si; lo que ya quedó no se repite',
+			'подготовить компьютер',
+			`${fallos.length === 1 ? 'не удался шаг' : 'не удались шаги'}: ${fallos.length} (${fallos.map((r) => r.paso.componente).join(', ')})`,
+			'исправьте отмеченное ✖ (там написано, что случилось) и снова запустите npx tsx herramientas/instalar.ts --si; уже сделанное не повторяется',
 			fallos[0].codigo ?? 3,
 		);
 	}
 	if (pendientes.length) {
 		throw fallo(
-			'terminar la instalación',
-			`${pendientes.length} ${pendientes.length === 1 ? 'paso queda' : 'pasos quedan'} para ti (${pendientes.map((r) => r.paso.componente).join(', ')})`,
-			'corre lo marcado con "lo corres tú", abre una terminal nueva y vuelve a correr npx tsx herramientas/instalar.ts --si',
+			'завершить установку',
+			`${pendientes.length === 1 ? 'остался шаг' : 'остались шаги'} для вас: ${pendientes.length} (${pendientes.map((r) => r.paso.componente).join(', ')})`,
+			'выполните отмеченное «запускаете вы», откройте новый терминал и снова запустите npx tsx herramientas/instalar.ts --si',
 			2,
 		);
 	}
-	console.log('\nTodo listo. Confírmalo con: npx tsx herramientas/doctor.ts');
+	console.log('\nВсё готово. Проверьте через: npx tsx herramientas/doctor.ts');
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

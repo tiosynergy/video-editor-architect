@@ -59,7 +59,7 @@ function etapa(r: Registro, nombre: string, script: string, args: string[]): voi
 	guardarRegistro(r);
 	if (!ok) {
 		const codigo = ([1, 2, 3].includes(res.status ?? 1) ? res.status : 1) as CodigoFallo;
-		throw fallo(`terminar la etapa "${nombre}"`, `${script} salió con código ${res.status ?? res.signal}`, `revisa el mensaje de arriba y vuelve a correr este paso de editar.ts`, codigo);
+		throw fallo(`завершить этап "${nombre}"`, `${script} завершился с кодом ${res.status ?? res.signal}`, `посмотрите сообщение выше и снова запустите этот шаг editar.ts`, codigo);
 	}
 }
 
@@ -86,7 +86,7 @@ function paso2(r: Registro, textoAprobado: string | null): void {
 	etapa(r, 'base', 'herramientas/base.ts', [s, '--cortes', cortes]);
 	etapa(r, 'cara', 'herramientas/cara.ts', [s]);
 	if (existe('herramientas/encuadre.ts') && !existe('estilo/encuadre.json')) {
-		console.error('Aviso: no hay estilo/encuadre.json (objetivo de encuadre): sigo sin reencuadrar. Apréndelo con /aprender-estilo.');
+		console.error('Предупреждение: нет estilo/encuadre.json (цель кадрирования): продолжаю без перекадрирования. Обучите его через /learn-style.');
 	} else if (existe('herramientas/encuadre.ts')) {
 		// Calcula el recorte para que tu cara quede como en tus reels y, con --aplicar, rehace la base desde el original.
 		etapa(r, 'encuadre', 'herramientas/encuadre.ts', [s, '--aplicar']);
@@ -112,7 +112,7 @@ function versionMasAlta(slug: string): number {
 /** Paso 3: armar la edición, validarla, borrador y QA del borrador. */
 function paso3(r: Registro): number {
 	const s = r.slug;
-	etapa(r, 'armar la edición', 'herramientas/armar-edl.ts', [s]);
+	etapa(r, 'собрать монтаж', 'herramientas/armar-edl.ts', [s]);
 	const v = versionMasAlta(s);
 	etapa(r, 'validar', 'herramientas/validar.ts', [`proyectos/${s}/edicion-v${v}.json`]);
 	etapa(r, 'borrador', 'herramientas/render.ts', [s, '--version', String(v), '--borrador']);
@@ -154,14 +154,14 @@ async function main(): Promise<void> {
 		v = p.values;
 		pos = p.positionals;
 	} catch (error) {
-		throw fallo('leer las opciones', (error as Error).message, `usa: ${USO}`, 2);
+		throw fallo('прочитать опции', (error as Error).message, `используйте: ${USO}`, 2);
 	}
 	const slug = v.slug as string | undefined;
-	if (slug !== undefined && !esSlugValido(slug)) throw fallo('editar', `"${slug}" no es un slug válido`, `usa ${REGLA_SLUG}`, 2);
+	if (slug !== undefined && !esSlugValido(slug)) throw fallo('editar', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 
 	if (v.todo) {
 		const crudo = pos[0];
-		if (!crudo) throw fallo('editar', 'falta la ruta del crudo', `usa: ${USO}`, 2);
+		if (!crudo) throw fallo('editar', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
 		const r = await paso1(crudo, slug);
 		paso2(r, null);
 		const version = paso3(r);
@@ -170,33 +170,33 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (v['aprobar-texto']) {
-		if (!slug) throw fallo('editar', 'falta --slug', `usa: ${USO}`, 2);
+		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
 		const archivo = pos[0] ?? null;
 		const r = leerRegistro(slug);
 		paso2(r, archivo);
-		console.log(`\n⏸ Punto de control (dirección): revisa proyectos/${slug}/direccion.md. Para cambiar algo, escribe proyectos/${slug}/notas-director.json y corre npx tsx herramientas/director.ts ${slug}. Luego: npx tsx herramientas/editar.ts --slug ${slug} --borrador`);
+		console.log(`\n⏸ Контрольная точка (режиссура): посмотрите proyectos/${slug}/direccion.md. Чтобы что-то поменять, напишите proyectos/${slug}/notas-director.json и запустите npx tsx herramientas/director.ts ${slug}. Затем: npx tsx herramientas/editar.ts --slug ${slug} --borrador`);
 		return;
 	}
 	if (v.borrador) {
-		if (!slug) throw fallo('editar', 'falta --slug', `usa: ${USO}`, 2);
+		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
 		const r = leerRegistro(slug);
 		const version = paso3(r);
-		console.log(`\n⏸ Punto de control (revisión): borrador en proyectos/${slug}/salida/borrador-v${version}.mp4 y hojas en proyectos/${slug}/qa/. Si todo está bien: npx tsx herramientas/editar.ts --slug ${slug} --final --version ${version}`);
+		console.log(`\n⏸ Контрольная точка (проверка): черновик в proyectos/${slug}/salida/borrador-v${version}.mp4, контактные листы в proyectos/${slug}/qa/. Если всё в порядке: npx tsx herramientas/editar.ts --slug ${slug} --final --version ${version}`);
 		return;
 	}
 	if (v.final) {
-		if (!slug) throw fallo('editar', 'falta --slug', `usa: ${USO}`, 2);
+		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
 		const r = leerRegistro(slug);
 		const version = v.version ? Number(v.version) : versionMasAlta(slug);
-		if (!Number.isInteger(version) || version < 1) throw fallo('editar', `la versión "${v.version}" no es válida`, 'usa --version N con un número entero', 2);
+		if (!Number.isInteger(version) || version < 1) throw fallo('editar', `версия "${v.version}" некорректна`, 'используйте --version N с целым числом', 2);
 		paso4(r, version);
 		console.log(`\n✔ Listo: proyectos/${slug}/salida/final-v${version}.mp4 · ${resumenTiempos(r)}`);
 		return;
 	}
 	const crudo = pos[0];
-	if (!crudo) throw fallo('editar', 'falta la ruta del crudo', `usa: ${USO}`, 2);
+	if (!crudo) throw fallo('editar', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
 	const r = await paso1(crudo, slug);
-	console.log(`\n⏸ Punto de control (texto): revisa proyectos/${r.slug}/texto-propuesto.md (${relative(RAIZ, join(dirDe(r.slug), 'texto-propuesto.md'))}). Si lo apruebas tal cual: npx tsx herramientas/editar.ts --slug ${r.slug} --aprobar-texto; si lo editas: … --aprobar-texto <archivo>`);
+	console.log(`\n⏸ Контрольная точка (текст): посмотрите proyectos/${r.slug}/texto-propuesto.md (${relative(RAIZ, join(dirDe(r.slug), 'texto-propuesto.md'))}). Если утверждаете как есть: npx tsx herramientas/editar.ts --slug ${r.slug} --aprobar-texto; если правите: … --aprobar-texto <файл>`);
 }
 
 if (esPrincipal(import.meta.url)) {
@@ -205,7 +205,7 @@ if (esPrincipal(import.meta.url)) {
 			await main();
 		} catch (error) {
 			if (error instanceof FalloEditor) throw error;
-			throw fallo('editar', (error as Error).message ?? String(error), 'revisa el mensaje y vuelve a correr', 1, error);
+			throw fallo('editar', (error as Error).message ?? String(error), 'посмотрите сообщение и запустите снова', 1, error);
 		}
 	});
 }

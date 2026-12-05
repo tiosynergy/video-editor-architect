@@ -85,7 +85,7 @@ describe('escala y vista base', () => {
 	});
 
 	it('opciones rotas fallan con un mensaje en español', () => {
-		expect(() => planDeZoom([], {ancho: 0, alto: ALTO, aspecto: 1})).toThrow(/No pude planear el zoom/);
+		expect(() => planDeZoom([], {ancho: 0, alto: ALTO, aspecto: 1})).toThrow(/Не получилось спланировать зум/);
 	});
 });
 

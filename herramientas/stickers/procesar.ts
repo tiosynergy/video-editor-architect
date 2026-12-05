@@ -356,7 +356,7 @@ export function armarSticker(conAlfa: ImagenRGBA, op: OpcionesSticker): Resultad
 	if (op.alfaPropio && verificarSticker(conAlfa).ok) return conservarSticker(conAlfa, op.ladoMaximo ?? LADO_MAXIMO);
 	const {imagen: limpia, quitadas} = quitarIslas(conAlfa);
 	if (!cajaTinta(limpia, 128)) {
-		throw fallo('armar el sticker', 'después de quitar el fondo no quedó nada visible', 'revisa la imagen o prueba con --metodo color', 2);
+		throw fallo('собрать стикер', 'после удаления фона ничего видимого не осталось', 'проверьте изображение или попробуйте --metodo color', 2);
 	}
 	const {imagen: recortada} = recortarATinta(limpia, 1, 2);
 	const ladoMaximo = op.ladoMaximo ?? LADO_MAXIMO;
@@ -365,7 +365,7 @@ export function armarSticker(conAlfa: ImagenRGBA, op: OpcionesSticker): Resultad
 	const radioHalo = op.radioHalo ?? (Math.max(conAlfa.ancho, conAlfa.alto) > 700 ? 2 : 1);
 	const sinHalo = quitarHalo(conMargen(reducida, radioHalo + 2), {radio: radioHalo, fondo: op.fondo});
 	if (!cajaTinta(sinHalo, 128)) {
-		throw fallo('armar el sticker', 'el dibujo es tan delgado que la limpieza del halo lo borró', 'prueba con una imagen más grande', 2);
+		throw fallo('собрать стикер', 'рисунок настолько тонкий, что очистка ореола его стёрла', 'попробуйте изображение побольше', 2);
 	}
 	const conBorde = ponerBorde(sinHalo, op.borde);
 	return {...conBorde, islasQuitadas: quitadas, radioHalo, escala, conservado: false};
@@ -433,14 +433,14 @@ export function traeAlfaPropio(img: ImagenRGBA): boolean {
 function leerCrudoRgba(ruta: string, ancho: number, alto: number): ImagenRGBA {
 	const buf = readFileSync(ruta);
 	if (buf.length !== ancho * alto * 4) {
-		throw fallo('leer la imagen', `llegaron ${buf.length} bytes y esperaba ${ancho * alto * 4}`, 'recompila herramientas/bin/recortar y vuelve a intentar', 1);
+		throw fallo('прочитать изображение', `пришло ${buf.length} байт, а ожидалось ${ancho * alto * 4}`, 'пересоберите herramientas/bin/recortar и попробуйте снова', 1);
 	}
 	return {ancho, alto, datos: new Uint8ClampedArray(buf)};
 }
 
 /** Lee PNG directo; JPG, WebP o HEIC con ImageIO (recortar --sin-vision) o, si no está compilado, con ffmpeg. */
 export function decodificarImagen(ruta: string): ImagenRGBA {
-	if (!existsSync(ruta)) throw fallo('leer la imagen', `no existe ${ruta}`, 'revisa la ruta', 2);
+	if (!existsSync(ruta)) throw fallo('прочитать изображение', `нет файла ${ruta}`, 'проверьте путь', 2);
 	const buf = readFileSync(ruta);
 	if (esPng(buf)) return leerPng(buf);
 	const dir = mkdtempSync(join(tmpdir(), 'stickers-'));
@@ -456,11 +456,11 @@ export function decodificarImagen(ruta: string): ImagenRGBA {
 		const sonda = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', ruta], {encoding: 'utf8'});
 		const [ancho, alto] = (sonda.stdout ?? '').trim().split(',').map(Number);
 		if (sonda.status !== 0 || !(ancho > 0 && alto > 0)) {
-			throw fallo('leer la imagen', `${basename(ruta)} no es una imagen que pueda abrir`, 'expórtala como PNG o JPG', 2);
+			throw fallo('прочитать изображение', `${basename(ruta)} — не изображение, которое я могу открыть`, 'экспортируйте его как PNG или JPG', 2);
 		}
 		const salida = join(dir, 'x.rgba');
 		const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', ruta, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', salida], {encoding: 'utf8'});
-		if (r.status !== 0) throw fallo('leer la imagen', `ffmpeg no pudo abrir ${basename(ruta)}`, 'expórtala como PNG', 2, r.stderr);
+		if (r.status !== 0) throw fallo('прочитать изображение', `ffmpeg не смог открыть ${basename(ruta)}`, 'экспортируйте его как PNG', 2, r.stderr);
 		return leerCrudoRgba(salida, ancho, alto);
 	} finally {
 		rmSync(dir, {recursive: true, force: true});
@@ -519,9 +519,9 @@ export function leerCatalogo(ruta: string): FilaCatalogo[] {
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer el catálogo', `${relative(RAIZ, ruta)} no es JSON válido`, 'corrígelo a mano o bórralo para que se regenere', 2, error);
+		throw fallo('прочитать каталог', `${relative(RAIZ, ruta)} — некорректный JSON`, 'исправьте его вручную или удалите, чтобы он пересоздался', 2, error);
 	}
-	if (!Array.isArray(datos)) throw fallo('leer el catálogo', `${relative(RAIZ, ruta)} no es una lista`, 'debe ser un arreglo JSON de stickers', 2);
+	if (!Array.isArray(datos)) throw fallo('прочитать каталог', `${relative(RAIZ, ruta)} — не список`, 'это должен быть JSON-массив стикеров', 2);
 	return datos as FilaCatalogo[];
 }
 
@@ -631,7 +631,7 @@ function listarImagenes(rutas: string[]): string[] {
 	for (const r of rutas) {
 		const abs = resolve(RAIZ, r);
 		if (!existsSync(abs)) {
-			throw fallo('buscar tus imágenes', `no existe ${r}`, 'pon tus PNG de ChatGPT en entrada/stickers-chatgpt/ y pásame esa carpeta', 2);
+			throw fallo('найти ваши изображения', `нет ${r}`, 'положите свои PNG из ChatGPT в entrada/stickers-chatgpt/ и укажите мне эту папку', 2);
 		}
 		if (statSync(abs).isDirectory()) {
 			for (const nombre of readdirSync(abs).sort()) {
@@ -641,7 +641,7 @@ function listarImagenes(rutas: string[]): string[] {
 		} else if (EXTENSIONES.has(extname(abs).toLowerCase())) {
 			archivos.push(abs);
 		} else {
-			throw fallo('leer la imagen', `${basename(abs)} no es PNG, JPG, WebP ni HEIC`, 'exporta la imagen en uno de esos formatos', 2);
+			throw fallo('прочитать изображение', `${basename(abs)} — не PNG, JPG, WebP и не HEIC`, 'экспортируйте изображение в одном из этих форматов', 2);
 		}
 	}
 	return archivos;
@@ -717,7 +717,7 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 			}
 		} else {
 			if (op.metodo === 'vision') {
-				throw fallo('separar el sujeto con Vision', vision?.motivo ?? 'no corrió', 'corre el comando excluido `npx tsx herramientas/stickers/procesar.ts <carpeta>` o usa --metodo color', 1);
+				throw fallo('отделить объект через Vision', vision?.motivo ?? 'не запустился', 'запустите исключённую команду `npx tsx herramientas/stickers/procesar.ts <папка>` или используйте --metodo color', 1);
 			}
 			if (vision && !vision.ok) avisos.push(`Vision no se usó: ${vision.motivo}`);
 			const seg = segmentarPorFondo(original);
@@ -773,10 +773,10 @@ export function revisarDestino(destino: string): string {
 	const abs = resolve(RAIZ, destino);
 	const rel = relative(RAIZ, abs);
 	if (rel.startsWith('..') || rel === '') {
-		throw fallo('preparar el destino', `${destino} queda fuera del proyecto`, 'usa una carpeta dentro del proyecto (por defecto biblioteca/stickers/chatgpt)', 2);
+		throw fallo('подготовить папку назначения', `${destino} вне проекта`, 'используйте папку внутри проекта (по умолчанию biblioteca/stickers/chatgpt)', 2);
 	}
 	if (rel === 'entrada' || rel.startsWith(`entrada${sep}`)) {
-		throw fallo('preparar el destino', 'entrada/ es de solo lectura', 'usa biblioteca/stickers/chatgpt (el valor por defecto)', 2);
+		throw fallo('подготовить папку назначения', 'entrada/ только для чтения', 'используйте biblioteca/stickers/chatgpt (по умолчанию)', 2);
 	}
 	return abs;
 }
@@ -795,12 +795,12 @@ async function main(): Promise<void> {
 	});
 	const metodo = values.metodo as OpcionesProcesar['metodo'];
 	if (!['auto', 'vision', 'color'].includes(metodo)) {
-		throw fallo('leer las opciones', `--metodo debe ser auto, vision o color (llegó ${values.metodo})`, 'usa --metodo auto', 2);
+		throw fallo('прочитать опции', `--metodo должен быть auto, vision или color (получено ${values.metodo})`, 'используйте --metodo auto', 2);
 	}
 	const destino = revisarDestino(values.destino!);
 	const archivos = listarImagenes(positionals.length > 0 ? positionals : ['entrada/stickers-chatgpt']);
 	if (archivos.length === 0) {
-		throw fallo('buscar tus imágenes', 'la carpeta no tiene PNG, JPG, WebP ni HEIC', 'pon ahí tus imágenes de ChatGPT y vuelve a correrlo', 2);
+		throw fallo('найти ваши изображения', 'в папке нет PNG, JPG, WebP и HEIC', 'положите туда свои изображения из ChatGPT и запустите снова', 2);
 	}
 	const op: OpcionesProcesar = {
 		destino,
@@ -826,14 +826,14 @@ async function main(): Promise<void> {
 	}
 	if (values.hoja && imagenes.length > 0) {
 		const hoja = resolve(RAIZ, values.hoja);
-		if (relative(RAIZ, hoja).startsWith(`entrada${sep}`)) throw fallo('guardar la hoja', 'entrada/ es de solo lectura', 'guárdala en out/', 2);
+		if (relative(RAIZ, hoja).startsWith(`entrada${sep}`)) throw fallo('сохранить лист', 'entrada/ только для чтения', 'сохраните его в out/', 2);
 		guardarPng(hoja, hojaDeStickers(imagenes));
-		if (!values.json) console.log(`Hoja de contacto: ${relative(RAIZ, hoja)}`);
+		if (!values.json) console.log(`Контактный лист: ${relative(RAIZ, hoja)}`);
 	}
 	if (values.json) console.log(JSON.stringify({catalogo: relative(RAIZ, rutaCatalogo), resultados: resultados.map(({fila, ...resto}) => ({...resto, fila}))}));
 	const sinVision = resultados.some((r) => r.avisos.some((a) => /sandbox/i.test(a)));
 	if (sinVision && !values.json) {
-		console.log('Aviso: Vision no corre dentro del sandbox; usé la segmentación por color. Para usar Vision corre `npx tsx herramientas/stickers/procesar.ts <carpeta>` (comando excluido).');
+		console.log('Предупреждение: Vision не работает в песочнице; я использовал сегментацию по цвету. Для Vision запустите `npx tsx herramientas/stickers/procesar.ts <папка>` (исключённая команда).');
 	}
 }
 

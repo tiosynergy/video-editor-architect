@@ -179,12 +179,12 @@ export function interpretarSondeo(crudo: FfprobeCrudo, ruta: string): Sondeo {
 	const streams = crudo.streams ?? [];
 	const v = streams.find((s) => s.codec_type === 'video' && s.disposition?.attached_pic !== 1);
 	if (!v) {
-		throw fallo(`leer ${nombre}`, 'no trae pista de video', 'usa el archivo original de la cámara (.MOV o .mp4)', 2);
+		throw fallo(`прочитать ${nombre}`, 'нет видеодорожки', 'используйте оригинальный файл с камеры (.MOV или .mp4)', 2);
 	}
 	const ancho = v.width ?? 0;
 	const alto = v.height ?? 0;
 	if (!(ancho > 0) || !(alto > 0)) {
-		throw fallo(`leer ${nombre}`, 'ffprobe no reporta el tamaño del video', 'revisa que el archivo esté completo y vuelve a intentar', 2);
+		throw fallo(`прочитать ${nombre}`, 'ffprobe не сообщает размер видео', 'проверьте, что файл целый, и попробуйте снова', 2);
 	}
 
 	const rotacion = rotacionDeStream(v);
@@ -196,7 +196,7 @@ export function interpretarSondeo(crudo: FfprobeCrudo, ruta: string): Sondeo {
 
 	const duracion = numeroONull(crudo.format?.duration) ?? numeroONull(v.duration);
 	if (duracion === null || !(duracion > 0)) {
-		throw fallo(`leer ${nombre}`, 'ffprobe no reporta su duración', 'revisa que el archivo esté completo y no a medio copiar', 2);
+		throw fallo(`прочитать ${nombre}`, 'ffprobe не сообщает его длительность', 'проверьте, что файл целый и не скопирован наполовину', 2);
 	}
 
 	const a = streams.find((s) => s.codec_type === 'audio');
@@ -245,7 +245,7 @@ export function interpretarSondeo(crudo: FfprobeCrudo, ruta: string): Sondeo {
 export async function ffprobeJson(ruta: string): Promise<FfprobeCrudo> {
 	const nombre = basename(ruta);
 	if (!existsSync(ruta)) {
-		throw fallo(`leer ${nombre}`, `no existe ${ruta}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2);
+		throw fallo(`прочитать ${nombre}`, `нет файла ${ruta}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2);
 	}
 	let stdout: string;
 	try {
@@ -257,15 +257,15 @@ export async function ffprobeJson(ruta: string): Promise<FfprobeCrudo> {
 	} catch (error) {
 		const e = error as NodeJS.ErrnoException & {stderr?: string};
 		if (e.code === 'ENOENT') {
-			throw fallo('sondear el video', 'no encuentro ffprobe en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2, e);
+			throw fallo('проверить видео', 'ffprobe не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2, e);
 		}
 		const motivo = (e.stderr ?? '').trim().split('\n').pop() || 'formato no reconocido';
-		throw fallo(`leer ${nombre}`, `ffprobe no lo pudo abrir (${motivo})`, 'revisa que sea un video completo y no un archivo a medio copiar', 2, e);
+		throw fallo(`прочитать ${nombre}`, `ffprobe не смог его открыть (${motivo})`, 'проверьте, что видео целое, а не скопировано наполовину', 2, e);
 	}
 	try {
 		return JSON.parse(stdout) as FfprobeCrudo;
 	} catch (error) {
-		throw fallo('sondear el video', 'ffprobe devolvió algo que no es JSON', 'revisa proyectos/_logs/fallos.log y avísame', 1, {error, salida: stdout.slice(0, 2000)});
+		throw fallo('проверить видео', 'ffprobe вернул не JSON', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {error, salida: stdout.slice(0, 2000)});
 	}
 }
 
@@ -284,14 +284,14 @@ export function revisarApto(sondeo: Sondeo): void {
 	if (sondeo.video.hdr) {
 		const tipo = sondeo.video.colorTransfer === 'arib-std-b67' ? 'HLG' : 'PQ';
 		throw fallo(
-			`preparar ${nombre}`,
-			`es un video HDR (${tipo}, ${sondeo.video.colorTransfer}) y la conversión a SDR todavía no está validada`,
-			'dime si lo convierto de todos modos o vuelve a grabar con Video HDR apagado (Ajustes > Cámara > Grabar video)',
+			`подготовить ${nombre}`,
+			`это HDR-видео (${tipo}, ${sondeo.video.colorTransfer}), а перевод в SDR пока не проверен`,
+			'скажите, переводить ли всё равно, или перезапишите с выключенным HDR-видео (Настройки > Камера > Запись видео)',
 			2,
 		);
 	}
 	if (!sondeo.audio) {
-		throw fallo(`preparar ${nombre}`, 'no trae pista de audio y sin voz no hay transcripción ni cortes', 'usa la toma original con su audio', 2);
+		throw fallo(`подготовить ${nombre}`, 'нет звуковой дорожки, а без голоса нет ни транскрипции, ни нарезки', 'используйте оригинальный дубль со звуком', 2);
 	}
 }
 
@@ -327,9 +327,9 @@ export function correrFfmpeg(args: string[], opciones: OpcionesFfmpeg): Promise<
 		});
 		hijo.on('error', (error: NodeJS.ErrnoException) => {
 			if (error.code === 'ENOENT') {
-				rechazar(fallo(opciones.que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2, error));
+				rechazar(fallo(opciones.que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2, error));
 			} else {
-				rechazar(fallo(opciones.que, `no pude arrancar ffmpeg (${error.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, error));
+				rechazar(fallo(opciones.que, `не удалось запустить ffmpeg (${error.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, error));
 			}
 		});
 		hijo.on('close', (codigo, senal) => {
@@ -338,7 +338,7 @@ export function correrFfmpeg(args: string[], opciones: OpcionesFfmpeg): Promise<
 				return;
 			}
 			const ultima = errores.trim().split('\n').pop()?.trim() || (senal ? `señal ${senal}` : `código ${codigo}`);
-			rechazar(fallo(opciones.que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: errores}));
+			rechazar(fallo(opciones.que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: errores}));
 		});
 	});
 }

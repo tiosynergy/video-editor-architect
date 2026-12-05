@@ -1379,7 +1379,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 	const ancho = so.video.anchoVisible;
 	const alto = so.video.altoVisible;
 	const fps = so.video.fpsNominal > 0 ? so.video.fpsNominal : so.video.fpsReal;
-	if (!(fps > 0)) throw fallo(`medir ${basename(mp4)}`, 'ffprobe no reporta sus fps', 'revisa que el video esté completo', 2);
+	if (!(fps > 0)) throw fallo(`измерить ${basename(mp4)}`, 'ffprobe не сообщает его fps', 'проверьте, что видео целое', 2);
 	const totalCuadros = so.video.cuadros ?? Math.round((so.video.duracion ?? so.duracion) * fps);
 	const fpsUbicar = op.fpsUbicar ?? 2;
 	const fpsSegmentar = op.fpsSegmentar ?? 10;
@@ -1402,7 +1402,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 		: null;
 
 	// 1) Franja.
-	avisar(`ubicando la franja (${fpsUbicar} fps, cuadro completo)…`);
+	avisar(`ищу полосу (${fpsUbicar} fps, полный кадр)…`);
 	const ubicar = await ocrCuadros({...comun, seleccion: {tipo: 'paso', paso: pasoUbicar}, modo: 'accurate', minAlto: 0.008});
 	const franja = ubicarFranja(ubicar.cuadros, {periodo: pasoUbicar / fps});
 	const base = {
@@ -1434,7 +1434,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 	const minAlto = Math.min(0.9, Math.max(0.02, (0.5 * franja.altoTexto * alto) / recorte.h));
 
 	// 2) Segmentar a ~10 fps con .fast y afinar bordes a los fps nativos.
-	avisar(`segmentando eventos (${(fps / pasoSegmentar).toFixed(1)} fps, .${modoSegmentar}, franja de ${recorte.h} px)…`);
+	avisar(`разбиваю на события (${(fps / pasoSegmentar).toFixed(1)} fps, .${modoSegmentar}, полоса ${recorte.h} px)…`);
 	const seg = await eventosDeVideo({
 		...comun,
 		recorte,
@@ -1445,7 +1445,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 	});
 
 	// 3) Una lectura .accurate por evento, con cajas por palabra y píxeles.
-	avisar(`leyendo ${seg.eventos.length} eventos con .accurate…`);
+	avisar(`читаю ${seg.eventos.length} событий в режиме .accurate…`);
 	const medios = seg.eventos.map((e) => Math.floor((e.nDesde + e.nHasta - 1) / 2));
 	const precisa = medios.length
 		? await ocrCuadros({...comun, recorte, modo: 'accurate', minAlto, palabrasCajas: true, conservarPixeles: true, seleccion: {tipo: 'lista', cuadros: medios}})
@@ -1704,7 +1704,7 @@ async function main(): Promise<void> {
 		},
 	});
 	if (positionals.length !== 1) {
-		throw fallo('medir los subtítulos', 'falta el video (o sobran argumentos)', 'usa: npx tsx herramientas/estilo/medir.ts <reel.mp4> [--salida x.json]', 2);
+		throw fallo('измерить субтитры', 'не указано видео (или лишние аргументы)', 'использование: npx tsx herramientas/estilo/medir.ts <reel.mp4> [--salida x.json]', 2);
 	}
 	const video = resolve(positionals[0]);
 	const salida = resolve(values.salida ?? join(RAIZ, 'out', 'medir', `${basename(video, extname(video))}.json`));
@@ -1718,19 +1718,19 @@ async function main(): Promise<void> {
 	writeFileSync(salida, `${JSON.stringify({fecha: new Date().toISOString(), ...m}, null, '\t')}\n`);
 	const r = m.resumen;
 	if (m.n === 0) {
-		console.log(`No encontré subtítulos en ${basename(video)} (no hay una línea que cambie cada 0.3–1.5 s en la mitad inferior).`);
+		console.log(`В ${basename(video)} субтитров не нашёл (нет строки, которая меняется каждые 0.3–1.5 с в нижней половине).`);
 	} else {
-		console.log(`${basename(video)}: ${m.n} eventos en ${m.duracion_s.toFixed(1)} s (${m.fps} fps).`);
-		console.log(`  Y (centro, base 1920): p10 ${r.y_p10} · p50 ${r.y_p50} · p90 ${r.y_p90}`);
-		console.log(`  ancho p90 ${r.ancho_p90} px · alto de mayúscula p50 ${r.alto_mayuscula_p50} px · borde p50 ${r.grosor_borde_p50} px`);
+		console.log(`${basename(video)}: событий ${m.n} за ${m.duracion_s.toFixed(1)} с (${m.fps} fps).`);
+		console.log(`  Y (центр, база 1920): p10 ${r.y_p10} · p50 ${r.y_p50} · p90 ${r.y_p90}`);
+		console.log(`  ширина p90 ${r.ancho_p90} px · высота заглавной p50 ${r.alto_mayuscula_p50} px · обводка p50 ${r.grosor_borde_p50} px`);
 		console.log(`  texto ${r.color_texto} · borde ${r.color_borde} (n=${r.n_por_metrica.color})`);
 		const ref = m.estilo_referencia;
 		console.log(
-			`  referencia del reel: ${ref ? `${ref.color_texto}/${ref.color_borde} (${ref.origen === 'previa' ? 'de la previa' : `n=${ref.n}`}, ${ref.renglones_guiados} guiados, ${ref.renglones_fundidos} con el contorno fundido)` : 'N/A'}` +
+			`  эталон рилса: ${ref ? `${ref.color_texto}/${ref.color_borde} (${ref.origen === 'previa' ? 'из превью' : `n=${ref.n}`}, направленных строк ${ref.renglones_guiados}, со слитой обводкой ${ref.renglones_fundidos})` : 'N/A'}` +
 				` · previa: ${m.referencia_previa ? `${m.referencia_previa.fuente} (${m.referencia_previa.color_texto}/${m.referencia_previa.color_borde})` : 'ninguna'} · ${m.descartados.length} descartados`,
 		);
-		console.log(`  palabras por evento p10/p50/p90: ${r.palabras_por_evento.p10}/${r.palabras_por_evento.p50}/${r.palabras_por_evento.p90}`);
-		console.log(`  duración p10/p50/p90: ${r.duracion.p10}/${r.duracion.p50}/${r.duracion.p90} s · MAYÚSCULAS ${r.mayusculas_pct}% · resaltado ${r.resaltado_pct}%`);
+		console.log(`  слов на событие p10/p50/p90: ${r.palabras_por_evento.p10}/${r.palabras_por_evento.p50}/${r.palabras_por_evento.p90}`);
+		console.log(`  длительность p10/p50/p90: ${r.duracion.p10}/${r.duracion.p50}/${r.duracion.p90} с · ЗАГЛАВНЫЕ ${r.mayusculas_pct}% · выделение ${r.resaltado_pct}%`);
 	}
 	console.log(`Tiempo: ${m.tiempos_s.total} s. Detalle: ${relative(RAIZ, salida)}`);
 }
