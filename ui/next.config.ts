@@ -11,7 +11,6 @@ const nextConfig: NextConfig = {
 	poweredByHeader: false,
 	// ui/ is its own package inside the repository: do not let the root lockfile pick the workspace root.
 	turbopack: {root: dirname(fileURLToPath(import.meta.url))},
-	sassOptions: {quietDeps: true, silenceDeprecations: ['import', 'global-builtin', 'legacy-js-api']},
 };
 
 export default nextConfig;

@@ -1,17 +1,9 @@
-// Carbon's own @font-face uses "~@ibm/plex" URLs that Turbopack does not resolve; the font comes from next/font (layout.tsx).
-@use '@carbon/react/scss/config' with (
-	$css--font-face: false
-);
-@use '@carbon/react/scss/themes';
-@use '@carbon/react/scss/theme';
-@use '@carbon/react/scss/spacing' as *;
-@use '@carbon/react';
+/* Carbon comes precompiled (@carbon/styles/css): Sass through Turbopack failed on Windows. Tokens are CSS variables (--cds-*). */
 
-// Dark theme everywhere: a video preview reads better on dark (UX plan).
+/* Dark theme everywhere: a video preview reads better on dark (UX plan). */
 :root {
-	@include theme.theme(themes.$g100);
-	background: theme.$background;
-	color: theme.$text-primary;
+	background: var(--cds-background);
+	color: var(--cds-text-primary);
 }
 
 body {
@@ -20,7 +12,7 @@ body {
 }
 
 .rf-content {
-	padding: calc(3rem + #{$spacing-06}) $spacing-07 $spacing-07;
+	padding: 4.5rem 2rem 2rem;
 	min-height: 100vh;
 	box-sizing: border-box;
 }
@@ -32,19 +24,19 @@ body {
 }
 
 .rf-page-title {
-	margin: 0 0 $spacing-06;
+	margin: 0 0 1.5rem;
 	font-size: 1.75rem;
 	font-weight: 400;
 }
 
 .rf-muted {
-	color: theme.$text-secondary;
+	color: var(--cds-text-secondary);
 }
 
 .rf-tiles {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-	gap: $spacing-05;
+	gap: 1rem;
 }
 
 .rf-tile-video {
@@ -52,29 +44,29 @@ body {
 	aspect-ratio: 9 / 16;
 	max-height: 14rem;
 	object-fit: cover;
-	background: theme.$layer-02;
-	margin-bottom: $spacing-04;
+	background: var(--cds-layer-02);
+	margin-bottom: 0.75rem;
 	display: block;
 }
 
 .rf-stack {
 	display: flex;
 	flex-direction: column;
-	gap: $spacing-05;
+	gap: 1rem;
 }
 
 .rf-row {
 	display: flex;
-	gap: $spacing-04;
+	gap: 0.75rem;
 	align-items: center;
 	flex-wrap: wrap;
 }
 
-// Reel workspace: transcript | preview | tabs, minimap underneath.
+/* Reel workspace: transcript | preview | tabs, minimap underneath. */
 .rf-workspace {
 	display: grid;
 	grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 20rem) minmax(26rem, 1.3fr);
-	gap: $spacing-05;
+	gap: 1rem;
 	align-items: start;
 }
 
@@ -85,13 +77,13 @@ body {
 }
 
 .rf-panel {
-	background: theme.$layer-01;
-	padding: $spacing-05;
+	background: var(--cds-layer-01);
+	padding: 1rem;
 	min-width: 0;
 }
 
 .rf-panel h3 {
-	margin: 0 0 $spacing-04;
+	margin: 0 0 0.75rem;
 	font-size: 1rem;
 	font-weight: 600;
 }
@@ -109,7 +101,7 @@ body {
 	display: block;
 }
 
-// Reels safe zone (x 135–945, y 220–1600 of 1080×1920), drawn over the preview.
+/* Reels safe zone (x 135–945, y 220–1600 of 1080×1920), drawn over the preview. */
 .rf-safezone {
 	position: absolute;
 	left: 12.5%;
@@ -129,14 +121,14 @@ body {
 
 .rf-discarded {
 	text-decoration: line-through;
-	color: theme.$text-secondary;
+	color: var(--cds-text-secondary);
 }
 
 .rf-minimap {
 	position: relative;
 	height: 3.5rem;
-	background: theme.$layer-01;
-	margin-top: $spacing-05;
+	background: var(--cds-layer-01);
+	margin-top: 1rem;
 	cursor: pointer;
 	user-select: none;
 }
@@ -153,7 +145,7 @@ body {
 	top: 0;
 	bottom: 0;
 	width: 2px;
-	background: theme.$support-error;
+	background: var(--cds-support-error);
 }
 
 .rf-minimap-head {
@@ -161,7 +153,7 @@ body {
 	top: 0;
 	bottom: 0;
 	width: 2px;
-	background: theme.$text-primary;
+	background: var(--cds-text-primary);
 }
 
 .rf-log {
@@ -169,8 +161,8 @@ body {
 	font-size: 0.8rem;
 	white-space: pre-wrap;
 	word-break: break-word;
-	background: theme.$layer-02;
-	padding: $spacing-04;
+	background: var(--cds-layer-02);
+	padding: 0.75rem;
 	max-height: 26rem;
 	overflow: auto;
 	margin: 0;
@@ -179,7 +171,7 @@ body {
 .rf-sheets {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-	gap: $spacing-03;
+	gap: 0.5rem;
 }
 
 .rf-sheets img {
@@ -189,24 +181,24 @@ body {
 
 .rf-toasts {
 	position: fixed;
-	right: $spacing-05;
-	bottom: $spacing-05;
+	right: 1rem;
+	bottom: 1rem;
 	z-index: 9000;
 	display: flex;
 	flex-direction: column;
-	gap: $spacing-03;
+	gap: 0.5rem;
 }
 
 .rf-jobs-panel {
-	padding: $spacing-05;
+	padding: 1rem;
 	display: flex;
 	flex-direction: column;
-	gap: $spacing-05;
+	gap: 1rem;
 	overflow: auto;
 	max-height: calc(100vh - 3rem);
 	box-sizing: border-box;
 }
 
 .rf-tilegroup .cds--tile {
-	margin-bottom: $spacing-03;
+	margin-bottom: 0.5rem;
 }
