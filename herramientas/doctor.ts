@@ -25,6 +25,8 @@ import {correr, esPrincipal, fallo} from './lib/fallo';
 import {
 	binarioVision,
 	comoInstalar,
+	binarioWhisper,
+	type BinarioWhisper,
 	ejecutable,
 	ENV_PYTHON_UTF8,
 	MODELO_VAD,
@@ -331,10 +333,9 @@ function versionWhisper(binario: string): string | null {
 	}
 }
 
-function chequeoBinarioWhisper(nombre: string, s: Sistema): Chequeo {
-	const variable = nombre === 'whisper-cli' ? process.env.EDITOR_WHISPER_CLI : process.env.EDITOR_VAD_CLI;
-	const ruta = variable?.trim() || ejecutable(nombre);
-	if (!ruta || !existsSync(ruta)) {
+function chequeoBinarioWhisper(nombre: BinarioWhisper, s: Sistema): Chequeo {
+	const ruta = binarioWhisper(nombre);
+	if (!ruta) {
 		return {item: nombre, ok: false, obligatorio: true, detalle: `no está en tu PATH → viene con whisper.cpp: ${comoInstalar('whisper-cpp', s)}`};
 	}
 	const ayuda = ejecutar(ruta, ['-h'], 20_000);

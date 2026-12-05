@@ -300,3 +300,83 @@ export function rutaModeloWhisper(cual: 'whisper' | 'vad', op: {env?: Entorno; h
 	if (variable?.trim()) return candidatos[0];
 	return candidatos.find((c) => existe(c)) ?? candidatos[0];
 }
+
+// ───────────────────────── whisper.cpp ─────────────────────────
+
+/**
+ * Variable de entorno del usuario de Windows (HKCU\Environment), la que deja `setx`. Un proceso que arrancó antes
+ * del `setx` (la terminal, el servidor de la UI, Claude Code) no la ve en `process.env`: se lee del registro.
+ * null fuera de Windows o si no existe. `%VAR%` se expande con el entorno actual.
+ */
+export function variableUsuarioWindows(nombre: string, op: {sistema?: Sistema; env?: Entorno} = {}): string | null {
+	if ((op.sistema ?? sistema()) !== 'windows') return null;
+	const r = spawnSync('reg', ['query', 'HKCU\Environment', '/v', nombre], {encoding: 'utf8', timeout: 10_000, windowsHide: true});
+	if (r.status !== 0) return null;
+	const linea = (r.stdout ?? '').split(/\r?\n/).find((l) => new RegExp(`^\s*${nombre}\s+REG_`, 'i').test(l));
+	const valor = linea ? /REG_(?:EXPAND_)?SZ\s+(.*)$/i.exec(linea)?.[1]?.trim() : undefined;
+	if (!valor) return null;
+	const env = op.env ?? process.env;
+	return valor.replace(/%([^%]+)%/g, (todo, v: string) => env[v] ?? todo);
+}
+
+/** Carpeta donde `instalar.ts` deja los builds de whisper.cpp: `<carpeta de modelos>/../whisper`. */
+export function carpetaWhisperInstalada(env: Entorno = process.env, home: string = homedir()): string {
+	return join(dirname(rutaModelos(env, home)), 'whisper');
+}
+
+/** Busca `archivo` dentro de `dir` hasta `profundidad` niveles; prefiere las carpetas más nuevas (orden inverso). */
+function buscarDentro(dir: string, archivo: string, profundidad: number): string | null {
+	let entradas: string[];
+	try {
+		entradas = readdirSync(dir);
+	} catch {
+		return null;
+	}
+	const directo = entradas.find((e) => e.toLowerCase() === archivo.toLowerCase());
+	if (directo && statSync(join(dir, directo)).isFile()) return join(dir, directo);
+	if (profundidad <= 0) return null;
+	for (const e of entradas.sort().reverse()) {
+		const ruta = join(dir, e);
+		try {
+			if (!statSync(ruta).isDirectory()) continue;
+		} catch {
+			continue;
+		}
+		const hallado = buscarDentro(ruta, archivo, profundidad - 1);
+		if (hallado) return hallado;
+	}
+	return null;
+}
+
+export type BinarioWhisper = 'whisper-cli' | 'whisper-vad-speech-segments';
+const VARIABLE_WHISPER: Record<BinarioWhisper, string> = {
+	'whisper-cli': 'EDITOR_WHISPER_CLI',
+	'whisper-vad-speech-segments': 'EDITOR_VAD_CLI',
+};
+
+/**
+ * Ruta de un binario de whisper.cpp, en este orden (gana el primero que exista en disco):
+ * 1. `EDITOR_WHISPER_CLI` / `EDITOR_VAD_CLI` del proceso;
+ * 2. en Windows, esa misma variable del usuario (registro), por si el proceso arrancó antes del `setx`;
+ * 3. para el VAD, el vecino de whisper-cli;
+ * 4. el PATH;
+ * 5. la carpeta donde lo deja `instalar.ts` (`~/.cache/video-editor/whisper/<tag>/…`).
+ * null si no está en ningún lado.
+ */
+export function binarioWhisper(nombre: BinarioWhisper, op: {env?: Entorno; sistema?: Sistema; home?: string} = {}): string | null {
+	const s = op.sistema ?? sistema();
+	const env = op.env ?? process.env;
+	const archivo = nombreEjecutable(nombre, s);
+	const variable = VARIABLE_WHISPER[nombre];
+	const candidatos: Array<string | null | undefined> = [env[variable]?.trim(), variableUsuarioWindows(variable, {sistema: s, env})];
+	for (const c of candidatos) if (c && esEjecutable(c, s)) return c;
+	if (nombre === 'whisper-vad-speech-segments') {
+		const cli = binarioWhisper('whisper-cli', op);
+		const vecino = cli ? join(dirname(cli), archivo) : null;
+		if (vecino && esEjecutable(vecino, s)) return vecino;
+	}
+	const enPath = op.env ? buscarEnPath(nombre, {env, sistema: s}) : ejecutable(nombre, {sistema: s});
+	if (enPath) return enPath;
+	const instalado = buscarDentro(carpetaWhisperInstalada(env, op.home ?? homedir()), archivo, 4);
+	return instalado && esEjecutable(instalado, s) ? instalado : null;
+}

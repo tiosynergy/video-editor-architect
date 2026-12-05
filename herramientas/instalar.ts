@@ -623,7 +623,7 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 		if (s === 'windows') {
 			await correrArgv(['setx', 'EDITOR_WHISPER_CLI', cli]);
 			await correrArgv(['setx', 'EDITOR_VAD_CLI', vad]);
-			avisos.push('Fijé EDITOR_WHISPER_CLI y EDITOR_VAD_CLI para tu usuario: abre una terminal nueva (y reinicia Claude Code) para que las vean.');
+			avisos.push('Fijé EDITOR_WHISPER_CLI y EDITOR_VAD_CLI para tu usuario; las herramientas del editor las leen del registro, así que no hace falta reiniciar nada.');
 		} else {
 			avisos.push(`Agrega a tu perfil (~/.bashrc o ~/.zshrc): export EDITOR_WHISPER_CLI="${cli}" EDITOR_VAD_CLI="${vad}"`);
 		}

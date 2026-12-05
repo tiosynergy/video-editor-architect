@@ -29,7 +29,7 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {expandirRuta, idiomaVozDe, leerCreador, requerirHandle} from './lib/creador.ts';
 import {correr, esPrincipal, fallo} from './lib/fallo';
-import {rutaModeloWhisper} from './lib/plataforma';
+import {binarioWhisper, rutaModeloWhisper} from './lib/plataforma';
 
 const ejecutarArchivo = promisify(execFile);
 
@@ -356,7 +356,7 @@ async function textoInicio(fuente: string, base: string, rehacer: boolean): Prom
 		'-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le',
 		wav,
 	]);
-	await ejecutarArchivo('whisper-cli', ['-m', MODELO_WHISPER, '-f', wav, ...argsWhisper(), '-of', join(SALIDA_AUDIO, base)], {
+	await ejecutarArchivo(binarioWhisper('whisper-cli') ?? 'whisper-cli', ['-m', MODELO_WHISPER, '-f', wav, ...argsWhisper(), '-of', join(SALIDA_AUDIO, base)], {
 		maxBuffer: 64 * 1024 * 1024,
 	});
 	const texto = readFileSync(txt, 'utf8');

@@ -34,7 +34,7 @@ import {correr, esPrincipal, fallo} from './lib/fallo';
 import {parsearWhisperJson, type PalabraWhisper} from './lib/whisper-json';
 import {ajustarInicios} from './lib/inicio-voz';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
-import {comoInstalar, ejecutable, nombreEjecutable, rutaModeloWhisper} from './lib/plataforma';
+import {binarioWhisper, carpetaWhisperInstalada, comoInstalar, rutaModeloWhisper} from './lib/plataforma';
 import {esIdiomaVoz, IDIOMAS_VOZ, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creador';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,18 +117,17 @@ export interface Calibracion {
 
 /**
  * Ubica whisper-cli, whisper-vad-speech-segments (junto a whisper-cli, o en el PATH) y los dos modelos.
- * Binarios: EDITOR_WHISPER_CLI / EDITOR_VAD_CLI, o el PATH (`ejecutable`, con .exe en Windows).
+ * Binarios: `binarioWhisper` (EDITOR_WHISPER_CLI / EDITOR_VAD_CLI, también del registro de Windows; PATH; carpeta de instalar.ts).
  * Modelos: EDITOR_WHISPER_MODELO / EDITOR_VAD_MODELO → carpeta de modelos (EDITOR_MODELOS o
  * ~/.cache/video-editor/modelos) → respaldo heredado (ver lib/plataforma.ts → rutaModeloWhisper).
  */
 export function ubicarHerramientas(): Herramientas {
-	const whisperCli = process.env.EDITOR_WHISPER_CLI ?? ejecutable('whisper-cli');
-	if (!whisperCli || !existsSync(whisperCli)) {
-		throw fallo('transcribir', 'no encontré whisper-cli (whisper.cpp)', `instálalo (${comoInstalar('whisper-cpp')}) o pon su ruta en EDITOR_WHISPER_CLI`, 2);
+	const whisperCli = binarioWhisper('whisper-cli');
+	if (!whisperCli) {
+		throw fallo('transcribir', `no encontré whisper-cli (whisper.cpp): ni en EDITOR_WHISPER_CLI, ni en el PATH, ni en ${carpetaWhisperInstalada()}`, `instálalo (${comoInstalar('whisper-cpp')}) o pon su ruta en EDITOR_WHISPER_CLI`, 2);
 	}
-	const vecino = join(dirname(whisperCli), nombreEjecutable('whisper-vad-speech-segments'));
-	const vadCli = process.env.EDITOR_VAD_CLI ?? (existsSync(vecino) ? vecino : (ejecutable('whisper-vad-speech-segments') ?? vecino));
-	if (!existsSync(vadCli)) {
+	const vadCli = binarioWhisper('whisper-vad-speech-segments');
+	if (!vadCli) {
 		throw fallo(
 			'detectar los tramos de voz',
 			`no encontré whisper-vad-speech-segments junto a ${whisperCli}`,
