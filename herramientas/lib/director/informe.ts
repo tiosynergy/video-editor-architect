@@ -42,6 +42,8 @@ export type DatosInforme = {
 	insertsDisponibles: string[];
 	/** Momentos en que dictas un prompt ("le dices a Claude"…): lib/director/tecleo.ts → momentosPrompt. */
 	prompts?: MomentoPrompt[];
+	/** Música de fondo (direccion.json → musica). */
+	musica?: {asset: string; ganancia_db: number; duck_db: number; fundido_s: number; inicio_s: number} | null;
 	avisos: string[];
 };
 
@@ -155,6 +157,12 @@ export function informeDireccion(d: DatosInforme): string {
 	lineas.push(`- Zooms: ninguno (${textoMedida(estilo.zooms_por_min)}).`);
 	lineas.push(plan.efectos.length ? `- Desenfoque: ${plan.efectos.map((x) => `${s2(x.desde)}–${s2(x.hasta)} s`).join(', ')} (${textoMedida(estilo.desenfoque_por_min, '/min')}; siempre con tarjetas encima, máx. 1 cada 30 s).` : `- Desenfoque: ninguno (${textoMedida(estilo.desenfoque_por_min)}).`);
 	lineas.push(`- Resaltado en subtítulos: resaltar_palabras = [] (${textoMedida(estilo.resaltado_pct, ' %')}).`);
+	lineas.push('');
+
+	lineas.push('## Música');
+	lineas.push('');
+	const mus = d.musica;
+	lineas.push(mus ? `- ${mus.asset} · ${mus.ganancia_db} dB, baja ${mus.duck_db} dB mientras hablas, fundido ${mus.fundido_s} s${mus.inicio_s ? `, desde ${mus.inicio_s} s de la pista` : ''}. Para quitarla: \`"musica": false\` en notas-director.json.` : '- Sin música. Para ponerla: deja una pista en proyectos/<slug>/musica/ o `"musica": {"asset": "p/<slug>/musica/x.mp3"}` en notas-director.json.');
 	lineas.push('');
 
 	lineas.push('## SFX');

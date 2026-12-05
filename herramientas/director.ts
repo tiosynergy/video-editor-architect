@@ -30,7 +30,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative} from 'node:path';
 import {parseArgs} from 'node:util';
-import {EdicionBase, type Edicion} from '../src/esquema/edicion.ts';
+import {EdicionBase, Musica, type Edicion} from '../src/esquema/edicion.ts';
 import {ajustesDeDemo, altoNecesarioTerminal, DemoTerminalEsquema, prepararTerminal} from '../src/estilo/terminal.ts';
 import {armarEdicion} from './armar-edl.ts';
 import {estadoRevision, demoUsable} from './grabador/secretos.ts';
@@ -65,6 +65,27 @@ function estilosDeEstiloJson(): Edicion['estilos'] | undefined {
 	} catch {
 		return undefined;
 	}
+}
+
+export const EXT_MUSICA = /\.(mp3|m4a|aac|wav|ogg|flac)$/i;
+
+/** La música del reel (lo que va en direccion.json → musica) o null. */
+export function elegirMusica(slug: string, dir: string, notas: Notas | null, avisos: string[]): Edicion['musica'] {
+	if (notas?.musica === false) return null;
+	if (notas?.musica) {
+		const r = Musica.safeParse(notas.musica);
+		if (!r.success) {
+			avisos.push(`notas-director.json → musica no tiene la forma de src/esquema/edicion.ts → Musica (${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}): va sin música`);
+			return null;
+		}
+		return r.data;
+	}
+	const carpeta = join(dir, 'musica');
+	if (!existsSync(carpeta)) return null;
+	const pistas = readdirSync(carpeta).filter((n) => !n.startsWith('.') && EXT_MUSICA.test(n)).sort();
+	if (pistas.length === 1) return Musica.parse({asset: `p/${slug}/musica/${pistas[0]}`});
+	if (pistas.length > 1) avisos.push(`hay ${pistas.length} pistas en proyectos/${slug}/musica/: elige una en notas-director.json → musica ({"asset": "p/${slug}/musica/${pistas[0]}"})`);
+	return null;
 }
 
 export function huellaDe(obj: Record<string, unknown>): string {
@@ -295,6 +316,9 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		sfxResumen.sort((a, b) => a.t - b.t);
 	}
 
+	// Música de fondo: notas-director.json → musica manda; si no, la única pista de proyectos/<slug>/musica/.
+	const musica = elegirMusica(slug, dir, notas, avisos);
+
 	const direccion: Record<string, unknown> = {
 		version: 1,
 		generado_por: 'herramientas/director.ts',
@@ -311,6 +335,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		efectos: plan.efectos,
 		sfx_extra: [],
 		resaltar_palabras: [],
+		...(musica ? {musica} : {}),
 		...(estilosMedidos ? {estilos: estilosMedidos} : {}),
 		ritmo: plan.ritmo,
 		cerca: plan.cerca,
@@ -346,6 +371,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		validacion: validacion ? {reglas: validacion.reglas, hallazgos: validacion.hallazgos, frase: fraseReglas(validacion.reglas)} : null,
 		insertsDisponibles,
 		prompts: momentosPrompt(palabras),
+		musica,
 		avisos,
 	});
 	if (op.escribir !== false) writeFileSync(rutaMd, md);

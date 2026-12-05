@@ -4,7 +4,7 @@
 import React from 'react';
 import {AbsoluteFill, Sequence, staticFile} from 'remotion';
 import {Audio, Video} from '@remotion/media';
-import {aCuadro, dbAGanancia, volumenSfx, type Edicion} from '../esquema/edicion';
+import {aCuadro, dbAGanancia, tramosVoz, volumenMusica, volumenSfx, type Edicion} from '../esquema/edicion';
 import {resolverEstilo} from '../estilo/fuentes';
 import {franjaSubtitulos, llevaFranja} from '../estilo/franja';
 import {TERMINAL_POR_DEFECTO} from '../estilo/terminal';
@@ -111,6 +111,11 @@ const Sfx: React.FC<{desde: number; sfx: NonNullable<Edicion['stickers'][number]
 	</Sequence>
 );
 
+/** Música de fondo en bucle, con duck bajo tu voz y fundidos (volumenMusica). */
+const MusicaFondo: React.FC<{musica: NonNullable<Edicion['musica']>; voz: Array<[number, number]>; duracion: number}> = ({musica, voz, duracion}) => (
+	<Audio src={staticFile(musica.asset)} trimBefore={aCuadro(musica.inicio_s)} loop loopVolumeCurveBehavior="extend" volume={(f) => volumenMusica(f, musica, voz, duracion)} />
+);
+
 export const Reel: React.FC<Edicion> = (edicion) => {
 	const estilos = edicion.estilos ?? {};
 	const inserts = edicion.inserts ?? [];
@@ -168,6 +173,7 @@ export const Reel: React.FC<Edicion> = (edicion) => {
 			{edicion.sfx_extra.map((x, i) => (
 				<Sfx key={`sfxx-${i}`} desde={x.en} sfx={x.sfx} />
 			))}
+			{edicion.musica ? <MusicaFondo musica={edicion.musica} voz={tramosVoz(edicion.subtitulos)} duracion={edicion.duracion_s} /> : null}
 		</AbsoluteFill>
 	);
 };

@@ -334,6 +334,7 @@ export function archivosDeLaEdicion(e: Edicion): string[] {
 		if (x.sfx) rutas.push(x.sfx.asset);
 	}
 	for (const x of e.sfx_extra) rutas.push(x.sfx.asset);
+	if (e.musica) rutas.push(e.musica.asset);
 	return [...new Set(rutas)];
 }
 
