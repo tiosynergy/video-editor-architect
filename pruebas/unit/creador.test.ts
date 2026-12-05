@@ -97,3 +97,15 @@ describe('requerirHandle y expandirRuta', () => {
 		expect(expandirRuta('biblioteca/sfx', '/base')).toBe('/base/biblioteca/sfx');
 	});
 });
+
+describe('creador.json → idioma_voz (idioma en el que hablas, para whisper)', () => {
+	it('sin idioma_voz usa idioma; con idioma_voz manda él; acepta uk, ru y auto', async () => {
+		const {CreadorEsquema, idiomaVozDe, esIdiomaVoz} = await import('../../herramientas/lib/creador.ts');
+		expect(idiomaVozDe(CreadorEsquema.parse({}))).toBe('es');
+		expect(idiomaVozDe(CreadorEsquema.parse({idioma: 'en'}))).toBe('en');
+		expect(idiomaVozDe(CreadorEsquema.parse({idioma: 'en', idioma_voz: 'uk'}))).toBe('uk');
+		for (const x of ['uk', 'ru', 'auto']) expect(esIdiomaVoz(x)).toBe(true);
+		expect(esIdiomaVoz('ua')).toBe(false);
+		expect(CreadorEsquema.safeParse({idioma_voz: 'ua'}).success).toBe(false);
+	});
+});

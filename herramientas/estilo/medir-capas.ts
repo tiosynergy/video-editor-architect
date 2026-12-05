@@ -81,6 +81,7 @@ import {
 	type TipoTarjeta,
 } from '../lib/capas.ts';
 import {rgbAHex, rgbALab, type Rgb} from '../lib/color.ts';
+import {idiomaVozDe, leerCreador} from '../lib/creador.ts';
 import {correr, esPrincipal, fallo} from '../lib/fallo.ts';
 import {correrFfmpeg, sondear} from '../lib/ffprobe.ts';
 import {RAIZ} from '../lib/manifest.ts';
@@ -92,7 +93,6 @@ import {
 	leerCalibracionEnergia,
 	leerCorrecciones,
 	palabrasFinales,
-	PARAMETROS,
 	segundaOpinion,
 	SEGUNDA_OPINION,
 	transcribirAudio,
@@ -467,10 +467,11 @@ export async function transcribirReel(
 	const wav = join(dirTrabajo, 'audio16k.wav');
 	await correrFfmpeg(['-v', 'error', '-nostdin', '-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], {que: `sacar el audio de ${basename(video)}`});
 	const h = ubicarHerramientas();
-	const r = transcribirAudio(wav, {dirTramos: join(dirTrabajo, 'tramos'), herramientas: h, avisar});
+	const idioma = idiomaVozDe(leerCreador());
+	const r = transcribirAudio(wav, {dirTramos: join(dirTrabajo, 'tramos'), herramientas: h, avisar, idioma});
 	const finTramoMs = (p: PalabraCruda) => (r.tramos[p.tramo]?.fin ?? r.duracionS) * 1000;
 	const base = palabrasFinales(r.palabras, cal.metodo, cal.k_ms, (p) => finTramoMs(p as PalabraCruda));
-	const {palabras: revisadas, revisiones} = segundaOpinion(wav, base, {dirTramos: join(dirTrabajo, 'tramos'), herramientas: h, metodo: cal.metodo, kMs: cal.k_ms});
+	const {palabras: revisadas, revisiones} = segundaOpinion(wav, base, {dirTramos: join(dirTrabajo, 'tramos'), herramientas: h, metodo: cal.metodo, kMs: cal.k_ms, idioma});
 	const calE = leerCalibracionEnergia();
 	const {palabras: conEnergia, ajustadas} = calE ? ajustarPorEnergia(wav, revisadas, calE) : {palabras: revisadas, ajustadas: 0};
 	const {palabras, cambios} = aplicarCorrecciones(conEnergia, leerCorrecciones());
@@ -484,7 +485,7 @@ export async function transcribirReel(
 				modelo: `${basename(h.modelo)} (whisper.cpp ${h.version})`,
 				calibracion: cal.fuente,
 				ajuste_energia: calE ? {umbral_db: calE.umbralDb, desplazamiento_ms: calE.desplazamientoMs, palabras_ajustadas: ajustadas} : null,
-				idioma: PARAMETROS.idioma,
+				idioma,
 				prompt: r.prompt,
 				tramos: r.tramos.length,
 				energia: {mediana_voz_dbfs: r.medianaVozDbfs, umbral_dbfs: r.umbralDbfs, descartadas: r.descartadas.length},

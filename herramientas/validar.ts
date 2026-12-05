@@ -39,6 +39,9 @@
  *       sin encimarse con la caja de tu cara (cara.json, cuadro por cuadro) salvo los que van DETRÁS de ti con tu silueta
  *       encima (persona.webm); los subtítulos vivos dentro de x 135–945, con su borde de abajo ≤ 1590 y debajo de tu boca
  *       + 12 px. Sin texto_vivo: N/A.
+ *   R14 Letras que la fuente sí dibuja (src/estilo/escrituras.ts): un texto en cirílico (ucraniano, ruso) en subtítulos,
+ *       titular, tarjetas, textos de inserts o texto vivo debe ir con una fuente que traiga cirílico (TikTok Sans, Inter;
+ *       en texto vivo: sans o mano). Sin texto en cirílico: N/A.
  *
  * Al final: "cumple X de Y reglas (Z N/A)". Los N/A dicen qué falta.
  */
@@ -51,6 +54,8 @@ import {resolverEstiloSticker, resolverEstiloTarjeta, resolverEstiloTitular} fro
 import {TomaDemo} from '../src/estilo/demo';
 import {fueraDeZona} from '../src/estilo/zona-segura';
 import {anchoTexto, cajaElemento, vaDetras, VOCES} from '../src/estilo/texto-vivo';
+import {CIRILICO_POR_FUENTE, CIRILICO_POR_VOZ, fuentesConCirilico, tieneCirilico, vocesConCirilico} from '../src/estilo/escrituras';
+import {resolverEstilo} from '../src/estilo/fuentes';
 import {DemoTerminalEsquema, ajustesDeDemo, erroresDemo, prepararTerminal} from '../src/estilo/terminal';
 import {LOGO_CLAUDE, duracionMinimaMotion, resolverMotion} from '../src/estilo/motion';
 import {demoUsable, estadoRevision} from './grabador/secretos';
@@ -131,6 +136,7 @@ export const NOMBRES_REGLAS: Readonly<Record<string, string>> = {
 	R11: 'archivos y rutas',
 	R12: 'zona segura de Reels',
 	R13: 'texto vivo en su lugar',
+	R14: 'la fuente dibuja todas las letras',
 };
 
 /** Resuelve una ruta de la EDL (relativa a public/) siguiendo symlinks. */
@@ -305,6 +311,46 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		}
 		if (e.stickers.length === 0) na('R5', 'no hay stickers');
 	} else na('R5', 'no se revisaron archivos (revisarArchivos = false)');
+
+	// ── R14: la fuente trae las letras del texto (cirílico) ──
+	{
+		const conCirilico = (fuente: keyof typeof CIRILICO_POR_FUENTE, textos: Array<[string, string]>, capa: string) => {
+			for (const [donde, texto] of textos) {
+				if (!tieneCirilico(texto)) continue;
+				revisado('R14');
+				if (!CIRILICO_POR_FUENTE[fuente]) {
+					fallar('R14', 'R14', donde, `${capa} "${texto.slice(0, 40)}" está en cirílico y la fuente ${fuente} no lo trae: usa ${fuentesConCirilico().join(' o ')} en estilos.${capa} (src/estilo/escrituras.ts)`);
+				}
+			}
+		};
+		conCirilico(resolverEstilo(e.estilos.subtitulos ?? {}).fuente, e.subtitulos.map((x) => [x.id, x.palabras.map((p) => p.t).join(' ')]), 'subtitulos');
+		const fuenteTarjetas = resolverEstiloTarjeta(e.estilos.tarjetas).fuente;
+		conCirilico(fuenteTarjetas, e.tarjetas.map((x) => [x.id, x.texto]), 'tarjetas');
+		conCirilico(fuenteTarjetas, e.inserts.filter((x) => x.texto).map((x) => [`${x.id}.texto`, x.texto as string]), 'tarjetas');
+		if (e.titular) conCirilico(resolverEstiloTitular(e.estilos.titular).fuente, [['titular', e.titular.texto]], 'titular');
+		const vivo = e.texto_vivo;
+		const voz = (donde: string, texto: string, v: keyof typeof CIRILICO_POR_VOZ) => {
+			if (!tieneCirilico(texto)) return;
+			revisado('R14');
+			if (!CIRILICO_POR_VOZ[v]) fallar('R14', 'R14', donde, `texto vivo "${texto.slice(0, 40)}" está en cirílico y la voz ${v} (${VOCES[v].familia}) no lo trae: usa ${vocesConCirilico().join(' o ')} (src/estilo/escrituras.ts)`);
+		};
+		for (const el of vivo?.elementos ?? []) {
+			if (el.tipo === 'titular') el.lineas.forEach((l, i) => voz(`${el.id}.lineas.${i}`, l.texto, l.voz));
+			else if (el.tipo === 'impacto') {
+				voz(el.id, el.texto, 'impacto');
+				if (el.arriba) voz(`${el.id}.arriba`, el.arriba, 'sans');
+			} else if (el.tipo === 'nota') voz(el.id, el.texto, 'mano');
+		}
+		if (vivo?.subtitulos?.activo) {
+			const normales = new Set(vivo.subtitulos.normales);
+			const claves = new Set(e.resaltar_palabras);
+			for (const sub of e.subtitulos) {
+				if (normales.has(sub.id)) continue;
+				for (const p of sub.palabras) if (claves.has(p.i)) voz(`${sub.id}.${p.i}`, p.t, vivo.subtitulos.voz_clave);
+			}
+		}
+		if (estados.get('R14')!.revisados === 0) na('R14', 'no hay texto en cirílico');
+	}
 
 	if (!conReglas) {
 		for (const id of ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8', 'R9', 'R10', 'R12', 'R13']) na(id, 'reglas apagadas (reglas = false)');

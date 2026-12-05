@@ -24,6 +24,7 @@ import {basename, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {normalizarPalabras, similitudTexto, wer} from '../emparejar.ts';
 import {ubicarHerramientas} from '../transcribir.ts';
+import {idiomaVozDe, leerCreador, type IdiomaVoz} from './creador.ts';
 import {fallo, FalloEditor, registrarDetalle} from './fallo.ts';
 import {RAIZ} from './manifest.ts';
 import {crearCheck, type Check} from './reporte.ts';
@@ -40,6 +41,9 @@ export const CRITERIOS_AB = {
 
 /** Sin --dtw ni --vad: aquí solo importa el texto (los mismos argumentos que emparejar.ts). */
 export const ARGS_WHISPER_TEXTO = ['-l', 'es', '-otxt', '-np'] as const;
+
+/** Argumentos de whisper-cli para el texto del A/B en el idioma de la voz (con 'es' son ARGS_WHISPER_TEXTO). */
+export const argsWhisperTexto = (idioma: IdiomaVoz): string[] => ['-l', idioma, ...ARGS_WHISPER_TEXTO.slice(2)];
 
 export const RUTA_MEDIR = join(RAIZ, 'herramientas', 'estilo', 'medir.ts');
 
@@ -272,7 +276,7 @@ export function checkTexto(c: ComparacionTexto | null, nota?: string): Check {
 		valor: sim === null ? null : Math.round(sim * 1000) / 1000,
 		criterio: `≥ ${CRITERIOS_AB.similitudMinima}`,
 		n: c ? c.palabras_publicado : null,
-		fuente: 'whisper-cli large-v3 (-l es, sin DTW), referencia = publicado',
+		fuente: 'whisper-cli large-v3 (-l <idioma de la voz>, sin DTW), referencia = publicado',
 		...(sim === null ? {nota: nota ?? 'no hubo texto que comparar'} : {}),
 	});
 }
@@ -288,7 +292,7 @@ export function transcribirTexto(video: string, dirTrabajo: string, nombre: stri
 	const txt = `${base}.txt`;
 	extraerAudio16k(video, wav);
 	const h = ubicarHerramientas();
-	const args = ['-m', h.modelo, '-f', wav, ...ARGS_WHISPER_TEXTO, '-of', base];
+	const args = ['-m', h.modelo, '-f', wav, ...argsWhisperTexto(idiomaVozDe(leerCreador())), '-of', base];
 	const clave = createHash('sha256').update(readFileSync(wav)).update(`\u0000${h.version}\u0000${args.slice(2).join('\u0000')}`).digest('hex');
 	const rutaClave = `${base}.clave`;
 	if (existsSync(txt) && existsSync(rutaClave) && readFileSync(rutaClave, 'utf8').trim() === clave) return readFileSync(txt, 'utf8');

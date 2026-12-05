@@ -24,6 +24,10 @@ import {fallo} from './fallo.ts';
 export const RAIZ_CREADOR = fileURLToPath(new URL('../../', import.meta.url));
 export const ARCHIVO_CREADOR = 'creador.json';
 
+/** Idiomas de voz que acepta whisper en este editor (código ISO 639-1, o "auto" para que lo detecte). */
+export const IDIOMAS_VOZ = ['es', 'en', 'uk', 'ru', 'auto'] as const;
+export type IdiomaVoz = (typeof IDIOMAS_VOZ)[number];
+
 const Rutas = z.array(z.string().min(1)).default([]);
 
 export const CorpusCreadorEsquema = z.looseObject({
@@ -59,6 +63,12 @@ export const CreadorEsquema = z.looseObject({
 		.transform((h) => h.trim().replace(/^@/, '')),
 	plataforma: z.string().min(1).default('instagram'),
 	idioma: z.enum(['es', 'en']).default('es'),
+	/**
+	 * Idioma en el que hablas en tus crudos (lo que whisper transcribe). null = el mismo de `idioma`.
+	 * "uk" (ucraniano), "ru" (ruso) o "auto" (whisper lo detecta en cada tramo; mejor fijarlo si siempre hablas igual).
+	 * `idioma` sigue siendo el de los mensajes de las herramientas (es/en).
+	 */
+	idioma_voz: z.enum(IDIOMAS_VOZ).nullable().default(null),
 	/** Id del estilo (estilo/estilos/<id>/perfil.json) que usa el motor. null = MOTOR_NEUTRO. */
 	estilo_activo: z.string().min(1).nullable().default(null),
 	corpus: CorpusCreadorEsquema.default({instagram_id: null, carpetas_apify: [], carpetas_ytdlp: [], carpetas_extra: [], crudos: []}),
@@ -117,3 +127,9 @@ export function requerirHandle(creador: Creador, que: string): string {
 
 /** Fuentes de SFX permitidas: null = todas (lista vacía o sin creador.json). */
 export const fuentesSfxDe = (creador: Creador): string[] | null => (creador.sfx.solo_fuentes.length > 0 ? [...creador.sfx.solo_fuentes] : null);
+
+/** Idioma en el que habla el creador (para whisper): `idioma_voz` y, si no está, `idioma`. */
+export const idiomaVozDe = (creador: Creador): IdiomaVoz => creador.idioma_voz ?? creador.idioma;
+
+/** ¿`valor` es un idioma de voz aceptado (para validar --idioma de los CLI)? */
+export const esIdiomaVoz = (valor: unknown): valor is IdiomaVoz => typeof valor === 'string' && (IDIOMAS_VOZ as readonly string[]).includes(valor);

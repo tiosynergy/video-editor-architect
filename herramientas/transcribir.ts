@@ -4,7 +4,9 @@
 /**
  * transcribir.ts <slug> — Etapa 2 de /editar: transcripción por palabra con tiempos confiables.
  *
- * Uso (desde la raíz):  npx tsx herramientas/transcribir.ts <slug> [--forzar]
+ * Uso (desde la raíz):  npx tsx herramientas/transcribir.ts <slug> [--forzar] [--idioma es|en|uk|ru|auto]
+ *
+ * Idioma de la voz: --idioma, o creador.json → idioma_voz, o creador.json → idioma (español por defecto).
  *
  * (a) Tramos de voz: whisper-vad-speech-segments (silero) sobre proyectos/<slug>/audio16k.wav.
  *     Se unen los tramos separados por < 0.3 s y se les agrega 0.2 s de margen → tramos.json.
@@ -33,12 +35,14 @@ import {parsearWhisperJson, type PalabraWhisper} from './lib/whisper-json';
 import {ajustarInicios} from './lib/inicio-voz';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {comoInstalar, ejecutable, nombreEjecutable, rutaModeloWhisper} from './lib/plataforma';
+import {esIdiomaVoz, IDIOMAS_VOZ, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creador';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Parámetros fijos del pipeline (la compuerta de tiempos mide exactamente esto). */
 export const PARAMETROS = {
-	idioma: 'es',
+	/** Idioma por defecto de whisper (sin creador.json ni --idioma). El real va en transcripcion.json → idioma. */
+	idioma: 'es' as IdiomaVoz,
 	hilos: 8,
 	unirMenosDeS: 0.3,
 	margenS: 0.2,
@@ -223,8 +227,8 @@ export function promptVocabulario(rutaVocabulario = join(RAIZ, 'biblioteca', 'vo
 	}
 }
 
-export function argumentosWhisper(h: Herramientas, rutaTramo: string, baseSalida: string, prompt: string): string[] {
-	const args = ['-m', h.modelo, '-f', rutaTramo, '-of', baseSalida, '-l', PARAMETROS.idioma, '-nfa', '--dtw', 'large.v3', '-ojf', '-sns'];
+export function argumentosWhisper(h: Herramientas, rutaTramo: string, baseSalida: string, prompt: string, idioma: IdiomaVoz = PARAMETROS.idioma): string[] {
+	const args = ['-m', h.modelo, '-f', rutaTramo, '-of', baseSalida, '-l', idioma, '-nfa', '--dtw', 'large.v3', '-ojf', '-sns'];
 	if (prompt) args.push('--prompt', prompt, '--carry-initial-prompt');
 	args.push('-t', String(PARAMETROS.hilos));
 	return args;
@@ -242,6 +246,7 @@ export function transcribirTramo(
 	prompt: string,
 	forzar = false,
 	nombreArchivo?: string,
+	idioma: IdiomaVoz = PARAMETROS.idioma,
 ): PalabraWhisper[] {
 	const nombre = nombreArchivo ?? `tramo-${String(tramo.i).padStart(3, '0')}`;
 	const rutaTramo = join(dirTramos, `${nombre}.wav`);
@@ -251,7 +256,7 @@ export function transcribirTramo(
 	const b = muestraEn(wav, tramo.fin);
 	const muestras = wav.muestras.subarray(a, b);
 
-	const args = argumentosWhisper(h, rutaTramo, base, prompt);
+	const args = argumentosWhisper(h, rutaTramo, base, prompt, idioma);
 	const clave = createHash('sha256')
 		.update(Buffer.from(muestras.buffer, muestras.byteOffset, muestras.byteLength))
 		.update(`\u0000${wav.frecuencia}\u0000${h.version}\u0000${args.join('\u0000')}`)
@@ -315,6 +320,8 @@ export interface OpcionesTranscripcion {
 	/** Avisos de progreso (por defecto, a stderr). */
 	avisar?: (mensaje: string) => void;
 	herramientas?: Herramientas;
+	/** Idioma de la voz para whisper (por defecto PARAMETROS.idioma). */
+	idioma?: IdiomaVoz;
 }
 
 /** (a)–(d): tramos, whisper por tramo, desplazamiento y filtro de energía. */
@@ -334,7 +341,7 @@ export function transcribirAudio(rutaWav: string, opciones: OpcionesTranscripcio
 
 	const todas: PalabraCruda[] = [];
 	for (const tramo of tramos) {
-		const palabras = transcribirTramo(wav, tramo, opciones.dirTramos, h, prompt, opciones.forzar ?? false);
+		const palabras = transcribirTramo(wav, tramo, opciones.dirTramos, h, prompt, opciones.forzar ?? false, undefined, opciones.idioma);
 		for (const p of palabras) {
 			const intervalo = intervaloAmplio(p);
 			const energiaDbfs = intervalo ? energiaEnIntervalo(wav, intervalo[0], intervalo[1]) : -Infinity;
@@ -602,7 +609,7 @@ export function ordenarTiempos(palabras: PalabraFinal[]): PalabraFinal[] {
 export function segundaOpinion(
 	rutaWav: string,
 	base: PalabraFinal[],
-	opciones: {dirTramos: string; herramientas: Herramientas; metodo: Metodo; kMs: number; forzar?: boolean},
+	opciones: {dirTramos: string; herramientas: Herramientas; metodo: Metodo; kMs: number; forzar?: boolean; idioma?: IdiomaVoz},
 ): {palabras: PalabraFinal[]; revisiones: Revision[]} {
 	const zonas = zonasDudosas(base);
 	if (zonas.length === 0) return {palabras: base, revisiones: []};
@@ -617,7 +624,7 @@ export function segundaOpinion(
 		const desde = alinear(Math.max(0, palabras[a].d - SEGUNDA_OPINION.margenS));
 		const hasta = alinear(Math.min(wav.duracionS, palabras[b].h + SEGUNDA_OPINION.margenS));
 		const nombre = `revision-${Math.round(desde * 1000)}-${Math.round(hasta * 1000)}`;
-		const crudas = transcribirTramo(wav, {i: -1, inicio: desde, fin: hasta}, opciones.dirTramos, opciones.herramientas, '', opciones.forzar ?? false, nombre);
+		const crudas = transcribirTramo(wav, {i: -1, inicio: desde, fin: hasta}, opciones.dirTramos, opciones.herramientas, '', opciones.forzar ?? false, nombre, opciones.idioma);
 		const r = empalmar(palabras, zona, palabrasFinales(crudas, opciones.metodo, opciones.kMs, () => hasta * 1000));
 		palabras = r.palabras;
 		revisiones.unshift(r.revision);
@@ -700,11 +707,23 @@ export function aplicarCorrecciones(
 
 // ───────────────────────── CLI ─────────────────────────
 
+/** Idioma de la voz: `--idioma X` manda; si no, creador.json (idioma_voz → idioma); sin creador.json, PARAMETROS.idioma. */
+export function idiomaDeVoz(args: readonly string[], leer: () => IdiomaVoz = () => idiomaVozDe(leerCreador())): IdiomaVoz {
+	const i = args.indexOf('--idioma');
+	if (i === -1) return leer();
+	const valor = args[i + 1];
+	if (!esIdiomaVoz(valor)) {
+		throw fallo('transcribir', `--idioma ${valor ?? '(vacío)'} no es un idioma de voz válido`, `usa uno de: ${IDIOMAS_VOZ.join(', ')}`, 2);
+	}
+	return valor;
+}
+
 
 async function main(): Promise<void> {
 	const args = process.argv.slice(2);
 	const forzar = args.includes('--forzar');
-	const slug = args.find((a) => !a.startsWith('--'));
+	const iIdioma = args.indexOf('--idioma');
+	const slug = args.find((a, i) => !a.startsWith('--') && (iIdioma === -1 || i !== iIdioma + 1));
 	if (!slug) {
 		throw fallo('transcribir', 'falta el slug del proyecto', 'corre `npx tsx herramientas/transcribir.ts <slug>` (la carpeta de proyectos/)', 2);
 	}
@@ -717,9 +736,11 @@ async function main(): Promise<void> {
 		throw fallo('transcribir', `no existe proyectos/${slug}/audio16k.wav`, `corre primero la ingesta de ese crudo para generar el audio`, 2);
 	}
 
+	const idioma = idiomaDeVoz(args);
 	const calibracion = leerCalibracion();
 	const h = ubicarHerramientas();
-	const r = transcribirAudio(rutaWav, {dirTramos: join(dirProyecto, 'tramos'), forzar, herramientas: h});
+	console.error(`Idioma de la voz: ${idioma}`);
+	const r = transcribirAudio(rutaWav, {dirTramos: join(dirProyecto, 'tramos'), forzar, herramientas: h, idioma});
 
 	writeFileSync(
 		join(dirProyecto, 'tramos.json'),
@@ -747,6 +768,7 @@ async function main(): Promise<void> {
 		metodo: calibracion.metodo,
 		kMs: calibracion.k_ms,
 		forzar,
+		idioma,
 	});
 	for (const rev of revisiones) {
 		console.error(`  segunda opinión ${rev.desde_s.toFixed(2)} s: "${rev.original}" → "${rev.alternativa}" (${rev.aplicada ? 'aplicada' : 'no aplicada'}: ${rev.motivo})`);
@@ -762,7 +784,7 @@ async function main(): Promise<void> {
 				modelo: `${basename(h.modelo)} (whisper.cpp ${h.version})`,
 				calibracion: calibracion.fuente,
 				ajuste_energia: calEnergia ? {umbral_db: calEnergia.umbralDb, desplazamiento_ms: calEnergia.desplazamientoMs, palabras_ajustadas: ajustadas} : null,
-				idioma: PARAMETROS.idioma,
+				idioma,
 				prompt: r.prompt,
 				tramos: r.tramos.length,
 				energia: {mediana_voz_dbfs: r.medianaVozDbfs, umbral_dbfs: r.umbralDbfs, descartadas: r.descartadas.length},

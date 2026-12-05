@@ -253,16 +253,26 @@ export function crucesDeOracion(grupo: readonly Pick<PalabraBase, 't'>[]): numbe
 }
 const PUNTUACION_SUAVE = /[,;:]["'”’»)\]]*$/u;
 
+/** Preposiciones y conjunciones del ucraniano y el ruso que se apoyan en la palabra siguiente. */
+const NEXOS_CIRILICO = [
+	'і', 'й', 'та', 'а', 'але', 'або', 'чи', 'в', 'у', 'з', 'із', 'зі', 'до', 'на', 'за', 'по', 'від', 'для', 'про', 'при', 'під', 'над',
+	'без', 'через', 'що', 'и', 'но', 'или', 'во', 'с', 'со', 'к', 'ко', 'от', 'о', 'об', 'под', 'что',
+] as const;
+
 /** Palabras que leen mal al final de un subtítulo porque se apoyan en la siguiente. */
 const PALABRAS_FUNCION = new Set([
 	'a', 'al', 'con', 'de', 'del', 'desde', 'e', 'el', 'en', 'entre', 'hacia', 'hasta', 'la', 'las', 'le', 'les', 'lo', 'los',
 	'me', 'mi', 'mis', 'muy', 'ni', 'no', 'nos', 'o', 'para', 'pero', 'por', 'que', 'se', 'si', 'sin', 'sobre', 'su', 'sus',
 	'te', 'tu', 'tus', 'u', 'un', 'una', 'unos', 'unas', 'y', 'cuando', 'como', 'donde', 'porque', 'más', 'tan',
 	'the', 'an', 'of', 'to', 'and', 'in', 'for', 'with', 'my', 'your',
+	// Ucraniano y ruso (cirílico: no choca con las de arriba).
+	...NEXOS_CIRILICO,
+	'не', 'ні', 'як', 'коли', 'де', 'бо', 'щоб', 'дуже', 'так', 'мій', 'моя', 'моє', 'мої', 'твій', 'твоя', 'твоє', 'твої', 'свій',
+	'своя', 'своє', 'свої', 'цей', 'ця', 'ці', 'как', 'когда', 'где', 'чтобы', 'очень', 'мой', 'твой', 'свой', 'ни',
 ]);
 
 /** Artículos, preposiciones y conjunciones que nunca deberían cerrar un subtítulo si la frase sigue (revisión v11). */
-export const ARTICULOS_Y_NEXOS: ReadonlySet<string> = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'a', 'al', 'en', 'con', 'por', 'para', 'que', 'y', 'o']);
+export const ARTICULOS_Y_NEXOS: ReadonlySet<string> = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'a', 'al', 'en', 'con', 'por', 'para', 'que', 'y', 'o', ...NEXOS_CIRILICO]);
 
 const normal = (t: string): string => t.toLocaleLowerCase('es').replace(/^[\p{P}]+|[\p{P}]+$/gu, '');
 

@@ -196,3 +196,38 @@ describe('aplicarCorrecciones', () => {
 		}
 	});
 });
+
+describe('idioma de la voz', () => {
+	const h = {whisperCli: 'whisper-cli', vadCli: 'vad', modelo: 'ggml-large-v3.bin', modeloVad: 'vad.bin', version: '1.8.4'};
+
+	it('argumentosWhisper pasa -l con el idioma pedido; sin pedirlo sigue en español (misma caché que antes)', async () => {
+		const {argumentosWhisper} = await import('../../herramientas/transcribir');
+		const idioma = (a: string[]) => a[a.indexOf('-l') + 1];
+		expect(idioma(argumentosWhisper(h, 't.wav', 't', ''))).toBe('es');
+		expect(idioma(argumentosWhisper(h, 't.wav', 't', '', 'uk'))).toBe('uk');
+		expect(idioma(argumentosWhisper(h, 't.wav', 't', '', 'auto'))).toBe('auto');
+	});
+
+	it('--idioma manda sobre creador.json; un idioma inválido sale con código 2', async () => {
+		const {idiomaDeVoz} = await import('../../herramientas/transcribir');
+		expect(idiomaDeVoz(['slug', '--idioma', 'uk'], () => 'es')).toBe('uk');
+		expect(idiomaDeVoz(['slug'], () => 'ru')).toBe('ru');
+		try {
+			idiomaDeVoz(['slug', '--idioma', 'ua'], () => 'es');
+			expect.unreachable();
+		} catch (e) {
+			expect(e).toBeInstanceOf(FalloEditor);
+			expect((e as FalloEditor).codigo).toBe(2);
+		}
+	});
+});
+
+describe('subtítulos en ucraniano y ruso', () => {
+	it('las preposiciones y conjunciones en cirílico no cierran un subtítulo', async () => {
+		const {esNexo, terminaEnFuncion} = await import('../../herramientas/subtitulos');
+		for (const w of ['і', 'та', 'в', 'на', 'для', 'що', 'и', 'с', 'что']) expect(esNexo(w)).toBe(true);
+		expect(esNexo('що,')).toBe(false);
+		expect(terminaEnFuncion('не')).toBe(true);
+		expect(terminaEnFuncion('Привіт')).toBe(false);
+	});
+});

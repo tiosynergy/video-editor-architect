@@ -4,6 +4,7 @@
 	"handle": "",
 	"plataforma": "instagram",
 	"idioma": "es",
+	"idioma_voz": null,
 	"estilo_activo": "base-neutra",
 	"corpus": {
 		"instagram_id": null,

@@ -75,6 +75,8 @@ Note: a symlinked **file** inside `proyectos/<slug>/` gives 404 when rendering (
 
 ## Transcription
 
+The spoken language comes from `creador.json` → `idioma_voz` (`es`, `en`, `uk`, `ru` or `auto`; null = same as `idioma`), or `transcribir.ts <slug> --idioma uk`. `idioma` stays the language of the tool messages (es/en). Text in Cyrillic needs a font that has it (TikTok Sans or Inter; validar.ts R14 checks it).
+
 whisper-cli with large-v3, **without `--vad`** (with it, word timings come out on a timeline without silences). Speech segments come from `whisper-vad-speech-segments` (silero) and each timing gets its segment start added. The word-start method and its correction live in `estilo/calibracion-tiempos.json`. Model paths: `EDITOR_WHISPER_MODELO`, `EDITOR_VAD_MODELO`, `EDITOR_VAD_CLI`, and `EDITOR_MODELOS` for the models folder.
 
 - **Second opinion:** with the vocabulary prompt, whisper sometimes repeats a recent phrase instead of the real one. Doubtful zones (p < 0.2, or two words squeezed under 45 ms) are re-transcribed alone without a prompt and spliced in if the alternative is more reliable (`transcripcion.json` → `segunda_opinion`).

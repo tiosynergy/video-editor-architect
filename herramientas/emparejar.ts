@@ -27,7 +27,7 @@ import {homedir} from 'node:os';
 import {join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {expandirRuta, leerCreador, requerirHandle} from './lib/creador.ts';
+import {expandirRuta, idiomaVozDe, leerCreador, requerirHandle} from './lib/creador.ts';
 import {correr, esPrincipal, fallo} from './lib/fallo';
 import {rutaModeloWhisper} from './lib/plataforma';
 
@@ -62,7 +62,8 @@ export const VENTANA_HORAS = 6;
 export const SEGUNDOS_TEXTO = 60;
 export const UMBRAL_SIMILITUD = 0.6;
 /** Sin --dtw ni --vad: aquí solo importa el texto, no los tiempos por palabra. */
-const ARGS_WHISPER = ['-l', 'es', '-otxt', '-np'] as const;
+/** Idioma de la voz del creador (creador.json → idioma_voz → idioma); la clave de la caché ya lo incluye en args. */
+const argsWhisper = (): string[] => ['-l', idiomaVozDe(leerCreador()), '-otxt', '-np'];
 
 export type Crudo = {ruta: string; nombre: string; duracion_s: number; creado_en: string};
 export type Reel = {shortCode: string; publicado_en: string; plays: number | null};
@@ -344,7 +345,7 @@ async function textoInicio(fuente: string, base: string, rehacer: boolean): Prom
 		mtimeMs: st.mtimeMs,
 		segundos: SEGUNDOS_TEXTO,
 		modelo: MODELO_WHISPER,
-		args: ARGS_WHISPER,
+		args: argsWhisper(),
 	});
 	if (!rehacer && existsSync(txt) && existsSync(meta) && readFileSync(meta, 'utf8').trim() === firma) {
 		return {texto: readFileSync(txt, 'utf8'), guardado: true};
@@ -355,7 +356,7 @@ async function textoInicio(fuente: string, base: string, rehacer: boolean): Prom
 		'-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le',
 		wav,
 	]);
-	await ejecutarArchivo('whisper-cli', ['-m', MODELO_WHISPER, '-f', wav, ...ARGS_WHISPER, '-of', join(SALIDA_AUDIO, base)], {
+	await ejecutarArchivo('whisper-cli', ['-m', MODELO_WHISPER, '-f', wav, ...argsWhisper(), '-of', join(SALIDA_AUDIO, base)], {
 		maxBuffer: 64 * 1024 * 1024,
 	});
 	const texto = readFileSync(txt, 'utf8');

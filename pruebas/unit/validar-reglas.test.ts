@@ -398,3 +398,36 @@ describe.runIf(HAY_REGLAS)('validar.ts: reglas', () => {
 		});
 	});
 });
+
+// R14 no mide anchos ni lee archivos: corre siempre, aunque falten las fuentes.
+describe('validar.ts: R14 · la fuente dibuja todas las letras (cirílico)', () => {
+	const SIN = {revisarArchivos: false, reglas: false} as const;
+	const sub = (t: string) => [{id: 's1', desde: 0, hasta: 1, palabras: [{i: 0, t, d: 0, h: 1}], caja: {x: 540, y: 1498.5}}];
+
+	it('sin texto en cirílico queda N/A', () => {
+		expect(estado(validarEdicion(edl(), SIN), 'R14')).toBe('N/A');
+	});
+
+	it('subtítulos en ucraniano con TikTok Sans (la de base-neutra) o Inter pasan', () => {
+		expect(estado(validarEdicion(edl({subtitulos: sub('Привіт')}), SIN), 'R14')).toBe('PASA');
+		const inter = validarEdicion(edl({subtitulos: sub('їжак'), estilos: {subtitulos: {fuente: 'inter', tamano_px: 61.1, borde_px: 3.94, y: 1498.5}}}), SIN);
+		expect(de(inter, 'R14')).toEqual([]);
+	});
+
+	it('cirílico con Instrument Sans (subtítulos y tarjetas) o con la voz impacto (Anton) FALLA y dice qué fuente usar', () => {
+		const r = validarEdicion(
+			edl({
+				subtitulos: sub('Привіт'),
+				estilos: {subtitulos: {fuente: 'instrument-sans', tamano_px: 61.1, borde_px: 3.94, y: 1498.5}, tarjetas: {fuente: 'instrument-sans'}},
+				tarjetas: [tarjeta('t1', 1, 2, 'Штучний інтелект')],
+				texto_vivo: {persona: null, subtitulos: null, elementos: [{id: 'v1', tipo: 'impacto', desde: 1, hasta: 2, arriba: null, texto: 'ДЕНЬ 5', x: 540, y: 600, tamano_px: 140, rot: -3, detras: false}]},
+			}),
+			SIN,
+		);
+		const h = de(r, 'R14');
+		expect(h.map((x) => x.donde).sort()).toEqual(['s1', 't1', 'v1']);
+		expect(h.find((x) => x.donde === 's1')!.detalle).toMatch(/instrument-sans no lo trae: usa tiktok-sans o inter/);
+		expect(h.find((x) => x.donde === 'v1')!.detalle).toMatch(/voz impacto/);
+		expect(estado(r, 'R14')).toBe('FALLA');
+	});
+});
