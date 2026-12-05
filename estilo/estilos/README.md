@@ -13,14 +13,14 @@ El registro está en `estilos.json`: id, nombre, carpeta, estado y reel de refer
 
 - `base`: estilo genérico de arranque (`base-neutra`). Sirve para editar sin entrenar.
 - `en-prueba`: se está entrenando.
-- `aprobado`: el creador dijo que sí. `/editar` lo ofrece primero.
+- `aprobado`: el creador dijo que sí. `/edit` lo ofrece primero.
 - `descartado`: no se ofrece al editar; la carpeta se queda como historial.
 
 El estilo activo es `creador.json` → `estilo_activo`. Para empezar uno nuevo, copia `_plantilla/`.
 
 ## El perfil manda
 
-El perfil manda sobre el borrador del director y sobre lo que diga `/editar` cuando choquen. Son decisiones del creador; lo medido de sus reels (`estilo/estilo.json`) es la base y el perfil va encima.
+El perfil manda sobre el borrador del director y sobre lo que diga `/edit` cuando choquen. Son decisiones del creador; lo medido de sus reels (`estilo/estilo.json`) es la base y el perfil va encima.
 
 ## Al editar
 
@@ -30,8 +30,8 @@ El perfil manda sobre el borrador del director y sobre lo que diga `/editar` cua
 
 ## Cómo se entrena
 
-- **De sus propios reels publicados:** `/aprender-estilo` (corpus de `creador.json` → `corpus`; yt-dlp o carpeta de mp4 gratis, Apify con costo dicho y su sí).
-- **De creadores que él nombre:** `/entrenar-estilo` (perfiles y videos de referencia, lo que le gusta).
+- **De sus propios reels publicados:** `/learn-style` (corpus de `creador.json` → `corpus`; yt-dlp o carpeta de mp4 gratis, Apify con costo dicho y su sí).
+- **De creadores que él nombre:** `/train-style` (perfiles y videos de referencia, lo que le gusta).
 
 En los dos casos el ciclo es el mismo: **referencias → lo que le gusta → perfil `en-prueba` → prueba en un crudo → sus correcciones → `aprobado`**.
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * editar.ts — /editar de punta a punta, con sus puntos de control.
+ * editar.ts — /edit de punta a punta, con sus puntos de control.
  *
  *   npx tsx herramientas/editar.ts <crudo> [--slug s]                  1. ingesta, transcripción y propuesta de cortes → para en el TEXTO
  *   npx tsx herramientas/editar.ts --slug s --aprobar-texto [archivo]  2. cortes aprobados, base, cara, encuadre, subtítulos y dirección → para en la DIRECCIÓN

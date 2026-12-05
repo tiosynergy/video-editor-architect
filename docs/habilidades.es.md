@@ -6,7 +6,7 @@ Ninguna de estas habilidades viene dentro del repo. Cada una se instala aparte, 
 
 ## Qué usar para qué
 
-- **Editar un reel (cortes, subtítulos, tarjetas, render):** las habilidades de la plantilla (`/editar`, `/ajustar`, `/entrenar-estilo`) más las **skills oficiales de Remotion**.
+- **Editar un reel (cortes, subtítulos, tarjetas, render):** las habilidades de la plantilla (`/edit`, `/adjust`, `/train-style`) más las **skills oficiales de Remotion**.
 - **Subtítulos:** `remotion-captions` (Remotion). Si armas un clip con HyperFrames, ese trae su propia `embedded-captions`.
 - **Motion graphics:** dentro del proyecto, las skills de Remotion (`remotion-markup`); para clips sueltos hechos en HTML, **HyperFrames**; para piezas completas con storyboard, **Motion Architect** (solo macOS y Linux).
 - **Diseño (paletas, tipografías para subtítulos, tarjetas y titular, design tokens):** **UI UX Pro Max** y **frontend-design** de Anthropic.
@@ -76,7 +76,7 @@ Las skills que no son plugins de Claude Code (las de Remotion y las de Emil Kowa
 
 ## watch (claude-video)
 
-- **Qué es:** `/watch <url o archivo>` baja el video con yt-dlp, saca cuadros con ffmpeg y toma los subtítulos o una transcripción, para que Claude lo vea. Sirve en `/entrenar-estilo` para estudiar a los creadores que tú nombres como referencia.
+- **Qué es:** `/watch <url o archivo>` baja el video con yt-dlp, saca cuadros con ffmpeg y toma los subtítulos o una transcripción, para que Claude lo vea. Sirve en `/train-style` para estudiar a los creadores que tú nombres como referencia.
 - **Ojo:** si el video no tiene subtítulos, recurre a una **API** de Whisper que pide llave y cuesta dinero. Mejor usa el whisper.cpp local de la plantilla.
 - **Instalar:** viene en el marketplace del proyecto, o `/plugin marketplace add bradautomates/claude-video` y `/plugin install watch@claude-video`.
 - **Licencia:** MIT (Copyright 2026 Bradley Bonanno).

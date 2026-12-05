@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * Subtítulos (etapa 9 de /editar): agrupa las palabras de la base en subtítulos de una línea de 2–3 palabras.
+ * Subtítulos (etapa 9 de /edit): agrupa las palabras de la base en subtítulos de una línea de 2–3 palabras.
  *
  *   npx tsx herramientas/subtitulos.ts <slug> [--estilo estilo/mini-estilo.json] [--fuente tiktok-sans|instrument-sans|inter]
  *                                             [--resaltar 3,17,25] [--adelanto-cuadros 1]

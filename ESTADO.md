@@ -1,6 +1,6 @@
 # ESTADO
 
-Estado: textos para el creador en ruso (paso 1 de 2): CLAUDE.md, AGENTS.md, skills, agente revisor-qa, README.ru.md, guía de Windows y diccionario `ru` de i18n; los comandos siguen en español (paso 2: pasarlos al inglés).
+Estado: comandos en inglés (paso 2): skills /start, /edit, /adjust, /learn-style, /train-style, /record-demo; entrada única `herramientas/reel.ts <command>` con banderas en inglés; `npm run setup`. Los scripts y nombres en español siguen igual.
 
 ## Qué se hizo
 
@@ -12,12 +12,15 @@ Estado: textos para el creador en ruso (paso 1 de 2): CLAUDE.md, AGENTS.md, skil
 - 2026-12-05: paso 1 del ruso. `creador.json` → `idioma` acepta `ru`; i18n.ts tiene el diccionario `ru` (fallo, validar, reporte). CLAUDE.md y las 8 skills y el agente revisor-qa en ruso, con frases de invocación en ru/es/en. Nuevos: README.ru.md y docs/ustanovka-windows.ru.md. Los ~660 mensajes `fallo(...)` escritos en línea en las herramientas siguen en español.
 - 2026-12-05: i18n: la caché del idioma también mira el tamaño de creador.json (en Windows dos escrituras seguidas tenían el mismo mtime y devolvía el idioma viejo).
 
+- 2026-12-05: paso 2. Skills renombradas al inglés (el nombre viejo queda en la descripción). `herramientas/reel.ts` + `lib/comandos.ts`: 33 comandos y ~130 banderas en inglés que se traducen a los scripts en español (pruebas en comandos.test.ts). npm: `setup`, `reel`, `prepare-public` (quedan `instalar` y `preparar`). READMEs y guías usan `npm run setup -- --yes`.
+
 ## Qué sigue
 
 - El instalador baja whisper large-v3 (entiende ucraniano); no hace falta el modelo small.
 - Heurísticas del director en español (lib/director/momentos.ts, tecleo.ts, texto.ts): con voz en ucraniano no detectan pasos, listas ni prompts dictados. Falta su versión en ucraniano.
 - OCR (RapidOCR en Windows/Linux) solo lee alfabeto latino: aprender estilo de reels con subtítulos en cirílico y el OCR de secretos no leen cirílico.
-- Paso 2 (pedido por Igor): comandos en inglés. Además, traducir al ruso los ~660 mensajes `fallo(...)` en línea (hoy solo los prefijos de i18n están en ruso).
+- Exclusiones del sandbox para `reel.ts` (render, qa, transcribe, edit…) y `npm run setup` en .claude/settings.json: no se agregaron (cambio de seguridad, lo decide Igor). Sin ellas, en macOS esos comandos vía reel.ts corren en el sandbox y fallan; en Windows no hay sandbox. Claude sigue corriendo los scripts en español.
+- Traducir al ruso los ~660 mensajes `fallo(...)` en línea (hoy solo los prefijos de i18n están en ruso).
 - Las suites con 21 pruebas que fallan en Windows (rutas, permisos, cp1251) ya fallaban antes de este cambio.
 
 ## Decisiones

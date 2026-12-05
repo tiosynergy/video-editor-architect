@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * director.ts — el BORRADOR de la dirección de un reel (etapa 7 de /editar). Claude lo revisa y decide.
+ * director.ts — el BORRADOR de la dirección de un reel (etapa 7 de /edit). Claude lo revisa y decide.
  *
  *   npx tsx herramientas/director.ts <slug> [--semilla s] [--sin-sfx] [--forzar] [--json]
  *

@@ -1,17 +1,17 @@
 ---
-name: entrenar-estilo
-description: Обучает НОВЫЙ стиль монтажа по другим авторам, которых называет автор (их топовые рилсы), видео-образцам и тому, что ему в них нравится. Сохраняет его как версионируемый профиль (estilo/estilos/<id>/) и проверяет на исходнике до одобрения. Trains a new editing style from reference creators. Entrena un estilo nuevo a partir de creadores de referencia. Use with /entrenar-estilo or when they say "обучи стиль", "хочу стиль как у @x", "монтируй как @x", "новый стиль монтажа", "train a style", "I want a style like @x", "entrena un estilo", "quiero un estilo como el de @x".
+name: train-style
+description: Обучает НОВЫЙ стиль монтажа по другим авторам, которых называет автор (их топовые рилсы), видео-образцам и тому, что ему в них нравится. Сохраняет его как версионируемый профиль (estilo/estilos/<id>/) и проверяет на исходнике до одобрения. Trains a new editing style from reference creators. Entrena un estilo nuevo a partir de creadores de referencia. Use with /train-style or when they say "обучи стиль", "хочу стиль как у @x", "монтируй как @x", "новый стиль монтажа", "train a style", "I want a style like @x", "entrena un estilo", "quiero un estilo como el de @x". Formerly /entrenar-estilo (the old Spanish name still means this skill).
 argument-hint: "<название стиля> [@профиль …] [URL или mp4 образцов] [что нравится]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
-# /entrenar-estilo
+# /train-style
 
 Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 
 Цикл: **образцы → что нравится → профиль → проверка на исходнике → правки автора → одобрено.** Технические записи по каждому шагу идут в `aprendizajes.md` стиля.
 
-**Откуда берётся стиль:** только из профилей и видео, **которые назвал автор**. Никаких аккаунтов, которые он не упоминал, никаких данных из других приложений. Чтобы учиться на его собственных рилсах, используйте `/aprender-estilo`.
+**Откуда берётся стиль:** только из профилей и видео, **которые назвал автор**. Никаких аккаунтов, которые он не упоминал, никаких данных из других приложений. Чтобы учиться на его собственных рилсах, используйте `/learn-style`.
 
 ## 0. Спросить всё сразу
 Если чего-то не хватает, спросите одним сообщением (AskUserQuestion для вариантов):
@@ -72,7 +72,7 @@ argument-hint: "<название стиля> [@профиль …] [URL или 
 ## 6. Повторять до одобрения
 - Каждая правка идёт **дословно и с датой** в историю `perfil.md` и меняет правило и `perfil.json`. Технические заметки (что сработало, что нет, сколько стоило) — в `aprendizajes.md`.
 - Когда автору нравится: `"estado": "aprobado"` в `estilos.json` и `perfil.json`, с его **эталонным рилсом** (версия и числа с n). Предложите коммит.
-- С этого момента `/editar` предлагает этот стиль, когда спрашивает, какой использовать. Сделать его стилем по умолчанию: `creador.json` → `estilo_activo`.
+- С этого момента `/edit` предлагает этот стиль, когда спрашивает, какой использовать. Сделать его стилем по умолчанию: `creador.json` → `estilo_activo`.
 
 ## Правила, которые продолжают действовать
 - Деньги и кредиты (Apify, Gemini, любой платный сервис) — только после «да» в том же сообщении, с заранее названной стоимостью.

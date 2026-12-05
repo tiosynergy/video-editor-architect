@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * referencia.ts: prepara un reel de REFERENCIA para entrenar un estilo nuevo (/entrenar-estilo). Mide el ritmo de
+ * referencia.ts: prepara un reel de REFERENCIA para entrenar un estilo nuevo (/train-style). Mide el ritmo de
  * cortes y arma las hojas de contacto que Claude mira para ver lo que al creador le gusta. Todo local y gratis.
  *
  *   npx tsx herramientas/estilo/referencia.ts <reel.mp4 | URL pública> --estilo <id> [--nombre x]

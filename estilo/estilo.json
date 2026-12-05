@@ -1,7 +1,7 @@
 {
 	"_nota": {
-		"es": "Punto de partida genérico de la plantilla: estructura y números agregados (posiciones, tamaños, ritmos, percentiles) sin datos de ningún creador. Ningún número está medido en tus reels (n = 0, fuente \"supuesto\"). /aprender-estilo lo reemplaza con lo medido en tus propios reels.",
-		"en": "Generic starting point of the template: structure and aggregate numbers (positions, sizes, pace, percentiles) with no creator data. No number is measured on your reels (n = 0, source \"supuesto\"). /aprender-estilo replaces it with what it measures on your own reels."
+		"es": "Punto de partida genérico de la plantilla: estructura y números agregados (posiciones, tamaños, ritmos, percentiles) sin datos de ningún creador. Ningún número está medido en tus reels (n = 0, fuente \"supuesto\"). /learn-style lo reemplaza con lo medido en tus propios reels.",
+		"en": "Generic starting point of the template: structure and aggregate numbers (positions, sizes, pace, percentiles) with no creator data. No number is measured on your reels (n = 0, source \"supuesto\"). /learn-style replaces it with what it measures on your own reels."
 	},
 	"version": "0.0.0-plantilla",
 	"esquema": 1,
@@ -16,7 +16,7 @@
 				"valor": 1495.4,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja; p10 de cada reel)",
 				"p10": 1481.6,
 				"p90": 1495.9
@@ -25,7 +25,7 @@
 				"valor": 1498.5,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja; p50 de cada reel)",
 				"p10": 1496.9,
 				"p90": 1499.4
@@ -34,7 +34,7 @@
 				"valor": 1502.7,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja; p90 de cada reel)",
 				"p10": 1500.9,
 				"p90": 1503.5
@@ -44,7 +44,7 @@
 			"valor": 450.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (ancho de la caja; p90 de cada reel)",
 			"p10": 425.8,
 			"p90": 503.1
@@ -53,7 +53,7 @@
 			"valor": 42.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (caja de Vision ÷ 1.38)",
 			"p10": 39.1,
 			"p90": 45.7
@@ -62,7 +62,7 @@
 			"valor": 4.13,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (borde visible)",
 			"p10": 3.75,
 			"p90": 5.25
@@ -71,14 +71,14 @@
 			"valor": "#FFFDFE",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex sRGB (mediana en Lab)"
 		},
 		"color_borde": {
 			"valor": "#060102",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex sRGB (mediana en Lab)"
 		},
 		"palabras_por_evento": {
@@ -86,7 +86,7 @@
 				"valor": 1,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "palabras",
 				"p10": 1,
 				"p90": 1
@@ -95,7 +95,7 @@
 				"valor": 2,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "palabras",
 				"p10": 2,
 				"p90": 2
@@ -104,7 +104,7 @@
 				"valor": 3,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "palabras",
 				"p10": 3,
 				"p90": 4.8
@@ -115,7 +115,7 @@
 				"valor": 0.3,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.253,
 				"p90": 0.333
@@ -124,7 +124,7 @@
 				"valor": 0.5,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.467,
 				"p90": 0.567
@@ -133,7 +133,7 @@
 				"valor": 0.767,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.7,
 				"p90": 0.833
@@ -143,7 +143,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de subtítulos con todas sus letras en MAYÚSCULAS",
 			"p10": 0,
 			"p90": 0
@@ -152,7 +152,7 @@
 			"valor": 100,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de subtítulos en una sola línea",
 			"p10": 99.3,
 			"p90": 100
@@ -161,7 +161,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de subtítulos con alguna palabra de otro color, peso o escala",
 			"p10": 0,
 			"p90": 0
@@ -170,7 +170,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de subtítulos con signos de puntuación (.,;:!?¿¡…)",
 			"p10": 0,
 			"p90": 22.8
@@ -179,7 +179,7 @@
 			"valor": 1.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "cuadros de 30 fps que el subtítulo aparece ANTES de que empieces la palabra (inicio de la 1.ª palabra − inicio del subtítulo)",
 			"p10": -0.3,
 			"p90": 2.5
@@ -188,7 +188,7 @@
 			"valor": 450.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (ancho de la caja; p90 de cada reel)",
 			"p10": 425.8,
 			"p90": 503.1
@@ -197,7 +197,7 @@
 			"valor": 1498.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja; p50 de cada reel)",
 			"p10": 1496.9,
 			"p90": 1499.4
@@ -206,7 +206,7 @@
 			"valor": true,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "¿quitar la puntuación? (sí si < 50 % de tus subtítulos la traen)",
 			"pct_con_puntuacion": 0
 		},
@@ -214,14 +214,14 @@
 			"valor": "inter",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"nombre": "Inter"
 		},
 		"peso": {
 			"valor": 800,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "peso de la instancia más parecida"
 		},
 		"config": {
@@ -246,7 +246,7 @@
 			"valor": 1495.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja; p10 de cada reel)",
 			"p10": 1481.6,
 			"p90": 1495.9
@@ -255,7 +255,7 @@
 			"valor": 1498.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja; p50 de cada reel)",
 			"p10": 1496.9,
 			"p90": 1499.4
@@ -264,7 +264,7 @@
 			"valor": 1502.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja; p90 de cada reel)",
 			"p10": 1500.9,
 			"p90": 1503.5
@@ -273,7 +273,7 @@
 			"valor": 450.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (ancho de la caja; p90 de cada reel)",
 			"p10": 425.8,
 			"p90": 503.1
@@ -282,7 +282,7 @@
 			"valor": 42.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (caja de Vision ÷ 1.38)",
 			"p10": 39.1,
 			"p90": 45.7
@@ -291,7 +291,7 @@
 			"valor": 4.13,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (borde visible)",
 			"p10": 3.75,
 			"p90": 5.25
@@ -302,21 +302,21 @@
 			"valor": 91.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de reels con titular fijo (≥ 70 % del video)"
 		},
 		"pct_en_caja": {
 			"valor": 31.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de titulares en caja blanca con texto negro (el resto: blanco con contorno negro)"
 		},
 		"n_lineas": {
 			"valor": 2,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "líneas",
 			"p10": 2,
 			"p90": 2
@@ -325,7 +325,7 @@
 			"valor": 323.6,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de las mayúsculas del 1.er renglón: línea base − media mayúscula)",
 			"p10": 273.6,
 			"p90": 445.4
@@ -334,7 +334,7 @@
 			"valor": 331.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja de Vision del 1.er renglón)",
 			"p10": 279.8,
 			"p90": 449.4
@@ -343,7 +343,7 @@
 			"valor": 453.9,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (orilla de abajo del último renglón)",
 			"p10": 390.3,
 			"p90": 568.3
@@ -352,7 +352,7 @@
 			"valor": 84.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (centro a centro)",
 			"p10": 74,
 			"p90": 97.1
@@ -361,7 +361,7 @@
 			"valor": 52.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (relleno de la 1.ª mayúscula, sin contorno)",
 			"p10": 47.3,
 			"p90": 57.4
@@ -370,7 +370,7 @@
 			"valor": 726.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (renglón más ancho)",
 			"p10": 701.1,
 			"p90": 800.2
@@ -379,7 +379,7 @@
 			"valor": 3.75,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (contorno visible)",
 			"p10": 3.38,
 			"p90": 4.36
@@ -388,7 +388,7 @@
 			"valor": 0.206,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "trazo ÷ alto de mayúscula",
 			"p10": 0.189,
 			"p90": 0.23
@@ -397,21 +397,21 @@
 			"valor": "#FFFFFF",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex"
 		},
 		"contorno_color": {
 			"valor": "#020000",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex"
 		},
 		"sombra": {
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de titulares con halo oscuro en todas sus líneas"
 		},
 		"config": {
@@ -435,7 +435,7 @@
 			"valor": 21.79,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "tarjetas por minuto (los reels sin tarjetas cuentan como 0)",
 			"p10": 0,
 			"p90": 35.64
@@ -444,7 +444,7 @@
 			"valor": 21.79,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "tarjetas por minuto (los reels sin tarjetas cuentan como 0)",
 			"p10": 0,
 			"p90": 35.64
@@ -454,7 +454,7 @@
 				"valor": 0.6,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p10 de cada reel)",
 				"p10": 0.4,
 				"p90": 1.5
@@ -463,7 +463,7 @@
 				"valor": 0.833,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p50 de cada reel)",
 				"p10": 0.667,
 				"p90": 1.5
@@ -472,7 +472,7 @@
 				"valor": 1.5,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p90 de cada reel)",
 				"p10": 1.053,
 				"p90": 2.9
@@ -483,7 +483,7 @@
 				"valor": 1263.8,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja)",
 				"p10": 1183,
 				"p90": 1307
@@ -492,7 +492,7 @@
 				"valor": 1280.8,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja)",
 				"p10": 1219.3,
 				"p90": 1307.6
@@ -501,7 +501,7 @@
 				"valor": 1292.3,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1920 (centro de la caja)",
 				"p10": 1251.2,
 				"p90": 1314.3
@@ -512,7 +512,7 @@
 				"valor": -5,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "cuadros de 30 fps (aparición − inicio de la palabra que coincide; negativo = antes)",
 				"p10": -8,
 				"p90": -3
@@ -521,7 +521,7 @@
 				"valor": -1,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "cuadros de 30 fps (aparición − inicio de la palabra que coincide; negativo = antes)",
 				"p10": -3,
 				"p90": 0
@@ -530,7 +530,7 @@
 				"valor": 2,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "cuadros de 30 fps",
 				"p10": -1,
 				"p90": 6.8
@@ -540,7 +540,7 @@
 			"valor": 2,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "palabras por tarjeta",
 			"p10": 1,
 			"p90": 3
@@ -549,7 +549,7 @@
 			"valor": 82.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas cuyo texto dijiste tal cual",
 			"p10": 66.7,
 			"p90": 100
@@ -558,7 +558,7 @@
 			"valor": 17,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas que parafrasean lo dicho",
 			"p10": 0,
 			"p90": 31.3
@@ -567,7 +567,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas sin palabra dicha en ±2 s",
 			"p10": 0,
 			"p90": 11.1
@@ -576,7 +576,7 @@
 			"valor": 6.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas con dígitos",
 			"p10": 0,
 			"p90": 22.2
@@ -585,7 +585,7 @@
 			"valor": 100,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas con un número dicho que lo ponen en dígitos",
 			"p10": 100,
 			"p90": 100
@@ -594,7 +594,7 @@
 			"valor": 45.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas que van en una lista (varias a la vez)",
 			"p10": 0,
 			"p90": 100
@@ -603,7 +603,7 @@
 			"valor": 1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "listas por reel",
 			"p10": 0,
 			"p90": 2
@@ -616,14 +616,14 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "listas por disposición (vertical = una debajo de otra, horizontal = lado a lado, mixta = árbol: 1 arriba y varias abajo)"
 		},
 		"pct_grande": {
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas grandes (mayúscula ≥ 1.4 × la del reel)",
 			"p10": 0,
 			"p90": 4.3
@@ -632,7 +632,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% que se escriben letra por letra",
 			"p10": 0,
 			"p90": 0
@@ -641,7 +641,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% con emoji o ícono de color",
 			"p10": 0,
 			"p90": 100
@@ -650,7 +650,7 @@
 			"valor": 96.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% que empiezan con mayúscula",
 			"p10": 80,
 			"p90": 100
@@ -659,7 +659,7 @@
 			"valor": 96.2,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% que entran con corte seco",
 			"p10": 93.8,
 			"p90": 100
@@ -668,7 +668,7 @@
 			"valor": 100,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% que salen con corte seco",
 			"p10": 96.2,
 			"p90": 100
@@ -683,14 +683,14 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "tarjetas por tipo de palabra"
 		},
 		"con_sfx": {
 			"valor": 84,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de tarjetas con un SFX a ±3 cuadros de su aparición (sin corregir por azar)",
 			"p10": 0,
 			"p90": 100
@@ -699,7 +699,7 @@
 			"valor": 52.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (tarjetas normales: ni grandes ni en lista)",
 			"p10": 48,
 			"p90": 54.8
@@ -708,7 +708,7 @@
 			"valor": 118.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (1 renglón, no grandes)",
 			"p10": 102.8,
 			"p90": 118.6
@@ -717,7 +717,7 @@
 			"valor": 448.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080",
 			"p10": 336,
 			"p90": 542.6
@@ -726,7 +726,7 @@
 			"valor": 763.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (la tarjeta más ancha del reel)",
 			"p10": 652.8,
 			"p90": 851.3
@@ -735,7 +735,7 @@
 			"valor": 29.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (línea de mayúsculas → orilla de arriba, 1 renglón)",
 			"p10": 24.6,
 			"p90": 32.3
@@ -744,7 +744,7 @@
 			"valor": 35.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (línea base → orilla de abajo, 1 renglón)",
 			"p10": 32.3,
 			"p90": 36.4
@@ -753,7 +753,7 @@
 			"valor": 23.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (tinta → orilla, izquierda/derecha)",
 			"p10": 21.6,
 			"p90": 24.6
@@ -762,7 +762,7 @@
 			"valor": 15.9,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base",
 			"p10": 15.1,
 			"p90": 17.1
@@ -771,7 +771,7 @@
 			"valor": 76.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (alto de 2 renglones − alto de 1)",
 			"p10": 52.4,
 			"p90": 91.1
@@ -780,7 +780,7 @@
 			"valor": 1.415,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "× la mayúscula de las normales del reel",
 			"p10": 1.4,
 			"p90": 1.79
@@ -789,7 +789,7 @@
 			"valor": 0.75,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "× la mayúscula de las normales del reel",
 			"p10": 0.615,
 			"p90": 0.855
@@ -798,7 +798,7 @@
 			"valor": 30.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base (hueco entre filas de una lista)",
 			"p10": 19.2,
 			"p90": 39.5
@@ -807,7 +807,7 @@
 			"valor": 0.214,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "trazo ÷ alto de mayúscula",
 			"p10": 0.187,
 			"p90": 0.219
@@ -816,21 +816,21 @@
 			"valor": "#FEFEFE",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex (mediana en Lab)"
 		},
 		"color_texto": {
 			"valor": "#020002",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "hex (mediana en Lab)"
 		},
 		"y": {
 			"valor": 1280.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja)",
 			"p10": 1219.3,
 			"p90": 1307.6
@@ -839,7 +839,7 @@
 			"valor": -0.033,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "s (aparición de la tarjeta − inicio de tu palabra; negativo = antes)",
 			"de": "tarjetas.desfase_habla_cuadros.p50 ÷ 30"
 		},
@@ -867,7 +867,7 @@
 			"valor": 5.75,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "stickers por minuto (los reels sin stickers cuentan como 0)",
 			"p10": 0,
 			"p90": 10.78
@@ -876,7 +876,7 @@
 			"valor": 5.75,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "stickers por minuto (los reels sin stickers cuentan como 0)",
 			"p10": 0,
 			"p90": 10.78
@@ -886,7 +886,7 @@
 				"valor": 0.613,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.333,
 				"p90": 0.97
@@ -895,7 +895,7 @@
 				"valor": 0.767,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.633,
 				"p90": 1.15
@@ -904,7 +904,7 @@
 				"valor": 1.033,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s",
 				"p10": 0.787,
 				"p90": 1.534
@@ -915,7 +915,7 @@
 				"valor": 277,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1080 (caja visible con su borde)",
 				"p10": 202,
 				"p90": 378
@@ -924,7 +924,7 @@
 				"valor": 340,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1080 (caja visible con su borde)",
 				"p10": 276,
 				"p90": 496
@@ -933,7 +933,7 @@
 				"valor": 388,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "px base 1080 (caja visible con su borde)",
 				"p10": 335,
 				"p90": 619
@@ -943,7 +943,7 @@
 			"valor": 1256,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de la caja)",
 			"p10": 1218,
 			"p90": 1280
@@ -952,7 +952,7 @@
 			"valor": 540,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (centro de la caja)",
 			"p10": 540,
 			"p90": 545
@@ -962,7 +962,7 @@
 				"valor": 5,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "cuadros de 30 fps del primer cuadro visible a escala 1 (medido a los fps nativos)",
 				"p10": 3,
 				"p90": 5
@@ -971,7 +971,7 @@
 				"valor": 0.58,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "escala del primer cuadro visible",
 				"p10": 0.58,
 				"p90": 0.75
@@ -980,7 +980,7 @@
 				"valor": 0,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "máximo de escala − 1 durante la entrada",
 				"p10": 0,
 				"p90": 0
@@ -990,7 +990,7 @@
 			"valor": 25,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de stickers con un SFX a ±3 cuadros de su aparición (sin corregir por azar; mínimo, ver nota)",
 			"p10": 0,
 			"p90": 58.3
@@ -1012,7 +1012,7 @@
 			"valor": 3.83,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "inserts por minuto (tarjeta + pantalla completa)",
 			"p10": 0,
 			"p90": 14.79
@@ -1021,7 +1021,7 @@
 			"valor": 3.83,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "inserts por minuto (tarjeta + pantalla completa)",
 			"p10": 0,
 			"p90": 14.79
@@ -1030,7 +1030,7 @@
 			"valor": 2.87,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "secuencias de inserts a pantalla completa por minuto (tomas pegadas = una)",
 			"p10": 0,
 			"p90": 6.05
@@ -1039,7 +1039,7 @@
 			"valor": 98.6,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de inserts a pantalla completa (el resto va en tarjeta)",
 			"pantalla_completa": 138,
 			"tarjeta": 2
@@ -1049,7 +1049,7 @@
 				"valor": 0.823,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p10 de cada reel)",
 				"p10": 0.393,
 				"p90": 1.18
@@ -1058,7 +1058,7 @@
 				"valor": 1.384,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p50 de cada reel)",
 				"p10": 0.984,
 				"p90": 2.7
@@ -1067,7 +1067,7 @@
 				"valor": 2.347,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "s (p90 de cada reel)",
 				"p10": 1.73,
 				"p90": 4.22
@@ -1077,7 +1077,7 @@
 			"valor": 940,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920 (centro de los inserts en tarjeta)",
 			"p10": 920,
 			"p90": 960
@@ -1086,7 +1086,7 @@
 			"valor": 888,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080 (ancho de los inserts en tarjeta)",
 			"p10": 800,
 			"p90": 976
@@ -1104,7 +1104,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "zooms de edición por minuto (confirmados por el fondo)",
 			"p10": 0,
 			"p90": 0
@@ -1113,7 +1113,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "zooms de edición por minuto (confirmados por el fondo)",
 			"p10": 0,
 			"p90": 0
@@ -1122,7 +1122,7 @@
 			"valor": "N/A",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		}
 	},
 	"efectos": {
@@ -1130,7 +1130,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "desenfoques de énfasis por minuto (nitidez < 50 % de su mediana)",
 			"p10": 0,
 			"p90": 0
@@ -1139,7 +1139,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "desenfoques de énfasis por minuto (nitidez < 50 % de su mediana)",
 			"p10": 0,
 			"p90": 0
@@ -1148,7 +1148,7 @@
 			"valor": 0.467,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "s"
 		}
 	},
@@ -1157,7 +1157,7 @@
 			"valor": 0.35,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "probabilidad de que una capa salga SIN sonido: 1 − (con SFX − al azar) / (1 − al azar), por reel",
 			"p10": 0.245,
 			"p90": 0.924
@@ -1166,7 +1166,7 @@
 			"valor": 0.245,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "probabilidad de que una capa salga SIN sonido (control de calidad del detector)",
 			"p10": 0.135,
 			"p90": 0.694
@@ -1175,7 +1175,7 @@
 			"valor": 69.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de capas con un onset a ±3 cuadros de su aparición (sin corregir)",
 			"p10": 11.1,
 			"p90": 81.6
@@ -1184,7 +1184,7 @@
 			"valor": 12.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% del video a ±3 cuadros de algún onset (lo que coincidiría por azar)",
 			"p10": 3.9,
 			"p90": 25.1
@@ -1193,7 +1193,7 @@
 			"valor": 65,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de capas con SFX después de quitar lo que coincidiría por azar",
 			"p10": 7.6,
 			"p90": 75.5
@@ -1205,7 +1205,7 @@
 			],
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "cuadros de 30 fps (lo que usa el selector): la parte de tu rango medido [0, 1] que cumple la regla del plan [-2, 0]",
 			"medido": [
 				0,
@@ -1224,7 +1224,7 @@
 			],
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "cuadros de 30 fps que el SFX arranca respecto al primer cuadro visible de la capa: [p25, p75] redondeados (positivo = después)",
 			"p10": -1.06,
 			"p25": -0.42,
@@ -1236,7 +1236,7 @@
 			"valor": -0.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "LU: sonoridad momentánea máx. del SFX (resta de potencias) − LUFS integrado de tu voz; p50 de cada reel",
 			"p10": -1.4,
 			"p90": 0.7
@@ -1245,7 +1245,7 @@
 			"valor": -1.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "LU (cada SFX cuenta igual)",
 			"p10": -5.8,
 			"p90": 2.4
@@ -1254,7 +1254,7 @@
 			"valor": 5.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "dB: RMS de 100 ms en el SFX (mezcla con tu voz) − mediana del RMS de 100 ms de tu voz; p50 de cada reel",
 			"p10": 4.5,
 			"p90": 6.1
@@ -1266,7 +1266,7 @@
 			],
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "LU respecto a tu voz (sonoridad momentánea máx. del SFX − LUFS integrado de la voz): [p10, p90] entre reels del centro de cada reel",
 			"variacion_db": 3.5,
 			"centro": -0.1
@@ -1278,7 +1278,7 @@
 			],
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "capas por video: [p10, p90] entre reels con alguna capa",
 			"p50": 38
 		},
@@ -1286,7 +1286,7 @@
 			"valor": 2.13,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "s entre apariciones con sonido (p50 de cada reel)"
 		},
 		"fuentes_de_onset_por_clase": {
@@ -1311,14 +1311,14 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "cuántos SFX vio cada detector, por clase de capa (pista de qué suena, no la categoría)"
 		},
 		"categorias_por_tipo": {
 			"valor": "N/A",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		}
 	},
 	"cortes": {
@@ -1358,7 +1358,7 @@
 			"valor": 1062.2,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"p10": 1011.8,
 			"p90": 1256.7,
 			"unidad": "px base (p50 de cada reel, mediana entre reels recientes)"
@@ -1367,7 +1367,7 @@
 			"valor": 393.4,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"p10": 284,
 			"p90": 547.3,
 			"unidad": "px base (p50 de cada reel, mediana entre reels recientes)"
@@ -1376,7 +1376,7 @@
 			"valor": 521,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"p10": 457.4,
 			"p90": 539.9,
 			"unidad": "px base (p50 de cada reel, mediana entre reels recientes)"
@@ -1385,7 +1385,7 @@
 			"valor": 517.5,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"p10": 453.9,
 			"p90": 637.1,
 			"unidad": "px base (p50 de cada reel, mediana entre reels recientes)"
@@ -1396,7 +1396,7 @@
 			"valor": 235.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920: p10 entre reels del borde de arriba de tus capas (el titular)",
 			"mediana": 275.9,
 			"min": 64,
@@ -1406,7 +1406,7 @@
 			"valor": 1538.1,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1920: p90 entre reels del borde de abajo de tus capas (los subtítulos)",
 			"mediana": 1536.5,
 			"min": 1425.7,
@@ -1416,7 +1416,7 @@
 			"valor": 97.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080: p10 entre reels del borde izquierdo de tus capas",
 			"mediana": 144.7,
 			"min": 40.9,
@@ -1426,7 +1426,7 @@
 			"valor": 966.2,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base 1080: p90 entre reels del borde derecho de tus capas",
 			"mediana": 926.4,
 			"min": 876.3,
@@ -1441,7 +1441,7 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		}
 	},
 	"tapa_cabeza": {
@@ -1449,14 +1449,14 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "inserts en tarjeta que tapan tu cabeza por reel (p50 entre reels)"
 		},
 		"p90": {
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "inserts en tarjeta que tapan tu cabeza por reel (p90 entre reels)"
 		},
 		"por_clase": {
@@ -1467,7 +1467,7 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "capas que se enciman con la caja de tu cabeza (borde de arriba sobre la barbilla y ≥ 20 % de traslape horizontal)"
 		}
 	},
@@ -1476,7 +1476,7 @@
 			"valor": 33.8,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base: borde de arriba de la capa − barbilla más baja de su ventana (p10 de todas las capas)",
 			"p50": 127.7,
 			"p90": 201.7
@@ -1485,13 +1485,13 @@
 			"valor": 60,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		},
 		"margen_boca_px": {
 			"valor": 109.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "px base: borde de arriba de la capa − boca más baja de su ventana (p10 de todas las capas; negativo = tapa la boca)",
 			"p50": 216.1,
 			"p90": 298.6
@@ -1500,7 +1500,7 @@
 			"valor": 0.9,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de stickers y tarjetas cuyo borde de arriba sube sobre tu boca (la zona protegida del director)"
 		}
 	},
@@ -1510,7 +1510,7 @@
 				"valor": 40,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "capas por minuto en 0–3 s",
 				"p10": 0,
 				"p90": 80
@@ -1523,7 +1523,7 @@
 				"valor": 34.89,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "capas por minuto entre 3 s y el final − 5 s",
 				"p10": 0,
 				"p90": 61.31
@@ -1534,7 +1534,7 @@
 				"valor": 0,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "capas por minuto en los últimos 5 s",
 				"p10": 0,
 				"p90": 12
@@ -1544,7 +1544,7 @@
 			"valor": 0.7,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "s hasta que aparece la primera capa",
 			"p10": 0.4,
 			"p90": 1.32
@@ -1555,7 +1555,7 @@
 			"valor": 21.79,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "tarjetas por minuto (los reels sin tarjetas cuentan como 0)",
 			"p10": 0,
 			"p90": 35.64
@@ -1564,7 +1564,7 @@
 			"valor": 5.75,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "stickers por minuto (los reels sin stickers cuentan como 0)",
 			"p10": 0,
 			"p90": 10.78
@@ -1573,7 +1573,7 @@
 			"valor": 3.83,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "inserts por minuto (tarjeta + pantalla completa)",
 			"p10": 0,
 			"p90": 14.79
@@ -1582,7 +1582,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "zooms de edición por minuto (confirmados por el fondo)",
 			"p10": 0,
 			"p90": 0
@@ -1591,7 +1591,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "desenfoques de énfasis por minuto (nitidez < 50 % de su mediana)",
 			"p10": 0,
 			"p90": 0
@@ -1600,7 +1600,7 @@
 			"valor": 31.59,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "capas por minuto",
 			"p10": 0,
 			"p90": 58.5
@@ -1609,7 +1609,7 @@
 			"valor": 21.79,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "capas con SFX por minuto (sin corregir por azar)",
 			"p10": 1.69,
 			"p90": 47.74
@@ -1625,7 +1625,7 @@
 			"valor": "inter",
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"nombre": "Inter"
 		},
 		"subtitulos": {
@@ -1633,21 +1633,21 @@
 				"valor": "inter",
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"nombre": "Inter"
 			},
 			"peso": {
 				"valor": 800,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "peso de la instancia más parecida"
 			},
 			"parecido": {
 				"valor": 0.6605,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "IoU p50 de las máscaras (1 = idénticas)",
 				"ancho_rel_p50": 0.9961,
 				"tinta_rel_p50": 1.1571
@@ -1658,21 +1658,21 @@
 				"valor": "instrument-sans",
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"nombre": "Instrument Sans"
 			},
 			"peso": {
 				"valor": 700,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "peso de la instancia más parecida"
 			},
 			"parecido": {
 				"valor": 0.623,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "IoU p50 de las máscaras (1 = idénticas)",
 				"ancho_rel_p50": 1.0059,
 				"tinta_rel_p50": 1.0376
@@ -1683,21 +1683,21 @@
 				"valor": "inter",
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"nombre": "Inter"
 			},
 			"peso": {
 				"valor": 700,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "peso de la instancia más parecida"
 			},
 			"parecido": {
 				"valor": 0.7746,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 				"unidad": "IoU p50 de las máscaras (1 = idénticas)",
 				"ancho_rel_p50": 0.997,
 				"tinta_rel_p50": 0.9251
@@ -1709,7 +1709,7 @@
 			"valor": 0,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "% de subtítulos con alguna palabra de otro color, peso o escala",
 			"p10": 0,
 			"p90": 0
@@ -1722,7 +1722,7 @@
 			},
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "subtítulos con resaltado por modo (color, peso, escala)"
 		},
 		"config": {
@@ -1734,7 +1734,7 @@
 			"valor": 0.186,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it",
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
 			"unidad": "s por palabra que dejas un texto en pantalla (lo mínimo que usas)",
 			"p10": 0.155,
 			"p90": 1.5
@@ -1743,7 +1743,7 @@
 			"valor": 0.3,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		}
 	},
 	"supuestos": {
@@ -1752,19 +1752,19 @@
 				"valor": 2,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			},
 			"por_palabra_s": {
 				"valor": 0.3,
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			},
 			"entrada": {
 				"valor": "entra rápido y se queda",
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			}
 		},
 		"zoom_demos": {
@@ -1775,7 +1775,7 @@
 				],
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			},
 			"se_mantiene_s": {
 				"valor": [
@@ -1784,20 +1784,20 @@
 				],
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			},
 			"escala": {
 				"valor": "clamp(0.7·min(viewW/boxW, viewH/boxH), 1, 2.5)",
 				"n": 0,
 				"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-				"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+				"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 			}
 		},
 		"franja_margen_px": {
 			"valor": 20,
 			"n": 0,
 			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /aprender-estilo lo reemplaza / not measured on your reels: /aprender-estilo replaces it"
+			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it"
 		}
 	},
 	"comparacion_grupos": {},

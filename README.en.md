@@ -40,10 +40,10 @@ Video Editor Architect is a reel editor you run with Claude Code. You train <b>y
 
 ## What it looks like
 
-You type `/empezar` and the setup agent walks you through it, one question at a time. This is how it starts (trimmed):
+You type `/start` and the setup agent walks you through it, one question at a time. This is how it starts (trimmed):
 
 ```text
-You       /empezar
+You       /start
 
 Claude    ¿En qué idioma prefieres que trabajemos: español o inglés? /
           Which language do you prefer: Spanish or English?
@@ -85,14 +85,14 @@ Clone the repo and go in:
 git clone https://github.com/Hainrixz/video-editor-architect.git my-editor
 cd my-editor
 npm ci
-npm run instalar          # shows the plan: what is missing and how it gets installed
-npm run instalar -- --si  # with your yes, installs it
+npm run setup          # shows the plan: what is missing and how it gets installed
+npm run setup -- --yes # with your yes, installs it
 claude
 ```
 
-Inside Claude Code, type `/empezar` (it speaks English too; saying "start" also works).
+Inside Claude Code, type `/start` (saying "start" also works).
 
-`npm run instalar` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp and its models, uv and Python, yt-dlp, Chromium and the fonts. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx herramientas/doctor.ts` confirms everything is there.
+`npm run setup` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp and its models, uv and Python, yt-dlp, Chromium and the fonts. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx herramientas/doctor.ts` confirms everything is there.
 
 ## What it does
 
@@ -103,7 +103,7 @@ Inside Claude Code, type `/empezar` (it speaks English too; saying "start" also 
   <img alt="Three reels are read and fill a style profile that goes from testing to approved" src="assets/banner-estilo-en.svg" width="100%">
 </picture>
 
-You pick where it comes from: your own published reels (`/aprender-estilo`), creators you name (`/entrenar-estilo`), or `base-neutra` to edit today and train later. The result is a profile in `estilo/estilos/<id>/` that starts as `en-prueba` (testing) and becomes `aprobado` (approved) when you say so. Anything that could not be measured stays `N/A`, with a note on what is missing.
+You pick where it comes from: your own published reels (`/learn-style`), creators you name (`/train-style`), or `base-neutra` to edit today and train later. The result is a profile in `estilo/estilos/<id>/` that starts as `en-prueba` (testing) and becomes `aprobado` (approved) when you say so. Anything that could not be measured stays `N/A`, with a note on what is missing.
 
 ### Cuts without dead air
 
@@ -130,7 +130,7 @@ Two-to-three-word subtitles with your style's size and position, and keyword car
   <img alt="Sticker, SFX, insert and demo tracks fill up; a meme is dropped because the profile says no memes" src="assets/banner-director-en.svg" width="100%">
 </picture>
 
-Claude decides what goes in and when: logos and stickers from your library, sound effects without repeats, your screenshots, and screen demos recorded with `/grabar-demo`. Its decisions go in `notas-director.json`, and your profile wins whenever it clashes with the draft.
+Claude decides what goes in and when: logos and stickers from your library, sound effects without repeats, your screenshots, and screen demos recorded with `/record-demo`. Its decisions go in `notas-director.json`, and your profile wins whenever it clashes with the draft.
 
 ### Render and review
 
@@ -148,7 +148,7 @@ Remotion renders at 1440×2560 (and 4K if your raw footage is 4K) at −14 LUFS 
   <img alt="An adjustment request creates edicion-v3.json without touching v2 and is saved verbatim in the profile history" src="assets/banner-aprende-en.svg" width="100%">
 </picture>
 
-`/ajustar "<what to change>"` makes a new version (the previous one stays read-only). If it is a general preference, it goes to your profile in your own words, dated, so the next reel already starts with it.
+`/adjust "<what to change>"` makes a new version (the previous one stays read-only). If it is a general preference, it goes to your profile in your own words, dated, so the next reel already starts with it.
 
 ## Requirements
 
@@ -184,14 +184,29 @@ No videos, stickers, sound effects, memes, logos or font files. You add your own
 
 | Command | What it does |
 |---|---|
-| `/empezar` | Guided setup and first reel |
-| `/editar` (or "edit this video") | Edits a raw video end to end with a style |
-| `/ajustar` | Applies your corrections to an edited reel as a new version |
-| `/aprender-estilo` | Learns your style from your own published reels |
-| `/entrenar-estilo` | Trains a new style from creators you name |
+| `/start` | Guided setup and first reel |
+| `/edit` (or "edit this video") | Edits a raw video end to end with a style |
+| `/adjust` | Applies your corrections to an edited reel as a new version |
+| `/learn-style` | Learns your style from your own published reels |
+| `/train-style` | Trains a new style from creators you name |
 | `/sfx` | Manages your sound-effects library |
 | `/stickers` | Brand logos and your own PNG stickers |
-| `/grabar-demo` | Records a web screen demo to use as an insert |
+| `/record-demo` | Records a web screen demo to use as an insert |
+
+## Terminal commands
+
+Every tool can be run with English commands through one entry point (the Spanish scripts and flags still work):
+
+```bash
+npx tsx herramientas/reel.ts --help                      # list of commands
+npx tsx herramientas/reel.ts edit raw.mp4                # = herramientas/editar.ts
+npx tsx herramientas/reel.ts edit --slug s --approve-text
+npx tsx herramientas/reel.ts transcribe s --language uk
+npx tsx herramientas/reel.ts render s --version 2 --draft
+npm run reel -- validate proyectos/s/edicion-v1.json
+```
+
+Flags are in English too: `--yes`, `--yes-spend=<amount>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. The full table is in `herramientas/lib/comandos.ts`. Project folders and files (`proyectos/`, `edicion-vN.json`) keep their names.
 
 ## Design and video skills
 
@@ -220,7 +235,7 @@ Transcribing, cutting and rendering cost nothing beyond your Claude plan: they r
 ## FAQ
 
 **Do I need to know how to code?**
-No. `/empezar` guides you and explains each step. The technical part is installing Claude Code and pasting a few commands.
+No. `/start` guides you and explains each step. The technical part is installing Claude Code and pasting a few commands.
 
 **Do my videos leave my computer?**
 Transcription (whisper.cpp) and rendering (Remotion) run on your machine. What Claude reads to direct the edit, like the transcript and the contact sheets, goes through your Claude Code session.
@@ -235,7 +250,7 @@ Yes. Each one lives in its own folder and is registered in `estilos.json`. When 
 No. It hands you the final MP4 (`salida/final-vN.mp4`) and you decide where it goes.
 
 **What if I don't like something in the reel?**
-Ask with `/ajustar`. You get a new version and the previous one stays as it was.
+Ask with `/adjust`. You get a new version and the previous one stays as it was.
 
 ## Contributing
 

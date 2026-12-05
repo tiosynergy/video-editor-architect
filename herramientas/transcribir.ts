@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * transcribir.ts <slug> — Etapa 2 de /editar: transcripción por palabra con tiempos confiables.
+ * transcribir.ts <slug> — Etapa 2 de /edit: transcripción por palabra con tiempos confiables.
  *
  * Uso (desde la raíz):  npx tsx herramientas/transcribir.ts <slug> [--forzar] [--idioma es|en|uk|ru|auto]
  *

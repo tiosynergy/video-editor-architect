@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * aprender.ts: /aprender-estilo de punta a punta (Fase 2, cierre). Mide lo que falte en tus reels publicados y arma
+ * aprender.ts: /learn-style de punta a punta (Fase 2, cierre). Mide lo que falte en tus reels publicados y arma
  * estilo/estilo.json, estilo/momentos.jsonl y estilo/informe.md (con agregar.ts).
  *
  *   npx tsx herramientas/estilo/aprender.ts --muestra [--reels a,b] [--rehacer] [--rehacer-etapas overlays,cara]

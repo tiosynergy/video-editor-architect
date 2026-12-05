@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * Base (etapa 5 de /editar): el video vertical limpio sobre el que se monta todo lo demás.
+ * Base (etapa 5 de /edit): el video vertical limpio sobre el que se monta todo lo demás.
  *
  *   npx tsx herramientas/base.ts <slug> [--cortes proyectos/<slug>/cortes.json] [--desde s --hasta s]
  *                                [--encuadre proyectos/<slug>/encuadre.json | --sin-encuadre] [--velocidad F] [--forzar]

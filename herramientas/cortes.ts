@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * cortes.ts — Etapa 4 de /editar: cortes de silencios y tomas repetidas, con tu revisión del texto.
+ * cortes.ts — Etapa 4 de /edit: cortes de silencios y tomas repetidas, con tu revisión del texto.
  *
  *   npx tsx herramientas/cortes.ts <slug>                              → propuesta automática
  *   npx tsx herramientas/cortes.ts <slug> --aplicar-texto <archivo>     → manda el texto que aprobaste

@@ -1,15 +1,15 @@
 ---
-name: aprender-estilo
-description: Учит стиль монтажа автора по его СОБСТВЕННЫМ опубликованным рилсам (субтитры, заголовок, карточки, стикеры, SFX, вставки, кадрирование, темп) и записывает его в estilo/estilo.json и профиль стиля. Learns the creator's editing style from their own published reels. Aprende el estilo de edición del creador desde sus propios reels publicados. Use with /aprender-estilo or when they say "выучи мой стиль", "обнови мой стиль", "научись на моих новых рилсах", "что я делаю в лучших рилсах", "learn my style", "update my style", "aprende mi estilo", "actualiza mi estilo", "aprende de mis reels nuevos".
+name: learn-style
+description: Учит стиль монтажа автора по его СОБСТВЕННЫМ опубликованным рилсам (субтитры, заголовок, карточки, стикеры, SFX, вставки, кадрирование, темп) и записывает его в estilo/estilo.json и профиль стиля. Learns the creator's editing style from their own published reels. Aprende el estilo de edición del creador desde sus propios reels publicados. Use with /learn-style or when they say "выучи мой стиль", "обнови мой стиль", "научись на моих новых рилсах", "что я делаю в лучших рилсах", "learn my style", "update my style", "aprende mi estilo", "actualiza mi estilo", "aprende de mis reels nuevos". Formerly /aprender-estilo (the old Spanish name still means this skill).
 argument-hint: "[--reels a,b] [--rehacer]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
-# /aprender-estilo
+# /learn-style
 
 Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 
-Стиль берётся **только из собственных опубликованных рилсов автора** (его `handle` в `creador.json`). Никаких чужих аккаунтов здесь: для этого есть `/entrenar-estilo`. Если `creador.json` нет или в нём нет хэндла, сначала запустите `/empezar`.
+Стиль берётся **только из собственных опубликованных рилсов автора** (его `handle` в `creador.json`). Никаких чужих аккаунтов здесь: для этого есть `/train-style`. Если `creador.json` нет или в нём нет хэндла, сначала запустите `/start`.
 
 ## 1. Получить рилсы (`creador.json` → `corpus`)
 Если `corpus` пуст, спросите как. По одному:
@@ -36,7 +36,7 @@ OCR субтитров, заголовка и карточек, оверлеи �
 - Прочитайте отчёт и расскажите автору в 5 строках, что получилось, с числами и их n.
 - **Профиль:** если своего стиля у автора ещё нет, создайте `estilo/estilos/<handle>-oficial/` из `estilo/estilos/_plantilla/` с `"estado": "en-prueba"`, заполните `perfil.md` (правила с доказательствами) и `perfil.json` → `motor` (скорость, вырезание пауз, темп) по измеренному, и зарегистрируйте в `estilos.json`. `fuentes.json` перечисляет использованные рилсы. Если стиль уже есть, обновите его эталонные числа и добавьте строку с датой в историю.
 - Спросите о решениях, которые числа не могут решить (можно ли перекрывать лицо слоями? какие источники звука? мемы или нет?), и запишите ответы в профиль.
-- Затем проверьте стиль на исходном видео через `/editar` и повторяйте, пока автор не одобрит.
+- Затем проверьте стиль на исходном видео через `/edit` и повторяйте, пока автор не одобрит.
 
 ## 5. Смысл через Gemini (необязательно, стоит денег)
 Какие стикеры, логотипы и SFX появляются, без тайминга: около 0,04–0,06 $ за рилс (проверьте текущую цену). Только после «да» в этом сообщении и с `--si-gasto=<сумма>`.

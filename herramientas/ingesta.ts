@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * Ingesta de un crudo (etapa 1 de /editar).
+ * Ingesta de un crudo (etapa 1 de /edit).
  *
  *   npx tsx herramientas/ingesta.ts <ruta-crudo> [--slug AAAA-MM-DD-tema] [--forzar]
  *

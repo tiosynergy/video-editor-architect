@@ -1,11 +1,11 @@
 ---
-name: grabar-demo
-description: Записывает демо веб-экрана (Chrome, 2560×1600) с кликами, прокруткой и зумом по клику, чтобы вставить его в рилс. Records a web screen demo to use as an insert. Graba una demo de pantalla web para meterla como insert. Use with /grabar-demo <url> or when the director needs to show a site or tool on screen, or they say "запиши демо", "покажи сайт", "record a demo", "show the site", "graba una demo", "muestra la página".
+name: record-demo
+description: Записывает демо веб-экрана (Chrome, 2560×1600) с кликами, прокруткой и зумом по клику, чтобы вставить его в рилс. Records a web screen demo to use as an insert. Graba una demo de pantalla web para meterla como insert. Use with /record-demo <url> or when the director needs to show a site or tool on screen, or they say "запиши демо", "покажи сайт", "record a demo", "show the site", "graba una demo", "muestra la página". Formerly /grabar-demo (the old Spanish name still means this skill).
 argument-hint: "<url> [что показать]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
-# /grabar-demo <url>
+# /record-demo <url>
 
 Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 

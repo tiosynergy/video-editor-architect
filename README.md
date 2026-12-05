@@ -40,10 +40,10 @@ Video Editor Architect es un editor de reels que corres con Claude Code. Entrena
 
 ## Así se ve
 
-Escribes `/empezar` y el agente te lleva paso a paso, una pregunta a la vez. Así arranca (recortado):
+Escribes `/start` y el agente te lleva paso a paso, una pregunta a la vez. Así arranca (recortado):
 
 ```text
-Tú        /empezar
+Tú        /start
 
 Claude    ¿En qué idioma prefieres que trabajemos: español o inglés?
 
@@ -83,14 +83,14 @@ Clona el repo y entra:
 git clone https://github.com/Hainrixz/video-editor-architect.git mi-editor
 cd mi-editor
 npm ci
-npm run instalar          # te muestra el plan: qué falta y cómo se instala
-npm run instalar -- --si  # con tu sí, lo instala
+npm run setup          # te muestra el plan: qué falta y cómo se instala
+npm run setup -- --yes # con tu sí, lo instala
 claude
 ```
 
-Dentro de Claude Code escribe `/empezar`.
+Dentro de Claude Code escribe `/start`.
 
-`npm run instalar` solo instala lo que falta en tu sistema (macOS o Windows): ffmpeg, whisper.cpp y sus modelos, uv y Python, yt-dlp, Chromium y las fuentes. Nunca usa `sudo` ni toca tus llaves; lo que pide contraseña te lo da para que lo corras tú. Después, `npx tsx herramientas/doctor.ts` confirma que todo está.
+`npm run setup` solo instala lo que falta en tu sistema (macOS o Windows): ffmpeg, whisper.cpp y sus modelos, uv y Python, yt-dlp, Chromium y las fuentes. Nunca usa `sudo` ni toca tus llaves; lo que pide contraseña te lo da para que lo corras tú. Después, `npx tsx herramientas/doctor.ts` confirma que todo está.
 
 ## Qué hace
 
@@ -101,7 +101,7 @@ Dentro de Claude Code escribe `/empezar`.
   <img alt="Tres reels se leen y llenan un perfil de estilo que pasa de en-prueba a aprobado" src="assets/banner-estilo.svg" width="100%">
 </picture>
 
-Tú eliges de dónde sale: tus reels publicados (`/aprender-estilo`), creadores que tú nombres (`/entrenar-estilo`) o `base-neutra` para editar hoy y entrenar después. El resultado es un perfil en `estilo/estilos/<id>/` que empieza `en-prueba` y pasa a `aprobado` cuando tú lo dices. Lo que no se pudo medir queda como `N/A`, con lo que falta.
+Tú eliges de dónde sale: tus reels publicados (`/learn-style`), creadores que tú nombres (`/train-style`) o `base-neutra` para editar hoy y entrenar después. El resultado es un perfil en `estilo/estilos/<id>/` que empieza `en-prueba` y pasa a `aprobado` cuando tú lo dices. Lo que no se pudo medir queda como `N/A`, con lo que falta.
 
 ### Cortes sin aires
 
@@ -128,7 +128,7 @@ Subtítulos de 2–3 palabras con el tamaño y la posición de tu estilo, y tarj
   <img alt="Pistas de sticker, SFX, insert y demo que se llenan; un meme sale porque el perfil dice sin memes" src="assets/banner-director.svg" width="100%">
 </picture>
 
-Claude decide qué entra y cuándo: logos y stickers de tu biblioteca, efectos de sonido sin repetir, tus capturas y demos de pantalla grabadas con `/grabar-demo`. Lo que decide va en `notas-director.json`, y tu perfil gana cuando choca con el borrador.
+Claude decide qué entra y cuándo: logos y stickers de tu biblioteca, efectos de sonido sin repetir, tus capturas y demos de pantalla grabadas con `/record-demo`. Lo que decide va en `notas-director.json`, y tu perfil gana cuando choca con el borrador.
 
 ### Render y revisión
 
@@ -146,7 +146,7 @@ Remotion renderiza a 1440×2560 (y en 4K si tu crudo es 4K) a −14 LUFS / −1.
   <img alt="Un pedido de ajuste crea edicion-v3.json sin tocar la v2 y queda literal en el historial del perfil" src="assets/banner-aprende.svg" width="100%">
 </picture>
 
-Con `/ajustar "<qué cambiar>"` sale una versión nueva (la anterior queda de solo lectura). Si es una preferencia general, se guarda en tu perfil con tus palabras y la fecha, así el siguiente reel ya arranca con ella.
+Con `/adjust "<qué cambiar>"` sale una versión nueva (la anterior queda de solo lectura). Si es una preferencia general, se guarda en tu perfil con tus palabras y la fecha, así el siguiente reel ya arranca con ella.
 
 ## Requisitos
 
@@ -180,14 +180,28 @@ Ni videos, ni stickers, ni efectos de sonido, ni memes, ni logos, ni archivos de
 
 | Comando | Qué hace |
 |---|---|
-| `/empezar` | Configuración guiada y primer reel |
-| `/editar` (o "edita este video") | Edita un crudo de principio a fin con un estilo |
-| `/ajustar` | Aplica tus correcciones a un reel ya editado en una versión nueva |
-| `/aprender-estilo` | Aprende tu estilo de tus reels publicados |
-| `/entrenar-estilo` | Entrena un estilo nuevo a partir de creadores que tú nombres |
+| `/start` | Configuración guiada y primer reel |
+| `/edit` (o "edita este video") | Edita un crudo de principio a fin con un estilo |
+| `/adjust` | Aplica tus correcciones a un reel ya editado en una versión nueva |
+| `/learn-style` | Aprende tu estilo de tus reels publicados |
+| `/train-style` | Entrena un estilo nuevo a partir de creadores que tú nombres |
 | `/sfx` | Maneja tu biblioteca de efectos de sonido |
 | `/stickers` | Logos de marca y tus propios stickers en PNG |
-| `/grabar-demo` | Graba una demo de pantalla web para usarla como insert |
+| `/record-demo` | Graba una demo de pantalla web para usarla como insert |
+
+## Comandos en la terminal
+
+Cada herramienta también se corre con comandos en inglés desde una sola entrada (los scripts y banderas en español siguen funcionando):
+
+```bash
+npx tsx herramientas/reel.ts --help                      # lista de comandos
+npx tsx herramientas/reel.ts edit crudo.mp4              # = herramientas/editar.ts
+npx tsx herramientas/reel.ts edit --slug s --approve-text
+npx tsx herramientas/reel.ts render s --version 2 --draft
+npm run reel -- validate proyectos/s/edicion-v1.json
+```
+
+La tabla completa de comandos y banderas está en `herramientas/lib/comandos.ts`. Las carpetas y archivos del proyecto (`proyectos/`, `edicion-vN.json`) conservan su nombre.
 
 ## Habilidades de diseño y video
 
@@ -216,7 +230,7 @@ Transcribir, cortar y renderizar no cuesta nada aparte de tu plan de Claude: cor
 ## Preguntas frecuentes
 
 **¿Necesito saber programar?**
-No. `/empezar` te guía y te explica cada paso. Lo técnico que haces es instalar Claude Code y pegar unos comandos.
+No. `/start` te guía y te explica cada paso. Lo técnico que haces es instalar Claude Code y pegar unos comandos.
 
 **¿Mis videos salen de mi compu?**
 La transcripción (whisper.cpp) y el render (Remotion) corren en tu compu. Lo que Claude lee para dirigir, como el texto y las hojas de contacto, pasa por tu sesión de Claude Code.
@@ -231,7 +245,7 @@ Sí. Cada uno vive en su carpeta y se registra en `estilos.json`. Al editar, Cla
 No. Te entrega el MP4 final (`salida/final-vN.mp4`) y tú decides dónde subirlo.
 
 **¿Y si no me gusta algo del reel?**
-Pídelo con `/ajustar`. Sale una versión nueva y la anterior se queda como estaba.
+Pídelo con `/adjust`. Sale una versión nueva y la anterior se queda como estaba.
 
 ## Contribuir
 

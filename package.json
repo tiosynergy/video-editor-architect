@@ -13,6 +13,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "doctor": "tsx herramientas/doctor.ts",
+    "setup": "tsx herramientas/reel.ts setup",
+    "reel": "tsx herramientas/reel.ts",
+    "prepare-public": "tsx herramientas/preparar-public.ts",
     "instalar": "tsx herramientas/instalar.ts",
     "preparar": "tsx herramientas/preparar-public.ts",
     "postinstall": "tsx herramientas/preparar-public.ts"

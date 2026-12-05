@@ -1,11 +1,11 @@
 ---
-name: ajustar
-description: Применяет правки автора к уже смонтированному рилсу («опусти стикер», «убери этот звук», «поменяй карточку», «короче заголовок») в новой версии, не трогая предыдущую; если это общее предпочтение, сохраняет его в профиль стиля. Applies the creator's corrections as a new version. Aplica correcciones en una versión nueva. Use with /ajustar "<change>" or when they say "поправь", "исправь в рилсе", "поменяй карточку", "опусти стикер", "убери звук", "adjust", "fix this in the reel", "change the card", "ajusta", "cámbiale", "baja el sticker", "quita ese sonido".
+name: adjust
+description: Применяет правки автора к уже смонтированному рилсу («опусти стикер», «убери этот звук», «поменяй карточку», «короче заголовок») в новой версии, не трогая предыдущую; если это общее предпочтение, сохраняет его в профиль стиля. Applies the creator's corrections as a new version. Aplica correcciones en una versión nueva. Use with /adjust "<change>" or when they say "поправь", "исправь в рилсе", "поменяй карточку", "опусти стикер", "убери звук", "adjust", "fix this in the reel", "change the card", "ajusta", "cámbiale", "baja el sticker", "quita ese sonido". Formerly /ajustar (the old Spanish name still means this skill).
 argument-hint: "\"<что изменить>\" [slug]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
-# /ajustar "<правка>"
+# /adjust "<правка>"
 
 Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 

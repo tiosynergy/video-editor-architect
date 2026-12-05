@@ -180,7 +180,7 @@ export type ObjetivoArchivo = z.infer<typeof ObjetivoEsquema>;
 /** Lee estilo/encuadre.json. Código 2 si falta, no es JSON o no trae barbilla, alto de cara y centro medidos. */
 export function leerObjetivo(ruta: string): ObjetivoArchivo & {objetivo: ObjetivoCara} {
 	const que = 'leer el objetivo de encuadre';
-	const siguiente = 'apréndelo de tus reels con /aprender-estilo (escribe estilo/encuadre.json) o usa el genérico de la plantilla';
+	const siguiente = 'apréndelo de tus reels con /learn-style (escribe estilo/encuadre.json) o usa el genérico de la plantilla';
 	if (!existsSync(ruta)) throw fallo(que, `no existe ${ruta}`, siguiente, 2);
 	let datos: unknown;
 	try {

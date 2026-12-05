@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * render.ts — etapa 12 de /editar: el MP4 final listo para subir (o el borrador para QA).
+ * render.ts — etapa 12 de /edit: el MP4 final listo para subir (o el borrador para QA).
  *
  *   npx tsx herramientas/render.ts <slug> [--version N] [--borrador] [--forzar]
  *

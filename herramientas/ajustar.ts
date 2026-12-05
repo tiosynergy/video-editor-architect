@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * ajustar.ts — /ajustar mínimo (Fase 1): cada ajuste es una versión nueva de la EDL; la anterior no se toca.
+ * ajustar.ts — /adjust mínimo (Fase 1): cada ajuste es una versión nueva de la EDL; la anterior no se toca.
  *
  *   npx tsx herramientas/ajustar.ts <slug> [--desde N] [--json]
  *

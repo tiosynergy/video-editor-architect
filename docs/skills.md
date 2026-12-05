@@ -6,7 +6,7 @@ None of the skills below ship inside this repository. Each one is installed sepa
 
 ## Quick map: which skill for which job
 
-- **Editing a reel (cuts, captions, cards, render):** this template's own skills (`/editar`, `/ajustar`, `/entrenar-estilo`) plus the **Remotion agent skills**.
+- **Editing a reel (cuts, captions, cards, render):** this template's own skills (`/edit`, `/adjust`, `/train-style`) plus the **Remotion agent skills**.
 - **Captions:** `remotion-captions` (Remotion). HyperFrames also has an `embedded-captions` skill if you build a clip with HyperFrames instead.
 - **Motion graphics:** Remotion skills (`remotion-markup`) inside this project; **HyperFrames** for standalone HTML-based clips; **Motion Architect** for full motion pieces with a storyboard (macOS and Linux only).
 - **Design (palettes, fonts for captions, cards and titles, design tokens):** **UI UX Pro Max** and Anthropic's **frontend-design**.
@@ -76,7 +76,7 @@ Skills that are not Claude Code plugins (Remotion and Emil Kowalski's) are insta
 
 ## watch (claude-video)
 
-- **What:** `/watch <url or file>` downloads with yt-dlp, extracts frames with ffmpeg and gets captions or a transcript, so Claude can look at a video. Useful in `/entrenar-estilo` to study reference creators you name.
+- **What:** `/watch <url or file>` downloads with yt-dlp, extracts frames with ffmpeg and gets captions or a transcript, so Claude can look at a video. Useful in `/train-style` to study reference creators you name.
 - **Careful:** when a video has no captions it falls back to a Whisper **API** that needs a key and costs money. Prefer this template's local whisper.cpp.
 - **Install:** included in the project marketplace, or `/plugin marketplace add bradautomates/claude-video` and `/plugin install watch@claude-video`.
 - **License:** MIT (Copyright 2026 Bradley Bonanno).

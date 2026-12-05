@@ -120,7 +120,7 @@ export function informeDireccion(d: DatosInforme): string {
 		lineas.push('- Prioridad: demos a pantalla completa en los momentos de acción (se reservan antes que tarjetas y stickers).');
 		for (const x of plan.cerca.demos) lineas.push(`  - ${s2(x.t)} s · ${x.accion}: «${x.frase}» → ${x.asset}${x.id ? ` (${x.id})` : ' (no entró)'} · en común: ${x.comunes.join(', ')}.`);
 		if (plan.cerca.demos.length === 0) lineas.push('  - Ninguna demo grabada empareja con tus momentos de acción.');
-		if (plan.cerca.sin_demo.length) lineas.push(`- Sin demo grabada (grábala con /grabar-demo si la quieres): ${plan.cerca.sin_demo.map((m) => `${s2(m.t)} s «${m.frase}»`).join('; ')}.`);
+		if (plan.cerca.sin_demo.length) lineas.push(`- Sin demo grabada (grábala con /record-demo si la quieres): ${plan.cerca.sin_demo.map((m) => `${s2(m.t)} s «${m.frase}»`).join('; ')}.`);
 		lineas.push('');
 	}
 

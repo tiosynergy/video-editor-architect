@@ -28,7 +28,7 @@ Estilo genérico de arranque, para que el creador edite su primer reel sin entre
 - Sin SFX hasta que el creador agregue los suyos (`/sfx`). Con biblioteca, el selector los pone sin repetir.
 
 ### Demos de pantalla
-- Si hace falta mostrar un sitio, demo corta en modo oscuro (`/grabar-demo`).
+- Si hace falta mostrar un sitio, demo corta en modo oscuro (`/record-demo`).
 
 ## Lo que NO va
 - Stickers, logos y memes.

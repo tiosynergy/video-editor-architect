@@ -1,6 +1,6 @@
 # Estilo <nombre>
 
-Perfil vivo del estilo. **Manda sobre el borrador del director y sobre lo que diga `/editar` cuando choquen.** Los valores que lee el código están en `perfil.json` (misma carpeta), sección `motor`.
+Perfil vivo del estilo. **Manda sobre el borrador del director y sobre lo que diga `/edit` cuando choquen.** Los valores que lee el código están en `perfil.json` (misma carpeta), sección `motor`.
 
 - **Estado:** en-prueba
 - **Versión:** 1

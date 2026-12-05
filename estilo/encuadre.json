@@ -1,7 +1,7 @@
 {
 	"_nota": {
-		"es": "Objetivo de encuadre genérico de la plantilla (px base 1080×1920): dónde queda la barbilla y cuánto mide la cara en un reel de cabeza parlante típico. No está medido en tus reels. n = 1 solo porque encuadre.ts (lib/encuadre.ts → leerObjetivo) exige n > 0 en barbilla_y y alto_cara; n_reels = 0 es lo real. centro_x = null: centro del cuadro (540). /aprender-estilo lo reemplaza con tus reels.",
-		"en": "Generic framing target of the template (base px 1080×1920): where the chin sits and how tall the face is in a typical talking-head reel. Not measured on your reels. n = 1 only because encuadre.ts (lib/encuadre.ts → leerObjetivo) requires n > 0 on barbilla_y and alto_cara; n_reels = 0 is the truth. centro_x = null: frame center (540). /aprender-estilo replaces it with your reels."
+		"es": "Objetivo de encuadre genérico de la plantilla (px base 1080×1920): dónde queda la barbilla y cuánto mide la cara en un reel de cabeza parlante típico. No está medido en tus reels. n = 1 solo porque encuadre.ts (lib/encuadre.ts → leerObjetivo) exige n > 0 en barbilla_y y alto_cara; n_reels = 0 es lo real. centro_x = null: centro del cuadro (540). /learn-style lo reemplaza con tus reels.",
+		"en": "Generic framing target of the template (base px 1080×1920): where the chin sits and how tall the face is in a typical talking-head reel. Not measured on your reels. n = 1 only because encuadre.ts (lib/encuadre.ts → leerObjetivo) requires n > 0 on barbilla_y and alto_cara; n_reels = 0 is the truth. centro_x = null: frame center (540). /learn-style replaces it with your reels."
 	},
 	"version": 1,
 	"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",

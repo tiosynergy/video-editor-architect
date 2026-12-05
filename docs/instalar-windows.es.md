@@ -12,13 +12,13 @@ Revisado el 2026-10-11. Fuentes en [fuentes-investigacion.md](fuentes-investigac
 
 Al terminar, corre `npx tsx herramientas/doctor.ts` en el proyecto. Revisa todo y te dice qué falta.
 
-## La vía rápida: `npm run instalar`
+## La vía rápida: `npm run setup`
 
 Después de los pasos 1 y 2 (Git y Node 24), clona el proyecto y corre `npm ci` dentro. Luego un comando instala lo demás:
 
 ```powershell
-npm run instalar          # muestra el plan: qué falta, el comando de cada cosa y cuánto baja
-npm run instalar -- --si  # lo instala, paso a paso
+npm run setup          # muestra el plan: qué falta, el comando de cada cosa y cuánto baja
+npm run setup -- --yes # lo instala, paso a paso
 ```
 
 Solo instala lo que falta: ffmpeg (`Gyan.FFmpeg`), uv, yt-dlp y Chrome con `winget` (acepta por ti los acuerdos del origen y del paquete); whisper.cpp del zip oficial de las releases de `ggml-org/whisper.cpp`, descomprimido en `%USERPROFILE%\.cache\video-editor\whisper`, con `EDITOR_WHISPER_CLI` y `EDITOR_VAD_CLI` fijadas para tu usuario (`setx`, sin administrador); el `.venv` de Python con los paquetes de OCR y cara; el modelo large-v3 de whisper (**unos 3.1 GB**, la descarga se retoma si se corta) y el VAD silero; el Chromium de Playwright; y las fuentes OFL. Cada paso se revisa al terminar, y al final dice "listo X de Y (Z omitidos)". `--solo uv,venv` lo limita a algunas piezas.
