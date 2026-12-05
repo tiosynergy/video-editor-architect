@@ -1,0 +1,212 @@
+// Carbon's own @font-face uses "~@ibm/plex" URLs that Turbopack does not resolve; the font comes from next/font (layout.tsx).
+@use '@carbon/react/scss/config' with (
+	$css--font-face: false
+);
+@use '@carbon/react/scss/themes';
+@use '@carbon/react/scss/theme';
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react';
+
+// Dark theme everywhere: a video preview reads better on dark (UX plan).
+:root {
+	@include theme.theme(themes.$g100);
+	background: theme.$background;
+	color: theme.$text-primary;
+}
+
+body {
+	margin: 0;
+	font-family: var(--rf-font), 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.rf-content {
+	padding: calc(3rem + #{$spacing-06}) $spacing-07 $spacing-07;
+	min-height: 100vh;
+	box-sizing: border-box;
+}
+
+@media (min-width: 66rem) {
+	.rf-content {
+		margin-left: 16rem;
+	}
+}
+
+.rf-page-title {
+	margin: 0 0 $spacing-06;
+	font-size: 1.75rem;
+	font-weight: 400;
+}
+
+.rf-muted {
+	color: theme.$text-secondary;
+}
+
+.rf-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+	gap: $spacing-05;
+}
+
+.rf-tile-video {
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	max-height: 14rem;
+	object-fit: cover;
+	background: theme.$layer-02;
+	margin-bottom: $spacing-04;
+	display: block;
+}
+
+.rf-stack {
+	display: flex;
+	flex-direction: column;
+	gap: $spacing-05;
+}
+
+.rf-row {
+	display: flex;
+	gap: $spacing-04;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+// Reel workspace: transcript | preview | tabs, minimap underneath.
+.rf-workspace {
+	display: grid;
+	grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 20rem) minmax(26rem, 1.3fr);
+	gap: $spacing-05;
+	align-items: start;
+}
+
+@media (max-width: 75rem) {
+	.rf-workspace {
+		grid-template-columns: 1fr;
+	}
+}
+
+.rf-panel {
+	background: theme.$layer-01;
+	padding: $spacing-05;
+	min-width: 0;
+}
+
+.rf-panel h3 {
+	margin: 0 0 $spacing-04;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.rf-preview {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	background: #000;
+}
+
+.rf-preview video {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+// Reels safe zone (x 135–945, y 220–1600 of 1080×1920), drawn over the preview.
+.rf-safezone {
+	position: absolute;
+	left: 12.5%;
+	right: 12.5%;
+	top: 11.4583%;
+	bottom: 16.6667%;
+	border: 1px dashed rgba(255, 255, 255, 0.45);
+	pointer-events: none;
+}
+
+.rf-script {
+	width: 100%;
+	min-height: 22rem;
+	font-size: 0.95rem;
+	line-height: 1.6;
+}
+
+.rf-discarded {
+	text-decoration: line-through;
+	color: theme.$text-secondary;
+}
+
+.rf-minimap {
+	position: relative;
+	height: 3.5rem;
+	background: theme.$layer-01;
+	margin-top: $spacing-05;
+	cursor: pointer;
+	user-select: none;
+}
+
+.rf-minimap-mark {
+	position: absolute;
+	height: 0.5rem;
+	border-radius: 2px;
+	opacity: 0.85;
+}
+
+.rf-minimap-error {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: theme.$support-error;
+}
+
+.rf-minimap-head {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: theme.$text-primary;
+}
+
+.rf-log {
+	font-family: var(--rf-mono), 'IBM Plex Mono', ui-monospace, monospace;
+	font-size: 0.8rem;
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: theme.$layer-02;
+	padding: $spacing-04;
+	max-height: 26rem;
+	overflow: auto;
+	margin: 0;
+}
+
+.rf-sheets {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+	gap: $spacing-03;
+}
+
+.rf-sheets img {
+	width: 100%;
+	display: block;
+}
+
+.rf-toasts {
+	position: fixed;
+	right: $spacing-05;
+	bottom: $spacing-05;
+	z-index: 9000;
+	display: flex;
+	flex-direction: column;
+	gap: $spacing-03;
+}
+
+.rf-jobs-panel {
+	padding: $spacing-05;
+	display: flex;
+	flex-direction: column;
+	gap: $spacing-05;
+	overflow: auto;
+	max-height: calc(100vh - 3rem);
+	box-sizing: border-box;
+}
+
+.rf-tilegroup .cds--tile {
+	margin-bottom: $spacing-03;
+}

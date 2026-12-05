@@ -1,0 +1,204 @@
+import 'server-only';
+import {spawn, type ChildProcess} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+import type {JobStatus, JobView} from '@/lib/shared/types';
+import type {CheckedCommand} from './commands';
+import {repoRoot} from './root';
+
+const MAX_LOG_LINES = 2000;
+const MAX_JOBS_KEPT = 50;
+
+type Job = JobView & {log: string[]; child: ChildProcess | null; heavy: boolean};
+type Listener = (event: {type: 'line'; line: string} | {type: 'status'; job: JobView}) => void;
+
+type Store = {jobs: Job[]; listeners: Map<string, Set<Listener>>};
+
+// One store per server process (survives hot reload in dev).
+const g = globalThis as unknown as {__radflowJobs?: Store};
+const store: Store = (g.__radflowJobs ??= {jobs: [], listeners: new Map()});
+
+const view = (j: Job): JobView => ({
+	id: j.id,
+	command: j.command,
+	args: j.args,
+	label: j.label,
+	slug: j.slug,
+	status: j.status,
+	exitCode: j.exitCode,
+	createdAt: j.createdAt,
+	startedAt: j.startedAt,
+	endedAt: j.endedAt,
+	stage: j.stage,
+	logTail: j.log.slice(-12),
+});
+
+function emit(job: Job, event: Parameters<Listener>[0]): void {
+	for (const l of store.listeners.get(job.id) ?? []) l(event);
+	for (const l of store.listeners.get('*') ?? []) l(event);
+}
+
+function setStatus(job: Job, status: JobStatus, exitCode: number | null = job.exitCode): void {
+	job.status = status;
+	job.exitCode = exitCode;
+	if (status === 'running') job.startedAt = new Date().toISOString();
+	if (status === 'done' || status === 'failed' || status === 'cancelled') job.endedAt = new Date().toISOString();
+	emit(job, {type: 'status', job: view(job)});
+}
+
+/** Lines the CLI prints when a stage starts ("▶ transcripción") become the job's visible stage. */
+const STAGE_LINE = /^\s*▶\s*(.+)$/;
+
+function pushLine(job: Job, line: string): void {
+	const clean = line.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '');
+	if (clean.trim() === '') return;
+	job.log.push(clean);
+	if (job.log.length > MAX_LOG_LINES) job.log.splice(0, job.log.length - MAX_LOG_LINES);
+	const m = STAGE_LINE.exec(clean);
+	if (m) {
+		job.stage = m[1].trim();
+		emit(job, {type: 'status', job: view(job)});
+	}
+	emit(job, {type: 'line', line: clean});
+}
+
+function tsxCli(root: string): string {
+	return join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+}
+
+function start(job: Job): void {
+	const root = repoRoot();
+	const cli = tsxCli(root);
+	if (!existsSync(cli)) {
+		pushLine(job, `Не найден tsx в ${cli}. Следующий шаг: запусти npm install в корне репозитория.`);
+		setStatus(job, 'failed', 1);
+		pump();
+		return;
+	}
+	setStatus(job, 'running');
+	const child = spawn(process.execPath, [cli, join('herramientas', 'reel.ts'), job.command, ...job.args], {
+		cwd: root,
+		env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
+		windowsHide: true,
+	});
+	job.child = child;
+	let carry = {out: '', err: ''};
+	const onData = (key: 'out' | 'err') => (chunk: Buffer) => {
+		const text = carry[key] + chunk.toString('utf8');
+		const parts = text.split('\n');
+		carry = {...carry, [key]: parts.pop() ?? ''};
+		for (const p of parts) pushLine(job, p);
+	};
+	child.stdout?.on('data', onData('out'));
+	child.stderr?.on('data', onData('err'));
+	child.on('error', (err) => {
+		pushLine(job, `Не удалось запустить: ${err.message}`);
+	});
+	child.on('close', (code) => {
+		if (carry.out) pushLine(job, carry.out);
+		if (carry.err) pushLine(job, carry.err);
+		job.child = null;
+		if (job.status !== 'cancelled') setStatus(job, code === 0 ? 'done' : 'failed', code ?? 1);
+		pump();
+	});
+}
+
+/** Starts the next queued job. Heavy jobs (GPU, Chrome) never run in parallel with another heavy job. */
+function pump(): void {
+	const running = store.jobs.filter((j) => j.status === 'running');
+	for (const job of store.jobs.filter((j) => j.status === 'queued')) {
+		if (job.heavy && running.some((r) => r.heavy)) continue;
+		if (job.slug && running.some((r) => r.slug === job.slug)) continue;
+		start(job);
+		running.push(job);
+	}
+}
+
+export function enqueue(cmd: CheckedCommand): JobView {
+	const job: Job = {
+		id: randomUUID(),
+		command: cmd.command,
+		args: cmd.args,
+		label: cmd.label,
+		slug: cmd.slug,
+		status: 'queued',
+		exitCode: null,
+		createdAt: new Date().toISOString(),
+		startedAt: null,
+		endedAt: null,
+		stage: null,
+		logTail: [],
+		log: [],
+		child: null,
+		heavy: cmd.heavy,
+	};
+	store.jobs.push(job);
+	while (store.jobs.length > MAX_JOBS_KEPT) {
+		const i = store.jobs.findIndex((j) => j.status !== 'running' && j.status !== 'queued');
+		if (i < 0) break;
+		store.jobs.splice(i, 1);
+	}
+	emit(job, {type: 'status', job: view(job)});
+	pump();
+	return view(job);
+}
+
+export function listJobs(): JobView[] {
+	return store.jobs.map(view).reverse();
+}
+
+export function getJob(id: string): (JobView & {log: string[]}) | null {
+	const j = store.jobs.find((x) => x.id === id);
+	return j ? {...view(j), log: [...j.log]} : null;
+}
+
+export function cancelJob(id: string): boolean {
+	const j = store.jobs.find((x) => x.id === id);
+	if (!j) return false;
+	if (j.status === 'queued') {
+		setStatus(j, 'cancelled');
+		return true;
+	}
+	if (j.status === 'running' && j.child) {
+		setStatus(j, 'cancelled');
+		j.child.kill();
+		return true;
+	}
+	return false;
+}
+
+export function subscribe(id: string | '*', listener: Listener): () => void {
+	const set = store.listeners.get(id) ?? new Set<Listener>();
+	set.add(listener);
+	store.listeners.set(id, set);
+	return () => {
+		set.delete(listener);
+		if (set.size === 0) store.listeners.delete(id);
+	};
+}
+
+/** Runs a command and waits for its output (for quick reads like `validate --json`), outside the queue. */
+export function runAndCollect(command: string, args: string[], timeoutMs = 60_000): Promise<{code: number; stdout: string; stderr: string}> {
+	const root = repoRoot();
+	return new Promise((resolve) => {
+		const child = spawn(process.execPath, [tsxCli(root), join('herramientas', 'reel.ts'), command, ...args], {
+			cwd: root,
+			env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
+			windowsHide: true,
+		});
+		let stdout = '';
+		let stderr = '';
+		const timer = setTimeout(() => child.kill(), timeoutMs);
+		child.stdout.on('data', (c: Buffer) => (stdout += c.toString('utf8')));
+		child.stderr.on('data', (c: Buffer) => (stderr += c.toString('utf8')));
+		child.on('error', (e) => {
+			clearTimeout(timer);
+			resolve({code: 1, stdout, stderr: stderr + e.message});
+		});
+		child.on('close', (code) => {
+			clearTimeout(timer);
+			resolve({code: code ?? 1, stdout, stderr});
+		});
+	});
+}
