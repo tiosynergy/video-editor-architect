@@ -91,6 +91,10 @@ export const NotasEsquema = z.object({
 	 * Musica) o false para ninguna. Sin la clave: la única pista de proyectos/<slug>/musica/, si hay una.
 	 */
 	musica: z.union([z.literal(false), z.looseObject({asset: z.string().min(1)})]).optional(),
+	/** Zooms por minuto para este reel (manda sobre el estilo); 0 = ninguno. */
+	zooms_por_min: z.number().min(0).max(20).optional(),
+	/** Sin zooms en este reel (manda sobre todo lo demás). */
+	sin_zooms: z.boolean().optional(),
 });
 export type Notas = z.infer<typeof NotasEsquema>;
 

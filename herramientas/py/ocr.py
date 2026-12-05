@@ -22,8 +22,11 @@ Opciones (las mismas de ocr.swift; las que solo tienen sentido en Vision se acep
 	--t0 S                         segundo del primer cuadro (por defecto 0)
 	--modo fast|accurate           fast se salta el clasificador de orientación (por defecto accurate)
 	--min-alto F                   alto mínimo de texto como fracción del alto del cuadro (como Vision: 1/32)
-	--idiomas, --palabras, --correccion, --cpu, --hilos    aceptadas por compatibilidad (PP-OCR corre en CPU y
-	                               lee alfabeto latino sin acentos de forma fiable: lib/ocr.ts compara sin acentos)
+	--idiomas uk-UA,ru-RU,en-US    idiomas en orden de preferencia (como en ocr.swift). Si alguno es ucraniano, ruso o
+	                               bielorruso, se usa el modelo de reconocimiento eslavo de PP-OCRv5 (eslav: cirílico +
+	                               inglés + dígitos, rapidocr 3.x); si no, el modelo por defecto (latino sin acentos fiables:
+	                               lib/ocr.ts compara sin acentos)
+	--palabras, --correccion, --cpu, --hilos    aceptadas por compatibilidad (PP-OCR corre en CPU)
 	--palabras-cajas               agrega la caja de cada palabra
 	--diagnostico                  imprime el motor y sale
 
@@ -45,7 +48,7 @@ MIN_ALTO_VISION = 1 / 32
 def leer_opciones(argv: list[str]) -> dict:
 	o = {
 		'ancho': 0, 'alto': 0, 'fps': 0.0, 't0': 0.0, 'modo': 'accurate', 'min_alto': None,
-		'palabras_cajas': False, 'diagnostico': False,
+		'palabras_cajas': False, 'diagnostico': False, 'idiomas': [],
 	}
 	a = Argumentos(argv, '--ancho 1440')
 	while a.hay():
@@ -62,7 +65,9 @@ def leer_opciones(argv: list[str]) -> dict:
 			o['modo'] = a.valor(x)
 		elif x == '--min-alto':
 			o['min_alto'] = a.numero(x)
-		elif x in ('--idiomas', '--palabras', '--hilos'):
+		elif x == '--idiomas':
+			o['idiomas'] = [i.strip() for i in a.valor(x).split(',') if i.strip()]
+		elif x in ('--palabras', '--hilos'):
 			a.valor(x)
 		elif x in ('--correccion', '--cpu'):
 			pass
@@ -148,18 +153,80 @@ def linea_de_cuadro(i: int, t: float, resultados, ancho: int, alto: int, min_alt
 	return f'{{"i":{i},"t":{num(t, 6)},"cajas":[{",".join(cajas)}]}}'
 
 
+IDIOMAS_ESLAVOS = ('uk', 'ru', 'be')
+
+
+def escritura_de(idiomas: list[str]) -> str:
+	"""'cirilico' si se pidió algún idioma eslavo del este (uk, ru, be, con o sin región); si no, 'latin'."""
+	for i in idiomas:
+		if i.split('-')[0].split('_')[0].lower() in IDIOMAS_ESLAVOS:
+			return 'cirilico'
+	return 'latin'
+
+
+def parametros_rapidocr(modo: str, escritura: str) -> dict:
+	"""
+	Parámetros de rapidocr 3.x. En cirílico, el reconocedor eslavo de PP-OCRv5 (eslav_PP-OCRv5_rec_mobile: ucraniano,
+	ruso, bielorruso, inglés y dígitos en una sola pasada; PP-OCRv6 no trae cirílico). En latín, lo de siempre.
+	El log va en "error" para que nada ensucie el stdout (una línea JSON por cuadro).
+	"""
+	p = {'Global.use_cls': modo == 'accurate', 'Global.log_level': 'error'}
+	if escritura == 'cirilico':
+		from rapidocr import LangRec, ModelType, OCRVersion  # noqa: PLC0415
+
+		p.update({'Rec.ocr_version': OCRVersion.PPOCRV5, 'Rec.lang_type': LangRec.ESLAV, 'Rec.model_type': ModelType.MOBILE})
+	return p
+
+
+class Motor:
+	"""RapidOCR con la misma salida en las dos versiones: [[puntos, texto, confianza], …]."""
+
+	def __init__(self, modo: str, escritura: str):
+		self.v3 = True
+		try:
+			from rapidocr import RapidOCR  # noqa: PLC0415
+		except ImportError:
+			self.v3 = False
+		if self.v3:
+			self.ocr = RapidOCR(params=parametros_rapidocr(modo, escritura))
+			return
+		if escritura == 'cirilico':
+			salir_con_fallo('preparar el OCR', 'para leer cirílico hace falta rapidocr 3.x en el .venv (rapidocr-onnxruntime solo lee latino)', 'corre uv pip install --python <python del .venv> -r herramientas/py/requirements.txt', 2)
+		try:
+			from rapidocr_onnxruntime import RapidOCR as RapidOCRv1  # noqa: PLC0415
+		except ImportError:
+			salir_con_fallo('preparar el OCR', 'falta rapidocr en el .venv', 'corre uv pip install --python <python del .venv> -r herramientas/py/requirements.txt', 2)
+		self.ocr = RapidOCRv1(use_cls=(modo == 'accurate'), print_verbose=False)
+
+	def __call__(self, bgr):
+		if not self.v3:
+			resultado, _ = self.ocr(bgr)
+			return resultado
+		r = self.ocr(bgr)
+		if r is None or r.boxes is None or r.txts is None:
+			return []
+		return [[caja.tolist() if hasattr(caja, 'tolist') else caja, texto, puntaje] for caja, texto, puntaje in zip(r.boxes, r.txts, r.scores)]
+
+
+def nombre_motor() -> str:
+	try:
+		import rapidocr  # noqa: PLC0415, F401
+
+		return 'rapidocr'
+	except ImportError:
+		return 'rapidocr-onnxruntime'
+
+
 # ───────────────────────────── principal ─────────────────────────────
 
 
-def motor(modo: str):
+def motor(modo: str, escritura: str = 'latin') -> Motor:
 	try:
-		from rapidocr_onnxruntime import RapidOCR  # noqa: PLC0415
-	except ImportError:
-		salir_con_fallo('preparar el OCR', 'falta rapidocr-onnxruntime en el .venv', 'corre uv pip install --python <python del .venv> -r herramientas/py/requirements.txt', 2)
-	try:
-		return RapidOCR(use_cls=(modo == 'accurate'), print_verbose=False)
+		return Motor(modo, escritura)
+	except SystemExit:
+		raise
 	except Exception as e:
-		salir_con_fallo('preparar el OCR', f'RapidOCR no arrancó ({str(e)[:160]})', 'reinstala las dependencias de herramientas/py/requirements.txt', 1)
+		salir_con_fallo('preparar el OCR', f'RapidOCR no arrancó ({str(e)[:160]})', 'reinstala las dependencias de herramientas/py/requirements.txt; el modelo eslav se baja la primera vez (modelscope.cn)', 1)
 
 
 def main() -> None:
@@ -168,13 +235,15 @@ def main() -> None:
 		import onnxruntime  # noqa: PLC0415
 
 		proveedores = ','.join(json_texto(p) for p in onnxruntime.get_available_providers())
-		escribir_linea(f'{{"motor":"rapidocr-onnxruntime","modo":{json_texto(o["modo"])},"idiomas_soportados":["latin"],"dispositivos":{{"onnxruntime":[{proveedores}]}}}}')
+		nombre = nombre_motor()
+		soportados = '["latin","cyrillic"]' if nombre == 'rapidocr' else '["latin"]'
+		escribir_linea(f'{{"motor":{json_texto(nombre)},"modo":{json_texto(o["modo"])},"idiomas_soportados":{soportados},"escritura":{json_texto(escritura_de(o["idiomas"]))},"dispositivos":{{"onnxruntime":[{proveedores}]}}}}')
 		sys.stdout.flush()
 		return
 	from comun import importar_numpy  # noqa: PLC0415
 
 	np = importar_numpy()
-	ocr = motor(o['modo'])
+	ocr = motor(o['modo'], escritura_de(o['idiomas']))
 	ancho, alto = o['ancho'], o['alto']
 	bytes_cuadro = ancho * alto * 4
 	i = 0
@@ -185,7 +254,7 @@ def main() -> None:
 		rgba = np.frombuffer(datos, dtype=np.uint8).reshape(alto, ancho, 4)
 		bgr = np.ascontiguousarray(rgba[:, :, 2::-1])
 		try:
-			resultado, _ = ocr(bgr)
+			resultado = ocr(bgr)
 		except Exception as e:
 			salir_con_fallo(f'leer el texto del cuadro {i}', f'RapidOCR falló ({str(e)[:160]})', 'revisa proyectos/_logs/fallos.log y avísame', 1)
 		t = o['t0'] + i / o['fps']

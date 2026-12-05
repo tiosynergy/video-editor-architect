@@ -27,7 +27,7 @@ import {borradorTitular, partirTitular, revisarTitular} from '../../herramientas
 import {reglasDeVoz, revisarVoz, seccionProhibido} from '../../herramientas/lib/director/voz.ts';
 import {FalloEditor} from '../../herramientas/lib/fallo.ts';
 import {RAIZ} from '../../herramientas/lib/manifest.ts';
-import {HAY_FUENTES} from './requisitos.ts';
+import {HAY_FIXTURES_EDL, HAY_FUENTES} from './requisitos.ts';
 
 /** Palabras con tiempos: una cada `paso` s (dura paso − 0.05). */
 function palabrasDe(texto: string, paso = 0.35, t0 = 0): Palabra[] {
@@ -553,7 +553,7 @@ describe('director.ts sobre un proyecto', () => {
 	});
 	afterAll(() => rmSync(dir, {recursive: true, force: true}));
 
-	it.runIf(HAY_FUENTES)('escribe direccion.json (lo que lee armar-edl) y direccion.md, y la edición que armaría pasa validar', async () => {
+	it.runIf(HAY_FUENTES && HAY_FIXTURES_EDL)('escribe direccion.json (lo que lee armar-edl) y direccion.md, y la edición que armaría pasa validar', async () => {
 		const r = await dirigir({slug, sinSfx: true});
 		const json = JSON.parse(readFileSync(join(dir, 'direccion.json'), 'utf8'));
 		for (const campo of ['titular', 'tarjetas', 'stickers', 'inserts', 'zooms', 'efectos', 'sfx_extra', 'resaltar_palabras']) expect(json).toHaveProperty(campo);
@@ -564,7 +564,8 @@ describe('director.ts sobre un proyecto', () => {
 		expect(r.validacion!.hallazgos).toEqual([]);
 	}, 60_000);
 
-	it.runIf(HAY_FUENTES)('no pisa un direccion.json editado a mano (código 2) salvo con --forzar; las notas inválidas dan código 2', async () => {
+	// Usa el direccion.json que dejó la prueba anterior (con los fixtures).
+	it.runIf(HAY_FUENTES && HAY_FIXTURES_EDL)('no pisa un direccion.json editado a mano (código 2) salvo con --forzar; las notas inválidas dan código 2', async () => {
 		const ruta = join(dir, 'direccion.json');
 		const json = JSON.parse(readFileSync(ruta, 'utf8'));
 		json.tarjetas = [];

@@ -46,6 +46,7 @@ import {archivoTecleo, momentosPrompt, tecleoDeTarjetas} from './lib/director/te
 import type {Palabra} from './lib/director/texto.ts';
 import {leerVoz, rutaVoz} from './lib/director/voz.ts';
 import {leerPerfilMotor} from './lib/perfil-estilo.ts';
+import {configZooms, planearZooms, type ZoomPlaneado} from './lib/director/zooms.ts';
 import {correr, esPrincipal, fallo} from './lib/fallo.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {leerCatalogo, leerEstiloSfx, leerFuentesPermitidas, leerHistorial} from './lib/sfx.ts';
@@ -278,7 +279,17 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	const dirInserts = join(dir, 'inserts');
 	const insertsDisponibles = existsSync(dirInserts) ? readdirSync(dirInserts).filter((n) => !n.startsWith('.')).map((n) => `p/${slug}/inserts/${n}`) : [];
 
-	const plan = planear({slug, semilla, palabras, duracion, ctx, estilo, catalogos, terminos, notas, voz: voz?.reglas ?? null, medio: (asset) => medioDe(asset), demo, demosDisponibles: demosGrabadas(), ritmo: leerPerfilMotor().ritmo ?? undefined});
+	const motor = leerPerfilMotor();
+	const plan = planear({slug, semilla, palabras, duracion, ctx, estilo, catalogos, terminos, notas, voz: voz?.reglas ?? null, medio: (asset) => medioDe(asset), demo, demosDisponibles: demosGrabadas(), ritmo: motor.ritmo ?? undefined});
+
+	// Zooms (punch-in): solo donde no hay ninguna capa encima (lib/director/zooms.ts).
+	const ocupado: Array<[number, number]> = [
+		...(plan.titular ? [[plan.titular.desde, plan.titular.hasta] as [number, number]] : []),
+		...[...plan.tarjetas, ...plan.stickers, ...plan.inserts].map((x) => [x.desde, x.hasta] as [number, number]),
+	];
+	const elegidosZooms = configZooms({notas, motor: motor.zooms, medido: estilo.zooms_por_min});
+	const zoomsPlan: ZoomPlaneado[] = elegidosZooms.config ? planearZooms({palabras, duracion, cara, ocupado, config: elegidosZooms.config}) : [];
+	const zoomsInfo = {config: elegidosZooms.config, motivo: elegidosZooms.motivo, zooms: zoomsPlan};
 
 	// SFX: el selector del catálogo (variado, a veces en silencio).
 	let sfxResumen: Array<{id: string; tipo: string; t: number; que: string}> | null = null;
@@ -331,7 +342,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		tarjetas: plan.tarjetas,
 		stickers: plan.stickers,
 		inserts: plan.inserts,
-		zooms: [],
+		zooms: zoomsPlan.map(({motivo: _m, ...z}) => z),
 		efectos: plan.efectos,
 		sfx_extra: [],
 		resaltar_palabras: [],
@@ -372,6 +383,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		insertsDisponibles,
 		prompts: momentosPrompt(palabras),
 		musica,
+		zooms: zoomsInfo,
 		avisos,
 	});
 	if (op.escribir !== false) writeFileSync(rutaMd, md);

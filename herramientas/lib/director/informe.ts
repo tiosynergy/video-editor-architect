@@ -44,6 +44,8 @@ export type DatosInforme = {
 	prompts?: MomentoPrompt[];
 	/** Música de fondo (direccion.json → musica). */
 	musica?: {asset: string; ganancia_db: number; duck_db: number; fundido_s: number; inicio_s: number} | null;
+	/** Zooms propuestos (lib/director/zooms.ts) y de dónde salió cuántos. */
+	zooms?: {config: {por_min: number; escala: number; transicion: string; fuente: string} | null; motivo: string; zooms: Array<{id: string; desde: number; hasta: number; escala: number; origen: {x: number; y: number}; motivo: string}>};
 	avisos: string[];
 };
 
@@ -154,7 +156,13 @@ export function informeDireccion(d: DatosInforme): string {
 
 	lineas.push('## Zooms, efectos y resaltado');
 	lineas.push('');
-	lineas.push(`- Zooms: ninguno (${textoMedida(estilo.zooms_por_min)}).`);
+	const zi = d.zooms;
+	if (!zi || !zi.config) lineas.push(`- Zooms: ninguno (${zi?.motivo || textoMedida(estilo.zooms_por_min)}).`);
+	else if (zi.zooms.length === 0) lineas.push(`- Zooms: ninguno: el estilo pide ${zi.config.por_min}/min (${zi.config.fuente}), pero no hubo un tramo de frase libre de capas.`);
+	else {
+		lineas.push(`- Zooms: ${zi.zooms.length} (${zi.config.por_min}/min · ×${zi.config.escala} · ${zi.config.transicion}; ${zi.config.fuente}). Solo donde no hay capas encima; para quitarlos: \`"sin_zooms": true\` en notas-director.json.`);
+		for (const z of zi.zooms) lineas.push(`  - ${z.id} ${s2(z.desde)}–${s2(z.hasta)} s · ×${z.escala} hacia (${z.origen.x}, ${z.origen.y}) · ${z.motivo}`);
+	}
 	lineas.push(plan.efectos.length ? `- Desenfoque: ${plan.efectos.map((x) => `${s2(x.desde)}–${s2(x.hasta)} s`).join(', ')} (${textoMedida(estilo.desenfoque_por_min, '/min')}; siempre con tarjetas encima, máx. 1 cada 30 s).` : `- Desenfoque: ninguno (${textoMedida(estilo.desenfoque_por_min)}).`);
 	lineas.push(`- Resaltado en subtítulos: resaltar_palabras = [] (${textoMedida(estilo.resaltado_pct, ' %')}).`);
 	lineas.push('');

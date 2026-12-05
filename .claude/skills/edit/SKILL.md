@@ -68,7 +68,11 @@ npx tsx herramientas/editar.ts --slug <slug> --final --version N
 ```
 Рендер 1440×2560 при −14 LUFS / −1.5 dBTP, финальное QA и `reporte.md`. Если исходник в 4K и стиль или автор этого просят: `npx tsx herramientas/base.ts <slug> --cortes proyectos/<slug>/cortes.json --4k` и `npx tsx herramientas/render.ts <slug> --version N --4k`.
 
-Передайте: путь к `salida/final-vN.mp4`, «выполнено X из Y проверок (Z N/A)», что вы решили как режиссёр и что ждёт решения автора. Любую его правку запишите в историю профиля (дословно, с датой).
+Обложка: `npx tsx herramientas/portada.ts <slug> --version N` сохраняет кадр с заголовком в `salida/portada-vN.jpg` (1080×1920) и превью для сетки профиля 3:4 в `salida/portada-vN-cuadricula.jpg`. Посмотрите превью через Read: если заголовок обрезан, выберите другой кадр с `--t`.
+
+Подпись к публикации: `npx tsx herramientas/pie.ts <slug>` пишет черновик `proyectos/<slug>/pie.md` (крючок, 1–2 фразы, призыв к действию на языке голоса и не больше 5 хэштегов, лимит Instagram). Поправьте его по voice.md и отдайте автору вместе с видео. Постоянные хэштеги и свой призыв задаются в `creador.json → pie: {"hashtags_fijos": [...], "cierre": "..."}`.
+
+Передайте: путь к `salida/final-vN.mp4`, `portada-vN.jpg`, текст из `pie.md`, «выполнено X из Y проверок (Z N/A)», что вы решили как режиссёр и что ждёт решения автора. Любую его правку запишите в историю профиля (дословно, с датой).
 
 ## Без остановок (полный контроль)
 ```
