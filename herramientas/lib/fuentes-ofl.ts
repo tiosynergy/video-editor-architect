@@ -21,7 +21,7 @@ import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, 
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fallo} from './fallo.ts';
-import {pythonVenv, RAIZ_PROYECTO} from './plataforma.ts';
+import {ENV_PYTHON_UTF8, pythonVenv, RAIZ_PROYECTO} from './plataforma.ts';
 
 export const COMMIT_FUENTES = '9710da1eacb3be272583c3224dcb70f9da6eadbb';
 const URL_BASE = `https://raw.githubusercontent.com/google/fonts/${COMMIT_FUENTES}/ofl`;
@@ -180,7 +180,7 @@ export async function prepararFuentes(op: {raiz?: string; python?: string; todas
 					const r = spawnSync(
 						python,
 						['-m', 'fontTools', 'varLib.instancer', '-q', '--static', '--remove-overlaps', '--no-recalc-timestamp', '--update-name-table', '-o', salida, variable, ...inst.ejes],
-						{encoding: 'utf8', windowsHide: true},
+						{encoding: 'utf8', env: {...process.env, ...ENV_PYTHON_UTF8}, windowsHide: true},
 					);
 					if (r.status !== 0 || !existsSync(salida)) {
 						throw fallo('preparar las fuentes', `fonttools no pudo instanciar ${inst.archivo}`, 'revisa que el .venv traiga fonttools y skia-pathops (npx tsx herramientas/doctor.ts)', 1, r.stderr);

@@ -21,12 +21,35 @@ import type {Edicion} from '../../../src/esquema/edicion.ts';
 import {cuadroTextoCompleto} from '../../../src/estilo/animaciones.ts';
 import {agruparTarjetas, cuadrosDeHorario, entradaDeTarjeta, escrituraDeTarjeta, grafemas, type EstiloTarjeta, type PuntoEscritura} from '../../../src/estilo/capas.ts';
 import type {ArchivoSfx, Catalogo} from '../sfx.ts';
+import {CLAUDE_CIR, PREPOSICION_PROMPT_CIR, VERBOS_PROMPT_CIR} from './cirilico.ts';
 import {limpiar, normalizar, terminaFrase, type Palabra} from './texto.ts';
 
 // ───────────────────────── frases que dictan un prompt ─────────────────────────
 
 /** Verbos que, seguidos de "a Claude", dictan un prompt ("le dices a Claude", "decirle a Claude"…). */
 const VERBOS_PROMPT = new Set(['dices', 'decirle', 'dile', 'digas', 'pides', 'pedirle', 'pidele', 'pidas', 'escribes', 'escribirle', 'escribele', 'escribas', 'dictas', 'dictarle', 'preguntas', 'preguntarle']);
+/** Lo mismo en ucraniano y ruso: el verbo va directo a Claude ("скажи Claude", "пишеш у Claude", "напиши Клоду"). */
+const VERBOS_PROMPT_C = new Set(VERBOS_PROMPT_CIR.map(normalizar));
+const CLAUDE_C = new Set(CLAUDE_CIR.map(normalizar));
+const PREPOSICION_C = new Set(PREPOSICION_PROMPT_CIR.map(normalizar));
+
+/**
+ * ¿En k empieza un disparo de prompt? Devuelve [k0, kClaude] o null. Español: "(le) dices a Claude"; ucraniano y ruso:
+ * "скажи Claude", "пишеш у Claude" (la preposición es opcional y whisper puede escribir "Клоду").
+ */
+function disparoPrompt(palabras: readonly Palabra[], k: number): [number, number] | null {
+	const w = norm(palabras[k].t);
+	if (VERBOS_PROMPT.has(w)) {
+		if (k + 2 >= palabras.length || norm(palabras[k + 1].t) !== 'a' || norm(palabras[k + 2].t) !== 'claude') return null;
+		return [k > 0 && norm(palabras[k - 1].t) === 'le' ? k - 1 : k, k + 2];
+	}
+	if (VERBOS_PROMPT_C.has(w)) {
+		let j = k + 1;
+		if (j < palabras.length && PREPOSICION_C.has(norm(palabras[j].t))) j++;
+		if (j < palabras.length && CLAUDE_C.has(norm(palabras[j].t))) return [k, j];
+	}
+	return null;
+}
 
 /** Palabras máximas del tramo sugerido (si no aparece un punto antes). */
 export const MAX_PALABRAS_TRAMO_PROMPT = 60;
@@ -67,11 +90,10 @@ export function momentosPrompt(palabras: readonly Palabra[]): MomentoPrompt[] {
 		for (let j = 0; j <= k; j++) if (norm(palabras[j].t) === w) n++;
 		return n > 1 ? `${limpiar(palabras[k].t)}#${n}` : limpiar(palabras[k].t);
 	};
-	for (let k = 0; k + 2 < palabras.length; k++) {
-		if (!VERBOS_PROMPT.has(norm(palabras[k].t))) continue;
-		if (norm(palabras[k + 1].t) !== 'a' || norm(palabras[k + 2].t) !== 'claude') continue;
-		const k0 = k > 0 && norm(palabras[k - 1].t) === 'le' ? k - 1 : k;
-		const kClaude = k + 2;
+	for (let k = 0; k + 1 < palabras.length; k++) {
+		const disparo = disparoPrompt(palabras, k);
+		if (!disparo) continue;
+		const [k0, kClaude] = disparo;
 		const i0 = kClaude + 1;
 		if (i0 >= palabras.length) continue;
 		let i1 = i0;

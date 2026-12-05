@@ -275,10 +275,12 @@ describe('perfil del estudio', () => {
 		writeFileSync(join(dir, 'Default', 'Preferences'), JSON.stringify({credentials_enable_service: true, intl: {accept_languages: 'es-MX'}}));
 		prepararPerfil(dir);
 		const r = revisarPerfil(dir);
-		expect(r).toEqual({permisos: '700', credenciales_apagadas: true, autollenado_apagado: true});
+		// En Windows no hay bits de permisos POSIX (NTFS usa ACL y Node siempre reporta 666): ahí se revisa el resto.
+		const posix = process.platform !== 'win32';
+		expect(r).toEqual({permisos: posix ? '700' : r.permisos, credenciales_apagadas: true, autollenado_apagado: true});
 		const pref = JSON.parse(readFileSync(join(dir, 'Default', 'Preferences'), 'utf8'));
 		expect(pref.intl.accept_languages).toBe('es-MX');
-		expect((statSync(join(dir, 'Default', 'Preferences')).mode & 0o777).toString(8)).toBe('600');
+		if (posix) expect((statSync(join(dir, 'Default', 'Preferences')).mode & 0o777).toString(8)).toBe('600');
 		rmSync(join(dir, '..'), {recursive: true, force: true});
 	});
 });

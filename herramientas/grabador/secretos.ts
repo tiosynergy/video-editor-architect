@@ -162,6 +162,10 @@ export const PATRONES: readonly Patron[] = [
 
 /** Palabras que anuncian un secreto cerca. */
 export const ETIQUETA_SECRETO = /(?<![A-Za-z0-9])(?:api[\s_-]?key|apikey|access[\s_-]?key|secret[\s_-]?key|private[\s_-]?key|key|keys|token|tokens|secret|secrets|secreto|clave|password|passwd|contraseña|bearer|authorization|credential|credencial)(?![A-Za-z0-9])/i;
+/** Las mismas etiquetas en ucraniano y ruso ("Пароль:", "API-ключ", "токен"), para el OCR en cirílico. */
+export const ETIQUETA_SECRETO_CIR = /(?<!\p{L})(?:пароль|паролі|паролю|пароля|паролей|ключ|ключі|ключа|ключів|ключей|токен|токени|токена|токенів|токены|токенов|секрет|секрети|секрета|секретний|секретна|секретный|секретная|облікові\s+дані|учетные\s+данные|код\s+доступу|код\s+доступа)(?!\p{L})/iu;
+/** ¿El texto trae una etiqueta de secreto (en latín o en cirílico)? */
+export const tieneEtiquetaSecreto = (t: string): boolean => ETIQUETA_SECRETO.test(t) || ETIQUETA_SECRETO_CIR.test(t);
 
 const VALOR_LARGO = /(?<![A-Za-z0-9_\-+/=.])[A-Za-z0-9_\-+/=.]{24,}(?![A-Za-z0-9_\-+/=.])/g;
 
@@ -204,7 +208,7 @@ export function buscarSecretos(texto: string): Coincidencia[] {
 /** Cadenas largas con pinta de secreto en un texto que trae (o tiene al lado) una etiqueta key/token/secret. */
 export function buscarJuntoAEtiqueta(texto: string, etiquetaCerca = false): Coincidencia[] {
 	const t = normalizarOcr(texto);
-	if (!etiquetaCerca && !ETIQUETA_SECRETO.test(t)) return [];
+	if (!etiquetaCerca && !tieneEtiquetaSecreto(t)) return [];
 	const salida: Coincidencia[] = [];
 	for (const m of t.matchAll(VALOR_LARGO)) {
 		if (pareceSecreto(m[0])) salida.push({tipo: 'cadena larga junto a key/token/secret', valor: m[0], inicio: m.index ?? 0, fin: (m.index ?? 0) + m[0].length});
@@ -285,7 +289,7 @@ export function hallazgosEnCuadro(cajas: readonly CajaOcr[], aspecto = 16 / 10):
 	const tramos = tramosDeTexto(cajas, aspecto);
 	for (const t of tramos) for (const c of buscarSecretos(t.texto)) agregar(c, t.caja);
 	for (const t of tramos) {
-		if (!ETIQUETA_SECRETO.test(normalizarOcr(t.texto))) continue;
+		if (!tieneEtiquetaSecreto(normalizarOcr(t.texto))) continue;
 		for (const c of buscarJuntoAEtiqueta(t.texto, true)) agregar(c, t.caja);
 		for (const o of tramos) {
 			if (o === t) continue;
@@ -539,7 +543,7 @@ export function estadoRevision(dirDemo: string): {estado: EstadoRevision; motivo
 		...(existsSync(join(dirDemo, 'capturas'))
 			? readdirSync(join(dirDemo, 'capturas'))
 					.filter((n) => /\.(png|jpe?g)$/i.test(n) && !n.startsWith('explorar-'))
-					.map((n) => join('capturas', n))
+					.map((n) => `capturas/${n}`)
 			: []),
 	];
 	const sinEscanear = usables.filter((a) => !escaneados.has(a));
