@@ -20,6 +20,8 @@ export type ArchivoFuente = {
 	/** Ruta desde la raíz del proyecto. Es la misma para staticFile(), porque public/biblioteca → biblioteca. */
 	ruta: string;
 	sha256: string;
+	/** Otras salidas válidas del instanciado en otra plataforma (herramientas/lib/fuentes-ofl.ts: Inter en Windows x64). */
+	sha256Alternos?: readonly string[];
 };
 
 export type CandidataFuente = {
@@ -104,15 +106,18 @@ export const CANDIDATAS: Readonly<Record<IdFuente, CandidataFuente>> = {
 			600: {
 				ruta: 'biblioteca/fuentes/inter/Inter-SemiBold.ttf',
 				sha256: '4e2353ba2b6a3514acdfe5d2409ad59468bb4d0b8ee01aabf03120ecf2dae95a',
+				sha256Alternos: ['a9801cb4bc6c57ed2e918935249ec8a68d9ed398ee5da891df2fe391a5e5a27e'],
 			},
 			// 700: entre 600 (menos tinta que la tuya) y 800 (15 % más tinta) en la comparación de tipografía de estilo.json.
 			700: {
 				ruta: 'biblioteca/fuentes/inter/Inter-Bold.ttf',
 				sha256: 'd289ec2c941d44e340fdc16adae7e82dbb3674c3ce6ed7d7c0d5d0558f5aa73e',
+				sha256Alternos: ['42eb54f7b7d5157f6b53139a5676433637e345a9866e0461edf5a1e48226fd5b'],
 			},
 			800: {
 				ruta: 'biblioteca/fuentes/inter/Inter-ExtraBold.ttf',
 				sha256: '0a63d47e990a5107e1fa64c5c904458fdebf11c86f3a56f9c0e07a42bd8f13e7',
+				sha256Alternos: ['a2ab6c0a66194f4af2283c111c62f1bd9a6c8019e010f50f608bcbdfa4812654'],
 			},
 		},
 		pesoBase: 600,

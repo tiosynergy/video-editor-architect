@@ -184,7 +184,7 @@ describe.runIf(HAY_FUENTES)('fuentes candidatas (src/estilo/fuentes.ts y bibliot
 		for (const id of IDS_FUENTE) {
 			for (const archivo of Object.values(CANDIDATAS[id].archivos)) {
 				const sha = createHash('sha256').update(readFileSync(join(RAIZ, archivo.ruta))).digest('hex');
-				expect(sha, archivo.ruta).toBe(archivo.sha256);
+				expect([archivo.sha256, ...(archivo.sha256Alternos ?? [])], archivo.ruta).toContain(sha);
 			}
 		}
 	});
