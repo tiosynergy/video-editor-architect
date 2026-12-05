@@ -15,7 +15,7 @@
  * escriben las herramientas en la EDL (`edicion.estilos.*`) al armarla.
  */
 import {existsSync, readFileSync} from 'node:fs';
-import {join, relative} from 'node:path';
+import {join, relative, sep} from 'node:path';
 import {z} from 'zod';
 import {GUIA_REELS, type DecisionZona} from '../../src/estilo/zona-segura.ts';
 import {leerCreador, RAIZ_CREADOR} from './creador.ts';
@@ -110,7 +110,7 @@ export const MOTOR_NEUTRO: PerfilMotor = Object.freeze({
 	origen: {estilo: null, archivo: null, claves: []},
 }) as PerfilMotor;
 
-const rel = (raiz: string, ruta: string): string => relative(raiz, ruta) || ruta;
+const rel = (raiz: string, ruta: string): string => relative(raiz, ruta).split(sep).join('/') || ruta;
 
 /** Ruta del perfil de un estilo. */
 export const rutaPerfil = (id: string, raiz: string = RAIZ_CREADOR): string => join(raiz, 'estilo', 'estilos', id, 'perfil.json');

@@ -47,6 +47,7 @@ import {basename, dirname, join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {correr, esPrincipal, fallo} from '../lib/fallo.ts';
 import {RAIZ} from '../lib/manifest.ts';
+import {argvTsx} from '../lib/tsx.ts';
 
 // ───────────────────────────── Rutas ─────────────────────────────
 
@@ -56,7 +57,6 @@ export const RUTA_CORPUS = join(RAIZ, 'estilo', 'corpus.json');
 export const RUTA_MUESTRA = join(RAIZ, 'estilo', 'muestra.json');
 export const RUTA_MINI_ESTILO = join(RAIZ, 'estilo', 'mini-estilo.json');
 export const RUTA_PARES = join(RAIZ, 'pruebas', 'pares.json');
-const TSX_LOCAL = join(RAIZ, 'node_modules', '.bin', 'tsx');
 
 /** Desde esta fecha (UTC) y en 1440×2560, un reel es "reciente" para subtítulos y layout (plan: jun–sep, 1440p). */
 export const DESDE_RECIENTES = '2026-06-01';
@@ -475,9 +475,9 @@ export function correrTsx(script: string, args: string[], rutaLog: string, timeo
 	mkdirSync(dirname(rutaLog), {recursive: true});
 	const log = createWriteStream(rutaLog);
 	const t0 = performance.now();
-	const [cmd, pre] = existsSync(TSX_LOCAL) ? [TSX_LOCAL, [] as string[]] : ['npx', ['tsx']];
+	const [cmd, argv] = argvTsx(script, args);
 	return new Promise((resolver) => {
-		const hijo = spawn(cmd, [...pre, script, ...args], {cwd: RAIZ, stdio: ['ignore', 'pipe', 'pipe']});
+		const hijo = spawn(cmd, argv, {cwd: RAIZ, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
 		let cola = '';
 		const guardar = (d: Buffer) => {
 			log.write(d);

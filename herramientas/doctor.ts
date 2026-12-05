@@ -26,6 +26,7 @@ import {
 	binarioVision,
 	comoInstalar,
 	ejecutable,
+	ENV_PYTHON_UTF8,
 	MODELO_VAD,
 	MODELO_WHISPER,
 	motorVision,
@@ -92,7 +93,7 @@ type Resultado = {ok: boolean; salida: string; noExiste: boolean};
 
 /** Corre un comando sin shell y sin las llaves en su entorno (ninguno de estos programas las necesita). */
 function ejecutar(comando: string, args: string[], timeoutMs = 30_000): Resultado {
-	const env = {...process.env};
+	const env: NodeJS.ProcessEnv = {...process.env, ...ENV_PYTHON_UTF8};
 	for (const nombre of LLAVES) delete env[nombre];
 	const r = spawnSync(comando, args, {
 		encoding: 'utf8',

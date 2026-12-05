@@ -17,6 +17,8 @@
  * ahí este hook es la única barrera para playwright-cli.
  */
 import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const VERBOS_PERMITIDOS = new Set(['open', 'goto', 'snapshot', 'click', 'type', 'press', 'screenshot', 'close', 'list']);
 const OPCIONES_PROHIBIDAS = /^--?(profile|persistent|config|user-data-dir|extension|cdp|cdp-endpoint|storage-state|isolated)(=|$)/i;
@@ -218,6 +220,9 @@ function principal() {
 	process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+// ¿Se corre como programa (node vigilar-bash.mjs) y no importado por las pruebas? Se comparan rutas del sistema:
+// en Windows argv[1] trae "\" y la URL "/", así que comparar el final de la URL con split('/') nunca coincidía.
+const normalizar = (ruta) => (process.platform === 'win32' ? ruta.toLowerCase() : ruta);
+if (process.argv[1] && normalizar(resolve(process.argv[1])) === normalizar(fileURLToPath(import.meta.url))) {
 	principal();
 }

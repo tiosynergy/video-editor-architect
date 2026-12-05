@@ -24,6 +24,9 @@ export const HAY_FUENTES = (() => {
 /** Fixtures de video y demos (pruebas/fixtures/, no se versionan). */
 export const HAY_FIXTURES = hay('pruebas/fixtures/clip-6s.mp4') && hay('pruebas/fixtures/f7-claude-code.json');
 
+/** Lo que usan las EDL de prueba (pruebas/edl/f0-*.json → public/fx/…): clip, sticker con alfa y SFX. */
+export const HAY_FIXTURES_EDL = ['clip-6s.mp4', 'sticker.png', 'pop.mp3'].every((a) => hay(`pruebas/fixtures/${a}`));
+
 /** ¿El catálogo (JSON con lista, o con `archivos` o `memes`) trae al menos una fila? */
 export function catalogoConDatos(rel: string): boolean {
 	if (!hay(rel)) return false;

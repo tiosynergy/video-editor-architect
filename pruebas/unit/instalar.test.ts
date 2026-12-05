@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Enrique Rocha (@soyenriquerocha)
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
+import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {
 	argvBrew,
@@ -79,7 +80,7 @@ describe('plan por sistema', () => {
 		expect(paso(pasos, 'swift').accion).toEqual({tipo: 'manual', instruccion: 'xcode-select --install'});
 		const vision = paso(pasos, 'vision-swift');
 		expect(vision.dependeDe).toEqual(['swift']);
-		expect(argvsDe([vision]).map((a) => a[1].split('/').pop())).toEqual(['compilar.sh', 'compilar-cara.sh', 'compilar-recortar.sh']);
+		expect(argvsDe([vision]).map((a) => a[1].split(/[\\/]/).pop())).toEqual(['compilar.sh', 'compilar-cara.sh', 'compilar-recortar.sh']);
 	});
 
 	it('mac con todo listo salvo yt-dlp: un solo paso', () => {
@@ -117,7 +118,7 @@ describe('plan por sistema', () => {
 			const venv = paso(pasos, 'venv');
 			expect(venv.dependeDe).toEqual(['uv']);
 			expect(argvsDe([venv])).toEqual([
-				['uv', 'venv', '/proyecto/.venv', '--python', '3.12'],
+				['uv', 'venv', join('/proyecto', '.venv'), '--python', '3.12'],
 				['uv', 'pip', 'install', '--python', e.python, '-r', expect.stringMatching(/requirements\.txt$/)],
 			]);
 			expect(paso(pasos, 'fuentes').dependeDe).toEqual(['venv']);
@@ -272,7 +273,7 @@ describe('resumen y PATH', () => {
 	it('agrega las carpetas de winget o de ~/.local/bin si existen', () => {
 		const existe = () => true;
 		expect(pathAmpliado({PATH: 'C:\\Windows', LOCALAPPDATA: 'C:\\L'}, 'windows', 'C:\\casa', existe).split(';')).toHaveLength(2);
-		expect(pathAmpliado({PATH: '/usr/bin'}, 'linux', '/casa', existe)).toBe('/usr/bin:/casa/.local/bin:/casa/.cargo/bin');
+		expect(pathAmpliado({PATH: '/usr/bin'}, 'linux', '/casa', existe)).toBe(['/usr/bin', join('/casa', '.local', 'bin'), join('/casa', '.cargo', 'bin')].join(':'));
 		expect(pathAmpliado({PATH: '/usr/bin'}, 'linux', '/casa', () => false)).toBe('/usr/bin');
 	});
 });
