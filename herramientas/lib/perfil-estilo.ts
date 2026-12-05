@@ -50,6 +50,13 @@ export const RitmoMotorEsquema = z.looseObject({
 	tarjetas_con_emoji: z.number().min(0).max(1).optional(),
 	fuente: Decision,
 });
+/** Zooms de edición (punch-in) que pide el estilo: lib/director/zooms.ts. */
+export const ZoomsMotorEsquema = z.looseObject({
+	por_min: z.number().min(0).max(20),
+	escala: z.number().min(1.05).max(1.5).optional(),
+	transicion: z.enum(['corte', 'suave']).optional(),
+	decision: Decision,
+});
 /** Una decisión fechada del estilo (cita y contexto): solo documenta, el motor no la lee. */
 export const DecisionFechadaEsquema = z.looseObject({fecha: z.string(), tema: z.string(), cita: z.string().optional(), nota: z.string().optional()});
 
@@ -63,6 +70,8 @@ export const PerfilMotorEsquema = z.looseObject({
 	zona: ZonaMotorEsquema,
 	/** Ritmo objetivo del director (null: el medido en estilo/estilo.json → ritmo). */
 	ritmo: RitmoMotorEsquema.nullable(),
+	/** Zooms del director (null: lo medido en estilo/estilo.json → zooms.por_min; sin medida, ninguno). */
+	zooms: ZoomsMotorEsquema.nullable().optional(),
 	decisiones: z.array(DecisionFechadaEsquema),
 });
 
@@ -78,6 +87,7 @@ export const PerfilMotorParcialEsquema = PerfilMotorEsquema.extend({
 	aires: AiresMotorEsquema.nullable().optional(),
 	zona: ZonaMotorEsquema.partial().optional(),
 	ritmo: RitmoMotorEsquema.nullable().optional(),
+	zooms: ZoomsMotorEsquema.nullable().optional(),
 	decisiones: z.array(DecisionFechadaEsquema).optional(),
 });
 
@@ -106,6 +116,7 @@ export const MOTOR_NEUTRO: PerfilMotor = Object.freeze({
 	aires: {hueco_minimo_s: 0.3, umbral_sobre_piso_db: 12, quitar_sueltos_s: 0, decision: 'motor neutro: valores por defecto de cortes.ts sin calibración'},
 	zona: ZONA_NEUTRA,
 	ritmo: null,
+	zooms: null,
 	decisiones: [],
 	origen: {estilo: null, archivo: null, claves: []},
 }) as PerfilMotor;
@@ -144,12 +155,13 @@ export function leerPerfilMotor(opciones: {raiz?: string; estilo?: string} = {})
 		throw fallo('leer el perfil del estilo', `${rel(raiz, ruta)} trae un "motor" con forma mala (${detalle})`, 'corrígelo (forma en herramientas/lib/perfil-estilo.ts)', 2, r.error.issues);
 	}
 	const p = r.data;
-	const claves = (['velocidad', 'aires', 'zona', 'ritmo', 'decisiones'] as const).filter((k) => p[k] !== undefined);
+	const claves = (['velocidad', 'aires', 'zona', 'ritmo', 'zooms', 'decisiones'] as const).filter((k) => p[k] !== undefined);
 	return {
 		...base,
 		...(p.velocidad !== undefined ? {velocidad: p.velocidad} : {}),
 		...(p.aires !== undefined ? {aires: p.aires} : {}),
 		...(p.ritmo !== undefined ? {ritmo: p.ritmo} : {}),
+		...(p.zooms !== undefined ? {zooms: p.zooms} : {}),
 		...(p.decisiones !== undefined ? {decisiones: p.decisiones} : {}),
 		zona: {...base.zona, ...(p.zona ?? {})} as DecisionZona,
 		origen: {...base.origen, claves},
