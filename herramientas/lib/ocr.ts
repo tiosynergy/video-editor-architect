@@ -35,6 +35,7 @@ import {spawn, type ChildProcessWithoutNullStreams} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {basename, join} from 'node:path';
 import {createInterface} from 'node:readline';
+import {idiomaVozDe, leerCreador, type IdiomaVoz} from './creador.ts';
 import {fallo} from './fallo.ts';
 import {RAIZ} from './manifest.ts';
 import {comandoVision, comoInstalar, faltaParaVision, type ComandoVision} from './plataforma.ts';
@@ -45,6 +46,27 @@ export const RUTA_OCR = join(RAIZ, 'herramientas', 'bin', 'ocr');
 /** Programa y prefijo para correr el OCR con el motor que toque en este sistema. */
 export function comandoOcr(): ComandoVision {
 	return comandoVision('ocr', {raiz: RAIZ});
+}
+
+/**
+ * Idiomas del OCR (en orden de preferencia, como los pide ocr.swift) según el idioma de la voz del creador. Con voz en
+ * ucraniano o ruso el texto de sus reels va en cirílico: Vision recibe uk-UA/ru-RU y ocr.py cambia al modelo eslavo
+ * de PP-OCRv5 (cirílico + inglés). En español, inglés o auto, lo de siempre (es-MX, es-ES; Vision cubre el inglés).
+ */
+export function idiomasOcr(voz: IdiomaVoz): string[] {
+	if (voz === 'uk') return ['uk-UA', 'ru-RU', 'en-US'];
+	if (voz === 'ru') return ['ru-RU', 'uk-UA', 'en-US'];
+	if (voz === 'en') return ['en-US', 'es-MX'];
+	return ['es-MX', 'es-ES'];
+}
+
+/** Los idiomas del OCR para el creador de este proyecto (creador.json → idioma_voz → idioma); español si no se puede leer. */
+export function idiomasOcrDelCreador(): string[] {
+	try {
+		return idiomasOcr(idiomaVozDe(leerCreador()));
+	} catch {
+		return idiomasOcr('es');
+	}
 }
 
 /** Lanza el motor de OCR con sus argumentos (sin shell). */
@@ -104,6 +126,8 @@ export type OpcionesOcr = {
 	conservarPixeles?: boolean;
 	hilos?: number;
 	cpu?: boolean;
+	/** Idiomas en orden de preferencia ("uk-UA", "en-US"…). Por defecto, los del creador (`idiomasOcrDelCreador`). */
+	idiomas?: readonly string[];
 };
 
 export type ResultadoOcr = {cuadros: CuadroOcr[]; recorte: Rect; segundos: number};
@@ -214,6 +238,7 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 		'--ancho', String(recorte.w), '--alto', String(recorte.h),
 		'--fps', String(op.fps), '--modo', op.modo ?? 'accurate',
 		'--hilos', String(op.hilos ?? 2),
+		'--idiomas', (op.idiomas ?? idiomasOcrDelCreador()).join(','),
 	];
 	if (op.minAlto !== undefined) argsOcr.push('--min-alto', String(Math.min(1, Math.max(0, op.minAlto))));
 	if (op.palabrasCajas) argsOcr.push('--palabras-cajas');
