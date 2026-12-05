@@ -23,5 +23,8 @@ describe('preview static files', () => {
 		expect(pkg.dependencies['@remotion/player']).toBe(pkg.dependencies.remotion);
 		const ui = JSON.parse(readFileSync(join(REPO, 'ui', 'package.json'), 'utf8')) as {dependencies: Record<string, string>};
 		expect(Object.keys(ui.dependencies).filter((d) => d === 'remotion' || d.startsWith('@remotion/'))).toEqual([]);
+		// ../src is type-checked from ui/ too: React types (and their csstype) must come from the root, one copy.
+		const uiDev = (ui as unknown as {devDependencies: Record<string, string>}).devDependencies;
+		expect(uiDev['@types/react']).toBeUndefined();
 	});
 });
