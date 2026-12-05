@@ -1,0 +1,123 @@
+import 'server-only';
+import {spawn, type ChildProcess} from 'node:child_process';
+import type {CheckedCommand} from './commands';
+import {isValidSlug} from './root';
+
+/**
+ * Word edits («опусти стикер ниже») go to the creator's own Claude Code, headless (`claude -p`), with the
+ * repository's /adjust skill. The request text goes on stdin, never on the command line: the arguments below are
+ * constants, so running through a shell (needed for claude.cmd on Windows) cannot be injected.
+ * Tools are limited to file edits and the CLI steps /adjust needs; anything else is denied (no prompts in -p).
+ */
+export const CLAUDE_TOOLS = [
+	'Read',
+	'Edit',
+	'Write',
+	'Glob',
+	'Grep',
+	'Skill',
+	'Bash(npx tsx herramientas/ajustar.ts:*)',
+	'Bash(npx tsx herramientas/render.ts:*)',
+	'Bash(npx tsx herramientas/qa.ts:*)',
+	'Bash(npx tsx herramientas/sfx/elegir.ts:*)',
+	'Bash(ls:*)',
+];
+
+export const CLAUDE_ARGS = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits', '--allowedTools', ...CLAUDE_TOOLS];
+
+const bin = () => process.env.CLAUDE_BIN || 'claude';
+
+export const MAX_REQUEST = 1000;
+
+/** Cleans the creator's request: no control characters, bounded length. */
+export function cleanRequest(text: string): string {
+	return text
+		.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ')
+		.replace(/[ \t]+/g, ' ')
+		.trim()
+		.slice(0, MAX_REQUEST);
+}
+
+export function adjustPrompt(slug: string, version: number, request: string): string {
+	return [
+		`Выполни скилл /adjust (.claude/skills/adjust/SKILL.md) для проекта proyectos/${slug}, последняя версия v${version}.`,
+		`Правка автора: «${request}»`,
+		'Ты работаешь без собеседника, из интерфейса MG-Studio: не задавай вопросов. Если правку можно понять по-разному, выбери самое вероятное прочтение и назови его.',
+		'Не делай git-коммитов и не трогай версии, которые уже есть. Отрендери новую версию (render и qa), как написано в скилле.',
+		'В конце коротко по-русски: что изменил (с числами) и номер новой версии.',
+	].join('\n');
+}
+
+export function claudeJob(slug: string, version: number, request: string): CheckedCommand & {prompt: string} {
+	if (!isValidSlug(slug)) throw new Error(`неверный slug: ${slug}`);
+	if (!Number.isInteger(version) || version < 1) throw new Error('нет версии, которую можно править');
+	const text = cleanRequest(request);
+	if (text.length < 3) throw new Error('опиши правку словами');
+	return {command: 'claude-adjust', args: [slug, `v${version}`], heavy: true, label: 'Правка словами', slug, prompt: adjustPrompt(slug, version, text)};
+}
+
+/** Windows runs claude.cmd through cmd.exe, which splits on spaces: quote the (constant) arguments there. */
+export const shellArgs = (args: readonly string[], win = process.platform === 'win32'): string[] => (win ? args.map((a) => (/[\s()*&|<>^]/.test(a) ? `"${a}"` : a)) : [...args]);
+
+export function spawnClaude(cwd: string, prompt: string): ChildProcess {
+	const child = spawn(bin(), shellArgs(CLAUDE_ARGS), {cwd, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}, windowsHide: true, shell: process.platform === 'win32'});
+	child.stdin?.end(prompt, 'utf8');
+	return child;
+}
+
+type Block = {type?: string; text?: string; name?: string; input?: Record<string, unknown>};
+type StreamEvent = {type?: string; subtype?: string; message?: {content?: Block[] | string}; result?: string; is_error?: boolean; total_cost_usd?: number; num_turns?: number};
+
+const short = (v: unknown, n = 90) => {
+	const s = typeof v === 'string' ? v : JSON.stringify(v ?? '');
+	return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+};
+
+function toolLine(b: Block): string {
+	const i = b.input ?? {};
+	const what = i.command ?? i.file_path ?? i.pattern ?? i.skill ?? '';
+	return `▶ ${b.name ?? 'инструмент'}${what ? ` ${short(what)}` : ''}`;
+}
+
+/** One line of `--output-format stream-json` → the lines to show in the job log ("▶ …" lines become the stage). */
+export function claudeLines(raw: string): string[] {
+	let e: StreamEvent;
+	try {
+		e = JSON.parse(raw) as StreamEvent;
+	} catch {
+		return raw.trim() ? [raw] : [];
+	}
+	if (e.type === 'system' && e.subtype === 'init') return ['Claude Code запущен'];
+	if (e.type === 'assistant' && Array.isArray(e.message?.content)) {
+		return e.message.content.flatMap((b) => (b.type === 'text' && b.text ? b.text.split('\n') : b.type === 'tool_use' ? [toolLine(b)] : []));
+	}
+	if (e.type === 'result') {
+		const cost = typeof e.total_cost_usd === 'number' ? ` · ${e.num_turns ?? '?'} шагов · $${e.total_cost_usd.toFixed(2)}` : '';
+		return [`Итог${e.is_error ? ' (ошибка)' : ''}${cost}:`, ...(e.result ?? '').split('\n')];
+	}
+	return [];
+}
+
+/** `claude --version`, or null when Claude Code is not installed / not on PATH. */
+export function claudeVersion(timeoutMs = 15_000): Promise<string | null> {
+	return new Promise((resolve) => {
+		let out = '';
+		let child: ChildProcess;
+		try {
+			child = spawn(bin(), ['--version'], {windowsHide: true, shell: process.platform === 'win32'});
+		} catch {
+			resolve(null);
+			return;
+		}
+		const timer = setTimeout(() => child.kill(), timeoutMs);
+		child.stdout?.on('data', (c: Buffer) => (out += c.toString('utf8')));
+		child.on('error', () => {
+			clearTimeout(timer);
+			resolve(null);
+		});
+		child.on('close', (code) => {
+			clearTimeout(timer);
+			resolve(code === 0 && out.trim() ? out.trim().split('\n')[0]! : null);
+		});
+	});
+}

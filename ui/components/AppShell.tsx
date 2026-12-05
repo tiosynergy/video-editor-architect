@@ -24,11 +24,11 @@ function Shell({children}: {children: ReactNode}) {
 
 	return (
 		<>
-			<Header aria-label="RadFlow Studio">
+			<Header aria-label="MG-Studio">
 				<SkipToContent />
 				<HeaderMenuButton aria-label={navOpen ? 'Закрыть меню' : 'Открыть меню'} onClick={() => setNavOpen((v) => !v)} isActive={navOpen} isCollapsible />
-				<HeaderName as={Link} href="/" prefix="RadFlow">
-					Studio
+				<HeaderName as={Link} href="/" prefix="">
+					MG-Studio
 				</HeaderName>
 				<HeaderGlobalBar>
 					<HeaderGlobalAction aria-label={active ? `Задачи: ${active} активных` : 'Задачи'} isActive={panelOpen} onClick={() => setPanelOpen(!panelOpen)} tooltipAlignment="end">

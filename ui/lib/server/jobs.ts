@@ -4,20 +4,22 @@ import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import type {JobStatus, JobView} from '@/lib/shared/types';
+import {claudeLines, spawnClaude} from './claude';
 import type {CheckedCommand} from './commands';
 import {repoRoot} from './root';
 
 const MAX_LOG_LINES = 2000;
 const MAX_JOBS_KEPT = 50;
 
-type Job = JobView & {log: string[]; child: ChildProcess | null; heavy: boolean};
+/** prompt: a word edit for the local Claude Code (lib/server/claude.ts) instead of a reel.ts command. */
+type Job = JobView & {log: string[]; child: ChildProcess | null; heavy: boolean; prompt: string | null};
 type Listener = (event: {type: 'line'; line: string} | {type: 'status'; job: JobView}) => void;
 
 type Store = {jobs: Job[]; listeners: Map<string, Set<Listener>>};
 
 // One store per server process (survives hot reload in dev).
-const g = globalThis as unknown as {__radflowJobs?: Store};
-const store: Store = (g.__radflowJobs ??= {jobs: [], listeners: new Map()});
+const g = globalThis as unknown as {__mgStudioJobs?: Store};
+const store: Store = (g.__mgStudioJobs ??= {jobs: [], listeners: new Map()});
 
 const view = (j: Job): JobView => ({
 	id: j.id,
@@ -70,33 +72,38 @@ function tsxCli(root: string): string {
 function start(job: Job): void {
 	const root = repoRoot();
 	const cli = tsxCli(root);
-	if (!existsSync(cli)) {
+	if (job.prompt === null && !existsSync(cli)) {
 		pushLine(job, `Не найден tsx в ${cli}. Следующий шаг: запусти npm install в корне репозитория.`);
 		setStatus(job, 'failed', 1);
 		pump();
 		return;
 	}
 	setStatus(job, 'running');
-	const child = spawn(process.execPath, [cli, join('herramientas', 'reel.ts'), job.command, ...job.args], {
-		cwd: root,
-		env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
-		windowsHide: true,
-	});
+	const child =
+		job.prompt !== null
+			? spawnClaude(root, job.prompt)
+			: spawn(process.execPath, [cli, join('herramientas', 'reel.ts'), job.command, ...job.args], {
+					cwd: root,
+					env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
+					windowsHide: true,
+				});
 	job.child = child;
+	// Claude Code prints one JSON event per line (stream-json): turn them into readable lines.
+	const outLine = (line: string) => (job.prompt !== null ? claudeLines(line).forEach((l) => pushLine(job, l)) : pushLine(job, line));
 	let carry = {out: '', err: ''};
 	const onData = (key: 'out' | 'err') => (chunk: Buffer) => {
 		const text = carry[key] + chunk.toString('utf8');
 		const parts = text.split('\n');
 		carry = {...carry, [key]: parts.pop() ?? ''};
-		for (const p of parts) pushLine(job, p);
+		for (const p of parts) (key === 'out' ? outLine : (l: string) => pushLine(job, l))(p);
 	};
 	child.stdout?.on('data', onData('out'));
 	child.stderr?.on('data', onData('err'));
 	child.on('error', (err) => {
-		pushLine(job, `Не удалось запустить: ${err.message}`);
+		pushLine(job, job.prompt !== null ? `Не удалось запустить Claude Code (${err.message}). Следующий шаг: установи Claude Code и проверь, что команда claude работает в терминале.` : `Не удалось запустить: ${err.message}`);
 	});
 	child.on('close', (code) => {
-		if (carry.out) pushLine(job, carry.out);
+		if (carry.out) outLine(carry.out);
 		if (carry.err) pushLine(job, carry.err);
 		job.child = null;
 		if (job.status !== 'cancelled') setStatus(job, code === 0 ? 'done' : 'failed', code ?? 1);
@@ -115,7 +122,7 @@ function pump(): void {
 	}
 }
 
-export function enqueue(cmd: CheckedCommand): JobView {
+export function enqueue(cmd: CheckedCommand & {prompt?: string}): JobView {
 	const job: Job = {
 		id: randomUUID(),
 		command: cmd.command,
@@ -132,6 +139,7 @@ export function enqueue(cmd: CheckedCommand): JobView {
 		log: [],
 		child: null,
 		heavy: cmd.heavy,
+		prompt: cmd.prompt ?? null,
 	};
 	store.jobs.push(job);
 	while (store.jobs.length > MAX_JOBS_KEPT) {

@@ -44,10 +44,17 @@ export function PreviewPanel({slug, project, mode, onMode, video, seek, onTime, 
 	const [error, setError] = useState<string | null>(null);
 	const videoRef = useRef<HTMLVideoElement>(null);
 
-	// Keep the source valid when versions appear or disappear.
+	// Keep the source valid when versions appear or disappear; a new version (a word edit, a draft) is shown at once.
+	const newest = project.versions.at(-1);
+	const [seenNewest, setSeenNewest] = useState(newest);
 	useEffect(() => {
+		if (newest !== undefined && newest !== seenNewest) {
+			setSeenNewest(newest);
+			setSource(`v${newest}`);
+			return;
+		}
 		setSource((s) => (s && project.previewSources.includes(s) ? s : defaultSource(project)));
-	}, [project]);
+	}, [project, newest, seenNewest]);
 
 	useEffect(() => {
 		if (mode !== 'live' || !source) return;

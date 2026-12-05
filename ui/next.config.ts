@@ -3,7 +3,7 @@ import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 /**
- * RadFlow Studio runs only on the creator's machine (127.0.0.1): it reads the repository one folder up
+ * MG-Studio runs only on the creator's machine (127.0.0.1): it reads the repository one folder up
  * and launches the same CLI (herramientas/reel.ts) that Claude Code uses.
  *
  * The preview (Remotion Player) renders the real composition from ../src, so Turbopack's root is the repository.

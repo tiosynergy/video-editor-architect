@@ -132,5 +132,5 @@ export function setStyleState(id: string, estado: StyleState): void {
 	writeJson(registryPath(), registry);
 	const perfilPath = join(styleDir(id), 'perfil.json');
 	if (existsSync(perfilPath)) writeJson(perfilPath, {...readJson(perfilPath), estado});
-	appendHistory(styleDir(id), `- ${today()}: estado → ${estado} (RadFlow Studio).`);
+	appendHistory(styleDir(id), `- ${today()}: estado → ${estado} (MG-Studio).`);
 }

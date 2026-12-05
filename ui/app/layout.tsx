@@ -9,7 +9,7 @@ const sans = IBM_Plex_Sans({subsets: ['latin', 'cyrillic', 'cyrillic-ext'], weig
 const mono = IBM_Plex_Mono({subsets: ['latin', 'cyrillic'], weight: ['400'], variable: '--rf-mono', display: 'swap'});
 
 export const metadata: Metadata = {
-	title: 'RadFlow Studio',
+	title: 'MG-Studio',
 	description: 'Локальный интерфейс video-editor-architect: от сырого видео до готового рилса',
 };
 

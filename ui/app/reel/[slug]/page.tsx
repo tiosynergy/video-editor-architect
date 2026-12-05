@@ -11,6 +11,7 @@ import {Minimap} from '@/components/reel/Minimap';
 import {PreviewPanel, type PreviewMode, type SeekRequest} from '@/components/reel/PreviewPanel';
 import {TranscriptPanel} from '@/components/reel/TranscriptPanel';
 import {VersionsTab} from '@/components/reel/VersionsTab';
+import {WordEditPanel} from '@/components/reel/WordEditPanel';
 import {STEPS, stageTag, stepIndex} from '@/components/stage';
 import type {JobView, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
@@ -187,7 +188,10 @@ export default function ReelPage() {
 			<div className="rf-workspace">
 				<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
 
-				<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
+				<div className="rf-stack" style={{gap: '1rem'}}>
+					<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
+					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} /> : null}
+				</div>
 
 				<section className="rf-panel">
 					<Tabs>

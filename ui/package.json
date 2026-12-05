@@ -1,5 +1,5 @@
 {
-  "name": "radflow-studio",
+  "name": "mg-studio",
   "version": "0.1.0",
   "private": true,
   "description": "Local web UI for video-editor-architect (Next.js + Carbon). Runs on your machine only.",

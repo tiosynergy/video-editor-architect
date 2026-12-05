@@ -1,6 +1,6 @@
 /**
  * Prints the EDL that `build-edl` would write right now (subtítulos + direccion.json), without writing anything.
- * RadFlow Studio uses it to preview the director's work before a draft is rendered.
+ * MG-Studio uses it to preview the director's work before a draft is rendered.
  *
  *   node node_modules/tsx/dist/cli.mjs ui/scripts/preview-edl.ts <slug>     (cwd = repository root)
  */
