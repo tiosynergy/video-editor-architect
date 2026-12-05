@@ -50,6 +50,7 @@ import {
 	validarSlug,
 } from '../../herramientas/lib/manifest.ts';
 import {HAY_FIXTURES} from './requisitos.ts';
+import {TSX_CLI} from '../../herramientas/lib/tsx.ts';
 
 const FIXTURE = join(RAIZ, 'pruebas', 'fixtures', 'clip-6s.mp4');
 
@@ -493,7 +494,7 @@ describe('CLI de ingesta con un clip HLG real (generado al vuelo)', () => {
 		expect(s.video.hdr).toBe(true);
 
 		const slug = '_prueba-unit-hdr';
-		const cli = spawnSync('npx', ['tsx', 'herramientas/ingesta.ts', clip, '--slug', slug], {cwd: RAIZ, encoding: 'utf8'});
+		const cli = spawnSync(process.execPath, [TSX_CLI, 'herramientas/ingesta.ts', clip, '--slug', slug], {cwd: RAIZ, encoding: 'utf8'});
 		expect(cli.status).toBe(2);
 		expect(cli.stderr.trim().split('\n').at(-1)).toMatch(/^No pude preparar hlg\.mp4: es un video HDR \(HLG, arib-std-b67\).+\. Siguiente paso: .+\.$/);
 		expect(existsSync(join(RAIZ, 'proyectos', slug))).toBe(false);

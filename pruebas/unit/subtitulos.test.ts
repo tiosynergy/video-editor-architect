@@ -56,6 +56,7 @@ import {
 	type TramoBase,
 } from '../../herramientas/subtitulos.ts';
 import {HAY_FUENTES} from './requisitos.ts';
+import {TSX_CLI} from '../../herramientas/lib/tsx.ts';
 
 const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
 /** Quita los avisos que npm/npx imprime según la configuración de la máquina (no son del editor). */
@@ -403,7 +404,14 @@ describe.runIf(HAY_FUENTES)('agrupador: forma de los subtítulos', () => {
 		expect(textos(sin.subtitulos)).toEqual(['cómo Claude', 'Code puede programar']); // empate: sin vocabulario lo parte
 		const con = agruparSubtitulos(palabras, tramo, ESTILO, {...PARAMETROS_POR_DEFECTO, terminos: ['Claude Code']}, medidorFalso(10));
 		expect(textos(con.subtitulos)).toEqual(['cómo Claude Code', 'puede programar']);
-		expect(leerTerminos(join(RAIZ, 'biblioteca', 'vocabulario.json')).terminos).toContain('Claude Code');
+		const dirVocabulario = mkdtempSync(join(tmpdir(), 'editor-vocabulario-'));
+		try {
+			const ruta = join(dirVocabulario, 'vocabulario.json');
+			writeFileSync(ruta, JSON.stringify({terminos: ['Claude Code', 'Remotion'], correcciones: {}}));
+			expect(leerTerminos(ruta).terminos).toEqual(['Claude Code']); // una sola palabra no se protege
+		} finally {
+			rmSync(dirVocabulario, {recursive: true, force: true});
+		}
 	});
 });
 
@@ -634,7 +642,8 @@ describe.runIf(HAY_FUENTES)('generarSubtitulos (proyectos/<slug>/subtitulos.json
 		expect(archivo.origen.keep).toBe('cortes.json');
 		expect(archivo.origen.ancho_max).toContain('supuesto');
 		expect(archivo.avisos.join(' ')).toContain('sin mini-estilo');
-		expect(archivo.parametros.terminos_sin_partir).toContain('Claude Code');
+		// Los términos salen de biblioteca/vocabulario.json del repo (los del creador; vacío en la plantilla).
+		expect(archivo.parametros.terminos_sin_partir).toEqual(leerTerminos(join(RAIZ, 'biblioteca', 'vocabulario.json')).terminos);
 		// Entra tal cual en una EDL válida con la duración de la base.
 		const edl = {...edicionVacia, duracion_s: FIX.duracionBase, subtitulos: archivo.subtitulos};
 		const v = EdicionValidada.safeParse(edl);
@@ -819,13 +828,13 @@ describe.runIf(HAY_FUENTES)('generarSubtitulos (proyectos/<slug>/subtitulos.json
 
 describe.runIf(HAY_FUENTES)('CLI', () => {
 	it('sin slug sale con código 2 y una sola frase con siguiente paso', () => {
-		const r = spawnSync('npx', ['tsx', 'herramientas/subtitulos.ts'], {cwd: RAIZ, encoding: 'utf8'});
+		const r = spawnSync(process.execPath, [TSX_CLI, 'herramientas/subtitulos.ts'], {cwd: RAIZ, encoding: 'utf8'});
 		expect(r.status).toBe(2);
 		expect(sinAvisosNpm(r.stderr)).toMatch(FORMATO);
 	});
 
 	it('--min-palabras fuera de 1–3 sale con código 2', () => {
-		const r = spawnSync('npx', ['tsx', 'herramientas/subtitulos.ts', 'x', '--min-palabras', '4'], {cwd: RAIZ, encoding: 'utf8'});
+		const r = spawnSync(process.execPath, [TSX_CLI, 'herramientas/subtitulos.ts', 'x', '--min-palabras', '4'], {cwd: RAIZ, encoding: 'utf8'});
 		expect(r.status).toBe(2);
 		expect(sinAvisosNpm(r.stderr)).toMatch(FORMATO);
 	});

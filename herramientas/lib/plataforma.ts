@@ -29,6 +29,13 @@ import {fileURLToPath} from 'node:url';
 /** Raíz del proyecto (sin importar manifest.ts, para que esto no arrastre dependencias). */
 export const RAIZ_PROYECTO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/**
+ * Entorno para todo Python que corremos: E/S en UTF-8. En Windows, sin esto, Python escribe stdout/stderr y abre
+ * archivos con la página de códigos del sistema (cp1251 en ruso, cp1252 en español) y los acentos y el cirílico
+ * llegan rotos o tronan con UnicodeEncodeError. En macOS y Linux (ya en UTF-8) no cambia nada.
+ */
+export const ENV_PYTHON_UTF8 = {PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1'} as const;
+
 export type Sistema = 'mac' | 'windows' | 'linux';
 type Entorno = Record<string, string | undefined>;
 
@@ -196,7 +203,7 @@ export function comandoVision(
 		requisitos: [python, script],
 		nombre: `herramientas/py/${herramienta}.py`,
 		comoInstalar: `prepara el .venv: ${INSTALAR_PY_VISION}`,
-		env: {EDITOR_MODELOS: rutaModelos(op.env ?? process.env), PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1'},
+		env: {EDITOR_MODELOS: rutaModelos(op.env ?? process.env), ...ENV_PYTHON_UTF8, PYTHONDONTWRITEBYTECODE: '1'},
 	};
 }
 

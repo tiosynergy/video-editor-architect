@@ -515,6 +515,8 @@ function dirDeDemo(slug: string, raiz: string): string {
 }
 
 const rel = (ruta: string) => relative(RAIZ, ruta) || ruta;
+/** Ruta relativa con "/" (la que se guarda en revision.json: igual en macOS, Linux y Windows). */
+const relativaPosix = (desde: string, ruta: string) => relative(desde, ruta).split(sep).join('/');
 const marcaDeTiempo = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-');
 
 /**
@@ -679,7 +681,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 		const ruta = join(dir, 'capturas', `${nombre}.png`);
 		const dims = await capturarViewport(estudio.pagina, ruta);
 		await estudio.cerrar();
-		const escaneo = await escanearImagen(ruta, relative(dir, ruta));
+		const escaneo = await escanearImagen(ruta, relativaPosix(dir, ruta));
 		if (modo === 'explorar') {
 			if (escaneo.hallazgos.length) {
 				taparEnPng(ruta, escaneo.hallazgos.map((h) => h.caja));
@@ -860,7 +862,7 @@ export async function grabar(op: {
 	// 5) OCR de secretos (toma y capturas) → revision.json.
 	const totalCuadros = codificado.cuadros;
 	registrarEscaneo(dir, await escanearVideo(rutaToma, {ancho: toma.cuadro.ancho, alto: toma.cuadro.alto, fps: FPS, totalCuadros, nombre: 'toma.mp4'}), rutaToma, [...avisosBlur]);
-	for (const c of capturas) registrarEscaneo(dir, await escanearImagen(c, relative(dir, c)), c);
+	for (const c of capturas) registrarEscaneo(dir, await escanearImagen(c, relativaPosix(dir, c)), c);
 	const revision = estadoRevision(dir);
 	if (anterior) console.log(`La toma anterior quedó en ${rel(anterior)}.`);
 	return {dir, toma: rutaToma, eventos: rutaEventos, cuadros, estadistica, revision};
