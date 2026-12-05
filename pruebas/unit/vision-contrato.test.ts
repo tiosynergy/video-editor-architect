@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {construirCara, type CuadroVision} from '../../herramientas/lib/cara.ts';
 import {parsearLineaOcr} from '../../herramientas/lib/ocr.ts';
-import {pythonVenv, RAIZ_PROYECTO, rutaModelos} from '../../herramientas/lib/plataforma.ts';
+import {ENV_PYTHON_UTF8, pythonVenv, RAIZ_PROYECTO, rutaModelos} from '../../herramientas/lib/plataforma.ts';
 
 const DIR_PY = join(RAIZ_PROYECTO, 'herramientas', 'py');
 const PYTHON = [pythonVenv(), 'python3', 'python'].find((p) => spawnSync(p, ['-c', 'import sys; assert sys.version_info >= (3, 9)'], {encoding: 'utf8'}).status === 0);
@@ -27,7 +27,7 @@ function py(codigo: string, entrada?: Buffer): {status: number | null; stdout: s
 		encoding: 'utf8',
 		maxBuffer: 64 * 1024 * 1024,
 		timeout: 120_000,
-		env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'},
+		env: {...process.env, ...ENV_PYTHON_UTF8, PYTHONDONTWRITEBYTECODE: '1'},
 	});
 	return {status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? ''};
 }
