@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // id: er-2f298797
 /**
- * Idioma de los mensajes al usuario (es/en).
+ * Idioma de los mensajes al usuario (es/en/ru).
  *
  * El idioma sale de `creador.json` → `idioma` (contrato compartido de `herramientas/lib/creador.ts`; misma ruta,
  * `rutaCreador()`). Si no hay creador.json, o no dice nada válido, se usa español: así la salida es idéntica
@@ -20,7 +20,7 @@ import {existsSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {ARCHIVO_CREADOR, rutaCreador} from './creador.ts';
 
-export const IDIOMAS = ['es', 'en'] as const;
+export const IDIOMAS = ['es', 'en', 'ru'] as const;
 export type Idioma = (typeof IDIOMAS)[number];
 
 export const esIdioma = (x: unknown): x is Idioma => typeof x === 'string' && (IDIOMAS as readonly string[]).includes(x);
@@ -118,7 +118,51 @@ const EN: Record<Clave, string> = {
 	'reporte.tabla_tiempos': '| Stage | Time | Detail |',
 };
 
-const DICCIONARIOS: Record<Idioma, Record<Clave, string>> = {es: ES, en: EN};
+const RU: Record<Clave, string> = {
+	'fallo.mensaje': 'Не получилось {que}: {porque}. Следующий шаг: {paso}.',
+	'fallo.interno': 'Не получилось закончить: {motivo}. Следующий шаг: посмотрите proyectos/_logs/fallos.log и напишите мне.',
+	'fallo.codigo.1': 'внутренняя ошибка',
+	'fallo.codigo.2': 'неверные входные данные или чего-то не хватает',
+	'fallo.codigo.3': 'внешний сервис, ключ, квота или расход без вашего «да»',
+	'fallo.paso.reintentar': 'запустите ту же команду ещё раз',
+	'fallo.paso.revisar_ruta': 'проверьте путь к файлу',
+	'fallo.paso.doctor': 'запустите npx tsx herramientas/doctor.ts и сделайте то, что он скажет',
+	'fallo.paso.llave': 'добавьте ключ в ~/.config/claude-editor/.env (его пишете вы сами) и проверьте через npx tsx herramientas/doctor.ts',
+	'fallo.paso.si_gasto': 'скажите, сколько это стоит, и после «да» в том же сообщении запустите снова с --si-gasto=<сумма>',
+	'fallo.paso.cuota': 'подождите, пока квота сервиса обновится, или проверьте свой тариф',
+	'validar.frase': 'выполнено {cumple} из {total} правил ({na} N/A)',
+	'validar.problemas': '✖ {ruta}: проблем: {n}',
+	'validar.valida': '✔ {ruta}: корректно · {frase}',
+	'validar.que': 'проверить',
+	'validar.que_edicion': 'проверить монтаж',
+	'validar.sin_ruta': 'не указан путь к EDL',
+	'validar.sin_ruta.paso': 'запустите npx tsx herramientas/validar.ts proyectos/<slug>/edicion-vN.json',
+	'validar.no_existe': '{ruta} не существует',
+	'validar.no_json': '{ruta} — некорректный JSON',
+	'validar.no_json.paso': 'исправьте JSON и проверьте снова',
+	'validar.reglas_fallan': 'не выполнено правил: {n}',
+	'validar.reglas_fallan.paso': 'исправьте пункты выше и проверьте снова',
+	'reporte.conteo': 'выполнено {cumple} из {total} проверок ({na} N/A)',
+	'reporte.nivel.bloqueante': 'Что мешает публикации',
+	'reporte.nivel.gasto': 'Что стоит денег',
+	'reporte.nivel.estetico': 'Внешний вид',
+	'reporte.estado.PASA': '**ОК**',
+	'reporte.estado.FALLA': '**ОШИБКА**',
+	'reporte.estado.N/A': 'N/A',
+	'reporte.titulo': '# Отчёт — {slug}',
+	'reporte.actualizado': 'Обновлено: {fecha}. Создаётся `herramientas/lib/reporte.ts` из `reporte.json`: не редактируйте вручную.',
+	'reporte.nota': 'У каждого числа есть N и источник; то, что не измерено, помечено N/A с пояснением. «Выполнено X из Y» считает только измеренные проверки.',
+	'reporte.sin_resultados': 'Пока нет результатов рендера и QA.',
+	'reporte.mas_reciente': ' (последняя)',
+	'reporte.generado': 'Создано: {fecha}. {conteo}.',
+	'reporte.tabla_checks': '| Проверка | Статус | Значение | Критерий | N | Источник | Примечание |',
+	'reporte.tabla_etapa': '| Этап | Время |',
+	'reporte.total': '| **итого** | **{tiempo}** |',
+	'reporte.tiempos': '## Время по этапам (manifest.json)',
+	'reporte.tabla_tiempos': '| Этап | Время | Подробности |',
+};
+
+const DICCIONARIOS: Record<Idioma, Record<Clave, string>> = {es: ES, en: EN, ru: RU};
 
 // ───────────────────────── de dónde sale el idioma ─────────────────────────
 
@@ -129,17 +173,17 @@ export function fijarIdioma(i: Idioma | null): void {
 	fijado = i;
 }
 
-let cache: {ruta: string; mtimeMs: number; idioma: Idioma | null} | null = null;
+let cache: {ruta: string; mtimeMs: number; size: number; idioma: Idioma | null} | null = null;
 
 /** Lee `idioma` de un creador.json; null si no existe, no es JSON o no trae un idioma válido. */
 export function leerIdiomaDe(ruta: string): Idioma | null {
 	try {
 		if (!existsSync(ruta)) return null;
-		const mtimeMs = statSync(ruta).mtimeMs;
-		if (cache && cache.ruta === ruta && cache.mtimeMs === mtimeMs) return cache.idioma;
+		const {mtimeMs, size} = statSync(ruta);
+		if (cache && cache.ruta === ruta && cache.mtimeMs === mtimeMs && cache.size === size) return cache.idioma;
 		const datos = JSON.parse(readFileSync(ruta, 'utf8')) as {idioma?: unknown};
 		const idioma = esIdioma(datos?.idioma) ? datos.idioma : null;
-		cache = {ruta, mtimeMs, idioma};
+		cache = {ruta, mtimeMs, size, idioma};
 		return idioma;
 	} catch {
 		return null;

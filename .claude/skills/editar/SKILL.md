@@ -1,73 +1,76 @@
 ---
 name: editar
-description: Edits a creator's reel end to end with their style (cuts, subtitles, title, keyword cards, typed prompts, stickers, SFX, screen demos) and delivers the final MP4. Edita un reel de principio a fin con el estilo del creador y entrega el MP4 final. Use with /editar <video>, or when they say "edit", "edit this video", "make the reel from this raw", "edit it like my reels", "edita este video", "hazme el reel de este crudo", "edítalo como mis reels".
-argument-hint: "<path to raw video> [notes: topic, demo URL, keywords]"
+description: Монтирует рилс автора от начала до конца в его стиле (вырезки, субтитры, заголовок, карточки с ключевыми словами, печатаемые промпты, стикеры, SFX, демо экрана) и отдаёт готовый MP4. Edits a creator's reel end to end with their style. Edita un reel de principio a fin con el estilo del creador. Use with /editar <video>, or when they say "смонтируй", "смонтируй это видео", "сделай рилс из этого исходника", "смонтируй как мои рилсы", "edit", "edit this video", "make the reel from this raw", "edita este video", "hazme el reel de este crudo", "edítalo como mis reels".
+argument-hint: "<путь к исходному видео> [заметки: тема, URL для демо, ключевые слова]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
 # /editar <crudo>
 
-Respond in the creator's language (`creador.json` → `idioma`: es/en).
+Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 
-You are the **director**: you decide what happens and when; the tools compute and Remotion renders. Rules that never break are in `CLAUDE.md` (money only with a yes, never keys, originals untouched).
+Вы — **режиссёр**: решаете, что и когда происходит; инструменты считают, Remotion рендерит. Правила, которые никогда не нарушаются, — в `CLAUDE.md` (деньги только после «да», никаких ключей, оригиналы не трогаем).
 
-`herramientas/editar.ts` chains the stages and stops at each checkpoint. It is excluded from the sandbox: run it **alone** in its Bash call (no `cd`, `&&` or pipes).
+`herramientas/editar.ts` выполняет этапы подряд и останавливается на каждой контрольной точке. Он исключён из песочницы: запускайте его **одного** в своём вызове Bash (без `cd`, `&&` и пайпов).
 
-## 0. Before starting
-- **Style:** if the creator named one ("with my style", "with style X"), use it. **If not, ask before directing: "Which style do you want to use?"** (AskUserQuestion: the options in `estilo/estilos/estilos.json`, approved ones first, then `base-neutra`, plus "Train a new one"), even if there is only one. Write the choice to `notas-director.json` → `"estilo": "<id>"`. If there is no `creador.json`, suggest `/empezar` first.
-- **Read the chosen profile: `estilo/estilos/<id>/perfil.md` + `perfil.json`** (and `aprendizajes.md`). Those are the creator's approved decisions and **win over this skill** when they clash: speed, how hard to cut air, whether layers may cover the face, cards per minute, whether stickers or memes go at all, which SFX sources are allowed. When they correct something or approve a final, update that profile and its history.
-- If they bring notes (topic, a URL for a demo, words to highlight), keep them for step 2. If something only they know is missing (for example the site they want to show), ask **once and all together**.
-- If they said you have full control or not to stop, run everything and document your decisions in the report; otherwise stop at each checkpoint.
+## 0. Перед началом
+- **Стиль:** если автор назвал стиль («в моём стиле», «в стиле X»), используйте его. **Если нет, спросите до режиссуры: «Какой стиль использовать?»** (AskUserQuestion: варианты из `estilo/estilos/estilos.json`, сначала одобренные, потом `base-neutra`, плюс «Обучить новый»), даже если стиль один. Запишите выбор в `notas-director.json` → `"estilo": "<id>"`. Если нет `creador.json`, сначала предложите `/empezar`.
+- **Прочитайте выбранный профиль: `estilo/estilos/<id>/perfil.md` + `perfil.json`** (и `aprendizajes.md`). Это утверждённые решения автора, и они **главнее этого навыка**, если расходятся: скорость, насколько жёстко вырезать паузы, можно ли перекрывать лицо слоями, сколько карточек в минуту, используются ли вообще стикеры и мемы, какие источники SFX разрешены. Когда автор что-то правит или одобряет финал, обновите профиль и его историю.
+- **Язык речи:** транскрипция берёт `creador.json` → `idioma_voz` (например `uk` или `ru`). Если автор говорит не на том языке, что указан, исправьте поле или запустите `transcribir.ts <slug> --idioma <язык>`.
+- **Кириллица:** если речь на украинском или русском, шрифт субтитров, карточек и заголовка должен быть с кириллицей (`tiktok-sans` или `inter`); в «живом тексте» — голоса `sans` или `mano`. Это проверяет правило R14 в `validar.ts`.
+- **Подсказки режиссёра на испанском:** черновик сам находит перечисления, шаги и продиктованные промпты только в испанской речи. При речи на украинском или русском найдите такие места сами по `transcripcion.json` и добавьте их через `notas-director.json` (`tarjetas_forzadas` с `grupo` для списков, `variante: "prompt"` для промптов).
+- Если автор принёс заметки (тема, URL для демо, слова для выделения), сохраните их для шага 2. Если не хватает того, что знает только он (например, сайт, который он хочет показать), спросите **один раз и всё сразу**.
+- Если он сказал, что у вас полный контроль или не останавливаться, выполните всё и опишите свои решения в отчёте; иначе останавливайтесь на каждой контрольной точке.
 
-## 1. Text (checkpoint 1)
+## 1. Текст (контрольная точка 1)
 ```
-npx tsx herramientas/editar.ts <crudo> [--slug YYYY-MM-DD-topic]
+npx tsx herramientas/editar.ts <crudo> [--slug YYYY-MM-DD-тема]
 ```
-Ingest (the original is not touched), transcription (whisper + second opinion + brand names) and the proposed cuts.
-- Read `proyectos/<slug>/texto-propuesto.md`. Check misspelled names (brands, products, people): if you find one, add it to `biblioteca/vocabulario.json` → `correcciones` and run `npx tsx herramientas/transcribir.ts <slug>` again (reuses the cache, takes seconds) and `npx tsx herramientas/cortes.ts <slug>`.
-- As director, remove filler words or stray words that get in the way, and the takes where they repeat or correct themselves, but never change the meaning or the order: you can only remove or restore what was said.
-- Show the creator the final script (or, with full control, decide and note it).
+Загрузка (оригинал не трогается), транскрипция (whisper + второе мнение + названия брендов) и предложенные вырезки.
+- Прочитайте `proyectos/<slug>/texto-propuesto.md`. Проверьте неправильно написанные названия (бренды, продукты, люди): если нашли, добавьте в `biblioteca/vocabulario.json` → `correcciones` и снова запустите `npx tsx herramientas/transcribir.ts <slug>` (переиспользует кэш, занимает секунды) и `npx tsx herramientas/cortes.ts <slug>`.
+- Как режиссёр уберите слова-паразиты и случайные слова, которые мешают, и дубли, где автор повторяется или поправляет себя, но никогда не меняйте смысл и порядок: можно только убирать или возвращать сказанное.
+- Покажите автору итоговый сценарий (или, при полном контроле, решите сами и запишите).
 
-## 2. Base, face, framing, subtitles and direction (checkpoint 2)
+## 2. База, лицо, кадрирование, субтитры и режиссура (контрольная точка 2)
 ```
 npx tsx herramientas/editar.ts --slug <slug> --aprobar-texto [texto-aprobado.md]
 ```
-Cuts from the approved text → 1440×2560 base at the style's speed (pitch unchanged) → face (chin and mouth per frame) → reframing if the raw is wider than the creator's reels (from 4K; never zooms out) → subtitles → **direction draft** (`direccion.json` + `direccion.md`).
+Вырезки по утверждённому тексту → база 1440×2560 со скоростью стиля (высота голоса не меняется) → лицо (подбородок и рот в каждом кадре) → перекадрирование, если исходник шире рилсов автора (от 4K; никогда не отдаляет) → субтитры → **черновик режиссуры** (`direccion.json` + `direccion.md`).
 
-Now you decide. Read `direccion.md`, the style profile and `estilo/estilo.json` if it exists, and improve the draft by writing `proyectos/<slug>/notas-director.json`:
-- **Title:** only if the style uses one (the profile says "always", "never" or "decide per reel"). Two lines of ≤ 24 characters, in the creator's voice: a number, "you", or tension.
-- **Cards** (keyword highlights; how many per minute and how many words come from the profile):
-  - Literal words they say, capitalized; numbers as digits ("15 employees", "$20").
-  - Lists: stacked when they enumerate, one card per item with the same `grupo`; they leave together.
-  - Prompt: when they say "tell Claude / ask it / type to…", a `prompt` card types itself in so viewers can copy it. `direccion.md` → "Prompts dictados" gives you the span; write the text **complete and literal** (no filler) in `tarjetas_forzadas`: `{"texto": "…", "variante": "prompt", "desde_palabra": "<first word of the prompt>"}` (no `grupo`). Over ~120 characters it splits into consecutive cards on its own; to choose the split, add two `prompt` cards with their own `desde_palabra`. `"hasta"` sets the end. If their SFX library has a typing sound, the director adds it.
-- **Remove something from the draft:** `"quitar": ["Minutes", "sticker:money"]` by **text** (or sticker concept). Ids like `t3`/`k2` shift when the draft changes.
-- **Hook:** something on screen before ~1.3 s unless the profile says otherwise. The director already checks it; review it in `direccion.md`.
-- **Stickers** (only if the style uses them and the library has them): a logo on the first strong mention of a brand, once per brand; their own PNGs by concept. Never the same asset twice in a reel. To force one: `"stickers_forzados": [{"id_catalogo": "logo-github-tile", "desde_palabra": "GitHub#2"}]` (`#n` = the n-th time they say it). Missing a logo: `/stickers`.
-- **Demos and inserts:** when they say to open a site or do something on screen, record it with `/grabar-demo` and place it with its timing; their own screenshots or B-roll go through `npx tsx herramientas/procesar-inserts.ts <slug> <file>`.
-- **SFX:** the picker places them (no repeats, part of the layers in silence) from the sources allowed in `creador.json` → `sfx.solo_fuentes`. Do not pick by hand without a reason. Empty library → no SFX, and say so.
-- **Memes and zooms:** only if the profile includes them.
+Теперь решаете вы. Прочитайте `direccion.md`, профиль стиля и `estilo/estilo.json`, если он есть, и улучшите черновик, записав `proyectos/<slug>/notas-director.json`:
+- **Заголовок:** только если стиль его использует (в профиле «всегда», «никогда» или «решать для каждого рилса»). Две строки по ≤ 24 символа, голосом автора: число, «вы/ты» или напряжение.
+- **Карточки** (выделение ключевых слов; сколько в минуту и сколько слов — из профиля):
+  - Дословные слова автора, с заглавной; числа цифрами («15 сотрудников», «$20»).
+  - Списки: стопкой, когда он перечисляет, по карточке на пункт с одинаковой `grupo`; уходят вместе.
+  - Промпт: когда он говорит «скажи Claude / попроси / напиши…», карточка `prompt` печатается сама, чтобы зрители могли её скопировать. В испанской речи `direccion.md` → «Prompts dictados» даёт отрезок; в других языках найдите его сами. Пишите текст **полностью и дословно** (без паразитов) в `tarjetas_forzadas`: `{"texto": "…", "variante": "prompt", "desde_palabra": "<первое слово промпта>"}` (без `grupo`). Длиннее ~120 символов — сама делится на последовательные карточки; чтобы выбрать место разбиения, добавьте две карточки `prompt` с собственными `desde_palabra`. `"hasta"` задаёт конец. Если в библиотеке SFX есть звук печати, режиссёр добавит его.
+- **Убрать что-то из черновика:** `"quitar": ["Minutes", "sticker:money"]` по **тексту** (или понятию стикера). Id вроде `t3`/`k2` сдвигаются при изменении черновика.
+- **Хук:** что-то на экране до ~1,3 с, если профиль не говорит иначе. Режиссёр уже это проверяет; посмотрите в `direccion.md`.
+- **Стикеры** (только если стиль их использует и они есть в библиотеке): логотип при первом сильном упоминании бренда, один раз на бренд; собственные PNG по смыслу. Никогда один и тот же файл дважды за рилс. Принудительно: `"stickers_forzados": [{"id_catalogo": "logo-github-tile", "desde_palabra": "GitHub#2"}]` (`#n` = n-й раз, когда слово сказано). Нет логотипа — `/stickers`.
+- **Демо и вставки:** когда автор говорит открыть сайт или сделать что-то на экране, запишите это через `/grabar-demo` и поставьте по времени; собственные скриншоты или B-roll проходят через `npx tsx herramientas/procesar-inserts.ts <slug> <файл>`.
+- **SFX:** их расставляет подборщик (без повторов, часть слоёв в тишине) из источников, разрешённых в `creador.json` → `sfx.solo_fuentes`. Не выбирайте вручную без причины. Пустая библиотека → без SFX, и скажите об этом.
+- **Мемы и зумы:** только если профиль их включает.
 
-Then `npx tsx herramientas/director.ts <slug>` (applies your notes) and read `direccion.md` again.
+Затем `npx tsx herramientas/director.ts <slug>` (применяет ваши заметки) и снова прочитайте `direccion.md`.
 
-## 3. Draft and review (checkpoint 3)
+## 3. Черновик и проверка (контрольная точка 3)
 ```
 npx tsx herramientas/editar.ts --slug <slug> --borrador
 ```
-Builds `edicion-vN.json`, validates it (any FAIL from `validar.ts` gets fixed before moving on: at most 2 self-corrections, then ask), renders a 720p draft and runs QA. Then:
-- Launch the **revisor-qa** agent on the slug and version; fix what blocks publishing.
-- Look at the contact sheets yourself (`proyectos/<slug>/qa/vN/hoja-*.jpg`) with Read: nothing over the face unless the style allows it, cards say what they say, stickers do not overlap subtitles.
-- To change something: `npx tsx herramientas/ajustar.ts <slug> --desde N` and edit `edicion-v(N+1).json` (see `/ajustar`).
+Собирает `edicion-vN.json`, проверяет его (любую ОШИБКУ `validar.ts` исправляют до продолжения: максимум 2 самоисправления, потом спросите), рендерит черновик 720p и запускает QA. Затем:
+- Запустите агента **revisor-qa** на этот slug и версию; исправьте то, что мешает публикации.
+- Посмотрите контактные листы сами (`proyectos/<slug>/qa/vN/hoja-*.jpg`) через Read: ничего поверх лица, если стиль не разрешает, карточки говорят то, что должны, стикеры не перекрывают субтитры.
+- Чтобы что-то изменить: `npx tsx herramientas/ajustar.ts <slug> --desde N` и правьте `edicion-v(N+1).json` (см. `/ajustar`).
 
-## 4. Final
+## 4. Финал
 ```
 npx tsx herramientas/editar.ts --slug <slug> --final --version N
 ```
-Renders 1440×2560 at −14 LUFS / −1.5 dBTP, final QA and `reporte.md`. If the raw is 4K and the style or the creator asks for it: `npx tsx herramientas/base.ts <slug> --cortes proyectos/<slug>/cortes.json --4k` and `npx tsx herramientas/render.ts <slug> --version N --4k`.
+Рендер 1440×2560 при −14 LUFS / −1.5 dBTP, финальное QA и `reporte.md`. Если исходник в 4K и стиль или автор этого просят: `npx tsx herramientas/base.ts <slug> --cortes proyectos/<slug>/cortes.json --4k` и `npx tsx herramientas/render.ts <slug> --version N --4k`.
 
-Deliver: the path of `salida/final-vN.mp4`, "passes X of Y checks (Z N/A)", what you decided as director and what is pending from the creator. Write any correction they give to the profile history (literal, dated).
+Передайте: путь к `salida/final-vN.mp4`, «выполнено X из Y проверок (Z N/A)», что вы решили как режиссёр и что ждёт решения автора. Любую его правку запишите в историю профиля (дословно, с датой).
 
-## Without stopping (full control)
+## Без остановок (полный контроль)
 ```
 npx tsx herramientas/editar.ts <crudo> --todo [--slug s]
 ```
-Runs everything with the proposed text and the direction draft; then review (step 3) and, if you change something, make another version with `/ajustar` before delivering.
+Выполняет всё с предложенным текстом и черновиком режиссуры; потом проверка (шаг 3) и, если что-то меняете, ещё одна версия через `/ajustar` перед сдачей.

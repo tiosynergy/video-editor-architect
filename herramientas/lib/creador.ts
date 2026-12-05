@@ -62,11 +62,11 @@ export const CreadorEsquema = z.looseObject({
 		.default('')
 		.transform((h) => h.trim().replace(/^@/, '')),
 	plataforma: z.string().min(1).default('instagram'),
-	idioma: z.enum(['es', 'en']).default('es'),
+	idioma: z.enum(['es', 'en', 'ru']).default('es'),
 	/**
 	 * Idioma en el que hablas en tus crudos (lo que whisper transcribe). null = el mismo de `idioma`.
 	 * "uk" (ucraniano), "ru" (ruso) o "auto" (whisper lo detecta en cada tramo; mejor fijarlo si siempre hablas igual).
-	 * `idioma` sigue siendo el de los mensajes de las herramientas (es/en).
+	 * `idioma` sigue siendo el de los mensajes de las herramientas y de Claude (es/en/ru).
 	 */
 	idioma_voz: z.enum(IDIOMAS_VOZ).nullable().default(null),
 	/** Id del estilo (estilo/estilos/<id>/perfil.json) que usa el motor. null = MOTOR_NEUTRO. */

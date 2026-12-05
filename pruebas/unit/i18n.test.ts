@@ -60,6 +60,19 @@ describe('i18n', () => {
 		for (const c of CLAVES) {
 			expect(diccionario('en')[c], c).toBeTruthy();
 			expect(vars(diccionario('en')[c]), c).toEqual(vars(diccionario('es')[c]));
+			expect(diccionario('ru')[c], c).toBeTruthy();
+			expect(vars(diccionario('ru')[c]), c).toEqual(vars(diccionario('es')[c]));
+		}
+	});
+
+	it('ruso: idioma válido en creador.json', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'i18n-ru-'));
+		try {
+			const ruta = join(dir, 'creador.json');
+			writeFileSync(ruta, JSON.stringify({version: 1, idioma: 'ru'}));
+			expect(leerIdiomaDe(ruta)).toBe('ru');
+		} finally {
+			rmSync(dir, {recursive: true, force: true});
 		}
 	});
 

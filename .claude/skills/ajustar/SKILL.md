@@ -1,28 +1,28 @@
 ---
 name: ajustar
-description: Applies the creator's corrections to an already edited reel ("move the sticker down", "remove that SFX", "change the card", "shorter title") as a new version without touching the previous one; if it is a general preference, saves it to the style profile. Aplica correcciones a un reel ya editado en una versión nueva y guarda las preferencias en el perfil del estilo. Use with /ajustar "<change>" or when they say "adjust", "fix this in the reel", "change the card", "ajusta", "cámbiale", "baja el sticker", "quita ese sonido".
-argument-hint: "\"<what to change>\" [slug]"
+description: Применяет правки автора к уже смонтированному рилсу («опусти стикер», «убери этот звук», «поменяй карточку», «короче заголовок») в новой версии, не трогая предыдущую; если это общее предпочтение, сохраняет его в профиль стиля. Applies the creator's corrections as a new version. Aplica correcciones en una versión nueva. Use with /ajustar "<change>" or when they say "поправь", "исправь в рилсе", "поменяй карточку", "опусти стикер", "убери звук", "adjust", "fix this in the reel", "change the card", "ajusta", "cámbiale", "baja el sticker", "quita ese sonido".
+argument-hint: "\"<что изменить>\" [slug]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
-# /ajustar "<change>"
+# /ajustar "<правка>"
 
-Respond in the creator's language (`creador.json` → `idioma`: es/en).
+Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 
-1. **Find the project and version:** the creator names the slug, or it is the last one edited (`ls -t proyectos/ | head`). The version is the highest `edicion-vN.json`.
-2. **Copy the version:** `npx tsx herramientas/ajustar.ts <slug> --desde N` creates `edicion-v(N+1).json` (vN stays read-only).
-3. **Edit the new version** with the file tools, changing ONLY what they asked. Examples:
-   - "move k2 down 100 px" → `stickers[id=k2].caja.y += 100` (base coordinates 1080×1920; `caja.x`/`caja.y` = center).
-   - "remove the SFX on k5" → `stickers[id=k5].sfx = null`.
-   - "change the card 'Free' to 'No cost'" → `tarjetas[id=…].texto`.
-   - "the title should say …" → `titular.texto` (2 lines with `\n`, ≤ 24 characters each).
-   - A new sticker: make it with `/stickers` (logo or their own PNG) and add it with its timing; its SFX comes from `npx tsx herramientas/sfx/elegir.ts --edicion <v(N+1)> --salida <v(N+2)>`.
-4. **Check the diff:** `npx tsx herramientas/ajustar.ts <slug> --desde N` (if v(N+1) already exists, it validates it and prints the changes). It must contain exactly what they asked.
-5. **Render:** `npx tsx herramientas/render.ts <slug> --version N+1` and `npx tsx herramientas/qa.ts <slug> --version N+1` (excluded: each alone in its Bash call). Show what changed, with numbers.
-6. **General preferences** ("never put stickers above X", "bigger cards", "faster"): besides the change, save it in the active style (`notas-director.json` → `estilo`, or `creador.json` → `estilo_activo`):
-   - The creator's words, **literal and dated**, in the history of `estilo/estilos/<id>/perfil.md`, and the rule updated above it.
-   - A value the engine reads (speed, air cuts, safe zone, whether layers may cover the face, pace) → `perfil.json` → `motor` (shape in `herramientas/lib/perfil-estilo.ts`), with a `decision` that quotes them.
-   - A rule that should be checked automatically (and the profile cannot express) → propose a new rule in `herramientas/validar.ts` with its test, and wait for their yes before changing code.
-   - Offer one commit per change, with a message in the creator's language.
+1. **Найдите проект и версию:** автор называет slug, или это последний смонтированный (`ls -t proyectos/ | head`). Версия — самая большая `edicion-vN.json`.
+2. **Скопируйте версию:** `npx tsx herramientas/ajustar.ts <slug> --desde N` создаёт `edicion-v(N+1).json` (vN остаётся только для чтения).
+3. **Правьте новую версию** файловыми инструментами, меняя ТОЛЬКО то, что попросили. Примеры:
+   - «опусти k2 на 100 px» → `stickers[id=k2].caja.y += 100` (координаты базы 1080×1920; `caja.x`/`caja.y` = центр).
+   - «убери SFX на k5» → `stickers[id=k5].sfx = null`.
+   - «поменяй карточку „Бесплатно“ на „Без затрат“» → `tarjetas[id=…].texto`.
+   - «заголовок должен говорить …» → `titular.texto` (2 строки через `\n`, ≤ 24 символа каждая).
+   - Новый стикер: сделайте через `/stickers` (логотип или собственный PNG) и добавьте с таймингом; его SFX даёт `npx tsx herramientas/sfx/elegir.ts --edicion <v(N+1)> --salida <v(N+2)>`.
+4. **Проверьте разницу:** `npx tsx herramientas/ajustar.ts <slug> --desde N` (если v(N+1) уже есть, он её проверяет и печатает изменения). Там должно быть ровно то, что просили.
+5. **Рендер:** `npx tsx herramientas/render.ts <slug> --version N+1` и `npx tsx herramientas/qa.ts <slug> --version N+1` (исключены: каждый один в своём вызове Bash). Покажите, что изменилось, с числами.
+6. **Общие предпочтения** («никогда не ставь стикеры выше X», «карточки крупнее», «быстрее»): кроме правки, сохраните это в активном стиле (`notas-director.json` → `estilo` или `creador.json` → `estilo_activo`):
+   - Слова автора, **дословно и с датой**, в историю `estilo/estilos/<id>/perfil.md`, и обновлённое правило над ней.
+   - Значение, которое читает движок (скорость, вырезание пауз, безопасная зона, можно ли перекрывать лицо, темп) → `perfil.json` → `motor` (форма в `herramientas/lib/perfil-estilo.ts`), с `decision`, где цитируются его слова.
+   - Правило, которое стоит проверять автоматически (и которое профиль не может выразить) → предложите новое правило в `herramientas/validar.ts` с тестом и дождитесь «да», прежде чем менять код.
+   - Предложите по коммиту на каждую правку, с сообщением на языке автора.
 
-Never overwrite a version or a final already delivered.
+Никогда не перезаписывайте версию или уже сданный финал.

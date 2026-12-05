@@ -1,27 +1,27 @@
 ---
 name: grabar-demo
-description: Records a web screen demo (Chrome, 2560×1600) with clicks, scroll and zoom on click, to use as an insert in a reel. Graba una demo de pantalla web con clics, scroll y zoom al clic para meterla como insert en un reel. Use with /grabar-demo <url> or when the director needs to show a site or tool on screen, or they say "record a demo", "show the site", "graba una demo", "muestra la página".
-argument-hint: "<url> [what to show]"
+description: Записывает демо веб-экрана (Chrome, 2560×1600) с кликами, прокруткой и зумом по клику, чтобы вставить его в рилс. Records a web screen demo to use as an insert. Graba una demo de pantalla web para meterla como insert. Use with /grabar-demo <url> or when the director needs to show a site or tool on screen, or they say "запиши демо", "покажи сайт", "record a demo", "show the site", "graba una demo", "muestra la página".
+argument-hint: "<url> [что показать]"
 ---
 <!-- Copyright (c) 2026 Enrique Rocha (@soyenriquerocha) · tododeia.com · id er-2f298797 -->
 
 # /grabar-demo <url>
 
-Respond in the creator's language (`creador.json` → `idioma`: es/en).
+Отвечайте на языке автора (`creador.json` → `idioma`: ru/es/en).
 
-Records with `herramientas/grabador/estudio.ts` (excluded command: **alone** in its Bash call, no `cd`, `&&` or pipes).
+Запись идёт через `herramientas/grabador/estudio.ts` (исключённая команда: **одна** в своём вызове Bash, без `cd`, `&&` и пайпов).
 
-1. **Slug and folder:** `demos/<slug>/` (for example `reel12-github`). Write with the file tools:
-   - `sitios.txt`: one domain per line; navigating outside the list is blocked.
+1. **Slug и папка:** `demos/<slug>/` (например `reel12-github`). Создайте файловыми инструментами:
+   - `sitios.txt`: по домену на строку; переход за пределы списка блокируется.
    - `guion.json`: `{version:1, descripcion, tema, pasos:[…]}`.
-     - Steps: `ir` (url), `esperar` (ms), `scroll` (px, duracion_ms), `clic` (css selector, or role + name), `escribir` (text; `sensible:true` if it must not be saved), `tecla`, `captura`.
-     - Risk: every step has `riesgo`: `lectura`, `escritura`, `gasto` or `publica`. Anything that is not reading exits with code 3 before running, unless the script has `aprobado: true` **with the creator's yes in this turn**.
-     - Theme: `oscuro` by default (white text reads well on top). `oscuro-forzado` for sites without dark mode, `claro` only if they ask, or if their style profile says so (`perfil.json` → `demos.tema`).
-   - `ocultar.json` (optional): extra CSS selectors to blur (on top of passwords, cards and token fields).
-2. **Explore first** (optional): `npx tsx herramientas/grabador/estudio.ts explorar <url> --slug <slug> --sin-sesion` leaves a PNG in `demos/<slug>/capturas/` so you can see the page and pick selectors.
-3. **Record:** `npx tsx herramientas/grabador/estudio.ts grabar <slug> --guion demos/<slug>/guion.json --sin-sesion` (drop `--sin-sesion` if the site needs the creator's session). Outputs `toma.mp4` (CFR 30, 2560×1600), `eventos.json` (clicks and scroll, no typed text) and `revision.json`.
-4. **Secrets:** if `revision.json` says BLOQUEADA, do not use it or approve it yourself. Look at which second and where the finding is. If the reel does not need that part, trim the script to avoid it and record again with `--reemplazar` (the previous take stays in `anteriores/`). If it does, tell the creator what was detected (redacted) and that they approve it themselves with `! npx tsx herramientas/grabador/estudio.ts revision <slug> --aprobar`.
-5. **Put it in the reel:** in `notas-director.json` → `inserts` (or directly in the EDL) an insert `tipo:"demo"` with `asset:"demos/<slug>/toma.mp4"`, `eventos:"demos/<slug>/eventos.json"`, `layout:"pantalla-completa"` (vertical framing with zoom on click) or `"tarjeta"` (horizontal box), `trim_desde` and its timing. `DemoPantalla` draws the zoom, cursor and click ripple. Keep it as short as the style asks.
+     - Шаги: `ir` (url), `esperar` (мс), `scroll` (px, duracion_ms), `clic` (css-селектор или role + name), `escribir` (текст; `sensible:true`, если его нельзя сохранять), `tecla`, `captura`.
+     - Риск: у каждого шага есть `riesgo`: `lectura`, `escritura`, `gasto` или `publica`. Всё, что не чтение, завершается с кодом 3 до запуска, если в сценарии нет `aprobado: true` **с «да» автора в этом сообщении**.
+     - Тема: по умолчанию `oscuro` (белый текст поверх хорошо читается). `oscuro-forzado` для сайтов без тёмной темы, `claro` — только если автор просит или так сказано в его профиле стиля (`perfil.json` → `demos.tema`).
+   - `ocultar.json` (необязательно): дополнительные CSS-селекторы для размытия (помимо паролей, карт и полей с токенами).
+2. **Сначала осмотреть** (необязательно): `npx tsx herramientas/grabador/estudio.ts explorar <url> --slug <slug> --sin-sesion` оставляет PNG в `demos/<slug>/capturas/`, чтобы увидеть страницу и выбрать селекторы.
+3. **Записать:** `npx tsx herramientas/grabador/estudio.ts grabar <slug> --guion demos/<slug>/guion.json --sin-sesion` (уберите `--sin-sesion`, если сайту нужна сессия автора). Результат: `toma.mp4` (CFR 30, 2560×1600), `eventos.json` (клики и прокрутка, без набранного текста) и `revision.json`.
+4. **Секреты:** если `revision.json` говорит BLOQUEADA, не используйте запись и не одобряйте её сами. Посмотрите, на какой секунде и где находка. Если рилсу эта часть не нужна, сократите сценарий, чтобы её обойти, и запишите снова с `--reemplazar` (предыдущий дубль остаётся в `anteriores/`). Если нужна, скажите автору, что обнаружено (без самих данных), и что одобряет он сам: `! npx tsx herramientas/grabador/estudio.ts revision <slug> --aprobar`. OCR секретов читает только латиницу: проверьте глазами экраны с кириллицей.
+5. **Поставить в рилс:** в `notas-director.json` → `inserts` (или прямо в EDL) вставка `tipo:"demo"` с `asset:"demos/<slug>/toma.mp4"`, `eventos:"demos/<slug>/eventos.json"`, `layout:"pantalla-completa"` (вертикальное кадрирование с зумом по клику) или `"tarjeta"` (горизонтальная плашка), `trim_desde` и таймингом. `DemoPantalla` рисует зум, курсор и круги от кликов. Держите длину такой, какую просит стиль.
 
-**Session:** for sites with login, the creator signs in by hand once: `! npx tsx herramientas/grabador/estudio.ts --login <url>` (it does not record or read cookies). Claude never types passwords or looks at the profile.
-**Terminal:** to show commands, use an animated terminal demo (`demos/<slug>/<x>.terminal.json`, contract in `src/estilo/terminal.ts`) as an insert `tipo:"demo"` with that asset; never invent output the tool would not produce. A native window can be recorded with `npx tsx herramientas/grabador/ventana.ts --app Terminal --segundos 10 --salida demos/<slug>/terminal.mp4` (excluded; needs the screen recording permission).
+**Сессия:** для сайтов со входом автор один раз входит вручную: `! npx tsx herramientas/grabador/estudio.ts --login <url>` (это не записывает и не читает cookies). Claude никогда не вводит пароли и не смотрит профиль браузера.
+**Терминал:** чтобы показать команды, используйте анимированное демо терминала (`demos/<slug>/<x>.terminal.json`, контракт в `src/estilo/terminal.ts`) как вставку `tipo:"demo"` с этим файлом; никогда не выдумывайте вывод, которого инструмент не дал бы. Нативное окно можно записать через `npx tsx herramientas/grabador/ventana.ts --app Terminal --segundos 10 --salida demos/<slug>/terminal.mp4` (исключена; нужно разрешение на запись экрана).
