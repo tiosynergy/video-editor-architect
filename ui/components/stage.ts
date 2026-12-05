@@ -1,0 +1,38 @@
+import type {Checkpoint} from '@/lib/shared/types';
+
+/** The 4 steps of the reel workspace, in the order of editar.ts checkpoints. */
+export const STEPS = [
+	{key: 'texto', label: 'Текст', hint: 'убрать или вернуть фразы'},
+	{key: 'direccion', label: 'Режиссура', hint: 'заголовок, карточки, стикеры'},
+	{key: 'revision', label: 'Ревью', hint: 'черновик, проверка, QA'},
+	{key: 'listo', label: 'Финал', hint: 'MP4 1440×2560'},
+] as const;
+
+export function stepIndex(c: Checkpoint): number {
+	const i = STEPS.findIndex((s) => s.key === c);
+	return i < 0 ? 0 : i;
+}
+
+export function stageTag(c: Checkpoint, failed: string | null): {text: string; type: 'red' | 'blue' | 'purple' | 'teal' | 'green' | 'gray'} {
+	if (failed) return {text: `ошибка: ${failed}`, type: 'red'};
+	switch (c) {
+		case 'texto':
+			return {text: 'ждёт: текст', type: 'blue'};
+		case 'direccion':
+			return {text: 'ждёт: режиссура', type: 'purple'};
+		case 'revision':
+			return {text: 'ждёт: ревью', type: 'teal'};
+		case 'listo':
+			return {text: 'готово', type: 'green'};
+		default:
+			return {text: 'подготовка', type: 'gray'};
+	}
+}
+
+export const mediaUrl = (path: string) => `/api/media?path=${encodeURIComponent(path)}`;
+
+export function formatTime(s: number): string {
+	const m = Math.floor(s / 60);
+	const r = s - m * 60;
+	return `${m}:${r.toFixed(1).padStart(4, '0')}`;
+}
