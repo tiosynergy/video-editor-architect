@@ -23,14 +23,15 @@
     "ui": "npm --prefix ui run dev"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.532",
     "@remotion/captions": "4.0.532",
     "@remotion/cli": "4.0.532",
     "@remotion/fonts": "4.0.532",
     "@remotion/layout-utils": "4.0.532",
     "@remotion/media": "4.0.532",
     "@remotion/media-utils": "4.0.532",
+    "@remotion/player": "4.0.532",
     "@remotion/renderer": "4.0.532",
-    "@remotion/bundler": "4.0.532",
     "@remotion/zod-types": "4.0.532",
     "@resvg/resvg-js": "2.6.2",
     "fontkit": "2.0.4",

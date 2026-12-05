@@ -180,9 +180,14 @@ export function subscribe(id: string | '*', listener: Listener): () => void {
 
 /** Runs a command and waits for its output (for quick reads like `validate --json`), outside the queue. */
 export function runAndCollect(command: string, args: string[], timeoutMs = 60_000): Promise<{code: number; stdout: string; stderr: string}> {
+	return runScript(join('herramientas', 'reel.ts'), [command, ...args], timeoutMs);
+}
+
+/** Runs a TypeScript file of the repository with the root tsx (cwd = repository root) and collects its output. */
+export function runScript(script: string, args: string[], timeoutMs = 60_000): Promise<{code: number; stdout: string; stderr: string}> {
 	const root = repoRoot();
 	return new Promise((resolve) => {
-		const child = spawn(process.execPath, [tsxCli(root), join('herramientas', 'reel.ts'), command, ...args], {
+		const child = spawn(process.execPath, [tsxCli(root), script, ...args], {
 			cwd: root,
 			env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
 			windowsHide: true,

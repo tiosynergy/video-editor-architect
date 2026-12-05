@@ -34,6 +34,9 @@ export type Layer = {
 	detail: string;
 };
 
+/** What the live preview plays: the director's current work (not rendered yet) or a saved edicion-vN.json. */
+export type PreviewSource = 'direccion' | `v${number}`;
+
 export type ProjectDetail = ProjectSummary & {
 	stages: StageRecord[];
 	versions: number[];
@@ -46,6 +49,8 @@ export type ProjectDetail = ProjectSummary & {
 	layersSource: string | null;
 	duration: number | null;
 	qaReports: {version: number; path: string; sheets: string[]}[];
+	/** Newest first: 'direccion' (when base.mp4 and direccion.json exist), then v<latest> … v1. */
+	previewSources: PreviewSource[];
 };
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';

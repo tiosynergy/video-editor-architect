@@ -202,3 +202,28 @@ body {
 .rf-tilegroup .cds--tile {
 	margin-bottom: 0.5rem;
 }
+
+/* Style wizard: subtitle sample and summary. */
+.rf-sub-sample {
+	padding: 0.5rem 0.75rem;
+	background: #3a3a3a;
+	font-weight: 800;
+	font-size: 1.125rem;
+	-webkit-text-stroke: 1px var(--rf-sub-stroke, #000);
+	paint-order: stroke fill;
+}
+
+.rf-summary {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.5rem 1.5rem;
+	margin: 0;
+}
+
+.rf-summary dt {
+	color: var(--cds-text-secondary);
+}
+
+.rf-summary dd {
+	margin: 0;
+}
