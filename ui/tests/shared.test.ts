@@ -52,6 +52,7 @@ describe('texto-propuesto.md', () => {
 		expect(onlyDeletions(original, 'Привіт, покажу чотири інструменти.')).toBe(false);
 		expect(onlyDeletions(original, 'Claude перший.')).toBe(false);
 		expect(onlyDeletions("м’ята і пам'ять", "м'ята пам’ять")).toBe(true);
+		expect(onlyDeletions('старі тілі не надихають', 'старі цілі не надихають')).toBe(true);
 	});
 });
 

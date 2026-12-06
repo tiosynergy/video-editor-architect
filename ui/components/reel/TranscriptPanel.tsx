@@ -66,7 +66,7 @@ export function TranscriptPanel({project, editable, onApprove, busy}: Props) {
 			{editable ? (
 				<>
 					<p className="rf-muted" style={{fontSize: '0.85rem', margin: 0}}>
-						Удаляй лишнее прямо в тексте. Добавлять слова и менять порядок нельзя: монтаж режет только то, что сказано в записи.
+						Удаляй лишнее прямо в тексте. Можно исправить, как распозналось слово (тілі → цілі). Добавлять слова и менять порядок нельзя: монтаж режет только то, что сказано в записи.
 					</p>
 					<TextArea ref={area} id="script" labelText="Сценарий рилса (одна фраза на абзац)" hideLabel className="rf-script" rows={18} value={script} onChange={(e) => setScript(e.target.value)} />
 				</>
