@@ -153,7 +153,11 @@ def json_texto(s: str) -> str:
 
 def carpeta_modelos() -> Path:
 	propia = os.environ.get('EDITOR_MODELOS', '').strip()
-	return Path(propia).expanduser().resolve() if propia else Path.home() / '.cache' / 'video-editor' / 'modelos'
+	if propia:
+		return Path(propia).expanduser().resolve()
+	nueva = Path.home() / '.cache' / 'video-editor' / 'models'
+	vieja = Path.home() / '.cache' / 'video-editor' / 'modelos'
+	return vieja if not nueva.exists() and vieja.exists() else nueva
 
 
 def sha256_de(ruta: Path) -> str:

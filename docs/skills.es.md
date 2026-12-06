@@ -2,7 +2,7 @@
 
 [English](skills.md)
 
-Ninguna de estas habilidades viene dentro del repo. Cada una se instala aparte, desde su autor y con su propia licencia. Aquí tienes para qué sirve cada una, cómo instalarla y qué licencia tiene. Todo se revisó el 2026-10-11; las fuentes están en [fuentes-investigacion.md](fuentes-investigacion.md).
+Ninguna de estas habilidades viene dentro del repo. Cada una se instala aparte, desde su autor y con su propia licencia. Aquí tienes para qué sirve cada una, cómo instalarla y qué licencia tiene. Todo se revisó el 2026-10-11; las fuentes están en [research-sources.md](research-sources.md).
 
 ## Qué usar para qué
 

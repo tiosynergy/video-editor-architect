@@ -2,7 +2,7 @@
 
 [Español](instalar-macos.es.md) · [Windows](install-windows.md)
 
-Checked on 2026-10-11. Versions in parentheses are what Homebrew offered that day. Sources in [fuentes-investigacion.md](fuentes-investigacion.md).
+Checked on 2026-10-11. Versions in parentheses are what Homebrew offered that day. Sources in [research-sources.md](research-sources.md).
 
 ## Before you start
 

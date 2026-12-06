@@ -170,7 +170,7 @@ Cada estilo es una carpeta en `style/styles/<id>/`:
 - `learnings.md`: qué funcionó y qué no al entrenarlo.
 - `sources.json`: los reels y perfiles de donde salió.
 
-El registro es `style/styles/styles.json`. Puedes tener varios estilos; si no nombras uno al editar, Claude te pregunta cuál. Tu perfil (`creator.json`), tus estilos y `ESTADO.md` se versionan en **tu** repo privado. Más en [style/styles/README.md](style/styles/README.md).
+El registro es `style/styles/styles.json`. Puedes tener varios estilos; si no nombras uno al editar, Claude te pregunta cuál. Tu perfil (`creator.json`), tus estilos y `STATUS.md` se versionan en **tu** repo privado. Más en [style/styles/README.md](style/styles/README.md).
 
 ## Lo que este repo NO trae
 
@@ -191,7 +191,7 @@ Ni videos, ni stickers, ni efectos de sonido, ni memes, ni logos, ni archivos de
 
 ## Comandos en la terminal
 
-Cada herramienta también se corre con comandos en inglés desde una sola entrada (los scripts y banderas en español siguen funcionando):
+Cada herramienta también se corre con comandos en inglés desde una sola entrada (las banderas en español de los scripts siguen funcionando):
 
 ```bash
 npx tsx tools/reel.ts --help                      # lista de comandos

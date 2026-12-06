@@ -78,6 +78,10 @@ describe('rutas de modelos y del .venv', () => {
 	it('EDITOR_MODELOS manda; si no, ~/.cache/video-editor/models', () => {
 		expect(rutaModelos({}, '/home/x')).toBe(join('/home/x', '.cache', 'video-editor', 'models'));
 		expect(rutaModelos({EDITOR_MODELOS: join(tmpdir(), 'm')}, '/home/x')).toBe(join(tmpdir(), 'm'));
+		// Solo existe la carpeta de antes del renombrado (modelos/): se usa esa, sin moverla.
+		const vieja = join('/home/x', '.cache', 'video-editor', 'modelos');
+		expect(rutaModelos({}, '/home/x', (r) => r === vieja)).toBe(vieja);
+		expect(rutaModelos({}, '/home/x', () => true)).toBe(join('/home/x', '.cache', 'video-editor', 'models'));
 	});
 
 	it('Python del .venv según el sistema, o EDITOR_PYTHON', () => {

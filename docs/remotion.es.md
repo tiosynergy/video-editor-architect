@@ -2,7 +2,7 @@
 
 [English](remotion.md)
 
-Revisado el 2026-10-11. Fuentes en [fuentes-investigacion.md](fuentes-investigacion.md).
+Revisado el 2026-10-11. Fuentes en [research-sources.md](research-sources.md).
 
 ## Qué hace Remotion aquí
 

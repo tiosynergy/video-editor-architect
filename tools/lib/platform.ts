@@ -103,10 +103,16 @@ export function ejecutable(nombre: string, op: {env?: Entorno; sistema?: Sistema
 	return buscarEnPath(nombre, {env: op.env, sistema: s});
 }
 
-/** Carpeta de modelos locales: `EDITOR_MODELOS` o `~/.cache/video-editor/models`. */
-export function rutaModelos(env: Entorno = process.env, home: string = homedir()): string {
+/**
+ * Carpeta de modelos locales: `EDITOR_MODELOS` o `~/.cache/video-editor/models`. Si `models/` no existe y sí la
+ * carpeta de antes del renombrado (`modelos/`, ~3 GB de whisper), se usa esa: no se mueve nada fuera del proyecto.
+ */
+export function rutaModelos(env: Entorno = process.env, home: string = homedir(), existe: (ruta: string) => boolean = existsSync): string {
 	const propia = env.EDITOR_MODELOS?.trim();
-	return propia ? resolve(propia) : join(home, '.cache', 'video-editor', 'models');
+	if (propia) return resolve(propia);
+	const nueva = join(home, '.cache', 'video-editor', 'models');
+	const vieja = join(home, '.cache', 'video-editor', 'modelos');
+	return !existe(nueva) && existe(vieja) ? vieja : nueva;
 }
 
 /** Python del `.venv` del proyecto (o `EDITOR_PYTHON`). */

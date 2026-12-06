@@ -172,9 +172,9 @@ Each style is a folder in `style/styles/<id>/`:
 - `learnings.md`: what worked and what didn't while training it.
 - `sources.json`: the reels and profiles it was learned from.
 
-The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`), your styles and `ESTADO.md` are meant to be committed to **your** private repo. More in [style/styles/README.md](style/styles/README.md).
+The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`), your styles and `STATUS.md` are meant to be committed to **your** private repo. More in [style/styles/README.md](style/styles/README.md).
 
-Tool names, folders and flags are in Spanish (`tools/` = tools, `crudo` = raw footage, `projects/` = projects, `style/` = style, `library/` = library). Claude talks to you in English all the same.
+Folders and files have English names (`tools/`, `projects/`, `style/`, `library/`); script flags and JSON keys are still Spanish. Claude talks to you in English all the same.
 
 ## What this repo does NOT include
 
@@ -195,7 +195,7 @@ No videos, stickers, sound effects, memes, logos or font files. You add your own
 
 ## Terminal commands
 
-Every tool can be run with English commands through one entry point (the Spanish scripts and flags still work):
+Every tool can be run with English commands through one entry point (the Spanish script flags still work):
 
 ```bash
 npx tsx tools/reel.ts --help                      # list of commands

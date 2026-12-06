@@ -2,7 +2,7 @@
 
 [Español](instalar-windows.es.md) · [Русский](ustanovka-windows.ru.md) · [macOS](install-macos.md)
 
-Checked on 2026-10-11. Sources in [fuentes-investigacion.md](fuentes-investigacion.md). Commands are for **PowerShell**. Open a **new** terminal after each install so the PATH updates.
+Checked on 2026-10-11. Sources in [research-sources.md](research-sources.md). Commands are for **PowerShell**. Open a **new** terminal after each install so the PATH updates.
 
 ## Before you start
 

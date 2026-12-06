@@ -2,7 +2,7 @@
 
 [English](install-windows.md) · [macOS](instalar-macos.es.md)
 
-Revisado el 2026-10-11. Fuentes en [fuentes-investigacion.md](fuentes-investigacion.md). Los comandos son para **PowerShell**. Abre una terminal **nueva** después de cada instalación para que se actualice el PATH.
+Revisado el 2026-10-11. Fuentes en [research-sources.md](research-sources.md). Los comandos son para **PowerShell**. Abre una terminal **nueva** después de cada instalación para que se actualice el PATH.
 
 ## Antes de empezar
 

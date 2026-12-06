@@ -43,8 +43,14 @@ Thumbs.db
 # Snapshots de playwright-cli
 .playwright-cli/
 
-# creator.json, style/ y ESTADO.md SÍ se versionan: son tu perfil y tu estilo.
-# creator.json, style/ and ESTADO.md ARE committed: they are your profile and your style.
+# creator.json, style/ y STATUS.md SÍ se versionan: son tu perfil y tu estilo.
+# creator.json, style/ and STATUS.md ARE committed: they are your profile and your style.
 
 # Accesos de Remotion: los crea `npm ci` (tools/prepare-public.ts) según el sistema.
 /public/
+
+# Старые испанские имена (до миграции на английские; tools/migrate.ts переносит их сам)
+proyectos/
+entrada/
+referencias/
+herramientas/bin/
