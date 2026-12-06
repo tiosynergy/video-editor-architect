@@ -21,6 +21,16 @@ describe('failureMessages', () => {
 		expect(failureMessages(LOG, 'test2', stage)).toEqual([]);
 	});
 
+	it('skips lines of another reel written while the stage ran', () => {
+		const log = [
+			'2026-12-06T18:00:01.000Z {"mensaje":"Не получилось записать direction.json: projects/test3/direction.json отредактирован вручную.","codigo":2}',
+			'2026-12-06T18:00:02.000Z {"mensaje":"Не нашёл whisper-cli.","codigo":2}',
+			'2026-12-06T18:00:03.000Z {"mensaje":"Нет файла projects\\\\test1\\\\audio16k.wav.","codigo":2}',
+		].join('\n');
+		const stage = {etapa: 'транскрипция', inicio: '2026-12-06T18:00:00.000Z', duracion_s: 5, ok: false};
+		expect(failureMessages(log, 'test1', stage)).toEqual(['Не нашёл whisper-cli.', 'Нет файла projects\\test1\\audio16k.wav.']);
+	});
+
 	it('returns nothing without a log', () => {
 		expect(failureMessages('', 'test1', undefined)).toEqual([]);
 	});

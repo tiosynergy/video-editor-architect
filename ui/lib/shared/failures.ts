@@ -3,6 +3,8 @@ import type {StageRecord} from './types';
 /** Seconds after a stage ends in which its CLI may still write to failures.log. */
 const SLACK_S = 5;
 const MAX_MESSAGES = 5;
+/** projects/<slug>/ or projects\\<slug>\\ inside a message. */
+const PROJECT_DIR = /projects[/\\]([a-z0-9_][a-z0-9_-]{0,79})[/\\]/g;
 
 /**
  * failures.log has one line per failure: `<ISO time> {"mensaje": …}`. It does not name the project, so a line
@@ -25,8 +27,11 @@ export function failureMessages(logText: string, slug: string, stage: StageRecor
 			continue;
 		}
 		if (!message) continue;
+		// Jobs of different reels can run at the same time: a line that names another reel's folder is never ours.
+		const named = [...message.matchAll(PROJECT_DIR)].map((m) => m[1]);
+		if (named.some((n) => n !== slug)) continue;
 		const inStage = Number.isFinite(from) && at >= from && at <= to;
-		const names = message.includes(`projects/${slug}/`) || message.includes(`projects\\${slug}\\`);
+		const names = named.includes(slug);
 		if (inStage || (names && (!Number.isFinite(from) || at >= from))) out.push(message);
 	}
 	return out.slice(-MAX_MESSAGES);
