@@ -135,7 +135,7 @@ describe('render.ts — loudness', () => {
 		const m = parsearLoudnorm(STDERR_LOUDNORM.replace('"-26.91"', '"-27.51"').replace('"-11.57"', '"-11.58"'));
 		const intento = {tp_objetivo: -1.5, primera_pasada: m, segunda_pasada: {...m, normalization_type: 'dynamic'}};
 		expect(notaLoudness({I: -16.2, LRA: 20, TP: -1.5}, intento, -14)).toBe(
-			'loudnorm no pudo subir 13.5 dB en lineal (el pico habría quedado en 1.9 dBTP, arriba de -1.5) y en modo dinámico se quedó en -16.2 LUFS',
+			'loudnorm не смог поднять громкость на 13.5 dB линейно (пик стал бы 1.9 dBTP, выше -1.5), а в динамическом режиме остался на -16.2 LUFS',
 		);
 		expect(notaLoudness({I: -14.1, LRA: 3, TP: -1.5}, intento, -14)).toBeNull();
 	});

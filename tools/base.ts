@@ -166,9 +166,9 @@ export function resolverVelocidad(pedida: number | undefined, cortes: {ruta: str
 				2,
 			);
 		}
-		return {factor: deCortes, origen: cortes.velocidad === null ? 'cuts.json de antes de la velocidad (×1)' : 'cuts.json'};
+		return {factor: deCortes, origen: cortes.velocidad === null ? 'cuts.json старого формата, без скорости (×1)' : 'cuts.json'};
 	}
-	return pedida !== undefined ? {factor: pedida, origen: '--velocidad'} : {factor: 1, origen: 'sin cuts.json: el clip tal cual (×1)'};
+	return pedida !== undefined ? {factor: pedida, origen: '--velocidad'} : {factor: 1, origen: 'нет cuts.json: клип как есть (×1)'};
 }
 
 /**
@@ -369,18 +369,18 @@ export function verificarBase(sondeo: Sondeo, cuadrosEsperados: number, lienzo: 
 	const cuadros = v.cuadros ?? Math.round(duracionVideo * FPS);
 
 	if (v.ancho !== anchoL || v.alto !== altoL) problemas.push(`mide ${v.ancho}×${v.alto} y no ${anchoL}×${altoL}`);
-	if (v.rotacion !== 0) problemas.push(`quedó con rotación de ${v.rotacion}°`);
+	if (v.rotacion !== 0) problemas.push(`остался поворот на ${v.rotacion}°`);
 	if (v.rFrameRate !== `${FPS}/1`) problemas.push(`va a ${v.rFrameRate} y no a ${FPS}/1`);
-	if (v.codec !== 'h264' || v.pixFmt !== 'yuv420p') problemas.push(`salió en ${v.codec} ${v.pixFmt ?? '?'} y no en h264 yuv420p`);
+	if (v.codec !== 'h264' || v.pixFmt !== 'yuv420p') problemas.push(`получилось ${v.codec} ${v.pixFmt ?? '?'}, а не h264 yuv420p`);
 	if (Math.abs(cuadros - cuadrosEsperados) > 1) problemas.push(`tiene ${cuadros} cuadros y esperaba ${cuadrosEsperados}`);
 
 	let difAV: number | null = null;
-	if (!sondeo.audio || duracionAudio === null) problemas.push('no trae audio');
+	if (!sondeo.audio || duracionAudio === null) problemas.push('нет звука');
 	else {
 		difAV = Math.abs(duracionAudio - duracionVideo) * FPS;
 		if (difAV > 1 + 1e-6) problemas.push(`audio (${duracionAudio.toFixed(3)} s) y video (${duracionVideo.toFixed(3)} s) difieren ${difAV.toFixed(2)} cuadros`);
 		if (sondeo.audio.codec !== 'aac' || sondeo.audio.sampleRate !== MUESTREO) {
-			problemas.push(`el audio salió en ${sondeo.audio.codec} a ${sondeo.audio.sampleRate} Hz y no en AAC a ${MUESTREO} Hz`);
+			problemas.push(`звук получился ${sondeo.audio.codec} ${sondeo.audio.sampleRate} Гц, а не AAC ${MUESTREO} Гц`);
 		}
 	}
 	return {
@@ -650,20 +650,20 @@ export function formatoDuracion(segundos: number): string {
 export function resumenBase(r: ResultadoBase): string {
 	const v = r.verificacion;
 	const n = r.tramos.length;
-	const lineas = [`Base ${r.reutilizada ? 'ya estaba al día' : 'lista'}: ${relative(RAIZ, r.salida)}`];
+	const lineas = [`База ${r.reutilizada ? 'уже актуальна' : 'готова'}: ${relative(RAIZ, r.salida)}`];
 	if (v) {
-		lineas.push(`  ${v.ancho}×${v.alto} · ${v.r_frame_rate} · ${v.cuadros} cuadros (${v.duracion_video_s.toFixed(3)} s de video, ${v.duracion_audio_s?.toFixed(3) ?? '?'} s de audio; diferencia ${v.dif_cuadros_audio_video ?? '?'} cuadros)`);
+		lineas.push(`  ${v.ancho}×${v.alto} · ${v.r_frame_rate} · кадров ${v.cuadros} (видео ${v.duracion_video_s.toFixed(3)} с, звук ${v.duracion_audio_s?.toFixed(3) ?? '?'} с; разница ${v.dif_cuadros_audio_video ?? '?'} кадров)`);
 	}
 	lineas.push(`  ${n} tramo${n === 1 ? '' : 's'} · ${((r.archivo.bytes ?? 0) / 1e6).toFixed(0)} MB · ${formatoDuracion(r.segundos)}`);
 	if (r.velocidad.factor !== 1) {
 		const sinAcelerar = totalCuadros(r.tramos) / FPS;
-		lineas.push(`  velocidad ×${r.velocidad.factor} (${r.velocidad.origen}): ${sinAcelerar.toFixed(3)} s sin acelerar → ${(sinAcelerar / r.velocidad.factor).toFixed(3)} s, mismo tono (atempo)`);
+		lineas.push(`  скорость ×${r.velocidad.factor} (${r.velocidad.origen}): ${sinAcelerar.toFixed(3)} с без ускорения → ${(sinAcelerar / r.velocidad.factor).toFixed(3)} с, тон тот же (atempo)`);
 	}
 	const e = r.encuadre;
 	if (e?.recorte) {
-		lineas.push(`  encuadre ×${e.escala_efectiva.toFixed(3)}: recorte ${e.recorte.w}×${e.recorte.h} en x=${e.recorte.x}, y=${e.recorte.y} del original (${e.ruta})`);
+		lineas.push(`  кадрирование ×${e.escala_efectiva.toFixed(3)}: обрезка ${e.recorte.w}×${e.recorte.h} в x=${e.recorte.x}, y=${e.recorte.y} оригинала (${e.ruta})`);
 	} else if (e?.identidad) {
-		lineas.push(`  encuadre ×1: ${e.ruta} es el cuadro completo, así que no se recorta nada`);
+		lineas.push(`  кадрирование ×1: ${e.ruta} — весь кадр, ничего не обрезается`);
 	}
 	return lineas.join('\n');
 }

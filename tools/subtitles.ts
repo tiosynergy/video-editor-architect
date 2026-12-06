@@ -535,7 +535,7 @@ export function estirarDestellos(grupos: readonly (readonly PalabraBase[])[], ve
 		if (cede <= 0) continue;
 		v.fin += cede;
 		s.ini += cede;
-		avisos.push(`"${grupos[k].map((p) => p.t).join(' ')}" (palabra ${grupos[k][0].i}) duraba ${v.fin - v.ini - cede} cuadros: el siguiente entra ${cede} cuadro${cede === 1 ? '' : 's'} después para que no parpadee`);
+		avisos.push(`"${grupos[k].map((p) => p.t).join(' ')}" (слово ${grupos[k][0].i}) длился ${v.fin - v.ini - cede} кадров: следующий входит на ${cede} кадр(а) позже, чтобы не мигало`);
 	}
 	return avisos;
 }
@@ -569,14 +569,14 @@ export function unirDestellos(
 			const unido = [...grupos[k - 1], ...g];
 			return {
 				grupos: [...grupos.slice(0, k - 1).map((x) => [...x]), unido, ...grupos.slice(k + 1).map((x) => [...x])],
-				aviso: `"${texto(g)}" (palabra ${g[0].i}) duraba ${dura}: va con el anterior («${texto(unido)}»)`,
+				aviso: `"${texto(g)}" (слово ${g[0].i}) длился ${dura}: объединён с предыдущим («${texto(unido)}»)`,
 			};
 		}
 		if (adelante) {
 			const unido = [...g, ...grupos[k + 1]];
 			return {
 				grupos: [...grupos.slice(0, k).map((x) => [...x]), unido, ...grupos.slice(k + 2).map((x) => [...x])],
-				aviso: `"${texto(g)}" (palabra ${g[0].i}) duraba ${dura}: va con el siguiente («${texto(unido)}»)`,
+				aviso: `"${texto(g)}" (слово ${g[0].i}) длился ${dura}: объединён со следующим («${texto(unido)}»)`,
 			};
 		}
 	}
@@ -678,13 +678,13 @@ export function agruparSubtitulos(
 			caja.escala = Math.floor((forma.anchoTope / medida.ancho) * 1000) / 1000;
 			escalados++;
 			avisos.push(
-				`"${g[0].t}" (palabra ${g[0].i}) mide ${medida.ancho.toFixed(0)} px y el máximo es ${(forma.anchoTope + MARGEN_ANTIALIAS_PX).toFixed(0)} px: va sola y escalada a ${caja.escala}`,
+				`"${g[0].t}" (слово ${g[0].i}) шириной ${medida.ancho.toFixed(0)} px, а максимум ${(forma.anchoTope + MARGEN_ANTIALIAS_PX).toFixed(0)} px: идёт отдельно в масштабе ${caja.escala}`,
 			);
 		} else if (g.length > 1 && medida.ancho > forma.anchoTope + 1e-9) {
 			// El partidor solo deja grupos que caben achicados hasta escalaMin.
 			caja.escala = escalaGrupo(medida.ancho, forma, util) ?? forma.escalaMin;
 			escalados++;
-			avisos.push(`"${g.map((p) => p.t).join(' ')}" (palabra ${g[0].i}) mide ${medida.ancho.toFixed(0)} px: va en una línea achicada a ${caja.escala} para no partirla en sueltas`);
+			avisos.push(`"${g.map((p) => p.t).join(' ')}" (слово ${g[0].i}) шириной ${medida.ancho.toFixed(0)} px: идёт одной строкой в масштабе ${caja.escala}, чтобы не дробить на отдельные слова`);
 		}
 		const v = ventanas[k];
 		if (v.fin - v.ini < minimo) bajoMinimo++;
@@ -726,19 +726,19 @@ function revisarResultado(
 ): void {
 	const problemas: string[] = [];
 	const indices = grupos.flat().map((p) => p.i);
-	if (indices.length !== palabras.length || indices.some((i, k) => i !== palabras[k].i)) problemas.push('se perdió o se repitió una palabra');
+	if (indices.length !== palabras.length || indices.some((i, k) => i !== palabras[k].i)) problemas.push('слово потерялось или повторилось');
 	grupos.forEach((g, k) => {
 		const v = ventanas[k];
 		const tramo = tramos[g[0].tramo];
 		if (g.length < 1 || g.length > maxPalabras) problemas.push(`s${k + 1} tiene ${g.length} palabras`);
-		if (g.some((p) => p.tramo !== g[0].tramo)) problemas.push(`s${k + 1} mezcla palabras de dos tramos`);
-		if (!(v.fin > v.ini)) problemas.push(`s${k + 1} no dura ni un cuadro`);
-		if (v.ini < Math.round(tramo.desde * FPS)) problemas.push(`s${k + 1} empieza antes de su tramo`);
-		if (Number.isFinite(tramo.hasta) && v.fin > Math.round(tramo.hasta * FPS)) problemas.push(`s${k + 1} acaba después de su tramo`);
-		if (k > 0 && v.ini < ventanas[k - 1].fin) problemas.push(`s${k + 1} se encima con s${k}`);
+		if (g.some((p) => p.tramo !== g[0].tramo)) problemas.push(`s${k + 1} смешивает слова двух отрезков`);
+		if (!(v.fin > v.ini)) problemas.push(`s${k + 1} не длится ни кадра`);
+		if (v.ini < Math.round(tramo.desde * FPS)) problemas.push(`s${k + 1} начинается раньше своего отрезка`);
+		if (Number.isFinite(tramo.hasta) && v.fin > Math.round(tramo.hasta * FPS)) problemas.push(`s${k + 1} заканчивается после своего отрезка`);
+		if (k > 0 && v.ini < ventanas[k - 1].fin) problemas.push(`s${k + 1} накладывается на s${k}`);
 	});
 	const r = SubtituloEsquema.array().safeParse(subtitulos);
-	if (!r.success) problemas.push(`no cumple el contrato de la EDL (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`);
+	if (!r.success) problemas.push(`не соответствует контракту EDL (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`);
 	if (problemas.length > 0) {
 		throw fallo('сгруппировать субтитры', problemas.slice(0, 3).join('; '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, problemas);
 	}
@@ -787,7 +787,7 @@ function problemaZod(error: z.ZodError): string {
 }
 
 export function leerTranscripcionBase(ruta: string): TranscripcionBase {
-	const datos = leerJson(ruta, 'прочитать транскрипцию базы', 'genera transcript-base.json con la etapa de cortes (remapeo del texto aprobado)');
+	const datos = leerJson(ruta, 'прочитать транскрипцию базы', 'создайте transcript-base.json этапом вырезок (пересчёт утверждённого текста)');
 	const r = TranscripcionBaseEsquema.safeParse(datos);
 	if (!r.success) {
 		throw fallo(
@@ -829,7 +829,7 @@ export function tramosEnBase(keep: readonly Tramo[], velocidad = 1): TramoBase[]
  */
 export function normalizarPalabras(entrada: readonly z.infer<typeof PalabraEntrada>[], tramos: readonly TramoBase[]): PalabraBase[] {
 	const que = 'проверить слова в transcript-base.json';
-	const siguiente = 'vuelve a generar transcript-base.json con la etapa de cortes';
+	const siguiente = 'заново создайте transcript-base.json этапом вырезок';
 	const tolerancia = 0.5 / FPS;
 	const palabras: PalabraBase[] = [];
 	entrada.forEach((p, k) => {
@@ -860,7 +860,7 @@ export function leerTerminos(ruta: string): {terminos: string[]; aviso: string |
 		const terminos = Array.isArray(datos.terminos) ? datos.terminos.filter((t): t is string => typeof t === 'string' && /\S\s+\S/.test(t.trim())) : [];
 		return {terminos, aviso: null};
 	} catch {
-		return {terminos: [], aviso: `${rutaLegible(ruta)} no es JSON válido: no protejo nombres como "Claude Code" al partir`};
+		return {terminos: [], aviso: `${rutaLegible(ruta)} — невалидный JSON: при разбиении не защищаю названия вроде "Claude Code"`};
 	}
 }
 
@@ -988,7 +988,7 @@ export function leerMiniEstilo(ruta: string): MiniEstilo {
 				r.na.push(`${campo} (${donde(rutaCampo)})`);
 				break;
 			}
-			if (typeof valor !== 'string' || !COLOR.test(valor.trim())) throw fuera(campo, rutaCampo, valor, 'un color #RRGGBB');
+			if (typeof valor !== 'string' || !COLOR.test(valor.trim())) throw fuera(campo, rutaCampo, valor, 'цвет #RRGGBB');
 			r.estilo[campo] = valor.trim();
 			r.origen[campo] = donde(rutaCampo);
 			break;
@@ -1001,7 +1001,7 @@ export function leerMiniEstilo(ruta: string): MiniEstilo {
 	const tipografia = enRuta(datos, seccion, 'tipografia');
 	if (tipografia !== undefined && !esNA(tipografia)) {
 		const id = idDeFuente(tipografia);
-		if (!id) throw fuera('tipografia', 'tipografia', tipografia, `las candidatas (${IDS_FUENTE.join(', ')})`);
+		if (!id) throw fuera('tipografia', 'tipografia', tipografia, `допустимых вариантов (${IDS_FUENTE.join(', ')})`);
 		r.estilo.fuente = id;
 		r.origen.fuente = donde('tipografia');
 	} else {
@@ -1117,12 +1117,12 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	let tramos: TramoBase[];
 	if (keep) {
 		tramos = tramosEnBase(keep, velocidad);
-		if (velocidad !== 1) origenKeep += ` (base a ×${velocidad})`;
+		if (velocidad !== 1) origenKeep += ` (база на ×${velocidad})`;
 	} else {
 		const fin = duracionBaseS ?? transcripcion.duracionS ?? Infinity;
 		tramos = [{desde: 0, hasta: fin}];
-		origenKeep = 'sin cortes: un solo tramo';
-		if (!Number.isFinite(fin)) avisos.push('no sé cuánto dura la base (sin cuts.json ni base en el manifest): el último subtítulo no se recorta al final');
+		origenKeep = 'без вырезок: один отрезок';
+		if (!Number.isFinite(fin)) avisos.push('не знаю длительность базы (нет cuts.json и базы в manifest): последний субтитр не обрезается по концу');
 	}
 	// base.ts recorta el último tramo a lo que de verdad dura el clip.
 	const ultimo = tramos[tramos.length - 1];
@@ -1149,13 +1149,13 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	if (opciones.estilo === undefined && rutaMini === ESTILO_COMPLETO && zona.subtitulos_y !== null) {
 		const medido = parcial.y;
 		parcial.y = zona.subtitulos_y;
-		origen.y = `${zona.nota} (perfil del estilo → motor.zona.subtitulos_y) sobre lo medido${medido !== undefined ? ` (${origen.y ?? 'style.json'} = ${medido})` : ''}`;
+		origen.y = `${zona.nota} (профиль стиля → motor.zona.subtitulos_y) поверх измеренного${medido !== undefined ? ` (${origen.y ?? 'style.json'} = ${medido})` : ''}`;
 	}
 	const estiloPrevio = resolverEstilo(parcial);
 	if (mini?.altoMayusculaPx !== undefined && mini.estilo.tamano_px === undefined) {
 		// El alto de mayúscula medido se vuelve tamaño de letra con la fuente elegida.
 		parcial.tamano_px = Math.round((mini.altoMayusculaPx / candidata(estiloPrevio.fuente).altoMayuscula) * 10) / 10;
-		origen.tamano_px = `${origen.alto_mayuscula_px} ÷ alto de mayúscula de ${candidata(estiloPrevio.fuente).nombre}`;
+		origen.tamano_px = `${origen.alto_mayuscula_px} ÷ высота заглавной ${candidata(estiloPrevio.fuente).nombre}`;
 	}
 	const estilo = resolverEstilo(parcial);
 	estilo.peso = pesoDisponible(estilo.fuente, estilo.peso);
@@ -1179,30 +1179,30 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 		parametros.escalaMin = opciones.escalaMin;
 		origen.escala_min = '--escala-min';
 	}
-	origen.min_palabras ??= 'por defecto 2: el estilo pide subtítulos de 2–3 palabras (2026-10-04); el p50 de tus reels es 2 (style.json → subtitulos.palabras_por_evento.p50)';
-	origen.max_palabras ??= 'por defecto 3 (contrato de la EDL; p90 de tus reels = 3)';
-	origen.ancho_tope ??= 'por defecto = ancho_max (sin franja_subtitulos.ancho_p90 en el estilo)';
-	origen.escala_min ??= 'por defecto 0.91 (p10 ÷ p50 del alto de mayúscula de tus subtítulos en style.json del 2026-10)';
-	origen.escala_min += ` · nunca menos de ${ESCALA_MIN_ABSOLUTA} (revisión v11 de un reel de prueba, 2026-10-04)`;
-	origen.ancho_tope += ' · o la zona segura de subtítulos si es mayor (src/style/safe-zone.ts, 810 px)';
-	origen.pausa_suelta_s = 'por defecto 0.46 s (supuesto; la calibración de cortes, style/calibration-cuts.json → pausas.umbral_s, dice la pausa que cortas)';
+	origen.min_palabras ??= 'по умолчанию 2: стиль просит субтитры по 2–3 слова (2026-10-04); p50 ваших рилсов — 2 (style.json → subtitulos.palabras_por_evento.p50)';
+	origen.max_palabras ??= 'по умолчанию 3 (контракт EDL; p90 ваших рилсов = 3)';
+	origen.ancho_tope ??= 'по умолчанию = ancho_max (в стиле нет franja_subtitulos.ancho_p90)';
+	origen.escala_min ??= 'по умолчанию 0.91 (p10 ÷ p50 высоты заглавной ваших субтитров в style.json за 2026-10)';
+	origen.escala_min += ` · никогда меньше ${ESCALA_MIN_ABSOLUTA} (проверка v11 тестового рилса, 2026-10-04)`;
+	origen.ancho_tope += ' · или безопасная зона субтитров, если она больше (src/style/safe-zone.ts, 810 px)';
+	origen.pausa_suelta_s = 'по умолчанию 0.46 с (допущение; калибровка вырезок, style/calibration-cuts.json → pausas.umbral_s, говорит, какую паузу вы режете)';
 	for (const campo of ['ancho_max', 'y', 'tamano_px', 'borde_px', 'color', 'color_borde', 'fuente']) {
-		origen[campo] ??= 'por defecto (supuesto hasta medirlo)';
+		origen[campo] ??= 'по умолчанию (допущение, пока не измерено)';
 	}
-	origen.duracion_min_s ??= 'por defecto (0.3 s, supuesto)';
-	origen.palabras_objetivo ??= 'por defecto (2.5, supuesto)';
+	origen.duracion_min_s ??= 'по умолчанию (0.3 с, допущение)';
+	origen.palabras_objetivo ??= 'по умолчанию (2.5, допущение)';
 	origen.adelanto_cuadros ??= mini?.adelantoMedido
-		? `por defecto 0 (la sincronía acordada pide entrar con la palabra: p50 ≤ 25 ms); tus reels adelantan ${mini.adelantoMedido.cuadros} cuadros (${mini.adelantoMedido.donde}): para igualarlos, --adelanto-cuadros ${Math.max(0, Math.round(mini.adelantoMedido.cuadros))}`
-		: 'por defecto (0 cuadros: entra con su palabra)';
+		? `по умолчанию 0 (договорённая синхронность — появляться вместе со словом: p50 ≤ 25 мс); ваши рилсы опережают на ${mini.adelantoMedido.cuadros} кадров (${mini.adelantoMedido.donde}): чтобы так же, --adelanto-cuadros ${Math.max(0, Math.round(mini.adelantoMedido.cuadros))}`
+		: 'по умолчанию (0 кадров: появляется вместе со словом)';
 	if (mini?.adelantoMedido && opciones.adelantoCuadros === undefined && parametros.adelantoCuadros === 0) {
-		avisos.push(`tus reels adelantan los subtítulos ${mini.adelantoMedido.cuadros} cuadros; uso 0 para cumplir la sincronía acordada (decisión pendiente tuya: --adelanto-cuadros ${Math.max(0, Math.round(mini.adelantoMedido.cuadros))} para igualarlos)`);
+		avisos.push(`ваши рилсы показывают субтитры раньше на ${mini.adelantoMedido.cuadros} кадров; беру 0 ради договорённой синхронности (решение за вами: --adelanto-cuadros ${Math.max(0, Math.round(mini.adelantoMedido.cuadros))}, чтобы было так же)`);
 	}
 	origen.keep = origenKeep;
-	if (!rutaMini) avisos.push('sin mini-estilo: ancho máximo, Y, tamaño, borde y colores son supuestos hasta medir tus reels (ver "origen" en subtitles.json)');
-	if (mini?.na.length) avisos.push(`el mini-estilo trae N/A en: ${mini.na.join(', ')} (uso el valor por defecto)`);
+	if (!rutaMini) avisos.push('нет mini-style: максимальная ширина, Y, размер, обводка и цвета — допущения, пока не измерены ваши рилсы (см. "origen" в subtitles.json)');
+	if (mini?.na.length) avisos.push(`в mini-style N/A для: ${mini.na.join(', ')} (беру значение по умолчанию)`);
 
 	const resaltar = [...(opciones.resaltar ?? [])];
-	if (resaltar.length > 0 && !estilo.resaltado.activo) avisos.push('pediste --resaltar, pero el resaltado está apagado en el estilo: se mide sin resaltar');
+	if (resaltar.length > 0 && !estilo.resaltado.activo) avisos.push('задан --resaltar, но выделение в стиле выключено: измеряется без выделения');
 	const fuenteUsada = archivoFuente(estilo.fuente, estilo.peso);
 	const pesosUsados = estilo.resaltado.activo ? [estilo.peso, estilo.resaltado.peso] : [estilo.peso];
 	for (const peso of new Set(pesosUsados)) {
@@ -1211,7 +1211,7 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 		const hash = await hashearArchivo(join(raiz, archivo.ruta));
 		entradas.push(hash);
 		if (hash.sha256 !== archivo.sha256) {
-			avisos.push(`${archivo.ruta} no es la instancia registrada (sha256 distinto): los anchos valen igual porque el render usa ese mismo archivo, pero vuelve a correr library/fonts/prepare.sh`);
+			avisos.push(`${archivo.ruta} — не зарегистрированный экземпляр (другой sha256): ширины верны, потому что рендер берёт этот же файл, но снова запустите library/fonts/prepare.sh`);
 		}
 	}
 
@@ -1270,10 +1270,10 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 export function resumenTexto(r: ResultadoSubtitulos): string {
 	const {resumen: s, estilo: e} = r;
 	const lineas = [
-		`Listo: ${s.subtitulos} subtítulos de ${s.palabras} palabras (${s.por_tamano[1]} de 1, ${s.por_tamano[2]} de 2 y ${s.por_tamano[3]} de 3) en ${s.tramos_con_palabras} tramo${s.tramos_con_palabras === 1 ? '' : 's'} → ${relative(RAIZ, r.salida) || r.salida}`,
-		`  ${candidata(e.fuente).nombre} ${e.peso}, ${e.tamano_px} px, borde ${e.borde_px} px · ancho máximo medido ${s.ancho_max_medido_px} de ${e.ancho_max} px · ${s.escalados} escalado${s.escalados === 1 ? '' : 's'} · ${s.bajo_duracion_minima} bajo la duración mínima por falta de lugar`,
+		`Готово: субтитров ${s.subtitulos} из ${s.palabras} слов (по 1 слову: ${s.por_tamano[1]}, по 2: ${s.por_tamano[2]}, по 3: ${s.por_tamano[3]}), отрезков: ${s.tramos_con_palabras} → ${relative(RAIZ, r.salida) || r.salida}`,
+		`  ${candidata(e.fuente).nombre} ${e.peso}, ${e.tamano_px} px, обводка ${e.borde_px} px · максимальная измеренная ширина ${s.ancho_max_medido_px} из ${e.ancho_max} px · масштабировано: ${s.escalados} · короче минимальной длительности из-за нехватки места: ${s.bajo_duracion_minima}`,
 	];
-	for (const aviso of r.avisos) lineas.push(`  Aviso: ${aviso}.`);
+	for (const aviso of r.avisos) lineas.push(`  Предупреждение: ${aviso}.`);
 	return lineas.join('\n');
 }
 

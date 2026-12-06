@@ -133,7 +133,7 @@ function paso4(r: Registro, version: number): void {
 
 function resumenTiempos(r: Registro): string {
 	const total = r.etapas.reduce((a, e) => a + e.duracion_s, 0);
-	return `${r.etapas.length} etapas en ${total.toFixed(1)} s (detalle en projects/${r.slug}/edit.json)`;
+	return `этапов: ${r.etapas.length} за ${total.toFixed(1)} с (подробно в projects/${r.slug}/edit.json)`;
 }
 
 async function main(): Promise<void> {

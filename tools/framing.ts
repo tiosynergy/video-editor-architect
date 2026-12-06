@@ -146,7 +146,7 @@ export async function encuadreDeProyecto(slugCrudo: string, op: {objetivo?: stri
 	const resultado = calcularEncuadre({medidas, objetivo: objetivo.objetivo, video, recorteActual, limites});
 
 	const avisos = [...resultado.avisos];
-	if (cobertura < COBERTURA_AVISO) avisos.push(`solo hay cara en el ${(cobertura * 100).toFixed(1)} % de la base: las medianas salen de ${medidas.n} cuadros`);
+	if (cobertura < COBERTURA_AVISO) avisos.push(`лицо есть только в ${(cobertura * 100).toFixed(1)} % базы: медианы взяты по ${medidas.n} кадрам`);
 	const huellaCara = await hashearArchivo(rutaCara);
 	const huellaObjetivo = await hashearArchivo(rutaObjetivo);
 	const archivo = archivoEncuadre(resultado, {
@@ -225,20 +225,20 @@ export function resumenEncuadre(r: ResultadoEncuadreProyecto): string {
 	const n = rango.n_reels ?? '?';
 	const lineas = [`Encuadre listo: ${rel(r.salida)}`];
 	const max = (r.archivo.limites as {escala_max?: number} | undefined)?.escala_max ?? LIMITES_ENCUADRE.escala_max;
-	const porque = e.limite_escala === 'min' ? ' (tu cara ya es igual o más grande que el objetivo: nunca alejo)' : e.limite_escala === 'max' ? ` (pedía ×${e.escala_pedida.toFixed(2)}; el máximo es ×${max})` : '';
+	const porque = e.limite_escala === 'min' ? ' (ваше лицо уже не меньше цели: никогда не отдаляю)' : e.limite_escala === 'max' ? ` (нужно было ×${e.escala_pedida.toFixed(2)}; максимум ×${max})` : '';
 	lineas.push(`  escala ×${e.escala.toFixed(3)}${porque} · efectiva ×${e.escala_efectiva.toFixed(3)}`);
 	lineas.push(
 		`  barbilla ${px(e.antes.barbilla_y)} → ${px(e.despues.barbilla_y)} (objetivo ${px(o.barbilla_y)}, n = ${n} reels${rango.objetivo_rango ? `, p10–p90 ${px(rango.objetivo_rango.barbilla_y[0])}–${px(rango.objetivo_rango.barbilla_y[1])}` : ''})`,
 	);
 	lineas.push(
-		`  alto de cara ${px(e.antes.alto_cara)} → ${px(e.despues.alto_cara)} (objetivo ${px(o.alto_cara)}${rango.objetivo_rango ? `, p10–p90 ${px(rango.objetivo_rango.alto_cara[0])}–${px(rango.objetivo_rango.alto_cara[1])}` : ''}) · centro x ${px(e.antes.centro_x)} → ${px(e.despues.centro_x)} · coronilla ${px(e.antes.coronilla_y)} → ${px(e.despues.coronilla_y)}`,
+		`  высота лица ${px(e.antes.alto_cara)} → ${px(e.despues.alto_cara)} (цель ${px(o.alto_cara)}${rango.objetivo_rango ? `, p10–p90 ${px(rango.objetivo_rango.alto_cara[0])}–${px(rango.objetivo_rango.alto_cara[1])}` : ''}) · центр x ${px(e.antes.centro_x)} → ${px(e.despues.centro_x)} · макушка ${px(e.antes.coronilla_y)} → ${px(e.despues.coronilla_y)}`,
 	);
 	const v = r.video;
 	const recorte = `${e.recorte.w}×${e.recorte.h} en x=${e.recorte.x}, y=${e.recorte.y}`;
 	lineas.push(
 		e.identidad
-			? `  recorte: el cuadro completo del original (${v.ancho_visible}×${v.alto_visible}): base.ts no cambia nada`
-			: `  recorte del original (${v.ancho_visible}×${v.alto_visible}${v.rotacion ? `, rotado ${v.rotacion}°` : ''}): ${recorte}`,
+			? `  обрезка: весь кадр оригинала (${v.ancho_visible}×${v.alto_visible}): base.ts ничего не меняет`
+			: `  обрезка оригинала (${v.ancho_visible}×${v.alto_visible}${v.rotacion ? `, повёрнут на ${v.rotacion}°` : ''}): ${recorte}`,
 	);
 	for (const a of r.avisos) lineas.push(`  Ojo: ${a}.`);
 	return lineas.join('\n');

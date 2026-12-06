@@ -104,14 +104,14 @@ async function verificarWav(ruta: string, sondeo: Sondeo): Promise<number> {
 	const duracion = Number(a?.duration ?? crudo.format?.duration ?? NaN);
 	const esperada = sondeo.audio?.duracion ?? sondeo.duracion;
 	const problemas: string[] = [];
-	if (!a) problemas.push('no trae audio');
+	if (!a) problemas.push('нет звука');
 	else {
 		if (a.codec_name !== 'pcm_s16le') problemas.push(`códec ${a.codec_name}`);
 		if (Number(a.sample_rate) !== 16000) problemas.push(`${a.sample_rate} Hz`);
 		if (a.channels !== 1) problemas.push(`${a.channels} canales`);
 	}
 	if (!Number.isFinite(duracion) || Math.abs(duracion - esperada) > 0.25) {
-		problemas.push(`dura ${Number.isFinite(duracion) ? duracion.toFixed(3) : '?'} s y el audio original ${esperada.toFixed(3)} s`);
+		problemas.push(`длится ${Number.isFinite(duracion) ? duracion.toFixed(3) : '?'} с, а исходный звук ${esperada.toFixed(3)} с`);
 	}
 	if (problemas.length > 0) {
 		throw fallo(`проверить ${NOMBRE_WAV}`, problemas.join(', '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, {ruta, crudo});
@@ -225,15 +225,15 @@ const redondo = (n: number): string => (Math.abs(n - Math.round(n)) < 0.01 ? Str
 export function resumenIngesta(r: ResultadoIngesta): string {
 	const v = r.sondeo.video;
 	const a = r.sondeo.audio!;
-	const orientacion = v.altoVisible > v.anchoVisible ? 'vertical' : v.altoVisible < v.anchoVisible ? 'horizontal' : 'cuadrado';
-	const rotacion = v.rotacion !== 0 ? ` con rotación ${conSigno(v.rotacion)}°` : '';
-	const fps = `${redondo(v.fpsNominal)} fps nominales (${v.fpsReal.toFixed(3)} reales${v.vfr ? ', VFR' : ''})`;
+	const orientacion = v.altoVisible > v.anchoVisible ? 'вертикальное' : v.altoVisible < v.anchoVisible ? 'горизонтальное' : 'квадратное';
+	const rotacion = v.rotacion !== 0 ? ` с поворотом ${conSigno(v.rotacion)}°` : '';
+	const fps = `${redondo(v.fpsNominal)} fps номинально (${v.fpsReal.toFixed(3)} фактически${v.vfr ? ', VFR' : ''})`;
 	return [
-		`Ingesta ${r.reutilizada ? 'ya estaba al día' : 'lista'}: ${r.slug}`,
-		`  Original: ${conTilde(r.original.ruta)} · ${tamano(r.original.tamano_bytes)} · sha256 ${r.original.sha256.slice(0, 12)}… (no se copió ni se tocó)`,
-		`  Video: ${v.codec.toUpperCase()} ${v.ancho}×${v.alto}${rotacion} → ${v.anchoVisible}×${v.altoVisible} ${orientacion} · ${fps} · SDR (${v.colorTransfer ?? 'sin dato de color'})`,
-		`  Audio: ${a.codec.toUpperCase()} ${a.sampleRate} Hz · ${a.canales} canal${a.canales === 1 ? '' : 'es'} · ${r.sondeo.duracion.toFixed(2)} s`,
-		`  Salida: ${relative(RAIZ, join(r.dir, NOMBRE_WAV))} (16 kHz mono) · ${tamano(r.wav.bytes ?? 0)} · ${r.segundos.toFixed(1)} s`,
+		`Импорт ${r.reutilizada ? 'уже актуален' : 'готов'}: ${r.slug}`,
+		`  Оригинал: ${conTilde(r.original.ruta)} · ${tamano(r.original.tamano_bytes)} · sha256 ${r.original.sha256.slice(0, 12)}… (не копировался и не изменялся)`,
+		`  Видео: ${v.codec.toUpperCase()} ${v.ancho}×${v.alto}${rotacion} → ${v.anchoVisible}×${v.altoVisible} ${orientacion} · ${fps} · SDR (${v.colorTransfer ?? 'нет данных о цвете'})`,
+		`  Звук: ${a.codec.toUpperCase()} ${a.sampleRate} Гц · каналов: ${a.canales} · ${r.sondeo.duracion.toFixed(2)} с`,
+		`  Результат: ${relative(RAIZ, join(r.dir, NOMBRE_WAV))} (16 кГц моно) · ${tamano(r.wav.bytes ?? 0)} · ${r.segundos.toFixed(1)} s`,
 	].join('\n');
 }
 
@@ -243,10 +243,10 @@ export function errorDeArgumentos(error: unknown, uso: string): Error {
 	const desconocida = /Unknown option '([^']+)'/.exec(mensaje);
 	const sinValor = /Option '([^']+?)(?: <value>)?' argument missing/.exec(mensaje);
 	const porque = desconocida
-		? `no conozco la opción ${desconocida[1]}`
+		? `неизвестная опция ${desconocida[1]}`
 		: sinValor
-			? `a ${sinValor[1].split(',').pop()?.trim()} le falta su valor`
-			: 'los argumentos no tienen la forma esperada';
+			? `у ${sinValor[1].split(',').pop()?.trim()} не хватает значения`
+			: 'аргументы не в ожидаемом виде';
 	return fallo('прочитать аргументы', porque, `используйте ${uso}`, 2, mensaje);
 }
 

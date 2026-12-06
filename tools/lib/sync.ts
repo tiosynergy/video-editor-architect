@@ -186,11 +186,11 @@ export function mapeoDesdeTramos(tramosCuadros: ReadonlyArray<readonly [number, 
 }
 
 export const MOTIVOS_EXCLUSION = {
-	sinConsenso: 'silencedetect y el flujo no coinciden a ±25 ms',
-	enCorte: 'el arranque cae en un tramo que se cortó',
-	sinPalabra: 'no hay palabra de subtítulo después de la pausa',
-	palabraRepetida: 'otra pausa posterior cae en la misma palabra (cuenta la última)',
-	noEmpieza: 'el subtítulo más cercano no empieza con la primera palabra tras la pausa',
+	sinConsenso: 'silencedetect и поток не совпадают в пределах ±25 мс',
+	enCorte: 'начало речи попадает в вырезанный отрезок',
+	sinPalabra: 'после паузы нет слова субтитра',
+	palabraRepetida: 'более поздняя пауза попадает на то же слово (считается последняя)',
+	noEmpieza: 'ближайший субтитр не начинается с первого слова после паузы',
 } as const;
 export type MotivoExclusion = keyof typeof MOTIVOS_EXCLUSION;
 

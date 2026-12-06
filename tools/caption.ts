@@ -89,7 +89,7 @@ export function armarPie(e: {palabras: readonly Palabra[]; titular: string | nul
 	const frases = frasesDe(e.palabras);
 	const razones: Record<string, string> = {};
 	const gancho = (e.titular?.replace(/\s*\n\s*/g, ' ').trim() || frases[0] || '').trim();
-	razones.gancho = e.titular ? 'el titular de direction.json' : 'la primera frase';
+	razones.gancho = e.titular ? 'заголовок из direction.json' : 'первая фраза';
 	const resto = e.titular ? frases : frases.slice(1);
 	const cuerpoFrases: string[] = [];
 	for (const f of resto) {
@@ -99,8 +99,8 @@ export function armarPie(e: {palabras: readonly Palabra[]; titular: string | nul
 		if (cuerpoFrases.join(' ').length >= MAX_CUERPO) break;
 	}
 	const cuerpo = cuerpoFrases.join(' ');
-	const cierre = e.config.cierre ?? CIERRES[e.idioma] ?? CIERRES.es;
-	razones.cierre = e.config.cierre ? 'creator.json → pie.cierre' : `el de por defecto (${CIERRES[e.idioma] ? e.idioma : 'es'})`;
+	const cierre = e.config.cierre ?? CIERRES[e.idioma] ?? CIERRES.ru;
+	razones.cierre = e.config.cierre ? 'creator.json → pie.cierre' : `по умолчанию (${CIERRES[e.idioma] ? e.idioma : 'ru'})`;
 
 	const hashtags: string[] = [];
 	const vistos = new Set<string>();
@@ -114,7 +114,7 @@ export function armarPie(e: {palabras: readonly Palabra[]; titular: string | nul
 	};
 	for (const f of e.config.hashtags_fijos) meter(aHashtag(f), 'fijo (creator.json → pie.hashtags_fijos)');
 	const dicho = ` ${e.palabras.map((p) => normalizar(limpiar(p.t))).join(' ')} `;
-	for (const t of e.terminos) if (dicho.includes(` ${normalizar(t)} `)) meter(aHashtag(t), 'término de tu vocabulario que dices en el reel');
+	for (const t of e.terminos) if (dicho.includes(` ${normalizar(t)} `)) meter(aHashtag(t), 'термин из вашего словаря, который звучит в рилсе');
 	const cuenta = new Map<string, {n: number; primera: number; forma: string}>();
 	e.palabras.forEach((p, k) => {
 		if (!candidata(p.t)) return;
@@ -124,7 +124,7 @@ export function armarPie(e: {palabras: readonly Palabra[]; titular: string | nul
 		else cuenta.set(w, {n: 1, primera: k, forma: w});
 	});
 	const orden = [...cuenta.values()].sort((a, b) => b.n - a.n || a.primera - b.primera);
-	for (const c of orden) meter(aHashtag(c.forma), `la dices ${c.n} ${c.n === 1 ? 'vez' : 'veces'}`);
+	for (const c of orden) meter(aHashtag(c.forma), `звучит раз: ${c.n}`);
 
 	const partes = [gancho, cuerpo, cierre, hashtags.join(' ')].filter(Boolean);
 	let texto = partes.join('\n\n');
@@ -145,10 +145,10 @@ export function escribirPie(slug: string, proyectos: string = DIR_PROYECTOS): {p
 	const dir = join(proyectos, slug);
 	const rutaTb = join(dir, 'transcript-base.json');
 	if (!existsSync(rutaTb)) throw fallo('собрать подпись', `нет projects/${slug}/transcript-base.json`, `сначала запустите npx tsx tools/cuts.ts ${slug}`, 2);
-	const palabras = ((leerJson(rutaTb, 'прочитать транскрипцию', `vuelve a correr cuts.ts ${slug}`) as {palabras?: Palabra[]}).palabras ?? []).filter((p) => typeof p?.t === 'string');
+	const palabras = ((leerJson(rutaTb, 'прочитать транскрипцию', `снова запустите cuts.ts ${slug}`) as {palabras?: Palabra[]}).palabras ?? []).filter((p) => typeof p?.t === 'string');
 	if (!palabras.length) throw fallo('собрать подпись', 'в транскрипции нет слов', `проверьте projects/${slug}/transcript-base.json`, 2);
 	const rutaDir = join(dir, 'direction.json');
-	const titular = existsSync(rutaDir) ? ((leerJson(rutaDir, 'прочитать direction.json', `vuelve a correr director.ts ${slug}`) as {titular?: {texto?: string} | null}).titular?.texto ?? null) : null;
+	const titular = existsSync(rutaDir) ? ((leerJson(rutaDir, 'прочитать direction.json', `снова запустите director.ts ${slug}`) as {titular?: {texto?: string} | null}).titular?.texto ?? null) : null;
 	const creador = leerCreador();
 	const crudo = (creador as Record<string, unknown>).pie;
 	const r = PieCreadorEsquema.safeParse(crudo ?? {});
@@ -161,16 +161,16 @@ export function escribirPie(slug: string, proyectos: string = DIR_PROYECTOS): {p
 	const rutaMd = join(dir, 'caption.md');
 	writeFileSync(rutaJson, `${JSON.stringify({version: 1, generado_por: 'tools/caption.ts', slug, ...pie}, null, '\t')}\n`);
 	const md = [
-		`# Pie de ${slug} (borrador)`,
+		`# Подпись к ${slug} (черновик)`,
 		'',
-		'Revísalo con tu voz (voice.md) antes de publicar: es un borrador hecho con reglas, no con IA.',
+		'Проверьте её своим голосом (voice.md) перед публикацией: это черновик по правилам, а не от ИИ.',
 		'',
 		'```text',
 		pie.texto,
 		'```',
 		'',
-		`- ${pie.texto.length} de ${MAX_CARACTERES_PIE} caracteres · ${pie.hashtags.length} de ${MAX_HASHTAGS} hashtags (límite de Instagram).`,
-		`- Gancho: ${pie.razones.gancho}. Cierre: ${pie.razones.cierre}.`,
+		`- ${pie.texto.length} из ${MAX_CARACTERES_PIE} символов · ${pie.hashtags.length} из ${MAX_HASHTAGS} хэштегов (лимит Instagram).`,
+		`- Хук: ${pie.razones.gancho}. Концовка: ${pie.razones.cierre}.`,
 		...pie.hashtags.map((h) => `- ${h}: ${pie.razones[h]}`),
 		'',
 	].join('\n');

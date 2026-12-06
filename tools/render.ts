@@ -115,42 +115,42 @@ export function verificarVideo(s: Sondeo, esperado: Esperado, fuente: string): {
 	if (v.ancho !== esperado.ancho || v.alto !== esperado.alto) formato.push(`mide ${v.ancho}×${v.alto} y no ${esperado.ancho}×${esperado.alto}`);
 	if (v.rFrameRate !== `${FPS}/1`) formato.push(`va a ${v.rFrameRate} y no a ${FPS}/1`);
 	if (v.codec !== 'h264' || v.pixFmt !== 'yuv420p') formato.push(`video ${v.codec} ${v.pixFmt ?? '?'} y no h264 yuv420p`);
-	if (v.rotacion !== 0) formato.push(`trae rotación de ${v.rotacion}°`);
-	if (!s.audio) formato.push('no trae audio');
-	else if (s.audio.codec !== 'aac' || s.audio.sampleRate !== 48000) formato.push(`audio ${s.audio.codec} a ${s.audio.sampleRate} Hz y no AAC a 48 kHz`);
+	if (v.rotacion !== 0) formato.push(`есть поворот на ${v.rotacion}°`);
+	if (!s.audio) formato.push('нет звука');
+	else if (s.audio.codec !== 'aac' || s.audio.sampleRate !== 48000) formato.push(`звук ${s.audio.codec} ${s.audio.sampleRate} Гц, а не AAC 48 кГц`);
 
 	const checks: Check[] = [
 		crearCheck({
 			id: 'qa.formato',
-			nombre: 'Formato del MP4',
+			nombre: 'Формат MP4',
 			nivel: 'bloqueante',
 			pasa: formato.length === 0,
-			valor: `${v.ancho}×${v.alto} · ${v.rFrameRate} · ${v.codec} ${v.pixFmt ?? '?'} · ${s.audio ? `${s.audio.codec} ${s.audio.sampleRate} Hz` : 'sin audio'}`,
-			criterio: `${esperado.ancho}×${esperado.alto}, ${FPS}/1, h264 yuv420p, AAC 48 kHz, sin rotación`,
+			valor: `${v.ancho}×${v.alto} · ${v.rFrameRate} · ${v.codec} ${v.pixFmt ?? '?'} · ${s.audio ? `${s.audio.codec} ${s.audio.sampleRate} Hz` : 'без звука'}`,
+			criterio: `${esperado.ancho}×${esperado.alto}, ${FPS}/1, h264 yuv420p, AAC 48 кГц, без поворота`,
 			n: null,
 			fuente,
 			...(formato.length ? {nota: formato.join('; ')} : {}),
 		}),
 		crearCheck({
 			id: 'qa.cuadros',
-			nombre: 'Cuadros = round(duracion_s × 30)',
+			nombre: 'Кадры = round(duracion_s × 30)',
 			nivel: 'bloqueante',
 			pasa: cuadros === null ? null : cuadros === esperado.cuadros,
 			valor: cuadros,
 			criterio: `= ${esperado.cuadros}`,
 			n: null,
 			fuente: `${fuente} (nb_frames)`,
-			...(cuadros === null ? {nota: 'ffprobe no trae nb_frames'} : {}),
+			...(cuadros === null ? {nota: 'ffprobe не вернул nb_frames'} : {}),
 		}),
 		crearCheck({
 			id: 'qa.audio_video',
-			nombre: 'Audio vs video',
+			nombre: 'Звук и видео',
 			nivel: 'bloqueante',
 			pasa: dif === null ? false : dif <= 1 + 1e-6,
-			valor: dif === null ? 'sin audio' : `${dif} cuadros (${duracionVideo.toFixed(3)} s vs ${(duracionAudio as number).toFixed(3)} s)`,
-			criterio: '±1 cuadro',
+			valor: dif === null ? 'без звука' : `${dif} кадров (${duracionVideo.toFixed(3)} s vs ${(duracionAudio as number).toFixed(3)} s)`,
+			criterio: '±1 кадр',
 			n: null,
-			fuente: `${fuente} (duración de cada pista)`,
+			fuente: `${fuente} (длительность каждой дорожки)`,
 		}),
 	];
 	const problemas = checks.filter((c) => c.estado === 'FALLA').map((c) => `${c.nombre}: ${c.nota ?? c.valor}`);
@@ -275,9 +275,9 @@ export function notaLoudness(final: Ebur128, intento: Pick<Intento, 'tp_objetivo
 	const picoLineal = p.input_tp + ganancia;
 	const r1 = (x: number) => Math.round(x * 10) / 10;
 	if (intento.segunda_pasada.normalization_type === 'dynamic' && picoLineal > intento.tp_objetivo) {
-		return `loudnorm no pudo subir ${r1(ganancia)} dB en lineal (el pico habría quedado en ${r1(picoLineal)} dBTP, arriba de ${intento.tp_objetivo}) y en modo dinámico se quedó en ${final.I} LUFS`;
+		return `loudnorm не смог поднять громкость на ${r1(ganancia)} dB линейно (пик стал бы ${r1(picoLineal)} dBTP, выше ${intento.tp_objetivo}), а в динамическом режиме остался на ${final.I} LUFS`;
 	}
-	return `loudnorm (modo ${intento.segunda_pasada.normalization_type}) dejó ${final.I} LUFS con objetivo ${objetivoI}`;
+	return `loudnorm (режим ${intento.segunda_pasada.normalization_type}) дал ${final.I} LUFS при цели ${objetivoI}`;
 }
 
 /** TP del reintento: −2 dBTP (o 0.5 dB por debajo del objetivo, si la EDL ya pide menos de −1.5). */
@@ -304,14 +304,14 @@ export function medirLoudnorm(wav: string, o: Objetivo): MedidaLoudnorm {
 /** 2ª pasada → WAV a 48 kHz con exactamente `muestras` muestras (lo que dura el video). */
 export function aplicarLoudnorm(wav: string, salida: string, o: Objetivo, m: MedidaLoudnorm, muestras: number): MedidaLoudnorm {
 	const filtro = `${filtroLoudnormAplicar(o, m)},aresample=${RENDER.audio.muestreo},apad=whole_len=${muestras},atrim=end_sample=${muestras}`;
-	const stderr = ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-y', '-i', wav, '-af', filtro, '-ar', String(RENDER.audio.muestreo), '-c:a', RENDER.audio.wav, salida], 'normalizar el audio (2ª pasada)');
+	const stderr = ffmpeg(['-nostdin', '-hide_banner', '-nostats', '-y', '-i', wav, '-af', filtro, '-ar', String(RENDER.audio.muestreo), '-c:a', RENDER.audio.wav, salida], 'нормализовать звук (2-й проход)');
 	return parsearLoudnorm(stderr);
 }
 
 export function mux(video: string, audio: string, salida: string): void {
 	ffmpeg(
 		['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', video, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', RENDER.audio.aac, '-ar', String(RENDER.audio.muestreo), '-map_metadata', '-1', '-movflags', '+faststart', salida],
-		'unir video y audio',
+		'соединить видео и звук',
 	);
 }
 
@@ -503,11 +503,11 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 		remotion: versionRemotion(),
 		codigo_sha256: hashCodigo(),
 		video: borrador ? {...RENDER.video, crf: RENDER.borrador.crf, escala: RENDER.borrador.escala} : cuatroK ? {...RENDER.video, escala: RENDER.cuatroK.escala} : RENDER.video,
-		audio: borrador ? {aac: 'por defecto de Remotion', loudnorm: null} : {...RENDER.audio, loudnorm: objetivo, tp_maximo: RENDER.tpMaximo, tp_reintento: tpDeReintento(objetivo.TP)},
+		audio: borrador ? {aac: 'по умолчанию Remotion', loudnorm: null} : {...RENDER.audio, loudnorm: objetivo, tp_maximo: RENDER.tpMaximo, tp_reintento: tpDeReintento(objetivo.TP)},
 	};
 	if (!op.forzar && (await etapaVigente(slug, etapa, entradas, parametros, proyectos))) {
 		const total = (performance.now() - t0) / 1000;
-		return {slug, version, borrador, salida: destino, reutilizado: true, tiempos_s: tiempos, total_s: r2(total), intentos: [], loudness: null, checks: [], resumen: `${relative(RAIZ, destino)} ya estaba al día (misma EDL, archivos, código y parámetros); usa --forzar para rehacerlo.`};
+		return {slug, version, borrador, salida: destino, reutilizado: true, tiempos_s: tiempos, total_s: r2(total), intentos: [], loudness: null, checks: [], resumen: `${relative(RAIZ, destino)} уже актуален (та же EDL, файлы, код и параметры); чтобы пересобрать, используйте --forzar.`};
 	}
 
 	registrarEtapa(slug, etapa, {estado: 'en-curso', entradas, parametros}, proyectos);
@@ -541,7 +541,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 			try {
 				return await motor.openBrowser('chrome', {logLevel: 'error'});
 			} catch (error) {
-				throw falloRemotion('abrir Chrome para el render', error, slug);
+				throw falloRemotion('открыть Chrome для рендера', error, slug);
 			}
 		});
 		try {
@@ -605,7 +605,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 
 		// Borrador: sin loudnorm. Se verifica y se publica.
 		if (borrador) {
-			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaVideo), {ancho: RENDER.borrador.ancho, alto: RENDER.borrador.alto, cuadros}, `ffprobe de output/${nombreSalida}`));
+			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaVideo), {ancho: RENDER.borrador.ancho, alto: RENDER.borrador.alto, cuadros}, `ffprobe по output/${nombreSalida}`));
 			if (verif.problemas.length > 0) throw fallo(`проверить черновик ${slug} v${version}`, verif.problemas.join('; '), `посмотрите ${relative(RAIZ, rutaVideo)} и напишите мне`, 1, verif.datos);
 			mkdirSync(join(dir, 'output'), {recursive: true});
 			renameSync(rutaVideo, destino);
@@ -630,7 +630,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 				fallidaRegistrada = true;
 				throw fallo(`удержать истинный пик финала ${slug} v${version} на ${RENDER.tpMaximo} dBTP или ниже`, `при TP ${intentos.map((x) => x.tp_objetivo).join(' и ')} MP4 показал ${intentos.map((x) => x.final.TP).join(' и ')} dBTP`, `посмотрите ${relative(RAIZ, rutaFinal)} и напишите мне`, 1, intentos);
 			}
-			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaFinal), cuatroK ? {ancho: RENDER.cuatroK.ancho, alto: RENDER.cuatroK.alto, cuadros} : {ancho: 1440, alto: 2560, cuadros}, `ffprobe de output/${nombreSalida}`));
+			const verif = await cronometrar('verificacion', async () => verificarVideo(await sondear(rutaFinal), cuatroK ? {ancho: RENDER.cuatroK.ancho, alto: RENDER.cuatroK.alto, cuadros} : {ancho: 1440, alto: 2560, cuadros}, `ffprobe по output/${nombreSalida}`));
 			if (verif.problemas.length > 0) throw fallo(`проверить финал ${slug} v${version}`, verif.problemas.join('; '), `посмотрите ${relative(RAIZ, rutaFinal)} и напишите мне`, 1, verif.datos);
 			mkdirSync(join(dir, 'output'), {recursive: true});
 			renameSync(rutaFinal, destino);
@@ -655,29 +655,29 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 		checks.push(
 			crearCheck({
 				id: 'render.loudness',
-				nombre: 'Loudness integrada del MP4 final',
+				nombre: 'Интегральная громкость итогового MP4',
 				nivel: 'bloqueante',
 				pasa: Math.abs(loudness.I - objetivo.I) <= RENDER.toleranciaI,
 				valor: `${loudness.I} LUFS`,
 				criterio: `${objetivo.I} ±${RENDER.toleranciaI} LUFS`,
 				n: null,
-				fuente: `ffmpeg ebur128=peak=true sobre output/${nombreSalida}`,
+				fuente: `ffmpeg ebur128=peak=true по output/${nombreSalida}`,
 				...(nota ? {nota} : {}),
 			}),
 			crearCheck({
 				id: 'render.pico',
-				nombre: 'Pico real (true peak) del MP4 final',
+				nombre: 'Истинный пик (true peak) итогового MP4',
 				nivel: 'bloqueante',
 				pasa: loudness.TP <= RENDER.tpMaximo,
 				valor: `${loudness.TP} dBTP`,
 				criterio: `≤ ${RENDER.tpMaximo} dBTP`,
 				n: null,
-				fuente: `ffmpeg ebur128=peak=true sobre output/${nombreSalida}`,
-				...(intentos.length > 1 ? {nota: `con TP ${intentos[0].tp_objetivo} midió ${intentos[0].final.TP} dBTP; se repitió con TP ${ultimo.tp_objetivo}`} : {}),
+				fuente: `ffmpeg ebur128=peak=true по output/${nombreSalida}`,
+				...(intentos.length > 1 ? {nota: `с TP ${intentos[0].tp_objetivo} измерено ${intentos[0].final.TP} dBTP; повторено с TP ${ultimo.tp_objetivo}`} : {}),
 			}),
 		);
 		detalle.push(
-			`Loudness: 1ª pasada midió I ${ultimo.primera_pasada.input_i} LUFS, pico ${ultimo.primera_pasada.input_tp} dBTP, LRA ${ultimo.primera_pasada.input_lra} LU; loudnorm aplicó en modo ${ultimo.segunda_pasada.normalization_type} (objetivo I ${objetivo.I}, TP ${ultimo.tp_objetivo}, LRA ${objetivo.LRA}). MP4 final: I ${loudness.I} LUFS, LRA ${loudness.LRA} LU, pico real ${loudness.TP} dBTP${intentos.length > 1 ? ` (${intentos.length} intentos)` : ''}.`,
+			`Громкость: 1-й проход измерил I ${ultimo.primera_pasada.input_i} LUFS, пик ${ultimo.primera_pasada.input_tp} dBTP, LRA ${ultimo.primera_pasada.input_lra} LU; loudnorm применён в режиме ${ultimo.segunda_pasada.normalization_type} (цель I ${objetivo.I}, TP ${ultimo.tp_objetivo}, LRA ${objetivo.LRA}). Итоговый MP4: I ${loudness.I} LUFS, LRA ${loudness.LRA} LU, истинный пик ${loudness.TP} dBTP${intentos.length > 1 ? ` (попыток: ${intentos.length})` : ''}.`,
 		);
 	}
 	registrarEtapa(slug, etapa, {estado: 'terminada', entradas, parametros, salidas: [salida], extra: {tiempos_s: tiempos, duracion_proceso_s: total, intentos, cuadros}}, proyectos);

@@ -227,24 +227,24 @@ export function avisosCara(cara: Cara): string[] {
 	const avisos: string[] = [];
 	if (r.cobertura < COBERTURA_AVISO) {
 		avisos.push(
-			`Aviso: solo hay cara en el ${pct(r.cobertura)} de los cuadros (${r.cuadros - r.cuadros_sin_cara} de ${r.cuadros}); donde no hay cara, los stickers van a la banda baja de zona_ui.`,
+			`Предупреждение: лицо есть только в ${pct(r.cobertura)} кадров (${r.cuadros - r.cuadros_sin_cara} из ${r.cuadros}); где лица нет, стикеры идут в нижнюю полосу zona_ui.`,
 		);
 	}
 	if (r.cuadros > 0 && r.muestras_con_cara === 0) {
 		avisos.push(
 			comandoCara().motor === 'vision'
-				? 'Aviso: Vision no vio ninguna cara. Si esto corrió dentro del sandbox, ahí Vision no ve caras: córrelo solo en su llamada de Bash (está en excludedCommands).'
-				: 'Aviso: MediaPipe no vio ninguna cara (no es el sandbox: el motor Python sí corre ahí). Revisa que el video tenga una persona de frente y bien iluminada.',
+				? 'Предупреждение: Vision не увидел ни одного лица. Если это запускалось в песочнице, там Vision лиц не видит: запустите отдельным вызовом Bash (команда есть в excludedCommands).'
+				: 'Предупреждение: MediaPipe не увидел ни одного лица (дело не в песочнице: Python-движок там работает). Проверьте, что в видео человек анфас и хорошо освещён.',
 		);
 	}
 	if (r.barbillas_estimadas > 0) {
-		avisos.push(`Nota: en ${r.barbillas_estimadas} muestras el motor no dio el contorno y la barbilla se estimó con la caja (factor ${r.factores.barbilla.valor}, ${r.factores.barbilla.fuente}).`);
+		avisos.push(`Примечание: в ${r.barbillas_estimadas} выборках движок не дал контур, подбородок оценён по рамке (коэффициент ${r.factores.barbilla.valor}, ${r.factores.barbilla.fuente}).`);
 	}
 	if (cara.analisis.silueta && r.muestras_con_cara > 0 && r.coronillas_medidas < r.muestras_con_cara * 0.5) {
-		avisos.push(`Nota: la silueta solo dio coronilla creíble en ${r.coronillas_medidas} de ${r.muestras_con_cara} muestras con cara; en las demás se usó la fórmula (factor ${r.factores.coronilla.valor}, ${r.factores.coronilla.fuente}).`);
+		avisos.push(`Примечание: силуэт дал правдоподобную макушку только в ${r.coronillas_medidas} из ${r.muestras_con_cara} выборок с лицом; в остальных — формула (коэффициент ${r.factores.coronilla.valor}, ${r.factores.coronilla.fuente}).`);
 	}
 	if (binarioCaraDesactualizado()) {
-		avisos.push('Aviso: tools/bin/face es más viejo que tools/vision/face.swift; recompílalo con tools/vision/build-face.sh.');
+		avisos.push('Предупреждение: tools/bin/face старше, чем tools/vision/face.swift; пересоберите через tools/vision/build-face.sh.');
 	}
 	return avisos;
 }
@@ -253,18 +253,18 @@ export function avisosCara(cara: Cara): string[] {
 export function resumenCara(cara: Cara, salida: string, reutilizada: boolean): string {
 	const r = cara.resumen;
 	const rel = relative(RAIZ, salida);
-	const lineas = [`Cara ${reutilizada ? 'ya estaba al día' : 'lista'}: ${rel.startsWith('..') ? salida : rel}`];
+	const lineas = [`Лицо ${reutilizada ? 'уже актуально' : 'готово'}: ${rel.startsWith('..') ? salida : rel}`];
 	lineas.push(
-		`  cobertura ${pct(r.cobertura)} de ${r.cuadros} cuadros a 30 fps (${cara.analisis.vision.startsWith('MediaPipe') ? 'MediaPipe' : 'Vision'} vio cara en ${r.muestras_con_cara} de ${r.muestras} muestras a ${cara.fps_muestreo} fps)`,
+		`  покрытие ${pct(r.cobertura)} из ${r.cuadros} кадров при 30 fps (${cara.analisis.vision.startsWith('MediaPipe') ? 'MediaPipe' : 'Vision'} увидел лицо в ${r.muestras_con_cara} из ${r.muestras} выборок при ${cara.fps_muestreo} fps)`,
 	);
-	lineas.push(`  barbilla p50 ${px(r.barbilla_y.p50)} · p90 ${px(r.barbilla_y.p90)} · máx ${px(r.barbilla_y.max)} · boca p50 ${px(r.boca_y?.p50 ?? null)} · máx ${px(r.boca_y?.max ?? null)} (labios en ${r.bocas_medidas ?? 0} de ${r.muestras_con_cara} muestras) · coronilla p50 ${px(r.coronilla_y.p50)} (base 1080×1920)`);
+	lineas.push(`  подбородок p50 ${px(r.barbilla_y.p50)} · p90 ${px(r.barbilla_y.p90)} · макс ${px(r.barbilla_y.max)} · рот p50 ${px(r.boca_y?.p50 ?? null)} · макс ${px(r.boca_y?.max ?? null)} (губы в ${r.bocas_medidas ?? 0} из ${r.muestras_con_cara} выборок) · макушка p50 ${px(r.coronilla_y.p50)} (база 1080×1920)`);
 	const f = r.factores;
 	lineas.push(
-		`  coronilla medida con la silueta en ${r.coronillas_medidas} de ${r.muestras_con_cara} muestras (factor ${f.coronilla.valor}, ${f.coronilla.fuente}, n=${f.coronilla.n}) · lados medidos en ${r.lados_medidos}`,
+		`  макушка измерена по силуэту в ${r.coronillas_medidas} из ${r.muestras_con_cara} выборок (коэффициент ${f.coronilla.valor}, ${f.coronilla.fuente}, n=${f.coronilla.n}) · стороны измерены в ${r.lados_medidos}`,
 	);
-	const extra = [`${cara.cortes_s.length} corte${cara.cortes_s.length === 1 ? '' : 's'} reinicia${cara.cortes_s.length === 1 ? '' : 'n'} el suavizado`];
+	const extra = [`склеек, сбрасывающих сглаживание: ${cara.cortes_s.length}`];
 	if (cara.tiempos_s && cara.duracion_s > 0) {
-		extra.push(`${cara.tiempos_s.total.toFixed(1)} s (${((cara.tiempos_s.total / cara.duracion_s) * 60).toFixed(1)} s por minuto de video)`);
+		extra.push(`${cara.tiempos_s.total.toFixed(1)} с (${((cara.tiempos_s.total / cara.duracion_s) * 60).toFixed(1)} с на минуту видео)`);
 	}
 	lineas.push(`  ${extra.join(' · ')}`);
 	return lineas.join('\n');
@@ -272,15 +272,15 @@ export function resumenCara(cara: Cara, salida: string, reutilizada: boolean): s
 
 /** Zooms detectados (para --video): "3 zooms: 12.4 s ×1.18 alejar, …". */
 export function resumenZooms(cara: Cara, zooms: ReadonlyArray<ZoomDetectado | ZoomVerificado>): string {
-	const nota = cara.analisis.paso > 1 ? ' (con muestras salteadas una toma en mano se puede colar: usa --fps-muestreo 30)' : '';
-	if (zooms.length === 0) return `  zooms (salto de tamaño de cara > 7 %): ninguno${nota}`;
+	const nota = cara.analisis.paso > 1 ? ' (при пропуске выборок ручная съёмка может проскочить: используйте --fps-muestreo 30)' : '';
+	if (zooms.length === 0) return `  зумы (скачок размера лица > 7 %): нет${nota}`;
 	const lista = zooms
 		.slice(0, 12)
 		.map((z) => `${z.t.toFixed(2)} s ×${z.razon.toFixed(2)} ${z.tipo}${'fondo' in z ? ` [fondo: ${z.fondo.veredicto}]` : ''}`)
 		.join(', ');
 	const confirmados = zooms.filter((z) => 'fondo' in z && z.fondo.veredicto === 'zoom').length;
-	const fondo = zooms.some((z) => 'fondo' in z) ? ` · ${confirmados} confirmados por el fondo` : '';
-	return `  zooms (salto de tamaño de cara > 7 %): ${zooms.length}${fondo}${nota} → ${lista}${zooms.length > 12 ? ', …' : ''}`;
+	const fondo = zooms.some((z) => 'fondo' in z) ? ` · подтверждено фоном: ${confirmados}` : '';
+	return `  зумы (скачок размера лица > 7 %): ${zooms.length}${fondo}${nota} → ${lista}${zooms.length > 12 ? ', …' : ''}`;
 }
 
 /** Tamaño al que el motor separa a la persona (la máscara se escala al de la base con bordes suaves). */
@@ -331,7 +331,7 @@ function correrCadenaMascara(args: ReturnType<typeof argumentosMascara>): Promis
 			if (codigo !== 0 && !listo) {
 				listo = true;
 				for (const p of [a, m, b]) p.kill('SIGKILL');
-				resolver(`${k === 'm' ? motor.nombre : 'ffmpeg'} salió con ${codigo}: ${errores[k].trim().split('\n').pop() ?? ''}`);
+				resolver(`${k === 'm' ? motor.nombre : 'ffmpeg'} завершился с кодом ${codigo}: ${errores[k].trim().split('\n').pop() ?? ''}`);
 				return;
 			}
 			if (!listo && ['a', 'm', 'b'].every((x) => codigos[x] === 0)) {
@@ -365,7 +365,7 @@ export async function mascaraDeProyecto(slug: string): Promise<string> {
 	const temporal = join(dir, `persona.tmp-${process.pid}.webm`);
 	const error = await correrCadenaMascara(argumentosMascara(base, temporal, {ancho, alto}));
 	if (error !== null) {
-		const siguiente = motor.motor === 'vision' ? 'córrelo solo en su llamada de Bash (Vision no funciona en el sandbox)' : 'посмотрите подробности в projects/_logs/failures.log';
+		const siguiente = motor.motor === 'vision' ? 'запустите отдельным вызовом Bash (Vision не работает в песочнице)' : 'посмотрите подробности в projects/_logs/failures.log';
 		throw fallo('вырезать силуэт', `цепочка ffmpeg → ${motor.nombre} → ffmpeg упала`, siguiente, 1, error);
 	}
 	renombrarSeguro(temporal, salida);
