@@ -22,6 +22,9 @@ import {z} from 'zod';
 import {EstiloSubtitulosEdl, type Edicion} from '../../src/esquema/edicion.ts';
 import {ESTILO_TARJETA_POR_DEFECTO} from '../../src/estilo/capas.ts';
 import {aplicarDecisionTarjetas, type DecisionZona} from '../../src/estilo/zona-segura.ts';
+import {CIRILICO_POR_FUENTE} from '../../src/estilo/escrituras.ts';
+import type {IdFuente} from '../../src/estilo/fuentes.ts';
+import {idiomaVozDe, leerCreador, type IdiomaVoz} from './creador.ts';
 import {fallo} from './fallo.ts';
 import {RAIZ} from './manifest.ts';
 import {leerPerfilMotor} from './perfil-estilo.ts';
@@ -293,8 +296,28 @@ export function configSubtitulos(e: Estilo, zona: DecisionZona = zonaActiva()): 
 	return EstiloSubtitulosEdl.parse(zona.subtitulos_y === null ? medido : {...medido, y: zona.subtitulos_y});
 }
 
-/** Lo que va en edicion.estilos.titular (para resolverEstiloTitular). */
-export const configTitular = (e: Estilo): Record<string, unknown> => sinOrigen(e.titular.config as Record<string, unknown>);
+/** Idioma de la voz del creador, o null si creador.json no se puede leer. */
+function idiomaDelCreador(): IdiomaVoz | null {
+	try {
+		return idiomaVozDe(leerCreador());
+	} catch {
+		return null;
+	}
+}
+
+/** Fuente con cirílico que reemplaza a la del estilo cuando esta no lo trae (la de tarjetas y subtítulos de la plantilla). */
+export const FUENTE_CIRILICO: IdFuente = 'inter';
+
+/**
+ * Lo que va en edicion.estilos.titular (para resolverEstiloTitular). Si el creador habla ucraniano o ruso y la fuente del
+ * estilo no trae cirílico (instrument-sans de la plantilla), va con Inter: si no, validar.ts (R14) frena el borrador.
+ */
+export function configTitular(e: Estilo, idioma: IdiomaVoz | null = idiomaDelCreador()): Record<string, unknown> {
+	const config = sinOrigen(e.titular.config as Record<string, unknown>);
+	const fuente = config.fuente as IdFuente | undefined;
+	if ((idioma === 'uk' || idioma === 'ru') && fuente && CIRILICO_POR_FUENTE[fuente] === false) return {...config, fuente: FUENTE_CIRILICO};
+	return config;
+}
 /**
  * Lo que va en edicion.estilos.tarjetas (para resolverEstiloTarjeta): lo medido con la zona del estilo activo encima
  * (src/estilo/zona-segura.ts → aplicarDecisionTarjetas: letra, relleno, ancho máximo y bajada).
