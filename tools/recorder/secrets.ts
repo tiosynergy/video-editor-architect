@@ -382,7 +382,7 @@ export function taparEnPng(ruta: string, cajas: ReadonlyArray<{x: number; y: num
 	const filtros = cajas
 		.map((c) => `drawbox=x=${Math.max(0, Math.floor(c.x - margen))}:y=${Math.max(0, Math.floor(c.y - margen))}:w=${Math.ceil(c.w + 2 * margen)}:h=${Math.ceil(c.h + 2 * margen)}:color=black@1:t=fill`)
 		.join(',');
-	const tmp = `${ruta}.tapando.png`;
+	const tmp = `${ruta}.masking.png`;
 	const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-i', ruta, '-vf', filtros, '-frames:v', '1', tmp], {encoding: 'utf8'});
 	if (r.status !== 0) throw fallo('закрыть секрет на снимке', `ffmpeg завершился с ${r.status}`, 'удалите этот снимок и не открывайте его; напишите мне', 1, r.stderr);
 	renameSync(tmp, ruta);

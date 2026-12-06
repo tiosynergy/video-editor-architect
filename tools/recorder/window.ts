@@ -22,7 +22,7 @@
  *      round(segundos × fps) cuadros y tamaño = ventana × escala de la pantalla (±1 px por llevarlo a par).
  *   4. OCR (Apple Vision, tools/lib/ocr.ts) de 2 cuadros por segundo buscando secretos: correos, sk-, sk_, AIza,
  *      apify_api_, ghp_/gho_/ghu_/ghs_/ghr_, github_pat_, hf_, AKIA, xox, eyJ, -----BEGIN y valores largos junto a
- *      "key", "token" o "secret". Si encuentra algo, la grabación queda BLOQUEADA: <salida>.secretos.json (solo con los
+ *      "key", "token" o "secret". Si encuentra algo, la grabación queda BLOQUEADA: <salida>.secrets.json (solo con los
  *      valores enmascarados) y código 2, hasta que la revises.
  *   5. Deja <salida sin .mp4>.json con la ventana, la escala, el video y el OCR (para el director).
  *
@@ -506,7 +506,7 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 	if (op.revisarSecretos) {
 		ocr = await secretosEnVideo(op.salida, sonda, op.fps);
 		if (ocr.hallazgos.length > 0) {
-			const rutaSecretos = op.salida.replace(/\.mp4$/i, '.secretos.json');
+			const rutaSecretos = op.salida.replace(/\.mp4$/i, '.secrets.json');
 			writeFileSync(rutaSecretos, `${JSON.stringify({video: relative(RAIZ, op.salida), bloqueado: true, hallazgos: ocr.hallazgos}, null, '\t')}\n`);
 			const tipos = [...new Set(ocr.hallazgos.map((h) => h.tipo))].join(', ');
 			throw fallo(

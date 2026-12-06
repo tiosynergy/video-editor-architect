@@ -1451,7 +1451,7 @@ function respaldarSiEditado(ruta: string, nuevo: string): string | null {
 	const actual = readFileSync(ruta, 'utf8');
 	if (actual === nuevo || sinEditar(actual)) return null;
 	let k = 1;
-	const nombre = (x: number) => ruta.replace(/\.md$/, `.editado-${x}.md`);
+	const nombre = (x: number) => ruta.replace(/\.md$/, `.edited-${x}.md`);
 	while (existsSync(nombre(k))) k++;
 	writeFileSync(nombre(k), actual);
 	return nombre(k);

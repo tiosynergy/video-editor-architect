@@ -514,7 +514,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 	const trabajo = rutaSalidaSegura(slug, join('output', `.trabajo-${etapa}`), rutaEnPublic(edicion.base), proyectos);
 	rmSync(trabajo, {recursive: true, force: true});
 	mkdirSync(trabajo, {recursive: true});
-	const rutaVideo = join(trabajo, borrador ? 'borrador.mp4' : 'video-mudo.mp4');
+	const rutaVideo = join(trabajo, borrador ? 'draft.mp4' : 'video-muted.mp4');
 	const rutaWav = join(trabajo, 'audio.wav');
 	const rutaWavNorm = join(trabajo, 'audio-norm.wav');
 	const rutaFinal = join(trabajo, 'final.mp4');

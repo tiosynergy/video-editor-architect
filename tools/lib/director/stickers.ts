@@ -51,7 +51,17 @@ export type OpcionSticker = {
 const esCaja = (c: unknown): c is Caja => typeof c === 'object' && c !== null && ['x', 'y', 'w', 'h'].every((k) => typeof (c as Record<string, unknown>)[k] === 'number');
 
 /** Catálogo de la mascota del generador (filas con pose y ojos). */
-export const CATALOGO_MASCOTA = 'library/stickers/mascota/catalog.json';
+export const CATALOGO_MASCOTA = 'library/stickers/mascot/catalog.json';
+
+/**
+ * Carpeta de stickers con nombre inglés (`library/stickers/<nuevo>`); si solo existe la del nombre español anterior,
+ * esa (los datos del autor no se mueven solos). Ruta relativa a `raiz`.
+ */
+export function carpetaStickers(nuevo: string, viejo: string, raiz = RAIZ): string {
+	const n = `library/stickers/${nuevo}`;
+	const v = `library/stickers/${viejo}`;
+	return !existsSync(join(raiz, n)) && existsSync(join(raiz, v)) ? v : n;
+}
 
 /**
  * Ruta (relativa a `raiz`) del catálogo de la mascota del generador: `library/stickers/mascota/catalog.json` o, si
@@ -124,7 +134,7 @@ export function leerCatalogosStickers(raiz = RAIZ): {mascotas: EntradaMascota[];
 		}));
 	// Tus mascotas (library/stickers/mascotas): entran junto a la mascota voxel. Cada una es su propia "pose"
 	// (mascota:<id>), así nunca chocan con la regla de no repetir pose.
-	const mascotas = leerOpcional('library/stickers/mascotas/catalog.json')
+	const mascotas = leerOpcional(`${carpetaStickers('mascots', 'mascotas', raiz)}/catalog.json`)
 		.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
 		.filter((x) => x.excluida !== true && typeof x.id === 'string' && typeof x.archivo === 'string' && typeof x.ancho === 'number' && typeof x.alto === 'number' && esCaja(x.caja_tinta))
 		.map(
@@ -188,7 +198,7 @@ export function leerCatalogosStickers(raiz = RAIZ): {mascotas: EntradaMascota[];
 		.filter((x) => x.etiquetas.length > 0);
 	// Stickers de IA (Higgsfield, limpiados con tools/stickers/ai-post.ts): no compiten por concepto; solo entran
 	// forzados en notas con su id_catalogo ("ia-<concepto>").
-	const ia = leerOpcional('library/stickers/ia/catalog.json')
+	const ia = leerOpcional(`${carpetaStickers('ai', 'ia', raiz)}/catalog.json`)
 		.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
 		.filter((x) => x.excluida !== true && typeof x.id === 'string' && typeof x.archivo === 'string' && typeof x.ancho === 'number' && typeof x.alto === 'number' && esCaja(x.caja_tinta))
 		.map(

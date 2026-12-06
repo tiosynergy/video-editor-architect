@@ -37,7 +37,7 @@
  *     puntaje van primero.
  *
  * Salidas: style/corpus.json (siempre) y style/sample.json (con --muestra). Corre dentro del sandbox; --bajar
- * necesita red hacia instagram.com y deja su bitácora en references/reels/_intentos.json.
+ * necesita red hacia instagram.com y deja su bitácora en references/reels/_attempts.json.
  * Códigos: 0 bien (aunque una bajada falle: queda anotada) · 1 fallo interno · 2 falta una fuente o un dato tuyo.
  * No gasta nada: ni Apify, ni Gemini, ni cookies.
  */
@@ -129,7 +129,13 @@ export const RUTA_PARES = join(RAIZ, 'tests', 'pairs.json');
 export const SALIDA_CORPUS = join(RAIZ, 'style', 'corpus.json');
 export const SALIDA_MUESTRA = join(RAIZ, 'style', 'sample.json');
 export const YT_DLP = '/opt/homebrew/bin/yt-dlp';
-export const ARCHIVO_INTENTOS = '_intentos.json';
+export const ARCHIVO_INTENTOS = '_attempts.json';
+/** Bitácora de bajadas en `carpeta`: `_attempts.json`, o la anterior `_intentos.json` si solo existe esa. */
+export function rutaIntentos(carpeta: string): string {
+	const nueva = join(carpeta, ARCHIVO_INTENTOS);
+	const vieja = join(carpeta, '_intentos.json');
+	return !existsSync(nueva) && existsSync(vieja) ? vieja : nueva;
+}
 
 // ───────────────────────────── tipos ─────────────────────────────
 
@@ -1049,9 +1055,9 @@ function leerJsonOpcional(ruta: string): unknown {
 	}
 }
 
-/** Lee la bitácora de bajadas (references/reels/_intentos.json); vacía si no existe. */
+/** Lee la bitácora de bajadas (references/reels/_attempts.json); vacía si no existe. */
 export function leerIntentos(carpeta: string): Intento[] {
-	const datos = leerJsonOpcional(join(carpeta, ARCHIVO_INTENTOS));
+	const datos = leerJsonOpcional(rutaIntentos(carpeta));
 	if (!Array.isArray(datos)) return [];
 	return datos.filter(
 		(i): i is Intento => esObjeto(i) && typeof i.shortCode === 'string' && typeof i.intentado_en === 'string' && typeof i.ok === 'boolean',
@@ -1189,7 +1195,7 @@ async function main(): Promise<void> {
 		}
 		if (nuevos.length > 0) {
 			intentos = unirIntentos(intentos, nuevos);
-			escribirJson(join(RUTAS.referencias, ARCHIVO_INTENTOS), intentos);
+			escribirJson(rutaIntentos(RUTAS.referencias), intentos);
 			if (nuevos.some((i) => i.ok)) armado = await armarCorpus(RUTAS, sondearMp4, DIAS_MINIMOS, dueno);
 		}
 	}

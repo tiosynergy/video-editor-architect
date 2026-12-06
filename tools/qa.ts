@@ -253,7 +253,7 @@ export function prepararSincronia(opciones: {
 	const origen = fuente === 'final' ? video : rutaEnPublic(edicion.base);
 	if (!existsSync(origen)) throw fallo('измерить синхронность', `нет файла ${origen}`, 'проверьте базу в EDL или сначала запустите рендер', 2);
 	mkdirSync(dirQa, {recursive: true});
-	const wav = join(dirQa, `sincronia-${fuente}-16k.wav`);
+	const wav = join(dirQa, `sync-${fuente}-16k.wav`);
 	extraerAudio16k(origen, wav);
 	return {fuente, audio16k: wav};
 }

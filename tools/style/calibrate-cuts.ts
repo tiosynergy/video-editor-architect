@@ -1720,7 +1720,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 				],
 				crudo.limites.map((l, i) => ({d: l.d, h: l.h, quedo: suya.seleccion[i]})),
 			);
-			const rutaLinea = join(dirDetalle, `linea-${nombre}.png`);
+			const rutaLinea = join(dirDetalle, `line-${nombre}.png`);
 			await svgAPng(svg, rutaLinea);
 			archivos.push(rutaLinea);
 
@@ -1735,7 +1735,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 						{jpegBase64: minis.get(c.cuadro) ?? '', etiqueta: `c${c.cuadro} salto ×${c.salto?.razon ?? '?'}\n«${despuesTxt}» quitó ${c.quitado_s.toFixed(2)} s`},
 					];
 				}).filter((x) => x.jpegBase64 !== '');
-				const rutaSaltos = join(dirDetalle, `saltos-${nombre}.png`);
+				const rutaSaltos = join(dirDetalle, `jumps-${nombre}.png`);
 				await svgAPng(svgMiniaturas(`${r.par} · кадр до и после каждой вырезки (скачок картинки)`, celdas, 8), rutaSaltos);
 				archivos.push(rutaSaltos);
 			}

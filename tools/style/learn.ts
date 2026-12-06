@@ -712,7 +712,7 @@ async function correrEtapa(e: Etapa, r: ReelConjunto, man: ManifestReel, op: Opc
 			// Un reel sin tu voz (solo música): el titular y las tarjetas se miden igual, sin alinear con lo dicho.
 			if (e === 'capas' && res.codigo !== 0 && /no encontr[óo] voz/i.test(res.cola)) {
 				nota = 'нечего расшифровывать (VAD не нашёл речи): измерено с --sin-habla';
-				const otra = await correrTsx(script, [...args, '--sin-habla'], rutaLog.replace(/\.log$/, '-sin-habla.log'));
+				const otra = await correrTsx(script, [...args, '--sin-habla'], rutaLog.replace(/\.log$/, '-no-speech.log'));
 				res = {...otra, segundos: res.segundos + otra.segundos};
 			}
 			segundos = res.segundos;
@@ -1349,7 +1349,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		const jpeg = cuadroJpeg(mp4De.get(s.sc)!, t, {ancho: 270, cajas});
 		if (jpeg) celdas1.push({jpeg, ancho: 270, alto: 480, etiqueta: `${s.sc} · t=${t.toFixed(1)} s`});
 	}
-	await hacer('subtitulos-titular.jpg', 'Субтитры (измеренная полоса, голубой) и заголовок (жёлтый)', `Четыре ваших недавних рилса с измеренной полосой субтитров (центр ${y10 ?? 'N/A'}–${y90 ?? 'N/A'} px ± одна заглавная) и измеренной рамкой заголовка.`, celdas1, 4);
+	await hacer('subtitles-headline.jpg', 'Субтитры (измеренная полоса, голубой) и заголовок (жёлтый)', `Четыре ваших недавних рилса с измеренной полосой субтитров (центр ${y10 ?? 'N/A'}–${y90 ?? 'N/A'} px ± одна заглавная) и измеренной рамкой заголовка.`, celdas1, 4);
 
 	// 2) Tarjetas: recortes de tarjetas de varios reels (una de lista si hay).
 	const celdas2: Celda[] = [];
@@ -1370,7 +1370,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 	};
 	elegir((x) => x.c.lista !== null, 2);
 	elegir((x) => x.c.lista === null && (x.c.texto?.length ?? 0) > 3, 8);
-	await hacer('tarjetas.jpg', 'Карточки с ключевыми словами', `Карточки, измеренные в ${new Set(tarjetas.map((x) => x.s.sc)).size} рилсах: белая рамка, чёрный текст, на уровне груди (центр p50 ${num('tarjetas.centro_y.p50') ?? 'N/A'} px).`, celdas2, 4);
+	await hacer('cards.jpg', 'Карточки с ключевыми словами', `Карточки, измеренные в ${new Set(tarjetas.map((x) => x.s.sc)).size} рилсах: белая рамка, чёрный текст, на уровне груди (центр p50 ${num('tarjetas.centro_y.p50') ?? 'N/A'} px).`, celdas2, 4);
 
 	// 3) Stickers: recortes con su caja.
 	const celdas3: Celda[] = [];
@@ -1419,7 +1419,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		const jpeg = cuadroJpeg(mp4De.get(s.sc)!, (c.desde + c.hasta) / 2, {ancho: 270, cajas});
 		if (jpeg) celdas5.push({jpeg, ancho: 270, alto: 480, etiqueta: `${s.sc} · зона UI и карточка`});
 	}
-	await hacer('zona-ui.jpg', 'Зона ваших слоёв (зелёный) и карточка (оранжевый)', `Огибающая ваших слоёв в недавних рилсах: сверху ${z.a ?? 'N/A'}, снизу ${z.b ?? 'N/A'}, по бокам ${z.i ?? 'N/A'}–${z.d ?? 'N/A'} px.`, celdas5, 3);
+	await hacer('ui-zone.jpg', 'Зона ваших слоёв (зелёный) и карточка (оранжевый)', `Огибающая ваших слоёв в недавних рилсах: сверху ${z.a ?? 'N/A'}, снизу ${z.b ?? 'N/A'}, по бокам ${z.i ?? 'N/A'}–${z.d ?? 'N/A'} px.`, celdas5, 3);
 
 	// 6) Tipografía: tu recorte real y la candidata elegida dibujada con el mismo texto.
 	const tipo = leerSiExiste<{muestras: Array<{capa: string; reel: string; id: string; texto: string; png: string}>}>(RUTA_TIPOGRAFIA);
@@ -1448,7 +1448,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 			if (svg) celdas6.push({jpeg: svg, ancho: 480, alto, etiqueta: `${nombreCapa}: ${CANDIDATAS[id].nombre} ${peso.valor} · IoU ${String(par?.valor ?? 'N/A')}`});
 		}
 	}
-	await hacer('tipografia.jpg', 'Типографика: ваша вырезка (слева) и выбранный кандидат (справа)', 'Каждая пара: настоящая вырезка из ваших рилсов и самый похожий кандидат, нарисованный тем же текстом (белый с чёрной обводкой или чёрный в белой рамке для карточек).', celdas6, 2);
+	await hacer('typography.jpg', 'Типографика: ваша вырезка (слева) и выбранный кандидат (справа)', 'Каждая пара: настоящая вырезка из ваших рилсов и самый похожий кандидат, нарисованный тем же текстом (белый с чёрной обводкой или чёрный в белой рамке для карточек).', celdas6, 2);
 
 	escribirJsonAtomico(join(DIR_INFORME, 'sheets.json'), {generado_en: new Date().toISOString(), hojas: hojas.map(({bytes, ...h}) => ({...h, kb: Math.round(bytes / 1024)}))});
 	return hojas.map((h) => ({archivo: h.archivo, bytes: h.bytes}));

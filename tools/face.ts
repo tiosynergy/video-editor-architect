@@ -362,7 +362,7 @@ export async function mascaraDeProyecto(slug: string): Promise<string> {
 	const [ancho, alto] = sonda.stdout.trim().split(',').map(Number);
 	if (!(ancho > 0 && alto > 0)) throw fallo('вырезать силуэт', 'ffprobe не сообщил размер базы', 'проверьте, что base.mp4 — это видео', 1, sonda.stderr);
 	const salida = join(dir, 'person.webm');
-	const temporal = join(dir, `persona.tmp-${process.pid}.webm`);
+	const temporal = join(dir, `person.tmp-${process.pid}.webm`);
 	const error = await correrCadenaMascara(argumentosMascara(base, temporal, {ancho, alto}));
 	if (error !== null) {
 		const siguiente = motor.motor === 'vision' ? 'запустите отдельным вызовом Bash (Vision не работает в песочнице)' : 'посмотрите подробности в projects/_logs/failures.log';

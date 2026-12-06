@@ -833,7 +833,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 			}
 			const id = `t${k + 1}`;
 			await guardarPng(join(op.dirRecortes, `${nombre}-${id}.png`), img.pix, img.w, img.h);
-			await guardarPng(join(op.dirRecortes, `${nombre}-${id}-medida.png`), dibujar(img.pix, img.w, img.h, lineas), img.w, img.h);
+			await guardarPng(join(op.dirRecortes, `${nombre}-${id}-measured.png`), dibujar(img.pix, img.w, img.h, lineas), img.w, img.h);
 		}
 	}
 	// Alto de mayúscula de las que no empiezan con una mayúscula medible ("¿Qué…", "corrígelo"): altura de x × la razón
@@ -859,7 +859,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 
 	// 6) Titular.
 	tPaso = performance.now();
-	const titular = await medirTitular(v, {hilos, fps: op.fpsTitular ?? 1.5, subtitulos: op.subtitulos ?? null, avisar, png: op.dirRecortes ? join(op.dirRecortes, `${nombre}-titular.png`) : null});
+	const titular = await medirTitular(v, {hilos, fps: op.fpsTitular ?? 1.5, subtitulos: op.subtitulos ?? null, avisar, png: op.dirRecortes ? join(op.dirRecortes, `${nombre}-headline.png`) : null});
 	marca('titular', tPaso);
 
 	// 7) Habla.
