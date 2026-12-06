@@ -108,18 +108,29 @@ export function DeleteReelsModal({slugs, open, onClose, onDone}: DeleteProps) {
 export function UndoNotice({ids, label, onClose, onRestored}: {ids: string[]; label: string; onClose: () => void; onRestored: () => void}) {
 	const [error, setError] = useState<string | null>(null);
 	const [working, setWorking] = useState(false);
+	// Entries an earlier attempt already put back: their records are gone, so a retry skips them.
+	const [restored, setRestored] = useState<string[]>([]);
+	const key = ids.join('\n');
+	useEffect(() => {
+		setRestored([]);
+		setError(null);
+	}, [key]);
+
 	const restore = async () => {
 		setWorking(true);
 		setError(null);
+		const back = [...restored];
 		const failed: string[] = [];
-		for (const id of ids) {
+		for (const id of ids.filter((x) => !back.includes(x))) {
 			try {
 				await api(`/api/trash/restore`, {method: 'POST', body: JSON.stringify({id})});
+				back.push(id);
 			} catch (e) {
 				failed.push((e as Error).message);
 			}
 		}
 		setWorking(false);
+		setRestored(back);
 		if (failed.length) setError(failed.join('; '));
 		else onClose();
 		onRestored();
