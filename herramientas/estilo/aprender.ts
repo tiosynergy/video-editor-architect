@@ -42,12 +42,13 @@
  */
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync} from 'node:fs';
+import {copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {correr, esPrincipal, fallo} from '../lib/fallo.ts';
 import {RAIZ} from '../lib/manifest.ts';
 import {argvTsx} from '../lib/tsx.ts';
+import {renombrarSeguro} from '../lib/renombrar.ts';
 
 // ───────────────────────────── Rutas ─────────────────────────────
 
@@ -334,7 +335,7 @@ function escribirJsonAtomico(ruta: string, datos: unknown, sangria: string | und
 	mkdirSync(dirname(ruta), {recursive: true});
 	const tmp = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(tmp, `${JSON.stringify(datos, null, sangria)}\n`);
-	renameSync(tmp, ruta);
+	renombrarSeguro(tmp, ruta);
 }
 
 function guardarManifestReel(m: ManifestReel): void {
@@ -911,7 +912,7 @@ function escribirTexto(ruta: string, texto: string): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const tmp = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(tmp, texto);
-	renameSync(tmp, ruta);
+	renombrarSeguro(tmp, ruta);
 }
 
 // ───────────────────────────── Tipografía: recortes reales contra las candidatas ─────────────────────────────

@@ -30,13 +30,14 @@
  * Códigos: 0 bien · 1 fallo interno · 2 entrada inválida (no hay imágenes, imagen ilegible o vacía).
  */
 import {spawnSync} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, extname, join, relative, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {correr, esPrincipal, fallo} from '../lib/fallo.ts';
 import {RAIZ} from '../lib/manifest.ts';
 import {COMPILAR_VISION, motorVision, sistema} from '../lib/plataforma.ts';
+import {renombrarSeguro} from '../lib/renombrar.ts';
 import {
 	BLANCO,
 	cajaTinta,
@@ -531,7 +532,7 @@ export function guardarCatalogo(ruta: string, filas: FilaCatalogo[]): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const temporal = `${ruta}.${process.pid}.tmp`;
 	writeFileSync(temporal, `${JSON.stringify(orden, null, '\t')}\n`);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 }
 
 /** Pone (o reemplaza, por id) una fila. */

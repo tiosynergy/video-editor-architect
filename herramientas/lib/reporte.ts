@@ -13,12 +13,13 @@
  * (los N/A no cuentan en el total) y X los que pasan.
  * Orden de los checks: lo que impide subir, lo que gasta, lo estético.
  */
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {z} from 'zod';
 import {fallo} from './fallo.ts';
 import {idioma, t, type Idioma} from './i18n.ts';
 import {DIR_PROYECTOS, dirProyecto, leerManifest, type Manifest} from './manifest.ts';
+import {renombrarSeguro} from './renombrar.ts';
 
 export const ESTADOS = ['PASA', 'FALLA', 'N/A'] as const;
 export type Estado = (typeof ESTADOS)[number];
@@ -133,7 +134,7 @@ function escribirAtomico(ruta: string, contenido: string): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const temporal = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(temporal, contenido);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 }
 
 export type ResultadoReporte = {rutaMd: string; rutaJson: string; conteo: Conteo};

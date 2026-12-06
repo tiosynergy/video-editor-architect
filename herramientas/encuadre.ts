@@ -24,7 +24,7 @@
  *
  * Códigos: 0 bien · 1 fallo interno · 2 falta algo (ingesta, base, cara, objetivo) o la cara es de otra base.
  */
-import {existsSync, mkdirSync, renameSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {FPS, formatoDuracion, generarBase, NOMBRE_ENCUADRE, resumenBase, totalCuadros, type ResultadoBase} from './base.ts';
@@ -43,6 +43,7 @@ import {
 import {correr, esPrincipal, fallo} from './lib/fallo.ts';
 import {sondear} from './lib/ffprobe.ts';
 import {DIR_PROYECTOS, dirProyecto, hashearArchivo, leerManifest, RAIZ, registrarEtapa, validarSlug, type Manifest} from './lib/manifest.ts';
+import {renombrarSeguro} from './lib/renombrar.ts';
 
 export const RUTA_OBJETIVO = join(RAIZ, 'estilo', 'encuadre.json');
 const USO = 'npx tsx herramientas/encuadre.ts <slug> [--objetivo estilo/encuadre.json] [--escala-max 1.35] [--aplicar]';
@@ -59,7 +60,7 @@ function escribirJson(ruta: string, datos: unknown): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const temporal = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(temporal, `${JSON.stringify(datos, null, '\t')}\n`);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 }
 
 /** Recorte con el que se hizo la base actual (manifest → etapas.base.parametros.encuadre), o undefined. */

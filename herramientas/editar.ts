@@ -59,7 +59,7 @@ function etapa(r: Registro, nombre: string, script: string, args: string[]): voi
 	guardarRegistro(r);
 	if (!ok) {
 		const codigo = ([1, 2, 3].includes(res.status ?? 1) ? res.status : 1) as CodigoFallo;
-		throw fallo(`завершить этап "${nombre}"`, `${script} завершился с кодом ${res.status ?? res.signal}`, `посмотрите сообщение выше и снова запустите этот шаг editar.ts`, codigo);
+		throw fallo(`завершить этап "${nombre}"`, `${script} завершился с кодом ${res.status ?? res.signal}`, `посмотрите сообщение выше и запустите монтаж ещё раз (в MG-Studio или через editar.ts)`, codigo);
 	}
 }
 

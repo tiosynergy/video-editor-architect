@@ -41,7 +41,7 @@
  *   de mayúscula, borde, colores, duración mínima (p10), palabras por subtítulo (p50) y adelanto. Lo que falta usa
  *   el valor por defecto y queda marcado como supuesto en `origen`.
  */
-import {existsSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {z} from 'zod';
@@ -65,6 +65,7 @@ import {DIR_PROYECTOS, RAIZ, dirProyecto, hashearArchivo, leerManifest, registra
 import {cuantizar, duracionBase, esVelocidadValida, validarKeep, VELOCIDAD_MAX, VELOCIDAD_MIN, type Tramo} from './lib/remapear.ts';
 import {leerPerfilMotor} from './lib/perfil-estilo.ts';
 import {abrirFuente, medirCorridas, type CorridaTexto, type MedidaTexto} from './lib/texto-ancho.ts';
+import {renombrarSeguro} from './lib/renombrar.ts';
 
 export const FPS = 30;
 export const NOMBRE_ENTRADA = 'transcripcion-base.json';
@@ -1248,7 +1249,7 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	};
 	const temporal = `${salida}.tmp-${process.pid}`;
 	writeFileSync(temporal, `${JSON.stringify(contenido, null, '\t')}\n`);
-	renameSync(temporal, salida);
+	renombrarSeguro(temporal, salida);
 
 	const segundos = (performance.now() - t0) / 1000;
 	registrarEtapa(

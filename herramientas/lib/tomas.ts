@@ -217,14 +217,14 @@ export function detectarTomas(palabras: readonly PalabraTomas[], opciones: Parti
 			const B = claves[b];
 			if (B.length === 0) continue;
 			const sim = similitud(A, B);
-			const ref = `la frase ${b + 1} («${recortar(frases[b].texto, 40)}», ${segundos(frases[b].d)})`;
+			const ref = `фразой ${b + 1} («${recortar(frases[b].texto, 40)}», ${segundos(frases[b].d)})`;
 
 			if (b === a + 1 && A.length <= o.falsoArranqueMax && repiteAlInicio(A, B, o.falsoArranqueDesfase)) {
-				marcar(frases[a], 'arranque-en-falso', b, sim.valor, `arranque en falso: «${frases[a].texto}» se repite completo al inicio de ${ref}`);
+				marcar(frases[a], 'arranque-en-falso', b, sim.valor, `фальстарт: «${frases[a].texto}» целиком повторяется в начале, перед ${ref}`);
 				break;
 			}
 			if (sim.valor >= o.similitudMinima && sim.comunes >= o.comunesMinimas) {
-				marcar(frases[a], 'parecido', b, sim.valor, `toma repetida: se parece ${Math.round(sim.valor * 100)} % a ${ref}; se queda la última`);
+				marcar(frases[a], 'parecido', b, sim.valor, `повторный дубль: совпадает на ${Math.round(sim.valor * 100)} % с ${ref}; оставлен последний`);
 				break;
 			}
 			const k = Math.min(o.arranquePalabras, A.length);
@@ -235,7 +235,7 @@ export function detectarTomas(palabras: readonly PalabraTomas[], opciones: Parti
 				A.slice(0, k).every((c, x) => B[x] === c);
 			if (mismoArranque) {
 				const arranque = palabrasConClave(palabras, frases[a], k);
-				marcar(frases[a], 'mismo-arranque', b, sim.valor, `toma repetida: arranca igual que ${ref} («${arranque}»); se queda la última`);
+				marcar(frases[a], 'mismo-arranque', b, sim.valor, `повторный дубль: начинается так же, как с ${ref} («${arranque}»); оставлен последний`);
 				break;
 			}
 		}
