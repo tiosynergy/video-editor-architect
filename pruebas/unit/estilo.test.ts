@@ -754,3 +754,15 @@ describe.runIf(existsSync(RUTA_REAL))('estilo/estilo.json real', () => {
 		if (crudo.sfx?.prob_silencio?.valor !== 'N/A') expect(estilo.prob_silencio.fuente).not.toBe('supuesto');
 	});
 });
+
+describe('titular con voz en cirílico', () => {
+	it('si la fuente del estilo no trae cirílico y el creador habla uk/ru, el titular va con Inter', () => {
+		const e = leerEstilo().estilo;
+		const conInstrument = {...e, titular: {...e.titular, config: {...(e.titular.config as object), fuente: 'instrument-sans'}}} as typeof e;
+		expect(configTitular(conInstrument, 'uk').fuente).toBe('inter');
+		expect(configTitular(conInstrument, 'ru').fuente).toBe('inter');
+		expect(configTitular(conInstrument, 'es').fuente).toBe('instrument-sans');
+		const conTiktok = {...e, titular: {...e.titular, config: {...(e.titular.config as object), fuente: 'tiktok-sans'}}} as typeof e;
+		expect(configTitular(conTiktok, 'uk').fuente).toBe('tiktok-sans');
+	});
+});
