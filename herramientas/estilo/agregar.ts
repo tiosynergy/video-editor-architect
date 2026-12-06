@@ -22,7 +22,7 @@
  * estilo/calibracion-cortes.json (si existen; los escriben otras piezas).
  * Códigos: 0 bien · 1 fallo interno · 2 falta algo (corpus, muestra o mediciones).
  */
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative} from 'node:path';
 import {parseArgs} from 'node:util';
 import {CANDIDATAS, esIdFuente, type IdFuente} from '../../src/estilo/fuentes.ts';
@@ -40,6 +40,7 @@ import type {MedicionCapas, TarjetaMedida} from './medir-capas.ts';
 import type {EventoSubtitulo, MedicionSubtitulos} from './medir.ts';
 import {coberturaAlAzar, sfxDeAparicion, type EventoCapa, type ReporteOverlays} from './overlays.ts';
 import type {ReporteOnsets} from './onsets.ts';
+import {renombrarSeguro} from '../lib/renombrar.ts';
 
 export const RUTA_ESTILO_JSON = join(RAIZ, 'estilo', 'estilo.json');
 export const RUTA_MOMENTOS_JSONL = join(RAIZ, 'estilo', 'momentos.jsonl');
@@ -1892,7 +1893,7 @@ function escribirAtomico(ruta: string, texto: string): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const tmp = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(tmp, texto);
-	renameSync(tmp, ruta);
+	renombrarSeguro(tmp, ruta);
 }
 
 export type ResultadoAgregar = {estilo: Record<string, unknown>; stats: EstadisticasReel[]; momentos: MomentoSalida[]; rutas: string[]; conteo: ReturnType<typeof revisarMetricas>['conteo']};

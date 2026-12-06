@@ -33,10 +33,11 @@
  * vecino de α < 250) blanco (r, g y b ≥ 235). Es la definición de "borde tipo sticker" que usan las pruebas.
  */
 import {createHash} from 'node:crypto';
-import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {crc32, deflateSync, inflateSync} from 'node:zlib';
 import {fallo} from '../../lib/fallo.ts';
+import {renombrarSeguro} from '../../lib/renombrar.ts';
 
 export type ImagenRGBA = {ancho: number; alto: number; datos: Uint8ClampedArray};
 export type Caja = {x: number; y: number; w: number; h: number};
@@ -467,7 +468,7 @@ export function guardarPng(ruta: string, img: ImagenRGBA): {sha256: string; byte
 	mkdirSync(dirname(ruta), {recursive: true});
 	const temporal = `${ruta}.${process.pid}.tmp`;
 	writeFileSync(temporal, buf);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 	return {sha256: sha256(buf), bytes: buf.length};
 }
 

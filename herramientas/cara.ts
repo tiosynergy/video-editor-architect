@@ -32,7 +32,7 @@
  */
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {
@@ -55,6 +55,7 @@ import {
 import {correr, esPrincipal, fallo} from './lib/fallo.ts';
 import {DIR_PROYECTOS, dirProyecto, etapaVigente, hashearArchivo, leerManifest, RAIZ, registrarEtapa} from './lib/manifest.ts';
 import {comandoVision, comoInstalar, faltaParaVision, type MotorVision} from './lib/plataforma.ts';
+import {renombrarSeguro} from './lib/renombrar.ts';
 
 const USO =
 	'npx tsx herramientas/cara.ts <slug> [--forzar] [--hilos N] [--sin-silueta]  ·  npx tsx herramientas/cara.ts --video <mp4> --salida <json> [--cortes s1,s2] [--fps-muestreo 30] [--fondo] [--hilos N] [--sin-silueta]';
@@ -79,7 +80,7 @@ export function escribirJsonAtomico(ruta: string, datos: unknown): void {
 	mkdirSync(dirname(ruta), {recursive: true});
 	const temporal = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(temporal, `${JSON.stringify(datos)}\n`);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 }
 
 function escribirCrudo(ruta: string, cuadros: CuadroVision[]): void {
@@ -367,7 +368,7 @@ export async function mascaraDeProyecto(slug: string): Promise<string> {
 		const siguiente = motor.motor === 'vision' ? 'córrelo solo en su llamada de Bash (Vision no funciona en el sandbox)' : 'посмотрите подробности в proyectos/_logs/fallos.log';
 		throw fallo('вырезать силуэт', `цепочка ffmpeg → ${motor.nombre} → ffmpeg упала`, siguiente, 1, error);
 	}
-	renameSync(temporal, salida);
+	renombrarSeguro(temporal, salida);
 	return salida;
 }
 

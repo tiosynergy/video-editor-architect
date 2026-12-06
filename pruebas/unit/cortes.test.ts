@@ -222,7 +222,7 @@ describe('tomas.ts: tomas repetidas (se queda la última)', () => {
 		expect(frases.map((f) => f.descartada)).toEqual([true, false]);
 		expect(frases[0].tipo).toBe('parecido');
 		expect(frases[0].por).toBe(1);
-		expect(frases[0].motivo).toMatch(/toma repetida: se parece \d+ % a la frase 2/);
+		expect(frases[0].motivo).toMatch(/повторный дубль: совпадает на \d+ % с фразой 2/);
 	});
 
 	it('descarta por mismo arranque aunque el parecido no llegue a 0.6 (caso real de IMG_5199)', () => {
@@ -268,7 +268,7 @@ describe('tomas.ts: arranques en falso', () => {
 		const {frases} = detectarTomas(frasesConTiempo(['Vas a.', 'Vas a ir a la parte de Code.'], 0.4));
 		expect(frases.map((f) => f.descartada)).toEqual([true, false]);
 		expect(frases[0].tipo).toBe('arranque-en-falso');
-		expect(frases[0].motivo).toMatch(/^arranque en falso: «Vas a\.» se repite completo/);
+		expect(frases[0].motivo).toMatch(/^фальстарт: «Vas a\.» целиком повторяется/);
 	});
 
 	it('reconoce el tartamudeo que whisper escribe distinto ("BAS... BAS... Vas a ir", IMG_4869)', () => {
@@ -633,7 +633,7 @@ describe('cortes.ts: etapa completa sobre un proyecto de prueba', () => {
 		const md = readFileSync(join(dir, 'texto-propuesto.md'), 'utf8');
 		expect(md).toContain('## Guion');
 		expect(md).toContain('## Frases descartadas');
-		expect(md).toMatch(/1\. «Vas a hacer un nuevo\.» .* — arranque en falso|1\. «Vas a hacer un nuevo\.» .* — toma repetida/);
+		expect(md).toMatch(/1\. «Vas a hacer un nuevo\.» .* — фальстарт|1\. «Vas a hacer un nuevo\.» .* — повторный дубль/);
 
 		const base = JSON.parse(readFileSync(join(dir, 'transcripcion-base.json'), 'utf8'));
 		const textoPropuesto = 'Primero abre Cloud. Vas a hacer un nuevo folder. Y luego lo corres.';

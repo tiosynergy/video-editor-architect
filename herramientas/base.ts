@@ -44,7 +44,7 @@
  * (start_pts/end_pts enteros en base 1/30) y el audio se corta en la muestra exacta (1 cuadro = 1600 muestras a
  * 48 kHz). Cada tramo dura lo mismo en audio y en video, y la base dura exactamente la suma de sus tramos.
  */
-import {existsSync, readFileSync, realpathSync, renameSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, realpathSync, rmSync} from 'node:fs';
 import {basename, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
@@ -53,6 +53,7 @@ import {esIdentidad, filtroRecorte, leerEncuadre, problemasRecorte, type Recorte
 import {correr, fallo} from './lib/fallo.ts';
 import {correrFfmpeg, revisarApto, sondear, type Sondeo} from './lib/ffprobe.ts';
 import {duracionBase, esVelocidadValida, VELOCIDAD_MAX, VELOCIDAD_MIN} from './lib/remapear.ts';
+import {renombrarSeguro} from './lib/renombrar.ts';
 import {
 	DIR_PROYECTOS,
 	RAIZ,
@@ -610,7 +611,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 		registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros, extra: {verificacion}}, proyectos);
 		throw fallo(`проверить базу ${slug}`, verificacion.problemas.join('; '), `посмотрите ${relative(RAIZ, temporal)} и напишите мне`, 1, verificacion);
 	}
-	renameSync(temporal, destino);
+	renombrarSeguro(temporal, destino);
 
 	const archivo = await hashearArchivo(destino, dir);
 	const segundos = (performance.now() - t0) / 1000;

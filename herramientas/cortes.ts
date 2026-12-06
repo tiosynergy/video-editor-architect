@@ -58,7 +58,7 @@
  * Todo es local y determinista: no usa red, llaves ni GPU (corre dentro del sandbox).
  */
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {z} from 'zod';
@@ -68,6 +68,7 @@ import {DIR_PROYECTOS, RAIZ, dirProyecto, hashearArchivo, leerManifest, registra
 import {leerPerfilMotor} from './lib/perfil-estilo.ts';
 import {duracionBase, esVelocidadValida, FPS, remapearIntervalo, validarKeep, VELOCIDAD_MAX, VELOCIDAD_MIN, type Tramo} from './lib/remapear.ts';
 import {detectarTomas, normalizarPalabra, OPCIONES_TOMAS, type Frase} from './lib/tomas.ts';
+import {renombrarSeguro} from './lib/renombrar.ts';
 
 const USO = 'npx tsx herramientas/cortes.ts <slug> [--aplicar-texto <archivo>] [--sin-calibracion] [--velocidad F] [--hueco-minimo S]';
 
@@ -1528,7 +1529,7 @@ const relativa = (ruta: string): string => {
 function escribirAtomico(ruta: string, contenido: string): void {
 	const temporal = `${ruta}.tmp-${process.pid}`;
 	writeFileSync(temporal, contenido);
-	renameSync(temporal, ruta);
+	renombrarSeguro(temporal, ruta);
 }
 
 export async function ejecutarCortes(opciones: OpcionesCortes): Promise<ResultadoCortes> {
