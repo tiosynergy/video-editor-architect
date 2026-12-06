@@ -26,7 +26,7 @@
  */
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {energiaEnIntervalo, energiaPorVentana, escribirWav, leerWav, mediana, muestraEn, type Wav} from './lib/energia';
@@ -233,6 +233,93 @@ export function argumentosWhisper(h: Herramientas, rutaTramo: string, baseSalida
 	return args;
 }
 
+interface TramoPreparado {
+	nombre: string;
+	rutaTramo: string;
+	base: string;
+	rutaJson: string;
+	a: number;
+	b: number;
+	muestras: Int16Array;
+	clave: string;
+	reusable: boolean;
+}
+
+function prepararTramo(wav: Wav, tramo: Tramo, dirTramos: string, h: Herramientas, prompt: string, forzar: boolean, nombreArchivo: string | undefined, idioma: IdiomaVoz): TramoPreparado {
+	const nombre = nombreArchivo ?? `tramo-${String(tramo.i).padStart(3, '0')}`;
+	const rutaTramo = join(dirTramos, `${nombre}.wav`);
+	const base = join(dirTramos, nombre);
+	const rutaJson = `${base}.json`;
+	const a = muestraEn(wav, tramo.inicio);
+	const b = muestraEn(wav, tramo.fin);
+	const muestras = wav.muestras.subarray(a, b);
+	// La clave usa los argumentos de una llamada por tramo, también en lote: así la caché sirve igual.
+	const args = argumentosWhisper(h, rutaTramo, base, prompt, idioma);
+	const clave = createHash('sha256')
+		.update(Buffer.from(muestras.buffer, muestras.byteOffset, muestras.byteLength))
+		.update(`\u0000${wav.frecuencia}\u0000${h.version}\u0000${args.join('\u0000')}`)
+		.digest('hex');
+	const rutaClave = `${base}.clave`;
+	const reusable = !forzar && existsSync(rutaJson) && existsSync(rutaClave) && readFileSync(rutaClave, 'utf8').trim() === clave;
+	return {nombre, rutaTramo, base, rutaJson, a, b, muestras, clave, reusable};
+}
+
+function leerPalabrasTramo(wav: Wav, t: TramoPreparado): PalabraWhisper[] {
+	// El inicio exacto del tramo es su primera muestra. Whisper rellena con silencio hasta 30 s y a veces
+	// da a la última palabra un fin después del tramo (IMG_4874: 73.73 s en un audio de 73.53 s): se recorta.
+	const finTramoMs = (t.b / wav.frecuencia) * 1000;
+	const recortar = (ms: number | null) => (ms === null ? null : Math.min(ms, finTramoMs));
+	return parsearWhisperJson(readFileSync(t.rutaJson), {desplazamientoS: t.a / wav.frecuencia}).map((p) => ({
+		...p,
+		inicioOffsetsMs: recortar(p.inicioOffsetsMs),
+		inicioDtwMs: recortar(p.inicioDtwMs),
+		finMs: recortar(p.finMs),
+	}));
+}
+
+function salidaLog(r: ReturnType<typeof spawnSync>): Buffer {
+	const aBuffer = (x: unknown) => (Buffer.isBuffer(x) ? x : Buffer.from(typeof x === 'string' ? x : ''));
+	return Buffer.concat([aBuffer(r.stdout), Buffer.from('\n--- stderr ---\n'), aBuffer(r.stderr)]);
+}
+
+/** Corre whisper-cli UNA vez para varios tramos (el modelo se carga una sola vez). Devuelve los que no salieron. */
+function correrWhisperLote(h: Herramientas, pendientes: TramoPreparado[], frecuencia: number, prompt: string, idioma: IdiomaVoz): TramoPreparado[] {
+	for (const t of pendientes) {
+		escribirWav(t.rutaTramo, t.muestras, frecuencia);
+		rmSync(t.rutaJson, {force: true});
+	}
+	const args = ['-m', h.modelo];
+	for (const t of pendientes) args.push('-f', t.rutaTramo, '-of', t.base);
+	args.push('-l', idioma, '-nfa', '--dtw', 'large.v3', '-ojf', '-sns');
+	if (prompt) args.push('--prompt', prompt, '--carry-initial-prompt');
+	args.push('-t', String(PARAMETROS.hilos));
+	const r = spawnSync(h.whisperCli, args, {maxBuffer: 256 * 1024 * 1024, timeout: (10 + 5 * pendientes.length) * 60 * 1000});
+	const log = salidaLog(r);
+	const fallidos: TramoPreparado[] = [];
+	for (const t of pendientes) {
+		writeFileSync(`${t.base}.log`, log);
+		if (existsSync(t.rutaJson)) writeFileSync(`${t.base}.clave`, `${t.clave}\n`);
+		else fallidos.push(t);
+	}
+	return fallidos;
+}
+
+function correrWhisperUno(h: Herramientas, t: TramoPreparado, frecuencia: number, prompt: string, idioma: IdiomaVoz): void {
+	escribirWav(t.rutaTramo, t.muestras, frecuencia);
+	rmSync(t.rutaJson, {force: true});
+	const r = spawnSync(h.whisperCli, argumentosWhisper(h, t.rutaTramo, t.base, prompt, idioma), {maxBuffer: 256 * 1024 * 1024, timeout: 15 * 60 * 1000});
+	writeFileSync(`${t.base}.log`, salidaLog(r));
+	if (r.status !== 0 || !existsSync(t.rutaJson)) {
+		throw fallo(
+			`транскрибировать ${t.nombre}`,
+			`whisper-cli завершился с кодом ${r.status ?? r.signal}`,
+			`посмотрите ${t.base}.log и запустите снова с --forzar`,
+			1,
+		);
+	}
+	writeFileSync(`${t.base}.clave`, `${t.clave}\n`);
+}
+
 /**
  * Recorta el tramo del WAV, corre whisper-cli y devuelve sus palabras ya desplazadas al audio completo.
  * Si el mismo tramo (mismas muestras y mismos argumentos) ya se transcribió, reusa su JSON.
@@ -247,46 +334,44 @@ export function transcribirTramo(
 	nombreArchivo?: string,
 	idioma: IdiomaVoz = PARAMETROS.idioma,
 ): PalabraWhisper[] {
-	const nombre = nombreArchivo ?? `tramo-${String(tramo.i).padStart(3, '0')}`;
-	const rutaTramo = join(dirTramos, `${nombre}.wav`);
-	const base = join(dirTramos, nombre);
-	const rutaJson = `${base}.json`;
-	const a = muestraEn(wav, tramo.inicio);
-	const b = muestraEn(wav, tramo.fin);
-	const muestras = wav.muestras.subarray(a, b);
+	const t = prepararTramo(wav, tramo, dirTramos, h, prompt, forzar, nombreArchivo, idioma);
+	if (!t.reusable) correrWhisperUno(h, t, wav.frecuencia, prompt, idioma);
+	return leerPalabrasTramo(wav, t);
+}
 
-	const args = argumentosWhisper(h, rutaTramo, base, prompt, idioma);
-	const clave = createHash('sha256')
-		.update(Buffer.from(muestras.buffer, muestras.byteOffset, muestras.byteLength))
-		.update(`\u0000${wav.frecuencia}\u0000${h.version}\u0000${args.join('\u0000')}`)
-		.digest('hex');
-	const rutaClave = `${base}.clave`;
-	const reusable = !forzar && existsSync(rutaJson) && existsSync(rutaClave) && readFileSync(rutaClave, 'utf8').trim() === clave;
+/** Tramos por llamada a whisper-cli: el modelo se carga una vez por lote y el progreso sigue visible. */
+export const TRAMOS_POR_LOTE = 10;
 
-	if (!reusable) {
-		escribirWav(rutaTramo, muestras, wav.frecuencia);
-		const r = spawnSync(h.whisperCli, args, {maxBuffer: 256 * 1024 * 1024, timeout: 15 * 60 * 1000});
-		writeFileSync(`${base}.log`, Buffer.concat([r.stdout ?? Buffer.alloc(0), Buffer.from('\n--- stderr ---\n'), r.stderr ?? Buffer.alloc(0)]));
-		if (r.status !== 0 || !existsSync(rutaJson)) {
-			throw fallo(
-				`транскрибировать ${nombre}`,
-				`whisper-cli завершился с кодом ${r.status ?? r.signal}`,
-				`посмотрите ${base}.log и запустите снова с --forzar`,
-				1,
-			);
-		}
-		writeFileSync(rutaClave, `${clave}\n`);
+/**
+ * Como transcribirTramo, pero para todos los tramos: los que no están en caché van a whisper-cli por
+ * lotes (varios -f/-of en una llamada), así large-v3 no se carga de nuevo para cada tramo.
+ * La caché (.json + .clave por tramo) es la misma que la de transcribirTramo.
+ */
+export function transcribirTramos(
+	wav: Wav,
+	tramos: Tramo[],
+	dirTramos: string,
+	h: Herramientas,
+	prompt: string,
+	forzar = false,
+	idioma: IdiomaVoz = PARAMETROS.idioma,
+	avisar: (mensaje: string) => void = () => {},
+): PalabraWhisper[][] {
+	const preparados = tramos.map((t) => prepararTramo(wav, t, dirTramos, h, prompt, forzar, undefined, idioma));
+	const pendientes = preparados.filter((t) => !t.reusable);
+	if (pendientes.length > 0 && pendientes.length < preparados.length) {
+		avisar(`  whisper: ${preparados.length - pendientes.length} из ${preparados.length} отрезков уже в кэше`);
 	}
-	// El inicio exacto del tramo es su primera muestra. Whisper rellena con silencio hasta 30 s y a veces
-	// da a la última palabra un fin después del tramo (IMG_4874: 73.73 s en un audio de 73.53 s): se recorta.
-	const finTramoMs = (b / wav.frecuencia) * 1000;
-	const recortar = (ms: number | null) => (ms === null ? null : Math.min(ms, finTramoMs));
-	return parsearWhisperJson(readFileSync(rutaJson), {desplazamientoS: a / wav.frecuencia}).map((p) => ({
-		...p,
-		inicioOffsetsMs: recortar(p.inicioOffsetsMs),
-		inicioDtwMs: recortar(p.inicioDtwMs),
-		finMs: recortar(p.finMs),
-	}));
+	let hechos = 0;
+	for (let i = 0; i < pendientes.length; i += TRAMOS_POR_LOTE) {
+		const lote = pendientes.slice(i, i + TRAMOS_POR_LOTE);
+		const fallidos = correrWhisperLote(h, lote, wav.frecuencia, prompt, idioma);
+		// Si el lote se cortó (un archivo roto, timeout), los que faltan van uno por uno para ver cuál falla.
+		for (const t of fallidos) correrWhisperUno(h, t, wav.frecuencia, prompt, idioma);
+		hechos += lote.length;
+		avisar(`  whisper: ${hechos}/${pendientes.length} отрезков`);
+	}
+	return preparados.map((t) => leerPalabrasTramo(wav, t));
 }
 
 // ───────────────────────── (c)+(d) pipeline completo ─────────────────────────
@@ -339,15 +424,14 @@ export function transcribirAudio(rutaWav: string, opciones: OpcionesTranscripcio
 	avisar(`Отрезки речи: ${tramosVad.length} от VAD → ${tramos.length} отрезков (${basename(rutaWav)}, ${wav.duracionS.toFixed(1)} с).`);
 
 	const todas: PalabraCruda[] = [];
-	for (const tramo of tramos) {
-		const palabras = transcribirTramo(wav, tramo, opciones.dirTramos, h, prompt, opciones.forzar ?? false, undefined, opciones.idioma);
-		for (const p of palabras) {
+	const porTramo = transcribirTramos(wav, tramos, opciones.dirTramos, h, prompt, opciones.forzar ?? false, opciones.idioma, avisar);
+	tramos.forEach((tramo, k) => {
+		for (const p of porTramo[k]) {
 			const intervalo = intervaloAmplio(p);
 			const energiaDbfs = intervalo ? energiaEnIntervalo(wav, intervalo[0], intervalo[1]) : -Infinity;
 			todas.push({...p, tramo: tramo.i, energiaDbfs: Math.round(energiaDbfs * 100) / 100});
 		}
-		if ((tramo.i + 1) % 10 === 0 || tramo.i === tramos.length - 1) avisar(`  whisper: ${tramo.i + 1}/${tramos.length} tramos`);
-	}
+	});
 
 	const medianaVozDbfs = medianaDeVoz(wav, tramosVad);
 	const umbralDbfs = medianaVozDbfs - PARAMETROS.descartarBajoMedianaDb;

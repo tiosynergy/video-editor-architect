@@ -34,7 +34,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 type Toast = {id: string; kind: 'success' | 'error' | 'info'; title: string; subtitle: string};
 
-const ENDED = new Set(['done', 'failed', 'cancelled']);
+const ENDED = new Set(['done', 'failed', 'cancelled', 'interrupted']);
 
 export function JobsProvider({children}: {children: ReactNode}) {
 	const [jobs, setJobs] = useState<JobView[]>([]);
@@ -80,7 +80,9 @@ export function JobsProvider({children}: {children: ReactNode}) {
 
 	const run = useCallback(async (command: string, args: string[]) => {
 		const {job} = await api<{job: JobView}>('/api/jobs', {method: 'POST', body: JSON.stringify({command, args})});
-		toast({kind: 'info', title: 'Задача запущена', subtitle: `${job.label}${job.slug ? ` · ${job.slug}` : ''}`});
+		const what = `${job.label}${job.slug ? ` · ${job.slug}` : ''}`;
+		if (job.duplicate) toast({kind: 'info', title: 'Такая задача уже идёт', subtitle: `${what}: второй раз не запускаю`});
+		else toast({kind: 'info', title: 'Задача запущена', subtitle: what});
 		return job;
 	}, [toast]);
 

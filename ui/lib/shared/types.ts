@@ -53,7 +53,8 @@ export type ProjectDetail = ProjectSummary & {
 	previewSources: PreviewSource[];
 };
 
-export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+/** interrupted: the MG-Studio server stopped while the job was queued or running (restored from disk). */
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted';
 
 export type JobView = {
 	id: string;
@@ -69,6 +70,8 @@ export type JobView = {
 	/** Last stage line printed by the CLI ("▶ transcripción"). */
 	stage: string | null;
 	logTail: string[];
+	/** Set on the answer to a start request when the same job was already queued or running (nothing new started). */
+	duplicate?: boolean;
 };
 
 export type Finding = {regla: string; numero?: string; donde: string; detalle: string; seconds: number | null};
