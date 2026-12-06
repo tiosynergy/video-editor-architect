@@ -4,10 +4,10 @@ import {Button, InlineNotification, OverflowMenu, OverflowMenuItem, StructuredLi
 import {Add} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
 import {api} from '@/components/JobsProvider';
+import {stateText, styleName, styleSummary} from '@/lib/shared/style-labels';
 import type {StyleEntry} from '@/lib/shared/types';
 
 const STATE: Record<string, 'green' | 'blue' | 'gray' | 'red'> = {aprobado: 'green', 'en-prueba': 'blue', base: 'gray', descartado: 'red'};
-const STATE_TEXT: Record<string, string> = {aprobado: 'утверждён', 'en-prueba': 'на пробе', base: 'базовый', descartado: 'отброшен'};
 
 export default function StylesPage() {
 	const [styles, setStyles] = useState<StyleEntry[]>([]);
@@ -67,17 +67,17 @@ export default function StylesPage() {
 					{styles.map((s) => (
 						<StructuredListRow key={s.id}>
 							<StructuredListCell>
-								<strong>{s.nombre}</strong>
+								<strong>{styleName(s)}</strong>
 								<div className="rf-muted" style={{fontSize: '0.8rem'}}>
 									{s.id}
 								</div>
 							</StructuredListCell>
 							<StructuredListCell>
 								<Tag type={STATE[s.estado] ?? 'gray'} size="sm">
-									{STATE_TEXT[s.estado] ?? s.estado}
+									{stateText(s.estado)}
 								</Tag>
 							</StructuredListCell>
-							<StructuredListCell>{s.resumen}</StructuredListCell>
+							<StructuredListCell>{styleSummary(s)}</StructuredListCell>
 							<StructuredListCell>
 								<div className="rf-row" style={{flexWrap: 'nowrap', justifyContent: 'flex-end'}}>
 									{s.active ? (
@@ -93,7 +93,7 @@ export default function StylesPage() {
 										</Button>
 									) : null}
 									{s.estado !== 'base' ? (
-										<OverflowMenu size="sm" flipped aria-label={`Статус стиля ${s.nombre}`} iconDescription="Статус">
+										<OverflowMenu size="sm" flipped aria-label={`Статус стиля ${styleName(s)}`} iconDescription="Статус">
 											{s.estado !== 'aprobado' ? <OverflowMenuItem itemText="Утвердить" onClick={() => void setState(s.id, 'aprobado')} /> : null}
 											{s.estado !== 'en-prueba' ? <OverflowMenuItem itemText="Вернуть на пробу" onClick={() => void setState(s.id, 'en-prueba')} /> : null}
 											{s.estado !== 'descartado' ? <OverflowMenuItem itemText="Отбросить" isDelete onClick={() => void setState(s.id, 'descartado')} /> : null}
