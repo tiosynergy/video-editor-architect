@@ -1,7 +1,7 @@
 'use client';
 
 import {Header, HeaderGlobalAction, HeaderGlobalBar, HeaderMenuButton, HeaderName, HeaderPanel, SideNav, SideNavItems, SideNavLink, SkipToContent} from '@carbon/react';
-import {Add, ColorPalette, Settings, Task, VideoChat} from '@carbon/icons-react';
+import {Add, ColorPalette, Settings, Task, TrashCan, VideoChat} from '@carbon/icons-react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useState, type ReactNode} from 'react';
@@ -12,6 +12,7 @@ const NAV = [
 	{href: '/', label: 'Рилсы', icon: VideoChat},
 	{href: '/new', label: 'Новый рилс', icon: Add},
 	{href: '/styles', label: 'Стили', icon: ColorPalette},
+	{href: '/trash', label: 'Корзина', icon: TrashCan},
 	{href: '/settings', label: 'Настройки', icon: Settings},
 ];
 

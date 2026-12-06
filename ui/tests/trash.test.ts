@@ -1,0 +1,182 @@
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
+
+const g = globalThis as unknown as {__mgStudioJobs?: unknown};
+const when = new Date('2026-12-06T20:33:37.123Z');
+
+describe('trash names', () => {
+	it('stamps without colons or milliseconds', () => {
+		expect(trashStamp(when)).toBe('2026-12-06T20-33-37Z');
+		expect(reelEntryName('test1', when)).toBe('test1__2026-12-06T20-33-37Z');
+		expect(versionEntryName('test1', 3, when)).toBe('test1__v3__2026-12-06T20-33-37Z');
+	});
+
+	it('entry ids are plain folder names', () => {
+		expect(isValidEntryId('test1__2026-12-06T20-33-37Z')).toBe(true);
+		expect(isValidEntryId('test1__2026-12-06T20-33-37Z-2')).toBe(true);
+		for (const bad of ['..', '../x', 'a/b', 'a\\b', '', 'a..b']) expect(isValidEntryId(bad)).toBe(false);
+	});
+
+	it('says записи in Russian', () => {
+		expect([1, 2, 5, 11, 21, 22].map(entriesWord)).toEqual(['запись', 'записи', 'записей', 'записей', 'запись', 'записи']);
+	});
+});
+
+describe('versionFiles', () => {
+	const listing = {
+		root: ['edit-v1.json', 'edit-v2.json', 'edit-v10.json', 'edit.json', 'transcript.json'],
+		output: ['draft-v1.mp4', 'final-v1.mp4', 'final-v1-4k.mp4', 'draft-v10.mp4', 'final-v2.mp4', 'borrador-v1.mp4', 'cover-v1.jpg'],
+		qa: ['v1', 'v10', 'v2'],
+	};
+
+	it('takes the edit, its draft/final videos and qa/vN — never v10 for v1', () => {
+		expect(versionFiles(listing, 1)).toEqual(['edit-v1.json', 'output/borrador-v1.mp4', 'output/draft-v1.mp4', 'output/final-v1-4k.mp4', 'output/final-v1.mp4', 'qa/v1']);
+		expect(versionFiles(listing, 10)).toEqual(['edit-v10.json', 'output/draft-v10.mp4', 'qa/v10']);
+	});
+
+	it('is empty for a version that is not there', () => {
+		expect(versionFiles(listing, 7)).toEqual([]);
+	});
+});
+
+describe('busyJob', () => {
+	const jobs = [
+		{slug: 'a', status: 'done', label: 'Монтаж'},
+		{slug: 'b', status: 'queued', label: 'Рендер'},
+		{slug: 'c', status: 'running', label: 'Правка'},
+	];
+	it('only a queued or running job of that reel blocks it', () => {
+		expect(busyJob(jobs, 'a')).toBeNull();
+		expect(busyJob(jobs, 'b')?.label).toBe('Рендер');
+		expect(busyJob(jobs, 'c')?.label).toBe('Правка');
+		expect(busyJob(jobs, 'x')).toBeNull();
+	});
+});
+
+describe('parseTrashRecord', () => {
+	it('accepts reel and version records and refuses the rest', () => {
+		expect(parseTrashRecord({kind: 'reel', slug: 's', deletedAt: 'd'})).toEqual({kind: 'reel', slug: 's', deletedAt: 'd'});
+		expect(parseTrashRecord({kind: 'version', slug: 's', version: 2, deletedAt: 'd', files: ['edit-v2.json']})?.kind).toBe('version');
+		expect(parseTrashRecord({kind: 'version', slug: 's', version: 'x', deletedAt: 'd', files: []})).toBeNull();
+		expect(parseTrashRecord(null)).toBeNull();
+	});
+});
+
+/** A fake repository with one reel that has two versions. */
+function fakeRepo(): string {
+	const root = mkdtempSync(join(tmpdir(), 'mg-trash-'));
+	const reel = join(root, 'projects', 'r1');
+	mkdirSync(join(reel, 'output'), {recursive: true});
+	mkdirSync(join(reel, 'qa', 'v2'), {recursive: true});
+	mkdirSync(join(root, 'projects', '_logs'), {recursive: true});
+	for (const f of ['edit.json', 'edit-v1.json', 'edit-v2.json']) writeFileSync(join(reel, f), '{}');
+	writeFileSync(join(reel, 'output', 'draft-v2.mp4'), 'video');
+	writeFileSync(join(reel, 'output', 'final-v1.mp4'), 'video');
+	writeFileSync(join(reel, 'qa', 'v2', 'report.md'), '# qa');
+	return root;
+}
+
+describe('trash on disk', () => {
+	let root: string;
+	beforeEach(() => {
+		root = fakeRepo();
+		process.env.REEL_ROOT = root;
+		g.__mgStudioJobs = {jobs: [], listeners: new Map()};
+		vi.resetModules();
+	});
+	afterEach(() => {
+		delete g.__mgStudioJobs;
+		delete process.env.REEL_ROOT;
+	});
+	const load = () => import('@/lib/server/trash');
+
+	it('moves a reel to _trash with a record, hides it from the list, and puts it back', async () => {
+		const trash = await load();
+		const {listProjects} = await import('@/lib/server/projects');
+		const {id} = await trash.trashReel('r1', when);
+		expect(id).toBe('r1__2026-12-06T20-33-37Z');
+		expect(existsSync(join(root, 'projects', 'r1'))).toBe(false);
+		expect(existsSync(join(root, 'projects', '_trash', id, 'r1', 'edit-v2.json'))).toBe(true);
+		expect(JSON.parse(readFileSync(join(root, 'projects', '_trash', id, 'trash.json'), 'utf8'))).toEqual({kind: 'reel', slug: 'r1', deletedAt: when.toISOString()});
+		expect(listProjects().map((p) => p.slug)).toEqual([]);
+		expect(trash.listTrash()).toMatchObject([{id, kind: 'reel', slug: 'r1', version: null}]);
+
+		await trash.restoreEntry(id);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+		expect(trash.listTrash()).toEqual([]);
+	});
+
+	it('refuses to restore a reel over one with the same name', async () => {
+		const trash = await load();
+		const {id} = await trash.trashReel('r1', when);
+		mkdirSync(join(root, 'projects', 'r1'));
+		await expect(trash.restoreEntry(id)).rejects.toThrow(/уже есть/);
+		expect(existsSync(join(root, 'projects', '_trash', id, 'r1'))).toBe(true);
+	});
+
+	it('two deletions in the same second get separate entries', async () => {
+		const trash = await load();
+		const first = await trash.trashReel('r1', when);
+		await trash.restoreEntry(first.id);
+		mkdirSync(join(root, 'projects', '_trash', first.id));
+		const second = await trash.trashReel('r1', when);
+		expect(second.id).toBe(`${first.id}-2`);
+	});
+
+	it('moves a version with its videos and qa, keeping paths; restores unless the number was reused', async () => {
+		const trash = await load();
+		const {id, files} = await trash.trashVersion('r1', 2, when);
+		expect(id).toBe('r1__v2__2026-12-06T20-33-37Z');
+		expect(files).toEqual(['edit-v2.json', 'output/draft-v2.mp4', 'qa/v2']);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(false);
+		expect(existsSync(join(root, 'projects', 'r1', 'output', 'final-v1.mp4'))).toBe(true);
+		expect(existsSync(join(root, 'projects', '_trash', id, 'qa', 'v2', 'report.md'))).toBe(true);
+
+		writeFileSync(join(root, 'projects', 'r1', 'edit-v2.json'), '{}');
+		await expect(trash.restoreEntry(id)).rejects.toThrow(/edit-v2\.json/);
+
+		const {rmSync} = await import('node:fs');
+		rmSync(join(root, 'projects', 'r1', 'edit-v2.json'));
+		await trash.restoreEntry(id);
+		expect(existsSync(join(root, 'projects', 'r1', 'qa', 'v2', 'report.md'))).toBe(true);
+		expect(existsSync(join(root, 'projects', 'r1', 'output', 'draft-v2.mp4'))).toBe(true);
+	});
+
+	it('never deletes the only version left', async () => {
+		const trash = await load();
+		await trash.trashVersion('r1', 2, when);
+		await expect(trash.trashVersion('r1', 1, when)).rejects.toThrow(/единственная версия/);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v1.json'))).toBe(true);
+	});
+
+	it('refuses while a job of that reel is queued or running', async () => {
+		g.__mgStudioJobs = {jobs: [{id: 'j', slug: 'r1', status: 'running', label: 'Монтаж', command: 'edit', args: [], log: []}], listeners: new Map()};
+		const trash = await load();
+		await expect(trash.trashReel('r1')).rejects.toThrow(/идёт задача «Монтаж»/);
+		await expect(trash.trashVersion('r1', 2)).rejects.toThrow(/идёт задача/);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+	});
+
+	it('_trash and _logs are never reels', async () => {
+		const {isValidSlug} = await import('@/lib/server/root');
+		expect(isValidSlug('_trash')).toBe(false);
+		expect(isValidSlug('_logs')).toBe(false);
+		const trash = await load();
+		await expect(trash.trashReel('_trash')).rejects.toThrow();
+		await expect(trash.restoreEntry('../r1')).rejects.toThrow(/неверная запись/);
+	});
+
+	it('empties only projects/_trash', async () => {
+		const trash = await load();
+		await trash.trashVersion('r1', 2, when);
+		const r = trash.emptyTrash();
+		expect(r.removed).toBe(1);
+		expect(r.bytes).toBeGreaterThan(0);
+		expect(trash.listTrash()).toEqual([]);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v1.json'))).toBe(true);
+		expect(existsSync(join(root, 'projects', '_logs'))).toBe(true);
+	});
+});

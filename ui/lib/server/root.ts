@@ -49,7 +49,7 @@ export function insideRepo(...parts: string[]): string {
 export const SLUG_PATTERN = /^[a-z0-9_][a-z0-9_-]{0,79}$/;
 
 export function isValidSlug(slug: string): boolean {
-	return SLUG_PATTERN.test(slug) && slug !== '_logs';
+	return SLUG_PATTERN.test(slug) && slug !== '_logs' && slug !== '_trash';
 }
 
 export function projectDir(slug: string): string {
