@@ -68,7 +68,7 @@ describe('lib/server/styles on a copy of style/styles', () => {
 		createStyle({...form, base: 'neutral-base', lo_que_le_gusta: 'карточки'});
 		const dir = join(root, 'style', 'styles', 'dinamico');
 		expect(existsSync(join(dir, 'profile.md'))).toBe(true);
-		expect(readFileSync(join(dir, 'profile.md'), 'utf8')).toContain('# Estilo Динамичный');
+		expect(readFileSync(join(dir, 'profile.md'), 'utf8')).toContain('# Стиль Динамичный');
 		const reg = read(join(root, 'style', 'styles', 'styles.json')) as {estilos: {id: string; estado: string}[]};
 		expect(reg.estilos.find((e) => e.id === 'dinamico')?.estado).toBe('en-prueba');
 		expect(() => createStyle({...form})).toThrow(/уже есть/);

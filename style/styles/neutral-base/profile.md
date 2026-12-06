@@ -1,42 +1,42 @@
-# Estilo base neutra
+# Стиль «нейтральная база»
 
-Estilo genérico de arranque, para que el creador edite su primer reel sin entrenar nada. No sale de ningún reel: son decisiones simples y seguras. En cuanto el creador corrija algo, conviene copiarlo a un estilo suyo (`_template/`) y seguir ahí; este se queda limpio como base.
+Общий стартовый стиль, чтобы автор смонтировал первый рилс, ничего не обучая. Он не взят ни из одного рилса: это простые и безопасные решения. Как только автор что-то поправит, лучше скопировать его в собственный стиль (`_template/`) и продолжать там; этот остаётся чистой базой.
 
-- **Estado:** base
-- **Versión:** 1
-- **De dónde sale:** de ninguna referencia (decisiones de arranque)
+- **Статус:** base
+- **Версия:** 1
+- **Откуда взят:** ни из какого образца (стартовые решения)
 
-## Reglas vigentes
+## Действующие правила
 
-### Ritmo y cortes
-- Velocidad ×1.0: la toma no se acelera.
-- Se cortan los silencios de más de 0.3 s. Los aires entre palabras se quedan.
-- Se quitan las repeticiones donde el creador se corrige y lo que queda colgado, solo en el texto aprobado. Nada que dé contexto.
+### Ритм и вырезки
+- Скорость ×1.0: дубль не ускоряется.
+- Вырезается тишина длиннее 0.3 с. Паузы между словами остаются.
+- Убираются повторы, где автор поправляет себя, и то, что повисло без продолжения, только в утверждённом тексте. Ничего, что даёт контекст.
 
-### Texto en pantalla
-- **Titular:** se decide por reel. Si va, 2 renglones arriba de la cabeza, blanco con contorno negro.
-- **Subtítulos:** monolíneas de 2–3 palabras, blancos con borde negro, abajo dentro de la zona segura, corte seco.
-- **Tarjetas de palabra clave:** caja blanca con texto negro en negritas a la altura del pecho, 1–3 palabras literales de lo que dice, corte seco. Unas 10 por minuto como punto de partida (decisión, no medida).
-- **Listas:** cuando enumera, las tarjetas van apiladas con el mismo `grupo`.
-- **Prompts dictados:** cuando dice "le dices / le pides / le escribes a…", va la tarjeta `prompt` escribiéndose con el texto literal.
+### Текст на экране
+- **Заголовок:** решается для каждого рилса. Если есть, 2 строки над головой, белый с чёрной обводкой.
+- **Субтитры:** одна строка по 2–3 слова, белые с чёрной обводкой, внизу внутри безопасной зоны, резкая склейка.
+- **Карточки с ключевыми словами:** белая рамка с чёрным жирным текстом на уровне груди, 1–3 слова дословно из сказанного, резкая склейка. Около 10 в минуту для начала (решение, а не замер).
+- **Списки:** когда автор перечисляет, карточки идут стопкой с одинаковой `grupo`.
+- **Продиктованные промпты:** когда он говорит «говоришь ему / просишь / пишешь…», появляется карточка `prompt`, которая печатается дословным текстом.
 
-### Stickers, logos y memes
-- Sin stickers, sin logos y sin memes.
-- Zona segura de Reels: x 135–945, y 220–1600. Nada tapa boca, nariz ni ojos.
+### Стикеры, логотипы и мемы
+- Без стикеров, логотипов и мемов.
+- Безопасная зона Reels: x 135–945, y 220–1600. Ничто не закрывает рот, нос и глаза.
 
-### Sonido
-- Sin SFX hasta que el creador agregue los suyos (`/sfx`). Con biblioteca, el selector los pone sin repetir.
+### Звук
+- Без SFX, пока автор не добавит свои (`/sfx`). С библиотекой подборщик ставит их без повторов.
 
-### Demos de pantalla
-- Si hace falta mostrar un sitio, demo corta en modo oscuro (`/record-demo`).
+### Демо экрана
+- Если нужно показать сайт, короткое демо в тёмной теме (`/record-demo`).
 
-## Lo que NO va
-- Stickers, logos y memes.
-- Zooms de edición.
-- Motion graphics.
+## Что НЕ допускается
+- Стикеры, логотипы и мемы.
+- Монтажные зумы.
+- Моушн-графика.
 
-## Números de referencia
-Ninguno: este estilo no sale de reels medidos. Las cifras de arriba son decisiones de arranque (n = 0).
+## Эталонные числа
+Нет: этот стиль не взят из измеренных рилсов. Цифры выше — стартовые решения (n = 0).
 
-## Historial de entrenamiento
-- Versión 1: estilo de arranque de la plantilla.
+## История обучения
+- Версия 1: стартовый стиль из шаблона.

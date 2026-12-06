@@ -1,20 +1,20 @@
-# Aprendizajes del estilo <nombre>
+# Уроки стиля <nombre>
 
-Lo técnico que se aprendió entrenándolo. Las reglas finales están en `profile.md`; aquí va **cómo se llegó a ellas** y **cómo se hace cada cosa**.
+Техническое, что выяснилось при обучении. Итоговые правила лежат в `profile.md`; здесь — **как к ним пришли** и **как делается каждая вещь**.
 
-## Recorrido por versiones
+## По версиям
 
-| Versión | Qué cambió | Qué dijo el creador |
+| Версия | Что изменилось | Что сказал автор |
 |---|---|---|
 
-## Cómo se hace cada cosa
+## Как делается каждая вещь
 -
 
-## Qué no funcionó
+## Что не сработало
 -
 
-## Costos
-Lo que se gastó (Apify, Gemini u otros), con la fecha y el sí del creador.
+## Расходы
+Что потрачено (Apify, Gemini или другое), с датой и «да» автора.
 
-| Fecha | Servicio | Qué | Costo |
+| Дата | Сервис | Что | Сумма |
 |---|---|---|---|
