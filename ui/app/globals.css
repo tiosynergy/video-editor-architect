@@ -88,6 +88,23 @@ body {
 	flex: 1;
 }
 
+.rf-home-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.rf-home-check {
+	flex: 0 0 auto;
+	align-self: center;
+}
+
+.rf-home-card--selected {
+	outline: 2px solid var(--cds-focus);
+	outline-offset: -2px;
+}
+
 .rf-home-title {
 	color: var(--cds-text-primary);
 	font-weight: 600;
@@ -293,4 +310,14 @@ body {
 
 .rf-minimap-mark {
 	cursor: pointer;
+}
+
+.rf-file-list {
+	margin: 0.75rem 0;
+	padding-left: 1.25rem;
+	list-style: disc;
+}
+
+.rf-file-list li {
+	margin: 0.15rem 0;
 }

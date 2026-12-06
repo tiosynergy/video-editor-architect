@@ -1,8 +1,8 @@
 'use client';
 
-import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
+import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, OverflowMenu, OverflowMenuItem, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
-import {useParams} from 'next/navigation';
+import {useParams, useRouter} from 'next/navigation';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
@@ -10,6 +10,7 @@ import {LayersTab, layerKey} from '@/components/reel/LayersTab';
 import {StagePanel} from '@/components/reel/StagePanel';
 import {Minimap} from '@/components/reel/Minimap';
 import {RecoveryBanner} from '@/components/reel/RecoveryBanner';
+import {DeleteReelsModal, rememberUndo} from '@/components/TrashUi';
 import {PreviewPanel, type PreviewMode, type SeekRequest} from '@/components/reel/PreviewPanel';
 import {TranscriptPanel} from '@/components/reel/TranscriptPanel';
 import {VersionsTab} from '@/components/reel/VersionsTab';
@@ -34,6 +35,8 @@ export default function ReelPage() {
 	const [picked, setPicked] = useState<Layer | null>(null);
 	// Tabs follow the stage until the creator picks one: the tab that holds the stage's evidence opens first.
 	const [tab, setTab] = useState<number | null>(null);
+	const [deleting, setDeleting] = useState(false);
+	const router = useRouter();
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -146,7 +149,19 @@ export default function ReelPage() {
 					<Tag type={tag.type}>{tag.text}</Tag>
 					{latest !== undefined ? <Tag type="outline">v{latest}</Tag> : null}
 				</div>
+				<OverflowMenu flipped aria-label="Действия с рилсом" iconDescription="Действия с рилсом">
+					<OverflowMenuItem itemText={busy ? 'Удалить рилс… (идёт задача)' : 'Удалить рилс…'} isDelete disabled={busy} onClick={() => setDeleting(true)} />
+				</OverflowMenu>
 			</div>
+			<DeleteReelsModal
+				slugs={[slug]}
+				open={deleting}
+				onClose={() => setDeleting(false)}
+				onDone={(ids) => {
+					rememberUndo(ids, slug);
+					router.push('/');
+				}}
+			/>
 
 			<ProgressIndicator currentIndex={stepIndex(cp)} spaceEqually>
 				{STEPS.map((s, i) => (
@@ -221,6 +236,7 @@ export default function ReelPage() {
 											setMode('video');
 										}}
 										onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))}
+										onVersionDeleted={load}
 									/>
 								</TabPanel>
 								<TabPanel>

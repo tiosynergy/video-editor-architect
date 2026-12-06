@@ -1,17 +1,19 @@
 'use client';
 
-import {Button, InlineNotification, Search, SkeletonText, Tag} from '@carbon/react';
-import {Add} from '@carbon/icons-react';
+import {Button, Checkbox, InlineNotification, OverflowMenu, OverflowMenuItem, Search, SkeletonText, Tag} from '@carbon/react';
+import {Add, TrashCan} from '@carbon/icons-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
+import {DeleteReelsModal, takeUndo, UndoNotice} from '@/components/TrashUi';
 import {mediaUrl} from '@/components/stage';
 import {compareHome, homeEntry, type HomeEntry, type HomeGroup} from '@/lib/shared/home';
 import type {ProjectSummary} from '@/lib/shared/types';
 
 type Data = {root: string; rootOk: boolean; projects: ProjectSummary[]};
 type Item = {p: ProjectSummary; entry: HomeEntry};
+type CardProps = Item & {busy: boolean; selecting: boolean; selected: boolean; onToggle: () => void; onDelete: () => void};
 
 const SECTIONS: {group: HomeGroup; title: string; empty: string}[] = [
 	{group: 'attention', title: 'Ждут вас', empty: 'Сейчас ничего не ждёт вашего решения.'},
@@ -19,7 +21,7 @@ const SECTIONS: {group: HomeGroup; title: string; empty: string}[] = [
 	{group: 'done', title: 'Готово', empty: 'Готовых рилсов пока нет.'},
 ];
 
-function ReelCard({p, entry}: Item) {
+function ReelCard({p, entry, busy, selecting, selected, onToggle, onDelete}: CardProps) {
 	const {run} = useJobs();
 	const router = useRouter();
 	const [starting, setStarting] = useState(false);
@@ -40,16 +42,28 @@ function ReelCard({p, entry}: Item) {
 	};
 
 	return (
-		<div className={`rf-home-card rf-home-card--${entry.tone}`}>
+		<div className={`rf-home-card rf-home-card--${entry.tone}${selected ? ' rf-home-card--selected' : ''}`}>
+			{selecting ? (
+				<div className="rf-home-check">
+					<Checkbox id={`pick-${p.slug}`} labelText={`Выбрать ${p.slug}`} hideLabel checked={selected} disabled={busy} title={busy ? 'Идёт задача: удалить нельзя' : undefined} onChange={onToggle} />
+				</div>
+			) : null}
 			{p.latestVideo ? (
 				<video className="rf-home-thumb" src={`${mediaUrl(p.latestVideo)}#t=0.5`} muted preload="metadata" />
 			) : (
 				<div className="rf-home-thumb rf-home-thumb--empty">нет видео</div>
 			)}
 			<div className="rf-home-body">
-				<Link href={href} className="rf-home-title">
-					{p.slug}
-				</Link>
+				<div className="rf-home-head">
+					<Link href={href} className="rf-home-title">
+						{p.slug}
+					</Link>
+					{!selecting ? (
+						<OverflowMenu size="sm" flipped aria-label={`Действия с ${p.slug}`} iconDescription="Действия">
+							<OverflowMenuItem itemText={busy ? 'Удалить… (идёт задача)' : 'Удалить…'} isDelete disabled={busy} onClick={onDelete} />
+						</OverflowMenu>
+					) : null}
+				</div>
 				<span>{entry.status}</span>
 				<span className="rf-muted" style={{fontSize: '0.8rem'}}>
 					изменён {new Date(p.updatedAt).toLocaleString('ru-RU')}
@@ -81,17 +95,39 @@ export default function ReelsPage() {
 	const [data, setData] = useState<Data | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [query, setQuery] = useState('');
+	const [selecting, setSelecting] = useState(false);
+	const [picked, setPicked] = useState<Set<string>>(new Set());
+	const [toDelete, setToDelete] = useState<string[] | null>(null);
+	const [undo, setUndo] = useState<{ids: string[]; label: string} | null>(null);
 
-	useEffect(() => {
+	const load = useCallback(() => {
 		api<Data>('/api/projects')
 			.then((d) => {
 				setData(d);
 				setError(null);
 			})
 			.catch((e: Error) => setError(e.message));
-	}, [finishedTick]);
+	}, []);
+
+	useEffect(load, [load, finishedTick]);
+	// A reel deleted on its own page comes back here with its "Вернуть".
+	useEffect(() => {
+		const u = takeUndo();
+		if (u) setUndo(u);
+	}, []);
 
 	const busy = new Set(jobs.filter((j) => j.status === 'running' || j.status === 'queued').map((j) => j.slug));
+	const toggle = (slug: string) =>
+		setPicked((s) => {
+			const next = new Set(s);
+			if (next.has(slug)) next.delete(slug);
+			else next.add(slug);
+			return next;
+		});
+	const stopSelecting = () => {
+		setSelecting(false);
+		setPicked(new Set());
+	};
 	const list = (data?.projects ?? []).filter((p) => p.slug.includes(query.trim().toLowerCase()));
 	const items: Item[] = list.map((p) => ({p, entry: homeEntry(p, busy.has(p.slug))}));
 
@@ -101,10 +137,31 @@ export default function ReelsPage() {
 				<h1 className="rf-page-title" style={{margin: 0}}>
 					Рилсы
 				</h1>
-				<Button as={Link} href="/new" renderIcon={Add}>
-					Новый рилс
-				</Button>
+				<div className="rf-row">
+					{data && data.projects.length > 0 && !selecting ? (
+						<Button kind="ghost" onClick={() => setSelecting(true)}>
+							Выбрать
+						</Button>
+					) : null}
+					<Button as={Link} href="/new" renderIcon={Add}>
+						Новый рилс
+					</Button>
+				</div>
 			</div>
+			{selecting ? (
+				<div className="rf-row rf-panel" style={{justifyContent: 'space-between'}}>
+					<span>{picked.size ? `Выбрано: ${picked.size}` : 'Отметьте рилсы, которые нужно убрать'}</span>
+					<div className="rf-row">
+						<Button kind="danger" size="sm" renderIcon={TrashCan} disabled={picked.size === 0} onClick={() => setToDelete([...picked])}>
+							Удалить выбранные ({picked.size})
+						</Button>
+						<Button kind="secondary" size="sm" onClick={stopSelecting}>
+							Отмена
+						</Button>
+					</div>
+				</div>
+			) : null}
+			{undo ? <UndoNotice ids={undo.ids} label={undo.label} onClose={() => setUndo(null)} onRestored={load} /> : null}
 			{error ? <InlineNotification kind="error" title="Не смог прочитать проекты" subtitle={error} hideCloseButton /> : null}
 			{data && !data.rootOk ? (
 				<InlineNotification kind="warning" title="Не вижу репозиторий" subtitle={`В ${data.root} нет tools/reel.ts. Запусти UI из папки ui/ внутри репозитория или задай REEL_ROOT.`} hideCloseButton />
@@ -129,7 +186,15 @@ export default function ReelsPage() {
 								) : (
 									<div className="rf-home-list">
 										{inGroup.map((i) => (
-											<ReelCard key={i.p.slug} {...i} />
+											<ReelCard
+												key={i.p.slug}
+												{...i}
+												busy={busy.has(i.p.slug)}
+												selecting={selecting}
+												selected={picked.has(i.p.slug)}
+												onToggle={() => toggle(i.p.slug)}
+												onDelete={() => setToDelete([i.p.slug])}
+											/>
 										))}
 									</div>
 								)}
@@ -137,6 +202,17 @@ export default function ReelsPage() {
 						);
 					})
 				: null}
+			<DeleteReelsModal
+				slugs={toDelete ?? []}
+				open={toDelete !== null}
+				onClose={() => setToDelete(null)}
+				onDone={(ids, deleted) => {
+					setUndo({ids, label: deleted.join(', ')});
+					setPicked((s) => new Set([...s].filter((x) => !deleted.includes(x))));
+					if (selecting && [...picked].every((x) => deleted.includes(x))) stopSelecting();
+					load();
+				}}
+			/>
 		</div>
 	);
 }
