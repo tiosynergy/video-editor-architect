@@ -15,7 +15,7 @@ export type SeekRequest = {seconds: number; n: number} | null;
 
 type Edl = {duracion_s: number} & Record<string, unknown>;
 
-const sourceLabel = (s: PreviewSource) => (s === 'direccion' ? 'Режиссура сейчас (без рендера)' : `Версия ${s} (edicion-${s}.json)`);
+const sourceLabel = (s: PreviewSource) => (s === 'direccion' ? 'Режиссура сейчас (без рендера)' : `Версия ${s} (edit-${s}.json)`);
 
 /** Default source: the director's current work while it waits for approval, else the newest version. */
 export function defaultSource(project: ProjectDetail): PreviewSource | null {
