@@ -1005,7 +1005,7 @@ export function planear(e: EntradasPlan): Plan {
 	// Alternativas para Claude: lo que se descartó en ese mismo momento ("también se pudo: tarjeta "Gratis"").
 	for (const d of decisiones) {
 		// Solo lo que sí se podía poner (lo que chocó con esta capa o no entró por el ritmo), no lo que no cabe.
-		const mismas = descartes.filter((x) => x.t >= d.t - 0.3 && x.t < d.hasta && /^choca con|ritmo objetivo/.test(x.motivo)).map((x) => x.que);
+		const mismas = descartes.filter((x) => x.t >= d.t - 0.3 && x.t < d.hasta && /^пересекается с|целевой темп/.test(x.motivo)).map((x) => x.que);
 		for (const que of [...new Set(mismas)].slice(0, 3)) if (!d.alternativas.includes(que)) d.alternativas.push(`можно было и: ${que}`);
 	}
 	const tarjetasF = tarjetas;

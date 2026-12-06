@@ -505,7 +505,7 @@ export function correrTsx(script: string, args: string[], rutaLog: string, timeo
 
 const ultimaFrase = (cola: string): string => {
 	const lineas = cola.trim().split('\n').filter((l) => l.trim());
-	return (lineas.findLast((l) => l.startsWith('No pude')) ?? lineas.at(-1) ?? 'sin salida').slice(0, 400);
+	return (lineas.findLast((l) => /^(No pude|Не получилось)/.test(l)) ?? lineas.at(-1) ?? 'sin salida').slice(0, 400);
 };
 
 // ───────────────────────────── Nivel de los SFX contra tu voz ─────────────────────────────
