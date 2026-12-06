@@ -447,18 +447,18 @@ export type PropsTerminalDesdeArchivo = Omit<PropsTerminalAnimada, 'guion'> & {
  */
 export const TerminalDesdeArchivo: React.FC<PropsTerminalDesdeArchivo> = ({src, ...resto}) => {
 	const [demo, setDemo] = useState<DemoTerminal | null>(null);
-	const [espera] = useState(() => delayRender(`Leyendo la demo de terminal ${src}`));
+	const [espera] = useState(() => delayRender(`Читаю демо терминала ${src}`));
 	useEffect(() => {
 		let vivo = true;
 		fetch(src)
 			.then((r) => {
-				if (!r.ok) throw new Error(`No pude leer la demo de terminal ${src}: respondió ${r.status}. Siguiente paso: revisa la ruta del insert.`);
+				if (!r.ok) throw new Error(`Не получилось прочитать демо терминала ${src}: ответ ${r.status}. Следующий шаг: проверьте путь вставки.`);
 				return r.json();
 			})
 			.then((json: unknown) => {
 				const r = DemoTerminalEsquema.safeParse(json);
 				if (!r.success) {
-					throw new Error(`No pude usar la demo de terminal ${src}: ${erroresDemo(json).join('; ')}. Siguiente paso: corrige el archivo.`);
+					throw new Error(`Не получилось использовать демо терминала ${src}: ${erroresDemo(json).join('; ')}. Следующий шаг: исправьте файл.`);
 				}
 				if (vivo) setDemo(r.data);
 				continueRender(espera);

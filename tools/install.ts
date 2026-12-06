@@ -691,7 +691,7 @@ async function ejecutarPlan(pasos: Paso[], listosIniciales: IdComponente[], ctx:
 		const faltan = p.dependeDe.filter((d) => !listos.has(d));
 		if (faltan.length) {
 			const motivo = `сначала нужно: ${faltan.map((d) => tituloDe(d, ctx.s)).join(', ')}`;
-			console.log(`   omitido (${motivo})`);
+			console.log(`   пропущено (${motivo})`);
 			resultados.push({paso: p, estado: 'omitido', motivo});
 			continue;
 		}
@@ -706,7 +706,7 @@ async function ejecutarPlan(pasos: Paso[], listosIniciales: IdComponente[], ctx:
 			const v = revisarComponente(p.componente, ctx);
 			if (v.ok) {
 				listos.add(p.componente);
-				console.log(`   ✔ verificado: ${v.detalle}`);
+				console.log(`   ✔ проверено: ${v.detalle}`);
 				resultados.push({paso: p, estado: 'listo'});
 			} else {
 				const motivo = ctx.s === 'windows' ? `${v.detalle} (если только что установили, откройте новый терминал: PATH обновляется там)` : v.detalle;
@@ -775,12 +775,12 @@ async function main(): Promise<void> {
 	if (!values.si || !plan.pasos.length) return;
 
 	const {resultados, avisos} = await ejecutarPlan(plan.pasos, [...plan.listos, ...listosFuera], ctx);
-	console.log(`\nResumen: ${resumen(resultados)}`);
+	console.log(`\nИтог: ${resumen(resultados)}`);
 	for (const r of resultados.filter((x) => x.estado !== 'listo')) {
 		const etiqueta = r.estado === 'fallo' ? '✖' : r.estado === 'a-mano' ? '→ запускаете вы' : '· omitido';
 		console.log(`  ${etiqueta} ${r.paso.titulo}: ${r.motivo ?? ''}`);
 	}
-	for (const a of avisos) console.log(`Nota: ${a}`);
+	for (const a of avisos) console.log(`Примечание: ${a}`);
 	const fallos = resultados.filter((r) => r.estado === 'fallo');
 	const pendientes = resultados.filter((r) => r.estado !== 'listo');
 	if (fallos.length) {

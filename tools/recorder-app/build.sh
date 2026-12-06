@@ -28,13 +28,13 @@ TEMPORAL="${TMPDIR:-/tmp}/cev-grabador-app-$$"
 ID=local.claude-editor.grabador-ventana
 
 fallo() {
-	echo "No pude armar GrabadorVentana: $1. Siguiente paso: $2." >&2
+	echo "Не получилось собрать GrabadorVentana: $1. Следующий шаг: $2." >&2
 	rm -rf "$TEMPORAL"
 	exit "${3:-1}"
 }
 
-command -v swiftc >/dev/null 2>&1 || fallo "no encuentro swiftc" "instala las Command Line Tools (xcode-select --install, lo corres tú)" 2
-command -v codesign >/dev/null 2>&1 || fallo "no encuentro codesign" "instala las Command Line Tools (xcode-select --install, lo corres tú)" 2
+command -v swiftc >/dev/null 2>&1 || fallo "не нахожу swiftc" "установите Command Line Tools (xcode-select --install, запускаете вы сами)" 2
+command -v codesign >/dev/null 2>&1 || fallo "не нахожу codesign" "установите Command Line Tools (xcode-select --install, запускаете вы сами)" 2
 
 VERSION_SWIFT=$(swiftc --version 2>&1 | head -1)
 HUELLA=$({
@@ -44,7 +44,7 @@ HUELLA=$({
 
 if [ "${1:-}" != "--forzar" ] && [ -f "$APP/Contents/Resources/huella.txt" ] &&
 	[ "$(cat "$APP/Contents/Resources/huella.txt")" = "$HUELLA" ] && codesign --verify --strict "$APP" 2>/dev/null; then
-	echo "GrabadorVentana ya está al día (huella ${HUELLA%"${HUELLA#????????????}"}…): no la recompilo para no perder el permiso de Grabación de pantalla."
+	echo "GrabadorVentana уже актуален (отпечаток ${HUELLA%"${HUELLA#????????????}"}…): не пересобираю, чтобы не потерять разрешение на запись экрана."
 	exit 0
 fi
 
@@ -52,20 +52,20 @@ mkdir -p "$CACHE" "$RAIZ/tools/bin" "$TEMPORAL/GrabadorVentana.app/Contents/MacO
 inicio=$(date +%s)
 swiftc -O -swift-version 5 -module-cache-path "$CACHE" -target arm64-apple-macos15.0 -module-name GrabadorVentana \
 	"$FUENTES"/*.swift -o "$TEMPORAL/GrabadorVentana.app/Contents/MacOS/RecorderWindow" ||
-	fallo "swiftc terminó con error (arriba está el detalle)" "revisa tools/recorder-app/Sources" 1
+	fallo "swiftc завершился с ошибкой (подробности выше)" "проверьте tools/recorder-app/Sources" 1
 cp "$PLIST" "$TEMPORAL/GrabadorVentana.app/Contents/Info.plist"
-plutil -lint "$TEMPORAL/GrabadorVentana.app/Contents/Info.plist" >/dev/null || fallo "el Info.plist no es válido" "revisa tools/recorder-app/Info.plist" 1
+plutil -lint "$TEMPORAL/GrabadorVentana.app/Contents/Info.plist" >/dev/null || fallo "Info.plist невалиден" "проверьте tools/recorder-app/Info.plist" 1
 printf '%s\n' "$HUELLA" >"$TEMPORAL/GrabadorVentana.app/Contents/Resources/huella.txt"
 
 # Firma ad-hoc ("-"): no usa llavero ni certificados.
 codesign --force --sign - --identifier "$ID" --timestamp=none "$TEMPORAL/GrabadorVentana.app" ||
 	fallo "codesign no pudo firmar la app" "revisa el detalle de arriba" 1
-codesign --verify --strict "$TEMPORAL/GrabadorVentana.app" || fallo "la firma no se verificó" "vuelve a correr con --forzar" 1
+codesign --verify --strict "$TEMPORAL/GrabadorVentana.app" || fallo "подпись не прошла проверку" "запустите снова с --forzar" 1
 
 # Antes de instalarla: sus pruebas internas (no necesitan permisos).
 if ! "$TEMPORAL/GrabadorVentana.app/Contents/MacOS/RecorderWindow" --autoprueba >"$TEMPORAL/autoprueba.txt" 2>&1; then
 	cat "$TEMPORAL/autoprueba.txt" >&2
-	fallo "la autoprueba falló" "revisa las pruebas marcadas con ✘ arriba" 1
+	fallo "самопроверка не прошла" "посмотрите проверки, отмеченные ✘ выше" 1
 fi
 resumen=$(tail -1 "$TEMPORAL/autoprueba.txt")
 
@@ -73,6 +73,6 @@ rm -rf "$APP"
 mv "$TEMPORAL/GrabadorVentana.app" "$APP"
 rm -rf "$TEMPORAL"
 fin=$(date +%s)
-echo "Listo: tools/bin/GrabadorVentana.app ($((fin - inicio)) s, $VERSION_SWIFT)"
-echo "  Firma ad-hoc, identificador $ID. $resumen"
-echo "  Primera grabación: macOS te pedirá el permiso de Grabación de pantalla para GrabadorVentana."
+echo "Готово: tools/bin/GrabadorVentana.app ($((fin - inicio)) s, $VERSION_SWIFT)"
+echo "  Подпись ad-hoc, идентификатор $ID. $resumen"
+echo "  Первая запись: macOS попросит разрешение на запись экрана для GrabadorVentana."

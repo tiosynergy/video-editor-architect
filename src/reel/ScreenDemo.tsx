@@ -71,14 +71,14 @@ export const DemoPantalla: React.FC<PropsDemoPantalla> = ({asset, eventos: rutaE
 	const [datos, setDatos] = useState<Datos | null>(null);
 	// useDelayRender: el render espera a que lleguen events.json y take.json (respeta el alcance de cada render).
 	const {delayRender, continueRender, cancelRender} = useDelayRender();
-	const [espera] = useState(() => delayRender(`Cargando la demo ${asset}`));
+	const [espera] = useState(() => delayRender(`Загружаю демо ${asset}`));
 
 	useEffect(() => {
 		let vivo = true;
 		const cargar = async () => {
 			const leer = async (ruta: string) => {
 				const r = await fetch(staticFile(ruta));
-				if (!r.ok) throw new Error(`no encontré ${ruta} (HTTP ${r.status})`);
+				if (!r.ok) throw new Error(`не нашёл ${ruta} (HTTP ${r.status})`);
 				return r.json();
 			};
 			const toma = TomaDemo.parse(await leer(rutaTomaDeEventos(rutaEventos ?? asset)));
@@ -88,7 +88,7 @@ export const DemoPantalla: React.FC<PropsDemoPantalla> = ({asset, eventos: rutaE
 		};
 		cargar().catch((error: unknown) => {
 			const motivo = error instanceof Error ? error.message : String(error);
-			cancelRender(new Error(`No pude cargar la demo ${asset}: ${motivo}. Siguiente paso: vuelve a grabarla con tools/recorder/studio.ts grabar.`));
+			cancelRender(new Error(`Не получилось загрузить демо ${asset}: ${motivo}. Следующий шаг: перезапишите его через tools/recorder/studio.ts grabar.`));
 		});
 		return () => {
 			vivo = false;

@@ -121,9 +121,9 @@ export const SELECCION_PIXABAY: Record<string, SeleccionPixabay> = {
 	click: {categoria: 'clic'},
 	'click-soft': {categoria: 'clic'},
 	'key-press': {categoria: 'tecla'},
-	typing: {categoria: 'tecla', nota: 'ráfaga de tecleo de ~1 s'},
+	typing: {categoria: 'tecla', nota: 'очередь нажатий клавиш ~1 с'},
 	sparkle: {categoria: 'brillo'},
-	chime: {categoria: 'brillo', nota: 'campanita de 2 s, cortada a 1.5 s con fundido'},
+	chime: {categoria: 'brillo', nota: 'колокольчик 2 с, обрезан до 1.5 с с затуханием'},
 	ping: {categoria: 'brillo'},
 	notification: {categoria: 'brillo'},
 	whoosh: {categoria: 'whoosh'},
@@ -132,15 +132,15 @@ export const SELECCION_PIXABAY: Record<string, SeleccionPixabay> = {
 		categoria: 'whoosh',
 		recorte: {desde_s: 2.3, hasta_s: 3.4},
 		fundidoEntradaMs: 40,
-		nota: 'el original sube 2.5 s; se usa el tramo de 2.3 a 3.4 s (el golpe de aire) con 40 ms de fundido de entrada',
+		nota: 'оригинал нарастает 2.5 с; используется отрезок 2.3–3.4 с (удар воздуха) с плавным входом 40 мс',
 	},
-	'impact-bass-1': {categoria: 'impacto', nota: 'grave sostenido de 2 s, cortado a 1.2 s con fundido'},
-	'impact-bass-2': {categoria: 'impacto', nota: 'grave sostenido de 2.5 s, cortado a 1.2 s con fundido'},
+	'impact-bass-1': {categoria: 'impacto', nota: 'протяжный бас 2 с, обрезан до 1.2 с с затуханием'},
+	'impact-bass-2': {categoria: 'impacto', nota: 'протяжный бас 2.5 с, обрезан до 1.2 с с затуханием'},
 	'glitch-1': {categoria: 'glitch'},
 	'glitch-2': {categoria: 'glitch'},
 	'glitch-3': {categoria: 'glitch'},
-	error: {descartar: 'tono de error: no encaja con stickers, tarjetas, inserts ni zooms'},
-	riser: {descartar: 'subida de 10 s: no cabe en un evento corto'},
+	error: {descartar: 'звук ошибки: не подходит ни к стикерам, ни к карточкам, ни к вставкам, ни к зумам'},
+	riser: {descartar: 'нарастание 10 с: не помещается в короткое событие'},
 };
 
 /**
@@ -220,7 +220,7 @@ const K = (paquete: PaqueteKenney, categoria: string, archivos: string[], requie
  * Casino, RPG) quedaron fuera.
  */
 export const SELECCION_KENNEY: SeleccionKenney[] = [
-	...K('interface-sounds', 'pop', ['drop_001', 'drop_002', 'drop_003', 'drop_004', 'pluck_001', 'pluck_002', 'tick_001', 'tick_002', 'tick_004'], 'pop', 'candidato a pop: cuenta solo si el creador lo aprueba al escuchar la hoja'),
+	...K('interface-sounds', 'pop', ['drop_001', 'drop_002', 'drop_003', 'drop_004', 'pluck_001', 'pluck_002', 'tick_001', 'tick_002', 'tick_004'], 'pop', 'кандидат в pop: засчитывается, только если автор одобрит его, прослушав лист'),
 	...K('interface-sounds', 'brillo', ['glass_001', 'glass_002', 'glass_004', 'glass_005', 'confirmation_002', 'confirmation_003']),
 	...K('impact-sounds', 'brillo', ['impactGlass_light_000', 'impactGlass_light_002', 'impactGlass_light_004', 'impactMetal_light_000', 'impactMetal_light_002', 'impactMetal_light_003']),
 	...K('interface-sounds', 'blip', ['toggle_001', 'toggle_002', 'toggle_003', 'toggle_004', 'select_003', 'select_004', 'select_005', 'select_006', 'maximize_007', 'maximize_009', 'back_002', 'back_004']),
@@ -242,9 +242,9 @@ export const SELECCION_KENNEY: SeleccionKenney[] = [
 		'impactWood_medium_000',
 		'impactPlank_medium_000',
 	]),
-	...K('casino-audio', 'toque', ['chip-lay-1'], null, 'ficha que se apoya: golpecito agudo y seco'),
-	...K('interface-sounds', 'whoosh', ['open_001', 'close_001', 'close_002', 'close_003', 'close_004'], null, 'swoosh de interfaz (ruido filtrado que barre)'),
-	...K('sci-fi-sounds', 'whoosh', ['doorOpen_000', 'doorOpen_001', 'doorOpen_002'], null, 'swoosh de puerta neumática (ruido con phaser)'),
+	...K('casino-audio', 'toque', ['chip-lay-1'], null, 'фишка кладётся на стол: короткий сухой высокий стук'),
+	...K('interface-sounds', 'whoosh', ['open_001', 'close_001', 'close_002', 'close_003', 'close_004'], null, 'свуш интерфейса (отфильтрованный шум с проходом)'),
+	...K('sci-fi-sounds', 'whoosh', ['doorOpen_000', 'doorOpen_001', 'doorOpen_002'], null, 'свуш пневматической двери (шум с фейзером)'),
 	...K('impact-sounds', 'impacto', [
 		'impactPunch_heavy_000',
 		'impactPunch_heavy_002',
@@ -265,7 +265,7 @@ export const SELECCION_KENNEY: SeleccionKenney[] = [
 export const LICENCIAS = {
 	pixabay: 'Pixabay Content License',
 	kenney: 'CC0 1.0 (Kenney Vleugels, kenney.nl)',
-	sintesis: 'Propia (síntesis de este proyecto, sin terceros)',
+	sintesis: 'Своя (синтез этого проекта, без третьих лиц)',
 } as const;
 
 // ───────────────────────────── Utilidades puras ─────────────────────────────
@@ -376,9 +376,9 @@ function reunirPixabay(dir: string): {originales: Original[]; inventario: Invent
 		const [canonico, ...copias] = [...grupo].sort((a, b) => a.length - b.length || a.localeCompare(b));
 		const nombre = canonico.replace(/\.mp3$/i, '');
 		const sel = SELECCION_PIXABAY[nombre];
-		for (const copia of copias) descartados.push({origen: join(dir, copia), motivo: `mismo audio que ${canonico} (sha256 del audio decodificado ${shaAudio.get(copia)!.slice(0, 12)}…): cuenta como una sola fuente`});
+		for (const copia of copias) descartados.push({origen: join(dir, copia), motivo: `то же аудио, что ${canonico} (sha256 декодированного аудио ${shaAudio.get(copia)!.slice(0, 12)}…): считается одним источником`});
 		if (!sel) {
-			descartados.push({origen: join(dir, canonico), motivo: 'no está en la selección curada de catalog.ts'});
+			descartados.push({origen: join(dir, canonico), motivo: 'нет в отобранном списке catalog.ts'});
 			continue;
 		}
 		if ('descartar' in sel) {
@@ -426,7 +426,7 @@ function reunirPropios(sel: SeleccionPropia | null, dir: string): {originales: O
 		const ruta = join(dir, f);
 		const elegido = sel.archivos[nombre];
 		if (!elegido) {
-			descartados.push({origen: ruta, motivo: 'no está en library/sfx/selection.json → archivos: agrégalo con su categoría'});
+			descartados.push({origen: ruta, motivo: 'нет в library/sfx/selection.json → archivos: добавьте его с категорией'});
 			continue;
 		}
 		originales.push({
@@ -453,7 +453,7 @@ function reunirPropios(sel: SeleccionPropia | null, dir: string): {originales: O
 function descargar(url: string, destino: string): {ok: boolean; error: string | null} {
 	const r = spawnSync('curl', ['-fsSL', '--max-time', '180', '-o', destino, url], {encoding: 'utf8'});
 	if (r.error) return {ok: false, error: r.error.message};
-	if (r.status !== 0) return {ok: false, error: (r.stderr || `curl salió con ${r.status}`).trim().split('\n').pop() ?? null};
+	if (r.status !== 0) return {ok: false, error: (r.stderr || `curl завершился с кодом ${r.status}`).trim().split('\n').pop() ?? null};
 	return {ok: true, error: null};
 }
 
@@ -474,7 +474,7 @@ function zipKenney(paquete: PaqueteKenney, cache: string, sinRed: boolean): {rut
 			if (!enlace) {
 				throw fallo(`скачать пакет ${paquete} от Kenney`, `kenney.nl не ответил (${r.error ?? rp.error})`, 'проверьте сеть (kenney.nl должен быть разрешён в песочнице) и запустите снова', 3, {r, rp});
 			}
-			avisos.push(`la URL fijada de ${paquete} ya no responde; usé la de su página: ${enlace}`);
+			avisos.push(`закреплённая ссылка ${paquete} больше не отвечает; взял ссылку с его страницы: ${enlace}`);
 			r = descargar(enlace, tmp);
 			if (!r.ok) throw fallo(`скачать пакет ${paquete} от Kenney`, `kenney.nl не ответил (${r.error})`, 'проверьте сеть и запустите снова', 3, r);
 		}
@@ -482,7 +482,7 @@ function zipKenney(paquete: PaqueteKenney, cache: string, sinRed: boolean): {rut
 		rmSync(tmp, {force: true});
 	}
 	const sha = sha256DeArchivo(ruta);
-	if (sha !== p.sha256) avisos.push(`el zip de ${paquete} cambió (sha256 ${sha.slice(0, 12)}…, esperaba ${p.sha256.slice(0, 12)}…): se catalogó lo que trae ahora`);
+	if (sha !== p.sha256) avisos.push(`zip ${paquete} изменился (sha256 ${sha.slice(0, 12)}…, ожидался ${p.sha256.slice(0, 12)}…): в каталог попало то, что в нём сейчас`);
 	return {ruta, sha256: sha, avisos};
 }
 
@@ -541,7 +541,7 @@ function reunirKenney(cache: string, sinRed: boolean, tmp: string): {originales:
 	const unicos = originales.filter((o) => {
 		const previo = vistos.get(o.sha256_audio_origen!);
 		if (previo) {
-			avisos.push(`${o.id} tiene el mismo audio que ${previo}: se quedó solo ${previo}`);
+			avisos.push(`у ${o.id} то же аудио, что у ${previo}: оставлен только ${previo}`);
 			return false;
 		}
 		vistos.set(o.sha256_audio_origen!, o.id);
@@ -697,11 +697,11 @@ function escribirHojaPop(candidatos: ArchivoSfx[], dirSalida: string): {wav: str
 	const json = join(dirSalida, 'pop-sheet.json');
 	escribirWav(wav, {tasa, canales});
 	escribirJson(json, {
-		que: 'Candidatos de Kenney a "pop" (drop, pluck y tick). Escúchalos y di cuáles sí suenan a pop para tus stickers.',
-		como_aprobar: 'npx tsx tools/sfx/catalog.ts --aprobar-pop=1,4,7   (o --aprobar-pop=ninguno)',
+		que: 'Кандидаты Kenney в "pop" (drop, pluck и tick). Послушайте и скажите, какие звучат как pop для ваших стикеров.',
+		como_aprobar: 'npx tsx tools/sfx/catalog.ts --aprobar-pop=1,4,7   (или --aprobar-pop=ninguno)',
 		duracion_s: HOJA_POP.duracion_s,
 		separacion_s: HOJA_POP.separacion_s,
-		nivel: `cada candidato igualado a ${redondear(objetivo, 1)} LUFS de sonoridad momentánea máxima (el nivel del más bajo; sin pasar de −1 dBTP)`,
+		nivel: `каждый кандидат выровнен до ${redondear(objetivo, 1)} LUFS максимальной кратковременной громкости (уровень самого тихого; не выше −1 dBTP)`,
 		candidatos: colocados,
 	});
 	return {wav, json, colocados};
@@ -715,10 +715,10 @@ export function markdownLicencias(cat: Catalogo, sel: SeleccionPropia | null = l
 		.map((a) => {
 			const origen = a.fuente === 'sintesis' ? `\`${a.origen}\` (tools/sfx/synth.ts)` : `\`${a.origen.replace(homedir(), '~')}\``;
 			const notas = [
-				a.variante_de ? `variante ${a.semitonos > 0 ? '+1' : '−1'} semitono de \`${a.variante_de}\`` : null,
-				a.aprobacion === 'pendiente' ? 'pendiente de tu aprobación como pop: el selector no lo usa' : null,
-				a.aprobacion === 'rechazada' ? 'rechazado como pop: el selector no lo usa' : null,
-				a.recorte ? `recorte ${a.recorte.desde_s}–${a.recorte.hasta_s ?? 'fin'} s del original` : null,
+				a.variante_de ? `вариант ${a.semitonos > 0 ? '+1' : '−1'} полутон от \`${a.variante_de}\`` : null,
+				a.aprobacion === 'pendiente' ? 'ждёт вашего одобрения как pop: подборщик его не использует' : null,
+				a.aprobacion === 'rechazada' ? 'отклонён как pop: подборщик его не использует' : null,
+				a.recorte ? `отрезок ${a.recorte.desde_s}–${a.recorte.hasta_s ?? 'конец'} с оригинала` : null,
 			]
 				.filter(Boolean)
 				.join('; ');
@@ -729,30 +729,30 @@ export function markdownLicencias(cat: Catalogo, sel: SeleccionPropia | null = l
 		.map(([p, d]) => `| ${p} | ${d.pagina} | \`${d.zip}\` | \`${d.zip_sha256}\` | \`${d.license_txt_sha256}\` |`)
 		.join('\n');
 	return [
-		'# Licencias de los SFX (`library/sfx/`)',
+		'# Лицензии SFX (`library/sfx/`)',
 		'',
-		'Lo genera `tools/sfx/catalog.ts`; no lo edites a mano (se reescribe en cada corrida). Una fila por archivo; los WAV no se versionan (`.gitignore`), este registro sí.',
+		'Создаётся `tools/sfx/catalog.ts`; не правьте вручную (перезаписывается при каждом запуске). Одна строка на файл; WAV в репозиторий не попадают (`.gitignore`), этот реестр попадает.',
 		'',
-		'## Licencias',
+		'## Лицензии',
 		'',
-		`- **Pixabay** — ${LICENCIAS.pixabay} (https://pixabay.com/service/license-summary/): uso comercial y no comercial, se puede modificar, sin atribución obligatoria. Origen: \`${(inv.pixabay?.carpeta ?? DIR_PIXABAY).replace(homedir(), '~')}/\` (su \`CREDITS.md\`, sha256 \`${inv.pixabay?.creditos_sha256 ?? '—'}\`, dice que todos son de Pixabay con esa licencia; no trae la página de cada sonido, por eso la URL va como "—"). ${inv.pixabay?.archivos_mp3 ?? '—'} mp3, ${inv.pixabay?.distintos_por_audio ?? '—'} distintos por audio decodificado; idénticos: ${(inv.pixabay?.identicos ?? []).map((g) => g.join(' = ')).join('; ') || 'ninguno'}.`,
-		`- **Kenney** — ${LICENCIAS.kenney} (https://creativecommons.org/publicdomain/zero/1.0/): dominio público, uso comercial sin atribución. Paquetes bajados de kenney.nl:`,
+		`- **Pixabay** — ${LICENCIAS.pixabay} (https://pixabay.com/service/license-summary/): коммерческое и некоммерческое использование, можно изменять, указание авторства не обязательно. Источник: \`${(inv.pixabay?.carpeta ?? DIR_PIXABAY).replace(homedir(), '~')}/\` (его \`CREDITS.md\`, sha256 \`${inv.pixabay?.creditos_sha256 ?? '—'}\`, говорит, что все они с Pixabay под этой лицензией; страниц отдельных звуков там нет, поэтому URL указан как "—"). ${inv.pixabay?.archivos_mp3 ?? '—'} mp3, ${inv.pixabay?.distintos_por_audio ?? '—'} различных по декодированному аудио; одинаковые: ${(inv.pixabay?.identicos ?? []).map((g) => g.join(' = ')).join('; ') || 'ninguno'}.`,
+		`- **Kenney** — ${LICENCIAS.kenney} (https://creativecommons.org/publicdomain/zero/1.0/): общественное достояние, коммерческое использование без указания авторства. Пакеты скачаны с kenney.nl:`,
 		'',
-		'| Paquete | Página | Zip | sha256 del zip | sha256 de su License.txt |',
+		'| Пакет | Страница | Zip | sha256 zip | sha256 его License.txt |',
 		'|---|---|---|---|---|',
 		kenney,
 		'',
-		`- **Síntesis propia** — ${LICENCIAS.sintesis}: generada con ffmpeg \`aevalsrc\` por \`tools/sfx/synth.ts\`; no viene de terceros. Es tuya.`,
-		...(sel ? [`- **Tuyos** — ${sel.licencia}. Origen: \`${sel.carpeta}/\` (no se versionan).`] : []),
-		'- **Variantes** de ±1 semitono: misma licencia que su original (es una modificación con `asetrate` + `aresample`).',
+		`- **Свой синтез** — ${LICENCIAS.sintesis}: создан ffmpeg \`aevalsrc\` в \`tools/sfx/synth.ts\`; не от третьих лиц. Он ваш.`,
+		...(sel ? [`- **Ваши** — ${sel.licencia}. Источник: \`${sel.carpeta}/\` (в репозиторий не попадают).`] : []),
+		'- **Варианты** ±1 полутон: та же лицензия, что у оригинала (это изменение через `asetrate` + `aresample`).',
 		'',
-		'## Archivos',
+		'## Файлы',
 		'',
-		'| Archivo | Categoría | Fuente | Licencia | Origen | URL | Fecha | sha256 | Notas |',
+		'| Файл | Категория | Источник | Лицензия | Происхождение | URL | Дата | sha256 | Заметки |',
 		'|---|---|---|---|---|---|---|---|---|',
 		...filas,
-		`| \`sfx/catalog.json\` | — | este proyecto | Propia | \`tools/sfx/catalog.ts\` | — | ${cat.generado_en.slice(0, 10)} | — | catálogo y mapeo de eventos |`,
-		`| \`sfx/approvals.json\` | — | este proyecto | Propia | tus respuestas a la hoja de pops | — | ${cat.generado_en.slice(0, 10)} | — | qué Kenney aprobaste como pop |`,
+		`| \`sfx/catalog.json\` | — | этот проект | Своя | \`tools/sfx/catalog.ts\` | — | ${cat.generado_en.slice(0, 10)} | — | каталог и сопоставление событий |`,
+		`| \`sfx/approvals.json\` | — | этот проект | Своя | ваши ответы по листу pop-звуков | — | ${cat.generado_en.slice(0, 10)} | — | какие звуки Kenney вы одобрили как pop |`,
 		'',
 	].join('\n');
 }
@@ -796,7 +796,7 @@ export function revisarArchivos(cat: Catalogo, raiz = RAIZ): string[] {
 	for (const a of cat.archivos) {
 		const ruta = join(raiz, a.archivo);
 		if (!existsSync(ruta)) problemas.push(`falta ${a.archivo}`);
-		else if (sha256DeArchivo(ruta) !== a.sha256) problemas.push(`${a.archivo} no tiene el sha256 del catálogo`);
+		else if (sha256DeArchivo(ruta) !== a.sha256) problemas.push(`у ${a.archivo} не тот sha256, что в каталоге`);
 	}
 	return problemas;
 }
@@ -856,7 +856,7 @@ async function main(): Promise<void> {
 			if ((i + 1) % 20 === 0) console.log(`    ${i + 1}/${originales.length}`);
 		}
 
-		console.log('5/6 Busco originales casi iguales (huella espectro-temporal)…');
+		console.log('5/6 Ищу почти одинаковые оригиналы (спектрально-временной отпечаток)…');
 		const huellas = procesados.map((p) => huella(p.original.audio));
 		const pares: {a: string; b: string; similitud: number; misma_categoria: boolean}[] = [];
 		for (let i = 0; i < procesados.length; i++) {
@@ -904,10 +904,10 @@ async function main(): Promise<void> {
 			const enEventos = TIPOS_EVENTO.filter((t) => eventos[t].includes(c)) as TipoEvento[];
 			let nota: string | null = null;
 			if (!conteo.cumple) {
-				nota = `no entra al mapeo: ${conteo.cuentan} de ${REGLAS_SFX.min_fuentes} fuentes (${conteo.reales} reales + ${Math.min(conteo.sintesis, REGLAS_SFX.max_sintesis_que_cuentan)} de síntesis)`;
-				if (conteo.pendientes > 0) nota += `; ${conteo.pendientes} candidatos esperan tu aprobación (out/f3-sfx/pop-sheet.wav)`;
+				nota = `не входит в сопоставление: источников ${conteo.cuentan} из ${REGLAS_SFX.min_fuentes} (настоящих ${conteo.reales} + синтез ${Math.min(conteo.sintesis, REGLAS_SFX.max_sintesis_que_cuentan)})`;
+				if (conteo.pendientes > 0) nota += `; кандидатов ждут вашего одобрения: ${conteo.pendientes} (out/f3-sfx/pop-sheet.wav)`;
 			} else if (enEventos.length === 0) {
-				nota = 'cumple, pero no está en el mapeo supuesto de eventos (queda para uso explícito en sfx_extra)';
+				nota = 'подходит, но не входит в предполагаемое сопоставление событий (остаётся для явного использования в sfx_extra)';
 			}
 			categorias[c] = {descripcion: CATEGORIAS_SFX[c] ?? c, ...conteo, en_eventos: enEventos, nota};
 		}
@@ -919,11 +919,11 @@ async function main(): Promise<void> {
 			aprob.pop.estado === 'pendiente'
 				? [
 						{
-							que: 'Aprobar (o no) los drop/pluck/tick de Kenney como "pop": hasta entonces el selector no los usa',
+							que: 'Одобрить (или нет) drop/pluck/tick от Kenney как "pop": до тех пор подборщик их не использует',
 							categoria: 'pop',
 							hoja: relative(RAIZ, hoja.wav),
 							candidatos: hoja.colocados.map((c) => ({n: c.n, id: c.id, t_s: c.t_s})),
-							como_aprobar: 'npx tsx tools/sfx/catalog.ts --aprobar-pop=1,4,7   (o --aprobar-pop=ninguno)',
+							como_aprobar: 'npx tsx tools/sfx/catalog.ts --aprobar-pop=1,4,7   (или --aprobar-pop=ninguno)',
 						},
 					]
 				: [];
@@ -933,27 +933,27 @@ async function main(): Promise<void> {
 			generado_en: new Date().toISOString(),
 			generado_por: 'tools/sfx/catalog.ts',
 			normalizacion: {
-				formato: `WAV PCM 16 bits, ${TASA_SFX} Hz, estéreo (mono duplicado)`,
-				silencio_inicial: `se quita: la primera muestra a ${REGLAS_SFX.umbral_inicio_db} dB del pico cae en los primeros ${REGLAS_SFX.max_inicio_ms} ms (inicio_ms)`,
-				pico: `${PICO_OBJETIVO_DBTP} dBTP (pico real de ffmpeg ebur128, sobremuestreo ×4), ±0.05`,
-				lufs: 'sonoridad momentánea máxima (ventana de 400 ms) de ffmpeg ebur128, en LUFS, del WAV tal cual',
-				ataque_ms: 'del inicio a la primera muestra a −6 dB del pico',
-				cola: 'se corta por debajo de −60 dB del pico (+5 ms con fundido); lo que pase de la duración máxima de su categoría se corta con fundido de 80 ms',
+				formato: `WAV PCM 16 бит, ${TASA_SFX} Гц, стерео (продублированное моно)`,
+				silencio_inicial: `убирается: первый отсчёт на ${REGLAS_SFX.umbral_inicio_db} дБ от пика попадает в первые ${REGLAS_SFX.max_inicio_ms} мс (inicio_ms)`,
+				pico: `${PICO_OBJETIVO_DBTP} dBTP (истинный пик по ffmpeg ebur128, передискретизация ×4), ±0.05`,
+				lufs: 'максимальная кратковременная громкость (окно 400 мс) по ffmpeg ebur128, в LUFS, для WAV как есть',
+				ataque_ms: 'от начала до первого отсчёта на −6 дБ от пика',
+				cola: 'обрезается ниже −60 дБ от пика (+5 мс с затуханием); всё, что длиннее максимума своей категории, обрезается с затуханием 80 мс',
 				duracion_maxima_s: MAX_DURACION,
-				variantes: '±1 semitono con asetrate + aresample sobre el original ya preparado; comparten fuente_id y no cuentan como fuente',
-				variante_en_edl: '0 = original, 1 = +1 semitono (-agudo), 2 = −1 semitono (-grave)',
+				variantes: '±1 полутон через asetrate + aresample от уже подготовленного оригинала; общий fuente_id, как источник не считаются',
+				variante_en_edl: '0 = оригинал, 1 = +1 полутон (-agudo), 2 = −1 полутон (-grave)',
 			},
 			reglas: {
 				...REGLAS_SFX,
 				mapeo_preferido: preferido,
-				mapeo_fuente: mapeoEstilo ? 'style/style.json → sfx.mapeo' : 'supuesto (MAPEO_SUPUESTO en tools/lib/sfx.ts) hasta que la Fase 2 lo aprenda',
-				conteo: 'fuentes distintas por categoría = fuente_id distintos entre los originales usables; la síntesis cuenta máx. 2; variantes y pendientes no cuentan; los casi iguales (similitud ≥ umbral) comparten fuente_id',
+				mapeo_fuente: mapeoEstilo ? 'style/style.json → sfx.mapeo' : 'supuesto (MAPEO_SUPUESTO в tools/lib/sfx.ts), пока этап 2 его не выучит',
+				conteo: 'разных источников в категории = разных fuente_id среди пригодных оригиналов; синтез считается максимум 2 раза; варианты и ожидающие не считаются; почти одинаковые (similitud ≥ порога) делят fuente_id',
 				calibracion_casi_igual: {
 					original_contra_sus_variantes: {n: ordenadas.length, min: cuantil(ordenadas, 0), p10: cuantil(ordenadas, 0.1), mediana: cuantil(ordenadas, 0.5)},
 					entre_originales_distintos: {n: entre.length, mediana: cuantil(entre, 0.5), p99: cuantil(entre, 0.99), max: cuantil(entre, 1)},
 					pares_juntados: casiIguales.length,
 					pares_parecidos_entre_categorias_no_juntados: parecidosEntreCategorias,
-					nota: 'la huella compara espectrogramas de 1/6 de octava de los primeros 640 ms (±30 ms, ±1 banda); una variante de ±1 semitono también cambia la duración ~6 %, por eso puntúa menos que un casi igual de la misma duración. Solo se juntan pares de la misma categoría',
+					nota: 'отпечаток сравнивает спектрограммы в 1/6 октавы за первые 640 мс (±30 мс, ±1 полоса); вариант ±1 полутон меняет и длительность на ~6 %, поэтому получает меньше, чем почти одинаковый звук той же длины. Объединяются только пары одной категории',
 				},
 			},
 			eventos,
@@ -988,10 +988,10 @@ async function main(): Promise<void> {
 		for (const [c, k] of Object.entries(categorias)) {
 			console.log(`  ${k.cumple ? '✓' : '✗'} ${c.padEnd(8)} ${String(k.cuentan).padStart(2)} засчитанных источников (настоящих ${k.reales} из ${k.familias} семейств + синтез ${k.sintesis}${k.pendientes ? `, ожидают ${k.pendientes}` : ''}) → ${k.en_eventos.join(', ') || 'без сопоставления'}`);
 		}
-		console.log(`  Mapeo: ${TIPOS_EVENTO.map((t) => `${t}: [${eventos[t].join(', ')}]`).join(' · ')}`);
-		console.log(`  Casi iguales (≥ ${REGLAS_SFX.umbral_casi_igual}): ${casiIguales.length} pares${casiIguales.length ? `, p. ej. ${casiIguales.slice(0, 3).map((p) => `${p.a} ≈ ${p.b} (${p.similitud})`).join('; ')}` : ''}.`);
+		console.log(`  Сопоставление: ${TIPOS_EVENTO.map((t) => `${t}: [${eventos[t].join(', ')}]`).join(' · ')}`);
+		console.log(`  Почти одинаковые (≥ ${REGLAS_SFX.umbral_casi_igual}): пар ${casiIguales.length}${casiIguales.length ? `, например ${casiIguales.slice(0, 3).map((p) => `${p.a} ≈ ${p.b} (${p.similitud})`).join('; ')}` : ''}.`);
 		if (pendientes.length > 0) console.log(`  Осталось: прослушайте ${relative(RAIZ, hoja.wav)} (кандидатов: ${hoja.colocados.length}) и одобрите через --aprobar-pop=…`);
-		for (const a of avisos) console.log(`  Aviso: ${a}`);
+		for (const a of avisos) console.log(`  Внимание: ${a}`);
 	} finally {
 		rmSync(tmp, {recursive: true, force: true});
 	}

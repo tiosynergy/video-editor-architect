@@ -1,50 +1,50 @@
-# Estilo <nombre>
+# Стиль <nombre>
 
-Perfil vivo del estilo. **Manda sobre el borrador del director y sobre lo que diga `/edit` cuando choquen.** Los valores que lee el código están en `profile.json` (misma carpeta), sección `motor`.
+Живой профиль стиля. **Он главнее черновика режиссёра и того, что говорит `/edit`, если они расходятся.** Значения, которые читает код, лежат в `profile.json` (в той же папке), раздел `motor`.
 
-- **Estado:** en-prueba
-- **Versión:** 1
-- **De dónde sale:** <sus reels publicados | perfiles y videos de referencia que nombró> (ver `sources.json`)
-- **Reel de referencia:** ninguno todavía
+- **Статус:** en-prueba
+- **Версия:** 1
+- **Откуда взят:** <свои опубликованные рилсы | профили и видео-образцы, которые назвал автор> (см. `sources.json`)
+- **Эталонный рилс:** пока нет
 
-## Reglas vigentes
+## Действующие правила
 
-### Ritmo y cortes
-- Velocidad:
-- Qué se corta (silencios, aires, repeticiones):
+### Ритм и вырезки
+- Скорость:
+- Что вырезается (тишина, паузы, повторы):
 
-### Texto en pantalla
-- Titular:
-- Subtítulos (palabras por línea, color, borde, posición):
-- Tarjetas de palabra clave (palabras, cuántas por minuto, literales o resumen):
-- Prompts dictados:
+### Текст на экране
+- Заголовок:
+- Субтитры (слов в строке, цвет, обводка, положение):
+- Карточки с ключевыми словами (слова, сколько в минуту, дословно или пересказ):
+- Продиктованные промпты:
 
-### Stickers, logos y memes
-- Zona segura y si se vale tapar la cara:
-- Stickers:
-- Logos:
-- Memes:
+### Стикеры, логотипы и мемы
+- Безопасная зона и можно ли закрывать лицо:
+- Стикеры:
+- Логотипы:
+- Мемы:
 
-### Sonido
-- Fuentes de SFX permitidas:
-- Variedad:
+### Звук
+- Разрешённые источники SFX:
+- Разнообразие:
 
-### Demos de pantalla
-- Tema, duración y formato:
+### Демо экрана
+- Тема, длительность и формат:
 
-## Lo que NO va
+## Что НЕ допускается
 -
 
-## Falta herramienta
-Lo que el estilo pide y el editor todavía no sabe hacer, con una propuesta de cómo construirlo.
+## Не хватает инструмента
+То, что требует стиль и чего редактор пока не умеет, с предложением, как это сделать.
 -
 
-## Números de referencia
-Cada número con su n y su fuente. Lo que no se midió va como N/A con lo que falta.
+## Эталонные числа
+У каждого числа есть n и источник. Что не измерено — N/A с пометкой, чего не хватает.
 
-| Qué | Valor | n | Fuente |
+| Что | Значение | n | Источник |
 |---|---|---|---|
 
-## Historial de entrenamiento
-Frases literales del creador, con fecha. No se borra.
+## История обучения
+Дословные фразы автора с датой. Не удаляется.
 -

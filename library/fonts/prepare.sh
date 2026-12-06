@@ -27,13 +27,13 @@ URL_BASE="https://raw.githubusercontent.com/google/fonts/$COMMIT/ofl"
 TEMPORAL="${TMPDIR:-/tmp}/cev-fuentes-$$"
 
 fallo() {
-	echo "No pude preparar las fuentes: $1. Siguiente paso: $2." >&2
+	echo "Не получилось подготовить шрифты: $1. Следующий шаг: $2." >&2
 	rm -rf "$TEMPORAL"
 	exit "${3:-1}"
 }
 
 if [ ! -x "$FONTTOOLS" ]; then
-	fallo "no encontré fonttools en .venv/bin" "recrea el .venv del proyecto con uv (fonttools y skia-pathops)" 2
+	fallo "не нашёл fonttools в .venv/bin" "пересоздайте .venv проекта через uv (fonttools и skia-pathops)" 2
 fi
 
 sha() {
@@ -41,9 +41,9 @@ sha() {
 }
 
 bajar() { # url destino sha256
-	curl -sS --fail --max-time 180 -o "$2" "$1" || fallo "no se pudo bajar $1" "revisa tu conexión (el sandbox deja raw.githubusercontent.com)" 3
+	curl -sS --fail --max-time 180 -o "$2" "$1" || fallo "не удалось скачать $1" "проверьте соединение (песочница пускает на raw.githubusercontent.com)" 3
 	real=$(sha "$2")
-	[ "$real" = "$3" ] || fallo "$(basename "$2") llegó con sha256 $real y esperaba $3" "no la uses; avísame para revisar el commit de google/fonts" 3
+	[ "$real" = "$3" ] || fallo "$(basename "$2") пришёл с sha256 $real, а ожидался $3" "не используйте его; напишите мне, чтобы проверить коммит google/fonts" 3
 }
 
 instanciar() { # variable salida sha256 ejes...
@@ -53,11 +53,11 @@ instanciar() { # variable salida sha256 ejes...
 	shift 3
 	"$FONTTOOLS" varLib.instancer -q --static --remove-overlaps --no-recalc-timestamp --update-name-table \
 		-o "$TEMPORAL/$(basename "$salida")" "$variable" "$@" ||
-		fallo "fonttools no pudo instanciar $(basename "$salida")" "revisa que el .venv traiga skia-pathops" 1
+		fallo "fonttools не смог создать $(basename "$salida")" "проверьте, что в .venv есть skia-pathops" 1
 	real=$(sha "$TEMPORAL/$(basename "$salida")")
 	if [ "$real" != "$esperado" ]; then
-		fallo "$(basename "$salida") salió con sha256 $real y esperaba $esperado" \
-			"si cambiaste de versión de fonttools, vuelve a medir los anchos y actualiza src/style/fonts.ts y library/LICENSES.md" 1
+		fallo "$(basename "$salida") получился с sha256 $real, а ожидался $esperado" \
+			"если вы сменили версию fonttools, заново измерьте ширины и обновите src/style/fonts.ts и library/LICENSES.md" 1
 	fi
 	mv "$TEMPORAL/$(basename "$salida")" "$salida"
 	echo "  $(basename "$salida")  $real"
@@ -107,4 +107,4 @@ instanciar "$TEMPORAL/inter.ttf" "$DESTINO/inter/Inter-ExtraBold.ttf" \
 mv "$TEMPORAL/OFL-inter.txt" "$DESTINO/inter/OFL.txt"
 
 rm -rf "$TEMPORAL"
-echo "Listo: 6 instancias y 3 OFL.txt en library/fonts/ (commit $COMMIT de google/fonts)."
+echo "Готово: 6 начертаний и 3 OFL.txt в library/fonts/ (коммит $COMMIT из google/fonts)."

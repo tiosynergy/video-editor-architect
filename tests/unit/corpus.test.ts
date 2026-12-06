@@ -156,7 +156,7 @@ describe('filtro por dueño', () => {
 		const {capturas, descartes} = capturasDeApify(items, {fuente: 'apify/prueba', capturado_en: iso('2026-08-24T03:06:39Z'), origen_fecha: 'mtime'}, DUENO);
 		expect(capturas.map((c) => c.shortCode)).toEqual(['DBuZSt3KxWV']);
 		expect(descartes.otra_cuenta).toBe(4);
-		expect(descartes.cuentas).toEqual(['ajenauno/111', 'creador-demo/999', 'externados/30000000081', 'sin dueño']);
+		expect(descartes.cuentas).toEqual(['ajenauno/111', 'creador-demo/999', 'externados/30000000081', 'без владельца']);
 		expect(descartes.no_es_video).toBe(1);
 		expect(descartes.invalidos).toBe(2);
 		// Solo se guardan los campos útiles: nada de latestComments ni URLs firmadas; videoViewCount no es plays.
@@ -321,10 +321,10 @@ describe('mediana, puntaje y ranking', () => {
 
 	it('edad y motivo: menos de 14 días al capturarse queda fuera', () => {
 		expect(edadDias('2026-09-15T00:00:00Z', '2026-09-29T05:22:29Z')).toBeCloseTo(14.2239, 3);
-		expect(motivoFueraDeRanking({plays: 1, likes: 1, publicado_en: '2026-09-16T00:00:00Z', capturado_en: '2026-09-29T00:00:00Z'})).toMatch(/^menos de 14 días al capturarse \(13\.0 d\)$/);
+		expect(motivoFueraDeRanking({plays: 1, likes: 1, publicado_en: '2026-09-16T00:00:00Z', capturado_en: '2026-09-29T00:00:00Z'})).toMatch(/^меньше 14 дней на момент снимка \(13\.0 д\)$/);
 		expect(motivoFueraDeRanking({plays: 1, likes: 1, publicado_en: '2026-09-15T00:00:00Z', capturado_en: '2026-09-29T00:00:00Z'})).toBeNull();
-		expect(motivoFueraDeRanking({plays: null, likes: 1, publicado_en: 'x', capturado_en: 'y'})).toBe('sin plays en ninguna captura');
-		expect(motivoFueraDeRanking({plays: 1, likes: null, publicado_en: 'x', capturado_en: 'y'})).toBe('sin likes en su captura');
+		expect(motivoFueraDeRanking({plays: null, likes: 1, publicado_en: 'x', capturado_en: 'y'})).toBe('нет просмотров ни в одном снимке');
+		expect(motivoFueraDeRanking({plays: 1, likes: null, publicado_en: 'x', capturado_en: 'y'})).toBe('нет лайков в снимке');
 	});
 
 	it('rankear: medianas solo con los reels que entran; los jóvenes y sin plays quedan sin puntaje', () => {
@@ -350,8 +350,8 @@ describe('mediana, puntaje y ranking', () => {
 		expect(por.get('A')?.rank).toBe(4);
 		expect(por.get('E')?.puntaje).toBeNull();
 		expect(por.get('E')?.rank).toBeNull();
-		expect(por.get('E')?.fuera_de_ranking).toMatch(/^menos de 14 días/);
-		expect(por.get('F')?.fuera_de_ranking).toBe('sin plays en ninguna captura');
+		expect(por.get('E')?.fuera_de_ranking).toMatch(/^меньше 14 дней/);
+		expect(por.get('F')?.fuera_de_ranking).toBe('нет просмотров ни в одном снимке');
 		expect(r.mediana_puntaje).toBeCloseTo(1, 4);
 	});
 
@@ -384,7 +384,7 @@ describe('muestra estratificada', () => {
 					mp4: sinMp4 ? null : `/v/R${i}.mp4`,
 					// Los últimos 6 (septiembre tardío) no tienen puntaje: jóvenes al capturarse.
 					puntaje: i >= 114 ? null : Math.round((3 - i * 0.025) * 1e4) / 1e4,
-					fuera_de_ranking: i >= 114 ? 'menos de 14 días al capturarse (5.0 d)' : null,
+					fuera_de_ranking: i >= 114 ? 'меньше 14 дней на момент снимка (5.0 д)' : null,
 				}),
 			);
 		}
@@ -407,7 +407,7 @@ describe('muestra estratificada', () => {
 		const top = m.miembros.filter((x) => x.grupo === 'top');
 		// Top: los 11 primeros del ranking menos el par excluido, en orden.
 		expect(top.map((x) => x.rank)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10, 11]);
-		expect(top.find((x) => x.shortCode === 'R0007x')?.nota).toBe('sin mp4 local');
+		expect(top.find((x) => x.shortCode === 'R0007x')?.nota).toBe('нет локального mp4');
 
 		const recientes = m.miembros.filter((x) => x.grupo === 'recientes');
 		for (const r of recientes) {
@@ -433,7 +433,7 @@ describe('muestra estratificada', () => {
 		const m = elegirMuestra(reels, {...MUESTRA_POR_DEFECTO, excluir: new Set(), medianaPuntaje: 1});
 		const recientes = m.miembros.filter((x) => x.grupo === 'recientes');
 		expect(recientes.length).toBe(m.candidatos.recientes);
-		expect(recientes.some((r) => r.puntaje === null && /^sin puntaje: menos de 14 días/.test(r.nota ?? ''))).toBe(true);
+		expect(recientes.some((r) => r.puntaje === null && /^без оценки: меньше 14 дней/.test(r.nota ?? ''))).toBe(true);
 		expect(new Set(m.miembros.map((x) => x.shortCode)).size).toBe(m.miembros.length);
 	});
 
@@ -556,7 +556,7 @@ describe('recolectar + armarCorpus con carpetas sintéticas', () => {
 		// C: publicado el 20-ago y capturado el 24-ago: fuera del ranking, y sus 9 M de plays no tocan la mediana.
 		const c = reels.find((r) => r.shortCode === 'DCCCCCCCCCC') as ReelCorpus;
 		expect(c.puntaje).toBeNull();
-		expect(c.fuera_de_ranking).toMatch(/^menos de 14 días/);
+		expect(c.fuera_de_ranking).toMatch(/^меньше 14 дней/);
 		expect(ranking.n).toBe(2);
 		expect(ranking.mediana_plays).toBe(2500);
 		// Las fuentes dicen qué descartaron.
@@ -608,7 +608,7 @@ describe('yt-dlp sin cookies y textos de faltantes', () => {
 		const stderr = '[instagram] Extracting URL\nWARNING: algo\nERROR: [instagram] DENrSBiHpw-: Requested content is not available, rate-limit reached or login required. Use --cookies\n';
 		expect(lineaDeError(stderr)).toBe('ERROR: [instagram] DENrSBiHpw-: Requested content is not available, rate-limit reached or login required. Use --cookies');
 		expect(lineaDeError('solo esto\n\n')).toBe('solo esto');
-		expect(lineaDeError('')).toBe('yt-dlp falló sin decir por qué');
+		expect(lineaDeError('')).toBe('yt-dlp упал, не сказав почему');
 	});
 
 	it('unirIntentos deja el último intento de cada reel', () => {
@@ -619,12 +619,12 @@ describe('yt-dlp sin cookies y textos de faltantes', () => {
 	});
 
 	it('textos de por qué falta un mp4', () => {
-		expect(textoMotivoInsta(undefined)).toMatch(/no lo tiene/);
-		expect(textoMotivoInsta({cand: null, motivo: null, bajado: 0})).toMatch(/no lo evaluó/);
-		expect(textoMotivoInsta({cand: 0, motivo: 'caducado', bajado: 0})).toMatch(/descartó como candidato \(caducado\)/);
+		expect(textoMotivoInsta(undefined)).toMatch(/его нет/);
+		expect(textoMotivoInsta({cand: null, motivo: null, bajado: 0})).toMatch(/не рассматривал/);
+		expect(textoMotivoInsta({cand: 0, motivo: 'caducado', bajado: 0})).toMatch(/отклонил его как кандидата \(caducado\)/);
 		const falta = textoFalta('insta-youtube lo descartó', {shortCode: 'A', intentado_en: '2026-10-03T11:47:42Z', ok: false, error: 'ERROR: login required', archivo: null});
-		expect(falta).toMatch(/yt-dlp sin cookies \(2026-10-03\): ERROR: login required$/);
-		expect(textoFalta(undefined, undefined)).toMatch(/no se ha intentado/);
+		expect(falta).toMatch(/yt-dlp без cookies \(2026-10-03\): ERROR: login required$/);
+		expect(textoFalta(undefined, undefined)).toMatch(/ещё не пробовали/);
 	});
 
 	it('recortarCaption: una línea, sin partir emojis compuestos', () => {

@@ -156,7 +156,7 @@ export function rgbAHex(rgb: Rgb): string {
 /** "#RRGGBB" o "RRGGBB" → [r,g,b]. Lanza si no es un hex de 6 dígitos. */
 export function hexARgb(hex: string): Rgb {
 	const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-	if (!m) throw new Error(`color hex inválido: ${hex}`);
+	if (!m) throw new Error(`неверный hex-цвет: ${hex}`);
 	const n = Number.parseInt(m[1], 16);
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }

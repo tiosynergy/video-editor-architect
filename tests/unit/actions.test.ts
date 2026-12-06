@@ -151,10 +151,10 @@ describe('teclas sin texto', () => {
 	it('describirPaso nunca muestra lo que se teclea', () => {
 		const p: Paso = {accion: 'escribir', selector: '#q', texto: 'mi-clave-123', riesgo: 'lectura'};
 		expect(describirPaso(p)).not.toContain('mi-clave-123');
-		expect(describirPaso(p)).toContain('12 caracteres');
+		expect(describirPaso(p)).toContain('символов: 12');
 		const sensible: Paso = {accion: 'escribir', selector: '#q', texto: 'mi-clave-123', sensible: true, riesgo: 'lectura'};
 		expect(describirPaso(sensible)).not.toMatch(/12|mi-clave/);
-		expect(describirPaso({accion: 'tecla', texto: 'Enter', sensible: true, riesgo: 'lectura'})).toBe('tecla sensible');
+		expect(describirPaso({accion: 'tecla', texto: 'Enter', sensible: true, riesgo: 'lectura'})).toBe('чувствительная клавиша');
 	});
 
 	it('escribir deja un evento {tipo: "tecla"} con la caja del campo y sin el texto', async () => {

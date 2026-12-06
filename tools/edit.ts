@@ -26,7 +26,7 @@ import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {ingerir} from './ingest';
 import {argvTsx} from './lib/tsx';
 
-const USO = 'npx tsx tools/edit.ts <crudo> [--slug s] | --slug s --aprobar-texto [archivo] | --slug s --borrador | --slug s --final [--version N] | <crudo> --todo';
+const USO = 'npx tsx tools/edit.ts <исходник> [--slug s] | --slug s --aprobar-texto [файл] | --slug s --borrador | --slug s --final [--version N] | <исходник> --todo';
 
 type Registro = {
 	version: 1;
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
 		paso2(r, null);
 		const version = paso3(r);
 		paso4(r, version);
-		console.log(`\n✔ Listo: projects/${r.slug}/output/final-v${version}.mp4 · ${resumenTiempos(r)}`);
+		console.log(`\n✔ Готово: projects/${r.slug}/output/final-v${version}.mp4 · ${resumenTiempos(r)}`);
 		return;
 	}
 	if (v['aprobar-texto']) {
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
 		const version = v.version ? Number(v.version) : versionMasAlta(slug);
 		if (!Number.isInteger(version) || version < 1) throw fallo('смонтировать', `версия "${v.version}" некорректна`, 'используйте --version N с целым числом', 2);
 		paso4(r, version);
-		console.log(`\n✔ Listo: projects/${slug}/output/final-v${version}.mp4 · ${resumenTiempos(r)}`);
+		console.log(`\n✔ Готово: projects/${slug}/output/final-v${version}.mp4 · ${resumenTiempos(r)}`);
 		return;
 	}
 	const crudo = pos[0];

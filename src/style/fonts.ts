@@ -138,7 +138,7 @@ export function esIdFuente(valor: unknown): valor is IdFuente {
 
 export function candidata(id: IdFuente): CandidataFuente {
 	if (!esIdFuente(id)) {
-		throw new Error(`No conozco la fuente "${String(id)}". Las candidatas son: ${IDS_FUENTE.join(', ')}.`);
+		throw new Error(`Не знаю шрифт "${String(id)}". Варианты: ${IDS_FUENTE.join(', ')}.`);
 	}
 	return CANDIDATAS[id];
 }

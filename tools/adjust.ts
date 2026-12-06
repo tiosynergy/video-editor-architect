@@ -175,7 +175,7 @@ async function main(): Promise<void> {
 	}
 	if (r.hallazgos.length > 0) {
 		if (!values.json) {
-			console.log(`✖ ${relNueva}: ${r.hallazgos.length} problema(s)`);
+			console.log(`✖ ${relNueva}: проблем: ${r.hallazgos.length}`);
 			for (const h of r.hallazgos) console.log(`  - [${h.regla}] ${h.donde}: ${h.detalle}`);
 		}
 		throw fallo(`проверить ${basename(r.ruta)}`, `не выполнено правил: ${r.hallazgos.length}`, `исправьте ${relNueva} и снова запустите adjust.ts`, 2);

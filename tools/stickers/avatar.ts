@@ -112,7 +112,7 @@ export function generarAvatar(op: OpcionesAvatar): FilaCatalogo[] {
 			alto: res.imagen.alto,
 			caja_tinta: res.cuerpo,
 			etiquetas: [...new Set([...(op.etiquetas ?? []), 'persona', 'avatar', variante])],
-			licencia: 'Avatar público de la persona; decisión del creador: para Instagram las licencias no importan, solo se anota el origen',
+			licencia: 'Публичный аватар человека; решение автора: для Instagram лицензии не важны, записывается только источник',
 			fuente_url: op.url ?? relative(RAIZ, op.archivo!),
 			fuente_repo: 'avatar',
 			commit: null,

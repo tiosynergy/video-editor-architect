@@ -1307,7 +1307,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {

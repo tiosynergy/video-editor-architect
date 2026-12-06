@@ -1,43 +1,43 @@
-# Estilos de edición / Editing styles
+# Стили монтажа / Editing styles
 
-Cada estilo vive en su carpeta `style/styles/<id>/` (id en minúsculas con guiones). / Each style lives in its own folder.
+Каждый стиль живёт в своей папке `style/styles/<id>/` (id строчными буквами через дефис). / Each style lives in its own folder.
 
-| Archivo | Qué guarda |
+| Файл | Что хранит |
 |---|---|
-| `profile.md` | Reglas vigentes, lo que NO va, números de referencia (cada uno con su n y su fuente) e historial de entrenamiento con las frases literales del creador y su fecha. |
-| `profile.json` | Los mismos valores para el código. La sección `motor` es la que lee el motor (`tools/lib/style-profile.ts` → `leerPerfilMotor()`): `velocidad`, `aires`, `zona`, `ritmo` y `decisiones`. Lo que no trae sale del motor neutro. |
-| `learnings.md` | Lo técnico que se aprendió entrenándolo: qué funcionó, qué no y cuánto costó. |
-| `sources.json` | De dónde salió: sus propios reels o los perfiles y videos de referencia que él nombró, y "lo que le gusta" tal cual lo dijo. |
+| `profile.md` | Действующие правила, что НЕ допускается, эталонные числа (у каждого n и источник) и история обучения с дословными фразами автора и датой. |
+| `profile.json` | Те же значения для кода. Раздел `motor` читает движок (`tools/lib/style-profile.ts` → `leerPerfilMotor()`): `velocidad`, `aires`, `zona`, `ritmo` и `decisiones`. Чего там нет, берётся из нейтрального движка. |
+| `learnings.md` | Технические уроки обучения: что сработало, что нет и сколько стоило. |
+| `sources.json` | Откуда взят: собственные рилсы автора или профили и видео-образцы, которые он назвал, и «что нравится» его словами. |
 
-El registro está en `styles.json`: id, nombre, carpeta, estado y reel de referencia. Estados:
+Реестр лежит в `styles.json`: id, название, папка, статус и эталонный рилс. Статусы:
 
-- `base`: estilo genérico de arranque (`neutral-base`). Sirve para editar sin entrenar.
-- `en-prueba`: se está entrenando.
-- `aprobado`: el creador dijo que sí. `/edit` lo ofrece primero.
-- `descartado`: no se ofrece al editar; la carpeta se queda como historial.
+- `base`: общий стартовый стиль (`neutral-base`). Чтобы монтировать без обучения.
+- `en-prueba`: стиль обучается.
+- `aprobado`: автор сказал «да». `/edit` предлагает его первым.
+- `descartado`: при монтаже не предлагается; папка остаётся как история.
 
-El estilo activo es `creator.json` → `estilo_activo`. Para empezar uno nuevo, copia `_template/`.
+Активный стиль: `creator.json` → `estilo_activo`. Чтобы начать новый, скопируйте `_template/`.
 
-## El perfil manda
+## Профиль главнее
 
-El perfil manda sobre el borrador del director y sobre lo que diga `/edit` cuando choquen. Son decisiones del creador; lo medido de sus reels (`style/style.json`) es la base y el perfil va encima.
+Профиль главнее черновика режиссёра и того, что говорит `/edit`, если они расходятся. Это решения автора; измеренное по его рилсам (`style/style.json`) — основа, а профиль поверх неё.
 
-## Al editar
+## При монтаже
 
-- Si el creador nombra el estilo, se usa ese.
-- Si no lo nombra, Claude pregunta cuál antes de dirigir (los de `styles.json`, los aprobados primero, más "entrenar uno nuevo"), aunque solo haya uno.
-- El elegido se anota en `projects/<slug>/director-notes.json` → `"estilo": "<id>"`, y cada versión renderizada dice con qué estilo salió.
+- Если автор назвал стиль, используется он.
+- Если не назвал, Claude спрашивает, какой, до режиссуры (из `styles.json`, сначала утверждённые, плюс «обучить новый»), даже если стиль всего один.
+- Выбор записывается в `projects/<slug>/director-notes.json` → `"estilo": "<id>"`, и у каждой отрендеренной версии указано, в каком стиле она сделана.
 
-## Cómo se entrena
+## Как обучается
 
-- **De sus propios reels publicados:** `/learn-style` (corpus de `creator.json` → `corpus`; yt-dlp o carpeta de mp4 gratis, Apify con costo dicho y su sí).
-- **De creadores que él nombre:** `/train-style` (perfiles y videos de referencia, lo que le gusta).
+- **По собственным опубликованным рилсам:** `/learn-style` (корпус из `creator.json` → `corpus`; бесплатно через yt-dlp или папку с mp4, Apify — только с названной суммой и «да» автора).
+- **По авторам, которых он назвал:** `/train-style` (профили и видео-образцы, что ему нравится).
 
-En los dos casos el ciclo es el mismo: **referencias → lo que le gusta → perfil `en-prueba` → prueba en un crudo → sus correcciones → `aprobado`**.
+В обоих случаях цикл один: **образцы → что нравится → профиль `en-prueba` → проба на исходнике → правки автора → `aprobado`**.
 
-## Cómo se versiona
+## Как версионируется
 
-- Cada corrección va **literal y con fecha** al historial de `profile.md`, y se ajusta la regla y `profile.json`. El historial no se borra.
-- Al aprobar un final, se agrega como reel de referencia con su versión y sus números (con n), y se sube `version` en `profile.json` y en `styles.json`.
-- Las ediciones de prueba van en el mismo proyecto como `edit-vN.json` nuevas: nunca se pisa una versión de otro estilo.
-- Todo esto va en git, en el repo privado del creador.
+- Каждая правка **дословно и с датой** попадает в историю `profile.md`, а правило и `profile.json` подправляются. История не удаляется.
+- При утверждении финала он добавляется как эталонный рилс со своей версией и числами (с n), и `version` растёт в `profile.json` и в `styles.json`.
+- Пробные монтажи идут в том же проекте новыми `edit-vN.json`: версия другого стиля никогда не перезаписывается.
+- Всё это хранится в git, в приватном репозитории автора.

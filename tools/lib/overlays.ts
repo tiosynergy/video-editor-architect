@@ -960,7 +960,7 @@ export function refinarEvento(e: EventoCrudo, W: number, recortes: Map<number, R
 	const nRef = Math.max(e.asentado, Math.min(e.asentado + Math.round(0.3 * fps), e.asentado + popMax, e.fin - 1, total - 1));
 	const ref = recortes.get(nRef) ?? recortes.get(e.asentado);
 	const base: Refinado = {desde: e.asentado, hasta: e.fin, pop: null, error_asentado: Number.NaN, error_ausente: null, umbral: null, nota: null};
-	if (!ref) return {...base, nota: 'sin cuadro asentado para la plantilla'};
+	if (!ref) return {...base, nota: 'нет устоявшегося кадра для шаблона'};
 	// Plantilla: los píxeles de la capa con su color en el cuadro asentado.
 	const xs: number[] = [];
 	const ys: number[] = [];
@@ -1003,10 +1003,10 @@ export function refinarEvento(e: EventoCrudo, W: number, recortes: Map<number, R
 		hasta = k + 1;
 	}
 	if (eAusente === null || e.asentado === 0) {
-		return {...base, hasta, error_asentado: eAsentado, nota: e.asentado === 0 ? 'ya está en el primer cuadro' : 'no hay cuadros antes de la entrada'};
+		return {...base, hasta, error_asentado: eAsentado, nota: e.asentado === 0 ? 'уже есть в первом кадре' : 'нет кадров до появления'};
 	}
 	if (eAusente - eAsentado < 6) {
-		return {...base, hasta, error_asentado: eAsentado, error_ausente: eAusente, nota: 'la capa se parece demasiado al fondo para medir su entrada'};
+		return {...base, hasta, error_asentado: eAsentado, error_ausente: eAusente, nota: 'слой слишком похож на фон, чтобы измерить появление'};
 	}
 	const umbral = eAsentado + 0.5 * (eAusente - eAsentado);
 	// Hacia atrás desde el cuadro de la plantilla: mientras sea visible a alguna escala.
@@ -1020,7 +1020,7 @@ export function refinarEvento(e: EventoCrudo, W: number, recortes: Map<number, R
 		escalas.unshift(m.s);
 		desde = k;
 	}
-	if (escalas.length === 0) return {...base, hasta, error_asentado: eAsentado, error_ausente: eAusente, umbral, nota: 'no se ve en el cuadro asentado'};
+	if (escalas.length === 0) return {...base, hasta, error_asentado: eAsentado, error_ausente: eAusente, umbral, nota: 'не видно в устоявшемся кадре'};
 	// Cuadros hasta quedar en 1 ± 0.02 para siempre.
 	let k1 = escalas.length - 1;
 	while (k1 > 0 && Math.abs(escalas[k1 - 1] - 1) <= 0.02) k1--;
@@ -1207,7 +1207,7 @@ export async function capasDeVideo(
 	const W = ANALISIS_W;
 	const H = ANALISIS_H;
 	const t0 = performance.now();
-	op.alProgreso?.('pasada 1: rachas por píxel');
+	op.alProgreso?.('проход 1: серии по пикселям');
 	const {rachas, porCuadro, leidos} = await pasada1(video, op);
 	const t1 = performance.now();
 	const franja = op.franja ?? FRANJA_SUBTITULOS;
@@ -1256,7 +1256,7 @@ export async function capasDeVideo(
 	}
 	const t2 = performance.now();
 	const popMax = Math.round((op.popMaxS ?? 0.5) * op.fps);
-	op.alProgreso?.(`pasada 2: bordes y pop de ${aceptados.length} capas`);
+	op.alProgreso?.(`проход 2: края и «поп» у ${aceptados.length} слоёв`);
 	const recortes = await pasada2(video, aceptados.map((a) => a.e), leidos, popMax);
 	const capas: Capa[] = aceptados.map(({e, clase, ap}, i) => {
 		const r = refinarEvento(e, W, recortes[i], popMax, leidos, op.fps);

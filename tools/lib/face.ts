@@ -1451,7 +1451,7 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 			if (!linea.trim()) return;
 			try {
 				const l = JSON.parse(linea) as {i: number; t: number; caras: CaraVision[]};
-				if (typeof l.i !== 'number' || !Array.isArray(l.caras)) throw new Error('forma inesperada');
+				if (typeof l.i !== 'number' || !Array.isArray(l.caras)) throw new Error('неожиданная форма');
 				lineas.push(l);
 				op.alCuadro?.(lineas.length);
 			} catch (error) {
@@ -1464,10 +1464,10 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 			terminado = true;
 			if (codigoVc !== 0) {
 				// cara ya imprime "No pude …. Siguiente paso: …." en español; macOS a veces pega sus avisos antes.
-				const desde = errVc.lastIndexOf('No pude ');
+				const desde = Math.max(errVc.lastIndexOf('No pude '), errVc.lastIndexOf('Не получилось '));
 				const frase = desde >= 0 ? errVc.slice(desde).split('\n')[0].trim() : undefined;
-				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `cara завершился с кодом ${codigoVc}`;
-				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
+				const motivo = frase ? frase.replace(/^(No pude|Не получилось) [^:]*: /, '').replace(/\. (Siguiente paso|Следующий шаг):.*$/, '') : `cara завершился с кодом ${codigoVc}`;
+				const siguiente = frase?.match(/(?:Siguiente paso|Следующий шаг): (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoVc === 2 ? 2 : 1, {argsCara, stderr: errVc}));
 				return;
 			}

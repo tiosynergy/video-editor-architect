@@ -1342,7 +1342,7 @@ export function svgLineaDeTiempo(
 		`<text x="16" y="34" font-size="22" fill="#ffffff">${escaparXml(titulo)}</text>`,
 	];
 	const yVoz = 60;
-	partes.push(`<text x="16" y="${yVoz + 22}" font-size="16" fill="#cfcfcf">palabras del crudo</text>`);
+	partes.push(`<text x="16" y="${yVoz + 22}" font-size="16" fill="#cfcfcf">слова исходника</text>`);
 	for (const p of palabras) {
 		partes.push(`<rect x="${x(p.d).toFixed(1)}" y="${yVoz + 6}" width="${Math.max(1, x(p.h) - x(p.d)).toFixed(1)}" height="${alto - 12}" fill="${p.quedo ? '#9a9a9a' : '#d9534f'}"/>`);
 	}
@@ -1484,7 +1484,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 		padsDePausa.length >= 5 && padAntesMedido !== null && padDespuesMedido !== null
 			? {huecoMinimoS: PARAMETROS_CORTES.huecoMinimoS, padAntesS: padAntesMedido, padDespuesS: padDespuesMedido}
 			: PARAMETROS_CORTES;
-	avisar(`Rejilla: ${REJILLA.huecoMinimoS.length * REJILLA.padAntesS.length * REJILLA.padDespuesS.length} combinaciones × ${datos.length} pares…`);
+	avisar(`Сетка: ${REJILLA.huecoMinimoS.length * REJILLA.padAntesS.length * REJILLA.padDespuesS.length} комбинаций × ${datos.length} пар…`);
 	const {mejor, todas} = buscarParametros(datos, REJILLA, PARAMETROS_CORTES, referencia);
 	const tomas = buscarTomas(datos);
 	const tomasCalibradas = tomasDistintas(tomas.mejor.tomas);
@@ -1521,8 +1521,8 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 			cortes_por_min_sin_acelerar: {antes: relativo(cpmAntes, cpmSinAcelerar), despues: relativo(cpmDespues, cpmSinAcelerar)},
 			cortes_por_min_tal_cual: {antes: relativo(cpmAntes, cpmPub), despues: relativo(cpmDespues, cpmPub)},
 			nota:
-				'fracción (nuestro − tuyo) / tuyo. "sin_acelerar": contra tus mismos cortes en s del crudo (sin la velocidad); "tal_cual": contra tu reel publicado (que va acelerado); ' +
-				'"con_su_velocidad": como si base.ts aplicara tu factor. null = tú no hiciste ningún corte y nosotros sí',
+				'доля (наше − ваше) / ваше. "sin_acelerar": против ваших же вырезок в секундах исходника (без ускорения); "tal_cual": против опубликованного рилса (он ускорен); ' +
+				'"con_su_velocidad": как если бы base.ts применил ваш коэффициент. null = вы ничего не вырезали, а мы вырезали',
 		};
 		const dentro = (x: number | null | undefined, tol: number) => x !== null && x !== undefined && Math.abs(x) <= tol + 1e-9;
 		return {
@@ -1547,11 +1547,11 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 				min: suya.velocidad.min,
 				max: suya.velocidad.max,
 				segundos_medidos: suya.velocidad.segundos,
-				fuente: 'correlación de la envolvente de energía (10 ms cada 5 ms) en tramos de habla continua; factor = tiempo del crudo / tiempo del publicado; solo tramos con r ≥ 0.8',
+				fuente: 'корреляция огибающей энергии (10 мс каждые 5 мс) на отрезках непрерывной речи; коэффициент = время исходника / время опубликованного; только отрезки с r ≥ 0.8',
 			},
 			errores,
 			criterios: {
-				nota: 'con los parámetros calibrados y tu selección de palabras',
+				nota: 'с откалиброванными параметрами и вашим выбором слов',
 				duracion_15_sin_acelerar: dentro(errores.duracion_sin_acelerar.despues, 0.15),
 				duracion_5_sin_acelerar: dentro(errores.duracion_sin_acelerar.despues, 0.05),
 				duracion_15_tal_cual: dentro(errores.duracion_tal_cual.despues, 0.15),
@@ -1559,7 +1559,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 				cortes_por_min_15_tal_cual: dentro(errores.cortes_por_min_tal_cual.despues, 0.15),
 			},
 			propuesta_automatica: {
-				nota: 'sin tu aprobación: la propuesta de cuts.ts (tomas repetidas) en vez de tu texto',
+				nota: 'без вашего утверждения: предложение cuts.ts (повторные дубли) вместо вашего текста',
 				duracion_antes: propuestaAntes.duracionS,
 				duracion_despues: propuestaDespues.duracionS,
 				error_duracion_sin_acelerar: {antes: relativo(propuestaAntes.duracionS, sinAcelerar), despues: relativo(propuestaDespues.duracionS, sinAcelerar)},
@@ -1579,7 +1579,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 			quitadas: suya.quitadas.map((q) => ({...q})),
 			palabras: {crudo: crudo.palabras.length, quedaron: suya.seleccion.filter(Boolean).length, publicado_sin_par: suya.publicadasSinPar.palabras},
 			publicado_sin_reconstruir: {
-				nota: 'rachas de ≥ 3 palabras de tu reel sin pareja en el crudo (otro clip o tomas en otro orden): su tiempo queda dentro del tramo vecino y sus bordes no se pueden comparar',
+				nota: 'серии ≥ 3 слов вашего рилса без пары в исходнике (другой клип или дубли в другом порядке): их время входит в соседний отрезок, и края сравнить нельзя',
 				segundos: r3(suya.publicadoSinReconstruir.reduce((s, x) => s + (x.hasta - x.desde), 0)),
 				rachas: suya.publicadoSinReconstruir,
 			},
@@ -1596,7 +1596,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 		n_pares: factores.length,
 		n_tramos: resultados.reduce((s, r) => s + r.datos.suya.velocidad.n, 0),
 		consistente: factores.length > 0 && factores.every((f) => f > 1.03),
-		nota: 'No se aplica aquí: base.ts es de otra pieza. Va en necesita_de_otros con el factor.',
+		nota: 'Здесь не применяется: base.ts — другая часть. Идёт в necesita_de_otros с коэффициентом.',
 	};
 
 	const huellaPares = createHash('sha256').update(readFileSync(rutaPares)).digest('hex');
@@ -1623,7 +1623,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 		velocidad: velocidadGlobal,
 		pausas: {
 			...umbralDePausas(todasLasPausas),
-			nota: 'pausas entre dos palabras seguidas que quedaron, con bordes por energía; "cortada" = hay un corte entre ellas en tu reel',
+			nota: 'паузы между двумя оставшимися соседними словами, края по энергии; "cortada" = в вашем рилсе между ними есть вырезка',
 		},
 		pads: {
 			despues_s: resumenPads(padsDePausa.map((c) => c.pad_despues_s)),
@@ -1640,14 +1640,14 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 				return {p50: cuantil(v, 0.5), dentro_de_1: v.filter((x) => Math.abs(x) <= 1).length, n: v.length};
 			})(),
 			nota:
-				'segundos del crudo entre el borde de la palabra (energía) y tu corte; solo cortes con cuadro medido (salto de imagen o audio). ' +
-				'El reparto entre "antes" y "después" depende de la sincronía audio-video del mp4 publicado (medida contra el crudo por movimiento de la cabeza: entre −25 y +25 ms, sin signo fijo); la suma de los dos es robusta',
+				'секунды исходника между краем слова (по энергии) и вашей вырезкой; только вырезки с измеренным кадром (скачок картинки или звука). ' +
+				'Деление на "до" и "после" зависит от синхронности звука и видео в опубликованном mp4 (измерена по движению головы относительно исходника: от −25 до +25 мс, знак не постоянный); их сумма надёжна',
 		},
 		rejilla: {
 			valores: REJILLA,
 			probadas: todas.length,
 			criterio:
-				'todos los pares a ±5 % (si ninguna, ±15 %) con tu selección de palabras; el mejor F1 de bordes a ±100 ms; si empatan (F1 ±0.02 y error de duración ±0.5 puntos), la más cercana a los pads que mediste en tus cortes',
+				'все пары в пределах ±5 % (если ни одной, ±15 %) с вашим выбором слов; лучший F1 краёв при ±100 мс; при равенстве (F1 ±0.02 и ошибка длительности ±0.5 пункта) — ближайшая к отступам, измеренным в ваших вырезках',
 			referencia_desempate: referencia,
 			elegida: mejor,
 			mejores: [...todas].sort((a, b) => a.nivel - b.nivel || b.f1_medio - a.f1_medio || a.error_medio_abs - b.error_medio_abs).slice(0, 10),
@@ -1656,18 +1656,18 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 		tomas: {
 			valores: REJILLA_TOMAS,
 			criterio:
-				'precisión ≥ 0.95 (casi nunca quitar algo que tú dejaste) y mejora del F1 en al menos 2 pares; luego el mejor F1; si ninguna supera a la de por defecto por más de 0.01, se queda la de por defecto',
+				'точность ≥ 0.95 (почти никогда не убирать то, что вы оставили) и рост F1 хотя бы на 2 парах; затем лучший F1; если ни одна не лучше стандартной больше чем на 0.01, остаётся стандартная',
 			elegida: tomas.mejor,
 			por_defecto: tomas.porDefecto,
 			mejor_sin_filtro: tomas.mejorSinFiltro,
-			nota: 'F1 por palabra entre lo que quita la propuesta automática y lo que quitaste tú (incluye lo que quitaste por contenido, que la propuesta no puede adivinar)',
+			nota: 'F1 по словам между тем, что убирает автоматическое предложение, и тем, что убрали вы (включая вырезанное по смыслу, чего предложение угадать не может)',
 		},
 		fuente:
 			`tests/pairs.json (sha256 ${huellaPares.slice(0, 12)}…): ${porPar.length} pares aceptados (${resultados.map((r) => r.par).join(', ')}); ` +
-			'transcripción whisper large-v3 (transcribe.ts) de crudo y publicado; cuadros de tus mp4 publicados (solo lectura)',
+			'расшифровка whisper large-v3 (transcribe.ts) исходника и опубликованного; кадры ваших опубликованных mp4 (только чтение)',
 		metodo:
-			'alineación de palabras crudo↔publicado (programación dinámica con huecos afines) + desfase fino por correlación de la envolvente de energía + ' +
-			'saltos de imagen en la zona de la cabeza para ubicar cada corte; rejilla de cuts.ts (construirKeep) con tu selección de palabras',
+			'выравнивание слов исходник↔опубликованное (динамическое программирование с аффинными пропусками) + точный сдвиг по корреляции огибающей энергии + ' +
+			'скачки картинки в зоне головы, чтобы найти каждую вырезку; сетка cuts.ts (construirKeep) с вашим выбором слов',
 		opciones: OPCIONES_CALIBRACION,
 		segundos: r3((performance.now() - t0) / 1000),
 	};
@@ -1710,17 +1710,17 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 			const despues = simularCortes(crudo, parametrosCalibrados, seleccionPropuesta(crudo, parametrosCalibrados.tomas));
 			const nombre = r.slugs.crudo.replace(/^_cal-/, '');
 			const svg = svgLineaDeTiempo(
-				`${r.par} · crudo ${crudo.duracionS.toFixed(1)} s · tu reel ${suya.duracionPublicadoS.toFixed(1)} s a ×${suya.velocidad.factor ?? 'N/A'} (${suya.duracionSinAcelerarS.toFixed(1)} s sin acelerar)`,
+				`${r.par} · исходник ${crudo.duracionS.toFixed(1)} с · ваш рилс ${suya.duracionPublicadoS.toFixed(1)} с при ×${suya.velocidad.factor ?? 'N/A'} (${suya.duracionSinAcelerarS.toFixed(1)} с без ускорения)`,
 				crudo.duracionS,
 				[
-					{etiqueta: `tu edición (${suya.keep.length} tramos)`, tramos: suya.keep, color: '#2fbf71'},
-					{etiqueta: `calibrado + tu texto (${conSuTexto.keep.length})`, tramos: conSuTexto.keep, color: '#3d8bfd'},
-					{etiqueta: `por defecto + tu texto (${antes.keep.length})`, tramos: antes.keep, color: '#8a8a8a'},
+					{etiqueta: `ваш монтаж (отрезков: ${suya.keep.length})`, tramos: suya.keep, color: '#2fbf71'},
+					{etiqueta: `откалибровано + ваш текст (${conSuTexto.keep.length})`, tramos: conSuTexto.keep, color: '#3d8bfd'},
+					{etiqueta: `стандартно + ваш текст (${antes.keep.length})`, tramos: antes.keep, color: '#8a8a8a'},
 					{etiqueta: `calibrado + propuesta (${despues.keep.length})`, tramos: despues.keep, color: '#9b6bff'},
 				],
 				crudo.limites.map((l, i) => ({d: l.d, h: l.h, quedo: suya.seleccion[i]})),
 			);
-			const rutaLinea = join(dirDetalle, `linea-${nombre}.png`);
+			const rutaLinea = join(dirDetalle, `line-${nombre}.png`);
 			await svgAPng(svg, rutaLinea);
 			archivos.push(rutaLinea);
 
@@ -1735,8 +1735,8 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 						{jpegBase64: minis.get(c.cuadro) ?? '', etiqueta: `c${c.cuadro} salto ×${c.salto?.razon ?? '?'}\n«${despuesTxt}» quitó ${c.quitado_s.toFixed(2)} s`},
 					];
 				}).filter((x) => x.jpegBase64 !== '');
-				const rutaSaltos = join(dirDetalle, `saltos-${nombre}.png`);
-				await svgAPng(svgMiniaturas(`${r.par} · cuadro antes y después de cada corte (salto de imagen)`, celdas, 8), rutaSaltos);
+				const rutaSaltos = join(dirDetalle, `jumps-${nombre}.png`);
+				await svgAPng(svgMiniaturas(`${r.par} · кадр до и после каждой вырезки (скачок картинки)`, celdas, 8), rutaSaltos);
 				archivos.push(rutaSaltos);
 			}
 		}
@@ -1767,15 +1767,15 @@ export function resumenCalibracion(c: Record<string, unknown>): string {
 		propuesta_automatica: {duracion_despues: number; f1_bordes: {despues: number}};
 	}>;
 	const lineas = [
-		`Calibración de cortes lista (${c.n_pares} pares):`,
+		`Калибровка вырезок готова (пар: ${c.n_pares}):`,
 		`  huecoMinimoS ${d.huecoMinimoS} → ${p.huecoMinimoS} s · padAntesS ${d.padAntesS} → ${p.padAntesS} s · padDespuesS ${d.padDespuesS} → ${p.padDespuesS} s${p.tomas ? ` · tomas ${JSON.stringify(p.tomas)}` : ''}`,
-		`  Velocidad de tus reels: mediana ×${v.mediana ?? 'N/A'} (de ×${v.min ?? '?'} a ×${v.max ?? '?'}, ${v.n_tramos} tramos medidos)${v.consistente ? ' → la aceleras siempre (no se aplica aquí: es de base.ts)' : ''}.`,
+		`  Скорость ваших рилсов: медиана ×${v.mediana ?? 'N/A'} (от ×${v.min ?? '?'} до ×${v.max ?? '?'}, измерено отрезков: ${v.n_tramos})${v.consistente ? ' → вы всегда ускоряете (здесь не применяется: это часть base.ts)' : ''}.`,
 	];
 	for (const x of pares) {
 		lineas.push(
-			`  ${x.par}: publicado ${x.duracion_publicado.toFixed(1)} s (×${x.velocidad.factor ?? 'N/A'}, n=${x.velocidad.n}; ${x.duracion_publicado_sin_acelerar.toFixed(1)} s sin acelerar) · ` +
-				`con tu texto: base ${x.duracion_nuestra_antes.toFixed(1)} → ${x.duracion_nuestra_despues.toFixed(1)} s, F1 bordes ${x.f1_bordes_antes} → ${x.f1_bordes} · ` +
-				`propuesta automática: ${x.propuesta_automatica.duracion_despues.toFixed(1)} s, F1 ${x.propuesta_automatica.f1_bordes.despues}`,
+			`  ${x.par}: опубликовано ${x.duracion_publicado.toFixed(1)} с (×${x.velocidad.factor ?? 'N/A'}, n=${x.velocidad.n}; ${x.duracion_publicado_sin_acelerar.toFixed(1)} с без ускорения) · ` +
+				`с вашим текстом: база ${x.duracion_nuestra_antes.toFixed(1)} → ${x.duracion_nuestra_despues.toFixed(1)} с, F1 краёв ${x.f1_bordes_antes} → ${x.f1_bordes} · ` +
+				`автоматическое предложение: ${x.propuesta_automatica.duracion_despues.toFixed(1)} с, F1 ${x.propuesta_automatica.f1_bordes.despues}`,
 		);
 	}
 	return lineas.join('\n');
@@ -1798,7 +1798,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', error instanceof Error ? error.message.split('\n')[0] : 'не понял аргументы', `используйте ${USO}`, 2);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	const {calibracion, archivos} = await calibrarCortes({
@@ -1809,7 +1809,7 @@ async function main(): Promise<void> {
 		imagenes: !valores['sin-imagenes'],
 	});
 	console.log(resumenCalibracion(calibracion));
-	console.log(`Archivos: ${archivos.map(paraMostrar).join(', ')}`);
+	console.log(`Файлы: ${archivos.map(paraMostrar).join(', ')}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

@@ -1,6 +1,6 @@
 {
 	"_nota": {
-		"es": "Mini-estilo genérico de subtítulos (respaldo de subtitles.ts cuando no hay style/style.json). No está medido en tus reels (n = 0). /learn-style lo reemplaza.",
+		"es": "Общий мини-стиль субтитров (запасной для subtitles.ts, когда нет style/style.json). В ваших рилсах не измерен (n = 0). /learn-style его заменяет.",
 		"en": "Generic subtitle mini-style (subtitles.ts fallback when there is no style/style.json). Not measured on your reels (n = 0). /learn-style replaces it."
 	},
 	"version": 1,
@@ -11,80 +11,80 @@
 		"y_p10": {
 			"valor": 1495.6,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-			"unidad": "px base 1920 (centro de la caja)"
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+			"unidad": "px базы 1920 (центр рамки)"
 		},
 		"y_p50": {
 			"valor": 1498.5,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-			"unidad": "px base 1920 (centro de la caja)"
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+			"unidad": "px базы 1920 (центр рамки)"
 		},
 		"y_p90": {
 			"valor": 1501.75,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-			"unidad": "px base 1920 (centro de la caja)"
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+			"unidad": "px базы 1920 (центр рамки)"
 		}
 	},
 	"ancho_p90": {
 		"valor": 472.05,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "px base 1080 (ancho de la caja)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "px базы 1080 (ширина рамки)"
 	},
 	"alto_mayuscula_p50": {
 		"valor": 43,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 		"unidad": "px base 1920"
 	},
 	"color_texto": {
 		"valor": "#FEFBFF",
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "hex sRGB (mediana en Lab)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "hex sRGB (медиана в Lab)"
 	},
 	"color_borde": {
 		"valor": "#040001",
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "hex sRGB (mediana en Lab)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "hex sRGB (медиана в Lab)"
 	},
 	"grosor_borde_p50": {
 		"valor": 3.94,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "px base 1920 (borde visible)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "px базы 1920 (видимый край)"
 	},
 	"palabras_por_evento": {
 		"p10": {
 			"valor": 1,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "palabras"
 		},
 		"p50": {
 			"valor": 2,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "palabras"
 		},
 		"p90": {
 			"valor": 4,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "palabras"
 		}
 	},
@@ -92,44 +92,44 @@
 		"p10": {
 			"valor": 0.3,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "s"
 		},
 		"p50": {
 			"valor": 0.5,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "s"
 		},
 		"p90": {
 			"valor": 0.77,
 			"n": 0,
-			"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-			"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
+			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
 			"unidad": "s"
 		}
 	},
 	"mayusculas": {
 		"valor": 0,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "% de eventos con todas sus letras en MAYÚSCULAS (sumando todos los eventos)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "% событий, где все буквы ЗАГЛАВНЫЕ (по всем событиям)"
 	},
 	"una_linea": {
 		"valor": 99.4,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "% de eventos en una sola línea"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "% событий в одну строку"
 	},
 	"resaltado": {
 		"valor": 0,
 		"n": 0,
-		"fuente": "supuesto (plantilla genérica: punto de partida, no medido en tus reels / generic template: starting point, not measured on your reels)",
-		"falta": "sin medir en tus reels: /learn-style lo reemplaza / not measured on your reels: /learn-style replaces it",
-		"unidad": "% de eventos con alguna palabra de otro color (ΔE2000 > 20 y croma ≥ 20), más peso (trazo ≥ ×1.25 con el mismo contorno) o más escala (trazo y contorno ≥ ×1.2)"
+		"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
+		"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
+		"unidad": "% событий, где есть слово другого цвета (ΔE2000 > 20 и насыщенность ≥ 20), жирнее (штрих ≥ ×1.25 при той же обводке) или крупнее (штрих и обводка ≥ ×1.2)"
 	}
 }

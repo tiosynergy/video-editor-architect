@@ -700,7 +700,7 @@ describe('cuts.ts: etapa completa sobre un proyecto de prueba', () => {
 		writeFileSync(ruta, editado);
 		expect(sinEditar(editado)).toBe(false);
 		const r2 = await ejecutarCortes({slug, proyectos, vocabulario});
-		expect(r2.respaldo).toBe(join(dir, 'proposed-text.editado-1.md'));
+		expect(r2.respaldo).toBe(join(dir, 'proposed-text.edited-1.md'));
 		expect(readFileSync(r2.respaldo!, 'utf8')).toBe(editado);
 		expect(readFileSync(ruta, 'utf8')).toContain('Y luego lo corres.');
 	});

@@ -1,5 +1,5 @@
 {
-	"_nota": "terminos: nombres que whisper debe reconocer (marcas, productos, personas). correcciones: \"lo que oye\": \"cómo se escribe\". / terms: names whisper should recognize. corrections: \"what it hears\": \"how it is spelled\".",
+	"_nota": "terminos: имена, которые whisper должен узнавать (бренды, продукты, люди). correcciones: \"как слышит\": \"как пишется\". / terms: names whisper should recognize. corrections: \"what it hears\": \"how it is spelled\".",
 	"terminos": [],
 	"correcciones": {}
 }

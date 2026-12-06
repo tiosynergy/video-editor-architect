@@ -475,17 +475,17 @@ export type ResultadoVision =
 /** Alfa con Apple Vision (tools/bin/crop). No lanza: si falla, dice por qué (el plan B decide). */
 export function alfaConVision(ruta: string): ResultadoVision {
 	if (sistema() !== 'mac' || motorVision('ocr', {existe: () => true}) !== 'vision') {
-		return {ok: false, motivo: 'la separación del sujeto usa Apple Vision (solo macOS); se usa el plan B por color', sandbox: false};
+		return {ok: false, motivo: 'отделение объекта использует Apple Vision (только macOS); беру запасной вариант по цвету', sandbox: false};
 	}
 	if (!existsSync(RUTA_RECORTAR)) {
-		return {ok: false, motivo: `no existe tools/bin/crop (compílalo con ${COMPILAR_VISION.recortar})`, sandbox: false};
+		return {ok: false, motivo: `нет tools/bin/crop (соберите через ${COMPILAR_VISION.recortar})`, sandbox: false};
 	}
 	const dir = mkdtempSync(join(tmpdir(), 'stickers-'));
 	try {
 		const salida = join(dir, 'x.rgba');
 		const r = spawnSync(RUTA_RECORTAR, ['--entrada', ruta, '--salida', salida], {encoding: 'utf8', timeout: 180_000});
 		if (r.status !== 0) {
-			const motivo = (r.stderr ?? '').trim().split('\n')[0] || `recortar salió con ${r.status ?? r.signal}`;
+			const motivo = (r.stderr ?? '').trim().split('\n')[0] || `recortar завершился с кодом ${r.status ?? r.signal}`;
 			return {ok: false, motivo, sandbox: /sandbox/i.test(motivo)};
 		}
 		const info = JSON.parse((r.stdout ?? '').trim().split('\n').pop() ?? '{}') as {ancho: number; alto: number; instancias: number; cobertura: number; ms: number};
@@ -676,7 +676,7 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 				ancho: previa.ancho,
 				alto: previa.alto,
 				grosor: Number(previa.borde_px ?? 0),
-				avisos: ['ya estaba en el catálogo con la misma imagen (usa --forzar para rehacerlo)'],
+				avisos: ['уже есть в каталоге с тем же изображением (--forzar, чтобы пересобрать)'],
 				fila: previa,
 			},
 			catalogo,
@@ -699,7 +699,7 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 		if (op.metodo !== 'color') {
 			vision = alfaConVision(ruta);
 			if (vision.ok && (vision.instancias === 0 || vision.cobertura < 0.005 || vision.cobertura > 0.98)) {
-				vision = {ok: false, motivo: `Vision no encontró un sujeto claro (${vision.instancias} instancias, cobertura ${(vision.cobertura * 100).toFixed(1)} %)`, sandbox: false};
+				vision = {ok: false, motivo: `Vision не нашёл явного объекта (экземпляров ${vision.instancias}, покрытие ${(vision.cobertura * 100).toFixed(1)} %)`, sandbox: false};
 			}
 		}
 		if (vision?.ok) {
@@ -712,7 +712,7 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 				const dejadas = piezasQueVisionDejo(vision.imagen, seg.imagen);
 				if (dejadas.piezas > 0) {
 					avisos.push(
-						`Vision dejó fuera ${dejadas.piezas} pieza(s) suelta(s) del dibujo (${(dejadas.fraccion * 100).toFixed(1)} % de la imagen; por ejemplo texto o brillos): si las querías, corre con --metodo color`,
+						`Vision выкинул отдельные кусочки рисунка: ${dejadas.piezas} (${(dejadas.fraccion * 100).toFixed(1)} % изображения; например, текст или блики): если они нужны, запустите с --metodo color`,
 					);
 				}
 			}
@@ -720,17 +720,17 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 			if (op.metodo === 'vision') {
 				throw fallo('отделить объект через Vision', vision?.motivo ?? 'не запустился', 'запустите исключённую команду `npx tsx tools/stickers/process.ts <папка>` или используйте --metodo color', 1);
 			}
-			if (vision && !vision.ok) avisos.push(`Vision no se usó: ${vision.motivo}`);
+			if (vision && !vision.ok) avisos.push(`Vision не использовался: ${vision.motivo}`);
 			const seg = segmentarPorFondo(original);
 			metodo = 'color';
 			conAlfa = seg.imagen;
 			fondoParaHalo = seg.fondo.color;
-			if (!seg.uniforme) avisos.push(`el fondo no es parejo (dispersión ${seg.fondo.dispersion.toFixed(0)}): revisa el recorte a ojo`);
+			if (!seg.uniforme) avisos.push(`фон неоднородный (разброс ${seg.fondo.dispersion.toFixed(0)}): проверьте обрезку глазами`);
 		}
 	}
 
 	const sticker = armarSticker(conAlfa, {fondo: fondoParaHalo, alfaPropio: metodo === 'alfa-propio'});
-	if (sticker.conservado) avisos.push('ya era un sticker (alfa propio, esquinas transparentes y orilla blanca): se conservó su borde y su sombra');
+	if (sticker.conservado) avisos.push('это уже был стикер (своя альфа, прозрачные углы и белый край): обводка и тень сохранены');
 	const {sha256: shaPng} = guardarPng(archivoSalida, sticker.imagen);
 	const etiquetas = [...new Set([...etiquetasDeNombre(basename(ruta)), ...op.etiquetas, prefijo === 'chatgpt' ? 'chatgpt' : prefijo])];
 	const fila: FilaCatalogo = {
@@ -741,7 +741,7 @@ export function procesarArchivo(ruta: string, op: OpcionesProcesar, catalogo: Fi
 		alto: sticker.imagen.alto,
 		caja_tinta: sticker.cuerpo,
 		etiquetas,
-		licencia: 'propia: imagen tuya hecha con ChatGPT',
+		licencia: 'своя: ваше изображение, сделанное в ChatGPT',
 		origen: {archivo: relative(RAIZ, ruta).split(sep).join('/'), sha256: origenSha},
 		metodo_alfa: metodo,
 		borde_px: sticker.conservado ? null : sticker.grosor,
@@ -821,8 +821,8 @@ async function main(): Promise<void> {
 		if (r.imagen) imagenes.push(r.imagen);
 		if (!values.json) {
 			const rel = relative(RAIZ, r.resultado.salida);
-			console.log(`${r.resultado.estado === 'saltado' ? 'Saltado' : 'Listo'}: ${rel} (${r.resultado.metodo}, ${r.resultado.ancho}×${r.resultado.alto}, borde ${r.resultado.grosor} px)`);
-			for (const aviso of r.resultado.avisos) console.log(`  Aviso: ${aviso}.`);
+			console.log(`${r.resultado.estado === 'saltado' ? 'Пропущено' : 'Готово'}: ${rel} (${r.resultado.metodo}, ${r.resultado.ancho}×${r.resultado.alto}, обводка ${r.resultado.grosor} px)`);
+			for (const aviso of r.resultado.avisos) console.log(`  Внимание: ${aviso}.`);
 		}
 	}
 	if (values.hoja && imagenes.length > 0) {

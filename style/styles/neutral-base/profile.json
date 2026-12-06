@@ -21,7 +21,7 @@
 		"quitar_repeticiones_y_autocorrecciones": true
 	},
 	"titular": {
-		"por_defecto": "decidir por reel",
+		"por_defecto": "решать для каждого рилса",
 		"referencia": null
 	},
 	"subtitulos": {
@@ -37,7 +37,7 @@
 		"por_minuto": {
 			"valor": 10,
 			"n": 0,
-			"fuente": "decisión de arranque, no medida"
+			"fuente": "стартовое решение, не измерено"
 		},
 		"con_emoji": 0,
 		"prompt_tecleado": true,
@@ -47,7 +47,7 @@
 		"por_minuto": {
 			"valor": 0,
 			"n": 0,
-			"fuente": "decisión de arranque: sin stickers"
+			"fuente": "стартовое решение: без стикеров"
 		},
 		"sin_repetir_assets": true
 	},
@@ -55,7 +55,7 @@
 		"por_minuto": {
 			"valor": 0,
 			"n": 0,
-			"fuente": "decisión de arranque: sin memes"
+			"fuente": "стартовое решение: без мемов"
 		}
 	},
 	"sfx": {
@@ -77,29 +77,29 @@
 	},
 	"direccion": {
 		"sin_borrador_automatico": false,
-		"nota": "el borrador del director propone las tarjetas; con sin_stickers en director-notes.json"
+		"nota": "карточки предлагает черновик режиссёра; с sin_stickers в director-notes.json"
 	},
 	"motor": {
 		"version": 1,
 		"velocidad": {
 			"factor": 1,
-			"decision": "base neutra: sin acelerar"
+			"decision": "нейтральная база: без ускорения"
 		},
 		"aires": {
 			"hueco_minimo_s": 0.3,
 			"umbral_sobre_piso_db": 12,
 			"quitar_sueltos_s": 0,
-			"decision": "base neutra: corta pausas de más de 0.3 s, sin apretar los aires"
+			"decision": "нейтральная база: вырезает паузы длиннее 0.3 с, не поджимая запасы"
 		},
 		"zona": {
 			"puede_tapar_cara": false,
-			"nota_cara": "base neutra: las capas no tapan la boca"
+			"nota_cara": "нейтральная база: слои не закрывают рот"
 		},
 		"ritmo": {
 			"tarjetas_por_min": 10,
 			"stickers_por_min": 0,
 			"tarjetas_con_emoji": 0,
-			"fuente": "decisión de arranque de neutral-base, no medida en ningún reel"
+			"fuente": "стартовое решение neutral-base, не измерено ни в одном рилсе"
 		},
 		"decisiones": []
 	}

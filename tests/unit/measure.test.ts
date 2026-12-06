@@ -641,11 +641,11 @@ describe('medir: estilo de referencia y filtro de renglones ajenos', () => {
 		expect(motivoFueraDeEstilo(null, [], null)).toBeNull(); // sin referencia no se filtra
 	});
 	it('rechaza texto de capturas: sin contorno, contorno de otro color, relleno ajeno o trazo delgado', () => {
-		expect(motivoFueraDeEstilo(null, [], ref)).toMatch(/contorno/);
+		expect(motivoFueraDeEstilo(null, [], ref)).toMatch(/обводк/);
 		expect(motivoFueraDeEstilo(subtitulo(0.3), [], ref)).toMatch(/poco claros/);
-		expect(motivoFueraDeEstilo({...subtitulo(), borde: [40, 90, 200]}, [], ref)).toMatch(/contorno de otro color/);
-		expect(motivoFueraDeEstilo({...analisis([180, 170, 175], 16, 5), borde: [4, 0, 0]}, [], ref)).toMatch(/relleno de otro color/);
-		expect(motivoFueraDeEstilo({...analisis([254, 254, 254], 5, 5), borde: [4, 0, 0]}, [], ref)).toMatch(/trazo de otro grosor/);
+		expect(motivoFueraDeEstilo({...subtitulo(), borde: [40, 90, 200]}, [], ref)).toMatch(/обводка другого цвета/);
+		expect(motivoFueraDeEstilo({...analisis([180, 170, 175], 16, 5), borde: [4, 0, 0]}, [], ref)).toMatch(/заливка другого цвета/);
+		expect(motivoFueraDeEstilo({...analisis([254, 254, 254], 5, 5), borde: [4, 0, 0]}, [], ref)).toMatch(/штрих другой толщины/);
 	});
 	it('un contorno que se funde con un fondo oscuro no descarta el renglón, pero su grosor no se usa', () => {
 		const sobreFondoOscuro = {...analisis([254, 254, 254], 16, 24), borde: [4, 0, 0] as Rgb};
@@ -823,10 +823,10 @@ describe('medir: lo fundido lo decide la revisión guiada (igual de estricta que
 
 	it('un renglón fundido no pasa solo el filtro de estilo: va a la revisión guiada', () => {
 		const a = analizarColores(subNegro.px, subNegro.w, subNegro.h, caja(subNegro))!;
-		expect(motivoFueraDeEstilo(a, [a], ref)).toMatch(/fundido/);
+		expect(motivoFueraDeEstilo(a, [a], ref)).toMatch(/сливается с фоном/);
 		const ui = analizarColores(interfaz.px, interfaz.w, interfaz.h, caja(interfaz))!;
 		expect(ui.fundido).toBe(true);
-		expect(motivoFueraDeEstilo(ui, [ui], ref)).toMatch(/fundido/);
+		expect(motivoFueraDeEstilo(ui, [ui], ref)).toMatch(/сливается с фоном/);
 	});
 
 	it('la guiada acepta tu subtítulo sobre la playera (sin grosor) y rechaza el texto de la interfaz', () => {

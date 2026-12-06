@@ -22,7 +22,7 @@
  *      round(segundos × fps) cuadros y tamaño = ventana × escala de la pantalla (±1 px por llevarlo a par).
  *   4. OCR (Apple Vision, tools/lib/ocr.ts) de 2 cuadros por segundo buscando secretos: correos, sk-, sk_, AIza,
  *      apify_api_, ghp_/gho_/ghu_/ghs_/ghr_, github_pat_, hf_, AKIA, xox, eyJ, -----BEGIN y valores largos junto a
- *      "key", "token" o "secret". Si encuentra algo, la grabación queda BLOQUEADA: <salida>.secretos.json (solo con los
+ *      "key", "token" o "secret". Si encuentra algo, la grabación queda BLOQUEADA: <salida>.secrets.json (solo con los
  *      valores enmascarados) y código 2, hasta que la revises.
  *   5. Deja <salida sin .mp4>.json con la ventana, la escala, el video y el OCR (para el director).
  *
@@ -98,20 +98,20 @@ export function leerArgumentos(argv: readonly string[], raiz = RAIZ): OpcionesVe
 	if (!app && !titulo) throw invalida('нет --app или --titulo (какое окно записывать)');
 	const segundos = Number(valores.get('--segundos'));
 	if (!valores.has('--segundos') || !Number.isFinite(segundos) || segundos <= 0 || segundos > 600) {
-		throw invalida('--segundos debe ser un número mayor que 0 y hasta 600');
+		throw invalida('--segundos должно быть числом больше 0 и не больше 600');
 	}
 	const fps = valores.has('--fps') ? Number(valores.get('--fps')) : 30;
-	if (!Number.isInteger(fps) || fps < 1 || fps > 60) throw invalida('--fps debe ser un entero de 1 a 60');
+	if (!Number.isInteger(fps) || fps < 1 || fps > 60) throw invalida('--fps должно быть целым от 1 до 60');
 	const salidaCruda = valores.get('--salida');
-	if (!salidaCruda) throw invalida('falta --salida (la ruta del .mp4)');
-	if (!/\.mp4$/i.test(salidaCruda)) throw invalida('--salida debe terminar en .mp4');
+	if (!salidaCruda) throw invalida('нет --salida (путь к .mp4)');
+	if (!/\.mp4$/i.test(salidaCruda)) throw invalida('--salida должен заканчиваться на .mp4');
 	const salida = isAbsolute(salidaCruda) ? resolve(salidaCruda) : resolve(raiz, salidaCruda);
 	const rel = relative(raiz, salida);
 	const dentroTmp = [tmpdir(), '/tmp', '/private/tmp', '/private/var/folders', '/var/folders'].some((r) => {
 		const d = relative(r, salida);
 		return !d.startsWith('..') && !isAbsolute(d);
 	});
-	if ((rel.startsWith('..') || isAbsolute(rel)) && !dentroTmp) throw invalida('--salida debe quedar dentro del proyecto (p. ej. demos/<slug>/) o en $TMPDIR');
+	if ((rel.startsWith('..') || isAbsolute(rel)) && !dentroTmp) throw invalida('--salida должен быть внутри проекта (например, demos/<slug>/) или в $TMPDIR');
 	if (/(^|[\\/])input([\\/]|$)/.test(rel)) throw invalida('input/ только для чтения: сохраните запись в demos/<slug>/');
 	return {
 		modo: 'grabar',
@@ -207,20 +207,20 @@ export function tiemposDePaquetes(csv: string): number[] {
 export function revisarVideo(sonda: SondaVideo, res: ResultadoApp, fps: number, segundos: number): string[] {
 	const problemas: string[] = [];
 	const cuadros = Math.max(1, Math.round(segundos * fps));
-	if (sonda.codec !== 'h264') problemas.push(`el códec es ${sonda.codec}, no h264`);
-	if (sonda.audio) problemas.push('trae pista de audio');
-	if (sonda.rFrameRate !== `${fps}/1`) problemas.push(`r_frame_rate es ${sonda.rFrameRate}, no ${fps}/1`);
-	if (sonda.avgFrameRate !== `${fps}/1`) problemas.push(`avg_frame_rate es ${sonda.avgFrameRate}, no ${fps}/1`);
-	if (sonda.cuadros !== cuadros) problemas.push(`tiene ${sonda.cuadros} cuadros y se esperaban ${cuadros}`);
+	if (sonda.codec !== 'h264') problemas.push(`кодек ${sonda.codec}, а не h264`);
+	if (sonda.audio) problemas.push('есть звуковая дорожка');
+	if (sonda.rFrameRate !== `${fps}/1`) problemas.push(`r_frame_rate ${sonda.rFrameRate}, а не ${fps}/1`);
+	if (sonda.avgFrameRate !== `${fps}/1`) problemas.push(`avg_frame_rate ${sonda.avgFrameRate}, а не ${fps}/1`);
+	if (sonda.cuadros !== cuadros) problemas.push(`кадров ${sonda.cuadros}, а ожидалось ${cuadros}`);
 	const pasos = sonda.tiempos.slice(1).map((t, i) => t - sonda.tiempos[i]);
 	const fuera = pasos.filter((d) => Math.abs(d - 1 / fps) > 1e-4).length;
-	if (fuera > 0) problemas.push(`${fuera} cuadros no están a 1/${fps} s del anterior (no es CFR)`);
-	if (res.video && (sonda.w !== res.video.w || sonda.h !== res.video.h)) problemas.push(`mide ${sonda.w}×${sonda.h} y la app dijo ${res.video.w}×${res.video.h}`);
+	if (fuera > 0) problemas.push(`кадров не через 1/${fps} с от предыдущего: ${fuera} (это не CFR)`);
+	if (res.video && (sonda.w !== res.video.w || sonda.h !== res.video.h)) problemas.push(`размер ${sonda.w}×${sonda.h}, а приложение сообщило ${res.video.w}×${res.video.h}`);
 	if (res.ventana && res.escala) {
 		const esperadoW = res.ventana.w * res.escala;
 		const esperadoH = res.ventana.h * res.escala;
 		if (Math.abs(sonda.w - esperadoW) > 1.01 || Math.abs(sonda.h - esperadoH) > 1.01) {
-			problemas.push(`mide ${sonda.w}×${sonda.h} y la ventana × escala da ${esperadoW}×${esperadoH}`);
+			problemas.push(`размер ${sonda.w}×${sonda.h}, а окно × масштаб даёт ${esperadoW}×${esperadoH}`);
 		}
 	}
 	return problemas;
@@ -253,11 +253,11 @@ export function argumentosFfmpegVentana(
 	const raton = op.cursor ? '1' : '0';
 	let entrada: string[];
 	if (s === 'windows') {
-		if (!op.titulo) throw invalida('en Windows la ventana se elige por su título exacto: usa --titulo "<título de la ventana>"');
+		if (!op.titulo) throw invalida('в Windows окно выбирается по точному заголовку: используйте --titulo "<заголовок окна>"');
 		entrada = ['-f', 'gdigrab', '-framerate', String(op.fps), '-draw_mouse', raton, '-i', `title=${op.titulo}`];
 	} else {
 		const r = extra.rectangulo;
-		if (!r) throw invalida('en Linux hace falta el rectángulo de la ventana (xwininfo)');
+		if (!r) throw invalida('в Linux нужен прямоугольник окна (xwininfo)');
 		const pantalla = extra.pantalla ?? ':0';
 		entrada = ['-f', 'x11grab', '-framerate', String(op.fps), '-draw_mouse', raton, '-video_size', `${r.w}x${r.h}`, '-i', `${pantalla}+${r.x},${r.y}`];
 	}
@@ -276,7 +276,7 @@ export function argumentosFfmpegVentana(
 function grabarConFfmpeg(op: Extract<OpcionesVentana, {modo: 'grabar'}>, s: Exclude<Sistema, 'mac'>): ResultadoApp {
 	let rectangulo: Rectangulo | undefined;
 	if (s === 'linux') {
-		if (!op.titulo) throw invalida('en Linux la ventana se elige por su título: usa --titulo "<título de la ventana>"');
+		if (!op.titulo) throw invalida('в Linux окно выбирается по заголовку: используйте --titulo "<заголовок окна>"');
 		const x = spawnSync('xwininfo', ['-name', op.titulo], {encoding: 'utf8', timeout: 10_000});
 		if (x.error) throw fallo('найти окно', 'не нахожу xwininfo', 'установите x11-utils (sudo apt install x11-utils); в Wayland используйте сессию X11', 2, x.error);
 		rectangulo = rectanguloDeXwininfo(x.stdout ?? '') ?? undefined;
@@ -305,12 +305,12 @@ const PATRONES_SECRETO: ReadonlyArray<{tipo: string; re: RegExp}> = [
 	{tipo: 'correo', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g},
 	{tipo: 'llave sk-', re: /\bsk-[A-Za-z0-9_-]{10,}/g},
 	{tipo: 'llave sk_', re: /\bsk_[A-Za-z0-9_]{10,}/g},
-	{tipo: 'llave de Google (AIza)', re: /\bAIza[0-9A-Za-z_-]{20,}/g},
-	{tipo: 'token de Apify', re: /\bapify_api_[A-Za-z0-9]{10,}/g},
-	{tipo: 'token de GitHub', re: /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,})/g},
-	{tipo: 'token de Hugging Face', re: /\bhf_[A-Za-z0-9]{16,}/g},
-	{tipo: 'llave de AWS', re: /\b(?:AKIA|ASIA)[0-9A-Z]{12,}/g},
-	{tipo: 'token de Slack', re: /\bxox[abposr]-[A-Za-z0-9-]{10,}/g},
+	{tipo: 'ключ Google (AIza)', re: /\bAIza[0-9A-Za-z_-]{20,}/g},
+	{tipo: 'токен Apify', re: /\bapify_api_[A-Za-z0-9]{10,}/g},
+	{tipo: 'токен GitHub', re: /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,})/g},
+	{tipo: 'токен Hugging Face', re: /\bhf_[A-Za-z0-9]{16,}/g},
+	{tipo: 'ключ AWS', re: /\b(?:AKIA|ASIA)[0-9A-Z]{12,}/g},
+	{tipo: 'токен Slack', re: /\bxox[abposr]-[A-Za-z0-9-]{10,}/g},
 	{tipo: 'token JWT', re: /\beyJ[A-Za-z0-9_-]{10,}/g},
 	{tipo: 'llave privada', re: /-----BEGIN[A-Z ]*-----?/g},
 	{
@@ -506,7 +506,7 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 	if (op.revisarSecretos) {
 		ocr = await secretosEnVideo(op.salida, sonda, op.fps);
 		if (ocr.hallazgos.length > 0) {
-			const rutaSecretos = op.salida.replace(/\.mp4$/i, '.secretos.json');
+			const rutaSecretos = op.salida.replace(/\.mp4$/i, '.secrets.json');
 			writeFileSync(rutaSecretos, `${JSON.stringify({video: relative(RAIZ, op.salida), bloqueado: true, hallazgos: ocr.hallazgos}, null, '\t')}\n`);
 			const tipos = [...new Set(ocr.hallazgos.map((h) => h.tipo))].join(', ');
 			throw fallo(
@@ -522,15 +522,15 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 		revision: {
 			ffprobe: {codec: sonda.codec, w: sonda.w, h: sonda.h, r_frame_rate: sonda.rFrameRate, avg_frame_rate: sonda.avgFrameRate, cuadros: sonda.cuadros, audio: sonda.audio},
 			cfr: true,
-			ocr_secretos: ocr ? {cuadros_leidos: ocr.leidos, hallazgos: 0} : 'N/A (se pidió --sin-revisar-secretos)',
+			ocr_secretos: ocr ? {cuadros_leidos: ocr.leidos, hallazgos: 0} : 'N/A (запрошено --sin-revisar-secretos)',
 		},
 	};
 	const rutaJson = op.salida.replace(/\.mp4$/i, '.json');
 	writeFileSync(rutaJson, `${JSON.stringify(resumen, null, '\t')}\n`);
 	const v = res.video!;
 	console.log(
-		`Listo: ${relative(RAIZ, op.salida)} — ${sonda.cuadros} cuadros a ${sonda.rFrameRate} (CFR), ${sonda.w}×${sonda.h} ` +
-			`(ventana ${res.ventana?.w}×${res.ventana?.h} pt × ${res.escala}), ${v.segundos} s, ` +
+		`Готово: ${relative(RAIZ, op.salida)} — кадров ${sonda.cuadros} при ${sonda.rFrameRate} (CFR), ${sonda.w}×${sonda.h} ` +
+			`(окно ${res.ventana?.w}×${res.ventana?.h} pt × ${res.escala}), ${v.segundos} s, ` +
 			`${ocr ? `секретов нет в ${ocr.leidos} кадрах по OCR` : 'секреты не проверялись'}. Подробности: ${relative(RAIZ, rutaJson)}`,
 	);
 }

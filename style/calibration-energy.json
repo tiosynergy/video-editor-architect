@@ -1,9 +1,9 @@
 {
 	"_nota": {
-		"es": "Calibración técnica del motor (no es estilo): ajuste por energía del inicio de la palabra que sigue a una pausa (tools/lib/voice-onset.ts). No depende del creador.",
+		"es": "Техническая калибровка движка (не стиль): поправка по энергии начала слова после паузы (tools/lib/voice-onset.ts). От автора не зависит.",
 		"en": "Engine technical calibration (not style): energy-based adjustment of the start of the word after a pause (tools/lib/voice-onset.ts). It does not depend on the creator."
 	},
-	"metodo": "t_dtw×10 − k y, tras pausa, arranque por energía − k_e (tools/lib/voice-onset.ts)",
+	"metodo": "t_dtw×10 − k, а после паузы — начало по энергии − k_e (tools/lib/voice-onset.ts)",
 	"k_dtw_ms": 19,
 	"umbral_db": 15,
 	"desplazamiento_ms": 1,
@@ -41,5 +41,5 @@
 		"respiracionVozSobreAltaDb": 10,
 		"respiracionPesoAgudoDb": -6
 	},
-	"percentiles": "interpolación lineal entre rangos (los de compuerta-tiempos.ts)"
+	"percentiles": "линейная интерполяция между рангами (как в compuerta-tiempos.ts)"
 }

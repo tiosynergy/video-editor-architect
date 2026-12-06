@@ -21,7 +21,7 @@ import {CURVAS, ESCENA} from './motion';
 import {ANTES_LIBRE, CAJA_LIBRE, ENTRADA_FONDO_LIBRE, FOCO_SALIDA, FONDO_DISENO, esLibre} from './free-motion';
 import {cabezaEn, cabezaEnPantalla, elipsesDeCabeza, type PistaCabeza} from './anchor';
 
-export const FUENTE_FLOTANTE = 'decisión del estilo del 2026-10-04 (los motions flotan encima del creador, con el video en blur), no medido';
+export const FUENTE_FLOTANTE = 'решение стиля от 2026-10-04 (моушены парят поверх автора, видео размыто), не измерено';
 
 /**
  * Parámetros del fondo y de la escena (supuestos de diseño, ajustables).

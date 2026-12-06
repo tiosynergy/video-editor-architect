@@ -21,7 +21,7 @@ import {correr, esPrincipal, fallo} from './lib/failure.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {esSlugValido, REGLA_SLUG} from './lib/slug.ts';
 
-const USO = 'npx tsx tools/batch.ts <carpeta> [--todo] [--prefijo tema]';
+const USO = 'npx tsx tools/batch.ts <папка> [--todo] [--prefijo тема]';
 
 export const EXT_VIDEO = /\.(mp4|mov|m4v|mkv|webm)$/i;
 

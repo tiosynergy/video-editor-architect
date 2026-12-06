@@ -18,11 +18,11 @@ SALIDA="$RAIZ/tools/bin/face"
 mkdir -p "$RAIZ/tools/bin" "$CACHE"
 
 if ! command -v swiftc >/dev/null 2>&1; then
-	echo "No pude compilar cara: no encuentro swiftc. Siguiente paso: instala las Command Line Tools (xcode-select --install, lo corres tú)." >&2
+	echo "Не получилось собрать cara: не нахожу swiftc. Следующий шаг: установите Command Line Tools (xcode-select --install, запускаете вы сами)." >&2
 	exit 2
 fi
 if [ ! -f "$FUENTE" ]; then
-	echo "No pude compilar cara: no existe tools/vision/face.swift. Siguiente paso: revisa que el archivo esté en su lugar." >&2
+	echo "Не получилось собрать cara: нет tools/vision/face.swift. Следующий шаг: проверьте, что файл на месте." >&2
 	exit 2
 fi
 
@@ -30,9 +30,9 @@ inicio=$(date +%s)
 # Se compila a un temporal y se mueve al final: si swiftc falla, el binario anterior sigue sirviendo.
 if ! swiftc -O -parse-as-library -module-cache-path "$CACHE" "$FUENTE" -o "$SALIDA.tmp"; then
 	rm -f "$SALIDA.tmp"
-	echo "No pude compilar cara: swiftc terminó con error (arriba está el detalle). Siguiente paso: revisa tools/vision/face.swift." >&2
+	echo "Не получилось собрать cara: swiftc завершился с ошибкой (подробности выше). Следующий шаг: проверьте tools/vision/face.swift." >&2
 	exit 1
 fi
 mv -f "$SALIDA.tmp" "$SALIDA"
 fin=$(date +%s)
-echo "Listo: tools/bin/face ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"
+echo "Готово: tools/bin/face ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"

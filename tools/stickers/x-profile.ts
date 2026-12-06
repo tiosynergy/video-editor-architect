@@ -10,7 +10,7 @@
  *     --sitio anagarcia.dev --foto library/stickers/logos/fonts/avatar-ana-garcia.jpg
  *
  * Solo datos públicos y comprobables (usuario de X y sitio salen de su perfil de GitHub); nada de bio inventada.
- * Sale en library/stickers/logos/<id>-perfil-x.png.
+ * Sale en library/stickers/logos/<id>-x-profile.png.
  *
  * Códigos: 0 bien · 1 fallo interno · 2 entrada inválida (faltan datos, foto ilegible).
  */
@@ -80,9 +80,9 @@ function principal(argv: string[]): void {
 	if (!existsSync(rutaFoto)) throw fallo('собрать профиль', `нет файла ${v.foto}`, 'проверьте путь в --foto', 2);
 	const svg = svgPerfil({nombre: v.nombre, usuario: v.usuario.replace(/^@/, ''), sitio: v.sitio, foto: readFileSync(rutaFoto)});
 	const img = ponerBorde(dibujarSvg(svg, PERFIL.ancho)).imagen;
-	const destino = join(DIR_LOGOS, `${v.id}-perfil-x.png`);
+	const destino = join(DIR_LOGOS, `${v.id}-x-profile.png`);
 	guardarPng(destino, img);
-	console.log(`Listo: ${relative(RAIZ, destino)} (${img.ancho}×${img.alto})`);
+	console.log(`Готово: ${relative(RAIZ, destino)} (${img.ancho}×${img.alto})`);
 }
 
 if (esPrincipal(import.meta.url)) correr(() => principal(process.argv.slice(2)));

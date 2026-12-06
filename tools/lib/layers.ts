@@ -222,7 +222,7 @@ export class DetectorTarjetas {
 		const w = this.ancho;
 		const h = this.alto;
 		const n = w * h;
-		if (img.length < n * canales) throw new Error(`imagen corta: ${img.length} bytes para ${w}×${h}×${canales}`);
+		if (img.length < n * canales) throw new Error(`изображение короткое: ${img.length} байт для ${w}×${h}×${canales}`);
 		const cl = this.clases;
 		const pu = this.puros;
 		const t = this.tabla;
@@ -283,7 +283,7 @@ export class DetectorTarjetas {
 		this.etiqueta = id;
 		const candidatos: Candidato[] = [];
 		const descartados: CandidatoDescartado[] = [];
-		const deForma = /^(no es una caja|filas con huecos|lados no rectos|demasiadas bandas|renglones desalineados|unión de)/;
+		const deForma = /^(это не рамка|строки с дырами|стороны не прямые|слишком много полос|строки не выровнены|перемычка в)/;
 		for (const c of componentes) {
 			const r = this.evaluar(c);
 			if (!('motivo' in r)) {
@@ -363,14 +363,14 @@ export class DetectorTarjetas {
 		const bh = y1 - y0;
 		const base: MedidasCandidato = {x0, y0, x1, y1, area: c.area, relleno: 0, cobertura: 0, huecos: 0, oscuro: 0, croma: 0, puro: 0};
 		const fuera = (motivo: string, m: Partial<MedidasCandidato> = {}): CandidatoDescartado => ({...base, ...m, motivo});
-		if (x0 === 0 || y0 === 0 || x1 === w || y1 === this.alto) return fuera('toca el borde del cuadro (inserto o fondo)');
+		if (x0 === 0 || y0 === 0 || x1 === w || y1 === this.alto) return fuera('касается края кадра (вставка или фон)');
 		const altoBase = bh / op.escala;
 		const anchoBase = bw / op.escala;
 		if (altoBase < op.altoMinBase || altoBase > op.altoMaxBase || anchoBase < op.anchoMinBase || anchoBase > op.anchoMaxBase) {
-			return fuera(`tamaño fuera de rango (${anchoBase.toFixed(0)}×${altoBase.toFixed(0)} px base)`);
+			return fuera(`размер вне диапазона (${anchoBase.toFixed(0)}×${altoBase.toFixed(0)} px base)`);
 		}
 		const aspecto = bw / bh;
-		if (aspecto < op.aspectoMin) return fuera(`casi cuadrada (aspecto ${aspecto.toFixed(2)}): logo o ícono`);
+		if (aspecto < op.aspectoMin) return fuera(`почти квадратная (соотношение ${aspecto.toFixed(2)}): логотип или иконка`);
 
 		// Inundación desde la orilla de la caja por lo que no es el componente: lo que no se alcanza son huecos.
 		const et = this.etiquetas;
@@ -449,17 +449,17 @@ export class DetectorTarjetas {
 			croma: huecos ? cromas / huecos : 0,
 			puro: puros / Math.max(1, c.area),
 		};
-		if (m.relleno < op.rellenoMin) return {...m, motivo: `no es una caja (relleno ${m.relleno.toFixed(2)})`};
-		if (corrido < 0.97) return {...m, motivo: `filas con huecos (${corrido.toFixed(2)}): no es una caja`};
-		if (m.cobertura < op.coberturaMin) return {...m, motivo: `lados no rectos (cobertura ${m.cobertura.toFixed(2)})`};
-		if (bandas.length > op.bandasMax) return {...m, motivo: `demasiadas bandas (${bandas.length})`};
+		if (m.relleno < op.rellenoMin) return {...m, motivo: `это не рамка (заливка ${m.relleno.toFixed(2)})`};
+		if (corrido < 0.97) return {...m, motivo: `строки с дырами (${corrido.toFixed(2)}): это не рамка`};
+		if (m.cobertura < op.coberturaMin) return {...m, motivo: `стороны не прямые (покрытие ${m.cobertura.toFixed(2)})`};
+		if (bandas.length > op.bandasMax) return {...m, motivo: `слишком много полос (${bandas.length})`};
 		const forma = formaDeBandas(bandas);
 		if (forma) return {...m, motivo: forma};
-		if (m.huecos < op.huecosMin) return {...m, motivo: `sin texto adentro (huecos ${m.huecos.toFixed(3)})`};
-		if (m.huecos > op.huecosMax) return {...m, motivo: `casi vacía de blanco (huecos ${m.huecos.toFixed(2)})`};
-		if (m.oscuro < op.oscuroMin) return {...m, motivo: `lo de adentro no es texto oscuro (oscuro ${m.oscuro.toFixed(2)})`};
-		if (m.croma > op.cromaMax) return {...m, motivo: `adentro hay mucho color (croma ${m.croma.toFixed(2)}): logo o imagen`};
-		if (m.puro < op.puroMin) return {...m, motivo: `el blanco no es puro (puro ${m.puro.toFixed(2)}): pared, ropa o captura`};
+		if (m.huecos < op.huecosMin) return {...m, motivo: `внутри нет текста (пробелы ${m.huecos.toFixed(3)})`};
+		if (m.huecos > op.huecosMax) return {...m, motivo: `почти без белого (пробелы ${m.huecos.toFixed(2)})`};
+		if (m.oscuro < op.oscuroMin) return {...m, motivo: `внутри не тёмный текст (тёмное ${m.oscuro.toFixed(2)})`};
+		if (m.croma > op.cromaMax) return {...m, motivo: `внутри много цвета (хрома ${m.croma.toFixed(2)}): логотип или картинка`};
+		if (m.puro < op.puroMin) return {...m, motivo: `белый не чистый (чистота ${m.puro.toFixed(2)}): стена, одежда или скриншот`};
 		return {...m, mascara, bandas};
 	}
 }
@@ -535,7 +535,7 @@ export function renglones<T extends BandaFilas>(bandas: T[]): T[] {
  * centro (o orilla izquierda o derecha, si va alineada) y entre uno y otro solo cabe la curva de sus esquinas.
  */
 export function formaDeBandas(bandas: readonly CajaPx[]): string | null {
-	if (bandas.length === 0) return 'sin bandas rectas';
+	if (bandas.length === 0) return 'нет прямых полос';
 	const ancho = Math.max(...bandas.map((b) => b.x1 - b.x0));
 	for (let i = 1; i < bandas.length; i++) {
 		const a = bandas[i - 1];
@@ -543,9 +543,9 @@ export function formaDeBandas(bandas: readonly CajaPx[]): string | null {
 		const mismoCentro = Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) <= Math.max(2, 0.06 * ancho);
 		const mismaIzq = Math.abs(a.x0 - b.x0) <= 2;
 		const mismaDer = Math.abs(a.x1 - b.x1) <= 2;
-		if (!mismoCentro && !mismaIzq && !mismaDer) return 'renglones desalineados (no es una tarjeta)';
+		if (!mismoCentro && !mismaIzq && !mismaDer) return 'строки не выровнены (это не карточка)';
 		const hueco = b.y0 - a.y1;
-		if (hueco > Math.max(4, 0.8 * Math.min(a.y1 - a.y0, b.y1 - b.y0))) return `unión de ${hueco} filas entre renglones (no es una tarjeta)`;
+		if (hueco > Math.max(4, 0.8 * Math.min(a.y1 - a.y0, b.y1 - b.y0))) return `перемычка в ${hueco} строк пикселей между строками (это не карточка)`;
 	}
 	return null;
 }
@@ -1606,7 +1606,7 @@ export function compararTipografia(
 			contorno_titular: red(titular.contorno, 3),
 			contorno_subtitulos: null,
 			diferencias: {peso: null, ancho: null, contorno: null},
-			nota: 'falta la medición de los subtítulos de este reel',
+			nota: 'нет замера субтитров этого рилса',
 		};
 	}
 	const d = {peso: dif(titular.peso, subtitulos.peso), ancho: dif(titular.ancho, subtitulos.ancho), contorno: dif(titular.contorno, subtitulos.contorno)};
@@ -1626,7 +1626,7 @@ export function compararTipografia(
 		contorno_titular: red(titular.contorno, 3),
 		contorno_subtitulos: red(subtitulos.contorno, 3),
 		diferencias: d,
-		nota: 'firmas: trazo ÷ alto de mayúscula, ancho por carácter ÷ alto de mayúscula y contorno ÷ alto de mayúscula (alto = caja de Vision ÷ 1.38 en los dos)',
+		nota: 'признаки: штрих ÷ высота заглавной, ширина на символ ÷ высота заглавной и обводка ÷ высота заглавной (высота = рамка Vision ÷ 1.38 в обоих)',
 	};
 }
 
@@ -2298,7 +2298,7 @@ export function metrica<T>(porReel: Record<string, T | null>, nEventos: number, 
 		n_eventos: nEventos,
 		fuente: 'medido',
 		unidad,
-		...(valor === null ? {falta: 'ningún reel dio este dato'} : {}),
+		...(valor === null ? {falta: 'ни один рилс не дал этих данных'} : {}),
 		por_reel: porReel,
 	};
 }

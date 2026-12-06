@@ -98,16 +98,16 @@ JSON.stringify(out);`;
 
 /** Pantallas según NSScreen (osascript JXA, sin Apple Events), pasadas a coordenadas de Chrome. */
 export function leerPantallas(): {pantallas: Pantalla[] | null; error: string | null} {
-	if (sistema() !== 'mac') return {pantallas: null, error: 'solo se leen las pantallas en macOS (NSScreen)'};
+	if (sistema() !== 'mac') return {pantallas: null, error: 'экраны читаются только на macOS (NSScreen)'};
 	const r = spawnSync('osascript', ['-l', 'JavaScript', '-e', JXA_PANTALLAS], {encoding: 'utf8', timeout: 15000});
-	if (r.status !== 0) return {pantallas: null, error: (r.stderr || `osascript salió con ${r.status}`).trim().slice(0, 200)};
+	if (r.status !== 0) return {pantallas: null, error: (r.stderr || `osascript завершился с кодом ${r.status}`).trim().slice(0, 200)};
 	let crudo: Array<Record<string, number | string>>;
 	try {
 		crudo = JSON.parse(r.stdout.trim());
 	} catch {
-		return {pantallas: null, error: 'osascript no devolvió JSON'};
+		return {pantallas: null, error: 'osascript не вернул JSON'};
 	}
-	if (!Array.isArray(crudo) || crudo.length === 0) return {pantallas: null, error: 'NSScreen no listó pantallas'};
+	if (!Array.isArray(crudo) || crudo.length === 0) return {pantallas: null, error: 'NSScreen не вернул ни одного экрана'};
 	return {pantallas: pantallasDeCocoa(crudo), error: null};
 }
 
@@ -134,13 +134,13 @@ export type PantallaSystemProfiler = {nombre: string; pixeles: string | null; re
 
 /** Resumen de `system_profiler SPDisplaysDataType -json` (qué pantallas hay y cuáles son Retina). */
 export function leerSystemProfiler(): {pantallas: PantallaSystemProfiler[] | null; error: string | null} {
-	if (sistema() !== 'mac') return {pantallas: null, error: 'system_profiler solo existe en macOS'};
+	if (sistema() !== 'mac') return {pantallas: null, error: 'system_profiler есть только на macOS'};
 	const r = spawnSync('system_profiler', ['SPDisplaysDataType', '-json'], {encoding: 'utf8', timeout: 30000});
-	if (r.status !== 0) return {pantallas: null, error: `system_profiler salió con ${r.status}`};
+	if (r.status !== 0) return {pantallas: null, error: `system_profiler завершился с кодом ${r.status}`};
 	try {
 		return {pantallas: resumirSystemProfiler(JSON.parse(r.stdout)), error: null};
 	} catch {
-		return {pantallas: null, error: 'system_profiler no devolvió JSON'};
+		return {pantallas: null, error: 'system_profiler не вернул JSON'};
 	}
 }
 
@@ -177,15 +177,15 @@ export type Ubicacion =
  */
 export function elegirUbicacion(pantallas: readonly Pantalla[] | null, viewport = VIEWPORT): Ubicacion {
 	if (!pantallas || pantallas.length === 0) {
-		return {modo: 'forzado', motivo: 'no pude leer tus pantallas', nota: 'uso --force-device-scale-factor=2 (sin Retina comprobada)'};
+		return {modo: 'forzado', motivo: 'не смог прочитать ваши экраны', nota: 'использую --force-device-scale-factor=2 (Retina не подтверждена)'};
 	}
 	const retinas = pantallas.filter((p) => p.escala >= 2 && p.visible.w >= viewport.ancho);
 	if (retinas.length === 0) {
-		return {modo: 'forzado', motivo: 'no hay una pantalla Retina activa (¿la tapa está cerrada?)', nota: 'uso --force-device-scale-factor=2: la toma no sale de una pantalla real a 2×'};
+		return {modo: 'forzado', motivo: 'нет активного Retina-экрана (крышка закрыта?)', nota: 'использую --force-device-scale-factor=2: запись идёт не с реального экрана 2×'};
 	}
 	const p = retinas.find((r) => !r.principal) ?? retinas[0];
 	const x = Math.round(p.visible.x + (p.visible.w - viewport.ancho) / 2);
-	return {modo: 'retina', pantalla: p, x, y: Math.round(p.visible.y), nota: `ventana en "${p.nombre}" (${p.w}×${p.h} pt a ${p.escala}×) en ${x},${Math.round(p.visible.y)}`};
+	return {modo: 'retina', pantalla: p, x, y: Math.round(p.visible.y), nota: `окно на "${p.nombre}" (${p.w}×${p.h} pt при ${p.escala}×) в ${x},${Math.round(p.visible.y)}`};
 }
 
 // ───────────────────────── perfil ─────────────────────────
@@ -442,7 +442,7 @@ export async function abrirEstudio(op: OpcionesEstudio): Promise<Estudio> {
 			contexto = await chromium.launchPersistentContext(perfil, {channel: 'chrome', headless: false, args, ignoreDefaultArgs: ['--enable-automation'], ...opcionesContexto});
 		} catch (error) {
 			const problema = errorDeLanzamiento(error);
-			if (problema.codigo === 2 && /ya hay un Chrome/.test(problema.message) && intento < 8) {
+			if (problema.codigo === 2 && /уже открыт/.test(problema.message) && intento < 8) {
 				await new Promise((r) => setTimeout(r, 500));
 				continue;
 			}
@@ -544,7 +544,7 @@ async function capturarViewport(pagina: Page, ruta: string): Promise<{ancho: num
 function reportarVentana(v: Ventana): void {
 	const objetivo = `${VIEWPORT.ancho}×${VIEWPORT.alto} a DPR ${DPR_OBJETIVO}`;
 	const real = `${v.viewport.ancho}×${v.viewport.alto} a DPR ${v.dpr}`;
-	console.log(`Ventana: ${v.nota}; viewport ${real}${v.exacta && v.dpr === DPR_OBJETIVO ? '' : ` (objetivo ${objetivo})`}.`);
+	console.log(`Окно: ${v.nota}; viewport ${real}${v.exacta && v.dpr === DPR_OBJETIVO ? '' : ` (цель ${objetivo})`}.`);
 	if (v.modo === 'forzado') console.log('Предупреждение: нет активного Retina-экрана, дубль использует --force-device-scale-factor=2.');
 }
 
@@ -664,7 +664,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 				permitido: (u) => urlPermitida(u, sitios),
 			});
 			await ejecutor(paso, 0);
-			console.log(`Paso: ${describirPaso(paso)}.`);
+			console.log(`Шаг: ${describirPaso(paso)}.`);
 		}
 		if (modo === 'captura' && args.opciones.has('--selector')) {
 			const sel = args.opciones.get('--selector')!;
@@ -692,7 +692,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 		}
 		const revision = registrarEscaneo(dir, escaneo, ruta);
 		const tamano = dims.ancho === VIEWPORT.ancho * DPR_OBJETIVO && dims.alto === VIEWPORT.alto * DPR_OBJETIVO ? '' : ` (objetivo ${VIEWPORT.ancho * DPR_OBJETIVO}×${VIEWPORT.alto * DPR_OBJETIVO})`;
-		console.log(`Captura ${dims.ancho}×${dims.alto}${tamano}: ${rel(ruta)}`);
+		console.log(`Снимок ${dims.ancho}×${dims.alto}${tamano}: ${rel(ruta)}`);
 		console.log(`Проверка: ${revision.estado} — ${revision.motivo}.`);
 	} finally {
 		await estudio.cerrar();
@@ -800,8 +800,8 @@ export async function grabar(op: {
 								return m.url.slice(0, 40);
 							}
 						})();
-						if (m.coinciden > m.borrosos) avisosBlur.add(`blur no aplicado a ${m.coinciden - m.borrosos} elemento(s) en ${host}`);
-						if (!m.estilo && /^https?:/.test(m.url)) avisosBlur.add(`el blur no llegó a un marco de ${host}`);
+						if (m.coinciden > m.borrosos) avisosBlur.add(`размытие не применилось к элементам: ${m.coinciden - m.borrosos} на ${host}`);
+						if (!m.estilo && /^https?:/.test(m.url)) avisosBlur.add(`размытие не дошло до фрейма ${host}`);
 					}
 				})),
 			);
@@ -856,7 +856,7 @@ export async function grabar(op: {
 		encuadre,
 		plan: planDeZoom(eventos, {ancho: toma.cuadro.ancho, alto: toma.cuadro.alto, aspecto: aspectoDeEncuadre(encuadre, toma.cuadro.ancho, toma.cuadro.alto)}),
 	}));
-	writeFileSync(join(dir, 'zoom.json'), `${JSON.stringify({version: 1, fuente: FUENTE_ZOOM, nota: 'De referencia: DemoPantalla lo recalcula desde events.json con el aspecto de su caja.', planes}, null, '\t')}\n`);
+	writeFileSync(join(dir, 'zoom.json'), `${JSON.stringify({version: 1, fuente: FUENTE_ZOOM, nota: 'Для справки: DemoPantalla пересчитывает это из events.json под пропорции своей рамки.', planes}, null, '\t')}\n`);
 	rmSync(dirCuadros, {recursive: true, force: true});
 
 	// 5) OCR de secretos (toma y capturas) → review.json.
@@ -895,7 +895,7 @@ async function grabarCli(args: Args): Promise<void> {
 		reemplazar: args.banderas.has('--reemplazar'),
 		perfil: pruebaPerfil ? perfilDePrueba(pruebaPerfil) : undefined,
 	});
-	console.log(`Toma: ${rel(r.toma)} · eventos: ${rel(r.eventos)}`);
+	console.log(`Дубль: ${rel(r.toma)} · события: ${rel(r.eventos)}`);
 	console.log(`Запись: кадров ${r.estadistica.cuadros}, уникальных по времени ${r.estadistica.unicos_por_tiempo} (в среднем ${r.estadistica.fps_efectivos} в секунду, n = ${r.estadistica.duracion_s} с).`);
 	console.log(`Проверка: ${r.revision.estado} — ${r.revision.motivo}.`);
 	if (r.revision.estado === 'BLOQUEADA') console.log('Дубль ЗАБЛОКИРОВАН, пока вы сами его не проверите (см. review.json).');

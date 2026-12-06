@@ -19,7 +19,7 @@ bajar() {
 	curl -sSfL -o "$TEMPORAL/$archivo" "$BASE/$archivo"
 	real="$(shasum -a 256 "$TEMPORAL/$archivo" | cut -d' ' -f1)"
 	if [ "$real" != "$esperado" ]; then
-		echo "No pude bajar $archivo: su sha256 ($real) no es el esperado ($esperado). Siguiente paso: avísame, no la uses." >&2
+		echo "Не получилось скачать $archivo: его sha256 ($real) не совпадает с ожидаемым ($esperado). Следующий шаг: напишите мне и не используйте его." >&2
 		rm -rf "$TEMPORAL"
 		exit 3
 	fi

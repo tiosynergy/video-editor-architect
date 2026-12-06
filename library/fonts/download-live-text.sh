@@ -17,7 +17,7 @@ mkdir -p "$TEMPORAL" "$DESTINO/instrument-serif" "$DESTINO/caveat" "$DESTINO/ant
 revisar() { # archivo esperado
 	real="$(shasum -a 256 "$1" | cut -d' ' -f1)"
 	if [ "$real" != "$2" ]; then
-		echo "No pude preparar $1: su sha256 ($real) no es el esperado ($2). Siguiente paso: avísame, no la uses." >&2
+		echo "Не получилось подготовить $1: его sha256 ($real) не совпадает с ожидаемым ($2). Следующий шаг: напишите мне и не используйте его." >&2
 		rm -rf "$TEMPORAL"
 		exit 3
 	fi

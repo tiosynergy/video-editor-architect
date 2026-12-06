@@ -226,7 +226,7 @@ const TarjetaPrompt: React.FC<PropsTarjetaVisual> = ({texto, estilo, escala = 1,
 	const clave = JSON.stringify([limpio, estilo.fuente, peso, g.tamano_px, g.interlineado_px, g.css_arriba_px, g.css_abajo_px, g.pad_lados_px, maxW]);
 	const caja = useRef<HTMLDivElement>(null);
 	const {delayRender, continueRender, cancelRender} = useDelayRender();
-	const [espera] = useState(() => delayRender('Tarjeta prompt: cargar la fuente y medir su caja'));
+	const [espera] = useState(() => delayRender('Карточка-промпт: загрузить шрифт и измерить рамку'));
 	const [medida, setMedida] = useState<{clave: string; alto: number; renglonDe: number[]; renglones: number; ancho: number} | null>(null);
 
 	useEffect(() => {

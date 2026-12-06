@@ -450,7 +450,7 @@ export function validarParaRender(rutaEdl: string): Edicion {
 	}
 	const {edicion, hallazgos} = validarEdicion(datos);
 	if (hallazgos.length > 0 || !edicion) {
-		console.log(`✖ ${relative(RAIZ, rutaEdl)}: ${hallazgos.length} problema(s)`);
+		console.log(`✖ ${relative(RAIZ, rutaEdl)}: проблем: ${hallazgos.length}`);
 		for (const h of hallazgos) console.log(`  - [${h.regla}] ${h.donde}: ${h.detalle}`);
 		throw fallo('отрендерить', `монтаж не проходит validate.ts (проблем: ${hallazgos.length})`, 'исправьте пункты выше и отрендерьте снова', 2, hallazgos);
 	}
@@ -514,7 +514,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 	const trabajo = rutaSalidaSegura(slug, join('output', `.trabajo-${etapa}`), rutaEnPublic(edicion.base), proyectos);
 	rmSync(trabajo, {recursive: true, force: true});
 	mkdirSync(trabajo, {recursive: true});
-	const rutaVideo = join(trabajo, borrador ? 'borrador.mp4' : 'video-mudo.mp4');
+	const rutaVideo = join(trabajo, borrador ? 'draft.mp4' : 'video-muted.mp4');
 	const rutaWav = join(trabajo, 'audio.wav');
 	const rutaWavNorm = join(trabajo, 'audio-norm.wav');
 	const rutaFinal = join(trabajo, 'final.mp4');
@@ -524,7 +524,7 @@ export async function renderizar(op: OpcionesRender): Promise<ResultadoRender> {
 	const intentos: Intento[] = [];
 	try {
 		const motor = op.motor ?? (await cargarMotor().catch((error: unknown) => {
-			throw falloRemotion('cargar Remotion', error, slug);
+			throw falloRemotion('загрузить Remotion', error, slug);
 		}));
 		// 2. Bundle
 		avisar(`Рендер ${borrador ? 'черновика' : cuatroK ? 'финала 4K (2160×3840)' : 'финала'} ${slug} v${version} (кадров: ${cuadros})…`);

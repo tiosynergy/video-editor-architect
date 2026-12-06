@@ -8,7 +8,7 @@ Estos scripts son el motor multiplataforma (macOS, Windows y Linux) equivalente 
 tools/vision/*.swift: leen los mismos argumentos, reciben los mismos cuadros RGBA por stdin y escriben
 exactamente la misma salida. Los elige tools/lib/platform.ts (motorVision).
 
-- Errores: una línea "No pude <qué>: <por qué>. Siguiente paso: <qué hacer>." en stderr (el formato de
+- Errores: una línea "Не получилось <qué>: <por qué>. Следующий шаг: <qué hacer>." en stderr (el formato de
   tools/lib/failure.ts). Códigos: 0 bien · 1 fallo interno · 2 argumentos o entrada inválidos ·
   3 no se pudo bajar un modelo (red).
 - Modelos: se bajan la primera vez a la carpeta de modelos (EDITOR_MODELOS o ~/.cache/video-editor/models),
@@ -35,7 +35,7 @@ def salir_con_fallo(que: str, porque: str, siguiente: str, codigo: int) -> NoRet
 		sys.stdout.flush()
 	except Exception:
 		pass
-	sys.stderr.write(f'No pude {que}: {porque}. Siguiente paso: {siguiente}.\n')
+	sys.stderr.write(f'Не получилось {que}: {porque}. Следующий шаг: {siguiente}.\n')
 	sys.stderr.flush()
 	os._exit(codigo)
 
@@ -62,7 +62,7 @@ class Argumentos:
 
 	def valor(self, nombre: str) -> str:
 		if not self.args:
-			salir_con_fallo('прочитать аргументы', f'a {nombre} le falta su valor', f'revisa el comando (ej. {self.ejemplo})', 2)
+			salir_con_fallo('прочитать аргументы', f'у {nombre} нет значения', f'проверьте команду (например, {self.ejemplo})', 2)
 		return self.args.pop(0)
 
 	def numero(self, nombre: str) -> float:
@@ -70,9 +70,9 @@ class Argumentos:
 		try:
 			n = float(texto)
 		except ValueError:
-			salir_con_fallo('прочитать аргументы', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
+			salir_con_fallo('прочитать аргументы', f'{nombre} не число ({texto})', 'проверьте команду', 2)
 		if n != n or n in (float('inf'), float('-inf')):
-			salir_con_fallo('прочитать аргументы', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
+			salir_con_fallo('прочитать аргументы', f'{nombre} не число ({texto})', 'проверьте команду', 2)
 		return n
 
 
@@ -96,9 +96,9 @@ def leer_cuadro(n: int, indice: int, estricto: bool = True) -> bytes | None:
 		if not estricto:
 			return None
 		salir_con_fallo(
-			f'leer el cuadro {indice}',
-			f'llegaron {total} de {n} bytes (el tamaño no cuadra con --ancho/--alto o ffmpeg se cortó)',
-			'revisa que --ancho/--alto sean los del -vf de ffmpeg y que use -pix_fmt rgba',
+			f'прочитать кадр {indice}',
+			f'пришло {total} из {n} байт (размер не совпадает с --ancho/--alto или ffmpeg оборвался)',
+			'проверьте, что --ancho/--alto те же, что в -vf у ffmpeg, и что стоит -pix_fmt rgba',
 			2,
 		)
 	return b''.join(partes)
@@ -177,7 +177,7 @@ def asegurar_modelo(nombre: str, url: str, sha256: str) -> Path:
 	try:
 		carpeta.mkdir(parents=True, exist_ok=True)
 	except OSError as e:
-		salir_con_fallo(f'preparar el modelo {nombre}', f'no puedo crear {carpeta} ({e.strerror})', 'pon EDITOR_MODELOS en una carpeta donde se pueda escribir', 2)
+		salir_con_fallo(f'подготовить модель {nombre}', f'не могу создать {carpeta} ({e.strerror})', 'укажите в EDITOR_MODELOS папку, доступную для записи', 2)
 	temporal = ruta.with_name(f'{nombre}.{os.getpid()}.tmp')
 	try:
 		with urllib.request.urlopen(url, timeout=120) as r, open(temporal, 'wb') as f:
@@ -188,11 +188,11 @@ def asegurar_modelo(nombre: str, url: str, sha256: str) -> Path:
 				f.write(bloque)
 	except Exception as e:  # red, proxy, DNS…
 		temporal.unlink(missing_ok=True)
-		salir_con_fallo(f'bajar el modelo {nombre}', f'{url} no respondió ({str(e)[:160]})', f'revisa tu conexión o bájalo tú a {ruta}', 3)
+		salir_con_fallo(f'скачать модель {nombre}', f'{url} не ответил ({str(e)[:160]})', f'проверьте соединение или скачайте её сами в {ruta}', 3)
 	recibido = sha256_de(temporal)
 	if recibido != sha256:
 		temporal.unlink(missing_ok=True)
-		salir_con_fallo(f'bajar el modelo {nombre}', f'el archivo bajado no cuadra con su sha256 (llegó {recibido[:12]}…)', 'vuelve a intentarlo; si se repite, avísame', 3)
+		salir_con_fallo(f'скачать модель {nombre}', f'скачанный файл не совпадает по sha256 (пришёл {recibido[:12]}…)', 'попробуйте ещё раз; если повторится, напишите мне', 3)
 	os.replace(temporal, ruta)
 	return ruta
 
@@ -201,5 +201,5 @@ def importar_numpy():
 	try:
 		import numpy as np  # noqa: PLC0415
 	except ImportError:
-		salir_con_fallo('preparar la visión en Python', 'falta numpy en el .venv', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
+		salir_con_fallo('подготовить зрение на Python', 'в .venv нет numpy', 'выполните uv pip install --python <python из .venv> -r tools/py/requirements.txt', 2)
 	return np

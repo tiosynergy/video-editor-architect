@@ -385,7 +385,7 @@ export function inv3(m: Mat3): Mat3 {
 	const c12 = -(d * i - f * g);
 	const c13 = d * h - e * g;
 	const det = a * c11 + b * c12 + c * c13;
-	if (Math.abs(det) < 1e-12) throw new Error('matriz singular');
+	if (Math.abs(det) < 1e-12) throw new Error('вырожденная матрица');
 	return [
 		[c11 / det, -(b * i - c * h) / det, (b * f - c * e) / det],
 		[c12 / det, (a * i - c * g) / det, -(a * f - c * d) / det],

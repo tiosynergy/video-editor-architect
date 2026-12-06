@@ -92,14 +92,14 @@ export const Paso = z
 		if (ConObjetivo.has(p.accion)) {
 			const o = p as {selector?: string; rol?: string; nombre?: string};
 			if (!o.selector && !(o.rol && o.nombre)) {
-				ctx.addIssue({code: 'custom', message: `"${p.accion}" necesita selector, o rol + nombre`, path: ['selector']});
+				ctx.addIssue({code: 'custom', message: `"${p.accion}" нужен selector или rol + nombre`, path: ['selector']});
 			}
 		}
 		if ('rol' in p && p.rol && !('nombre' in p && p.nombre)) {
-			ctx.addIssue({code: 'custom', message: 'rol necesita nombre (el texto accesible del elemento)', path: ['nombre']});
+			ctx.addIssue({code: 'custom', message: 'для rol нужен nombre (доступный текст элемента)', path: ['nombre']});
 		}
 		if (p.riesgo === 'gasto' && p.costo_usd === undefined) {
-			ctx.addIssue({code: 'custom', message: 'un paso de gasto necesita costo_usd (lo que cuesta, en dólares)', path: ['costo_usd']});
+			ctx.addIssue({code: 'custom', message: 'шагу с расходом нужен costo_usd (сколько стоит, в долларах)', path: ['costo_usd']});
 		}
 	});
 export type Paso = z.infer<typeof Paso>;
@@ -119,7 +119,7 @@ export type TemaDemo = z.infer<typeof TemaDemo>;
  * navigator.language y Accept-Language, así sitios como X muestran su interfaz y su botón de traducir en español.
  * Sin él, el idioma del sistema.
  */
-export const IdiomaDemo = z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/, 'usa un código como "es" o "es-MX"');
+export const IdiomaDemo = z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/, 'используйте код вроде "ru" или "es-MX"');
 
 export const Guion = z.strictObject({
 	version: z.literal(1),
@@ -134,7 +134,7 @@ export const Guion = z.strictObject({
 export type Guion = z.infer<typeof Guion>;
 
 /** Lee y valida un guion (objeto ya parseado). Código 2 si no cumple el formato. */
-export function validarGuion(datos: unknown, origen = 'el guion'): Guion {
+export function validarGuion(datos: unknown, origen = 'сценарий'): Guion {
 	const r = Guion.safeParse(datos);
 	if (!r.success) {
 		const p = r.error.issues[0];
@@ -149,19 +149,19 @@ export function describirPaso(p: Paso): string {
 	const obj = (o: {selector?: string; rol?: string; nombre?: string}) => (o.rol ? `${o.rol} "${o.nombre}"` : (o.selector ?? 'la página'));
 	switch (p.accion) {
 		case 'ir':
-			return `ir a ${p.url}`;
+			return `перейти на ${p.url}`;
 		case 'clic':
-			return `clic en ${obj(p)}`;
+			return `клик по ${obj(p)}`;
 		case 'escribir':
-			return `escribir ${p.sensible ? 'texto sensible' : `${[...p.texto].length} caracteres`} en ${obj(p)}`;
+			return `ввести ${p.sensible ? 'чувствительный текст' : `символов: ${[...p.texto].length}`} в ${obj(p)}`;
 		case 'tecla':
-			return p.sensible ? 'tecla sensible' : `tecla ${p.texto}`;
+			return p.sensible ? 'чувствительная клавиша' : `клавиша ${p.texto}`;
 		case 'scroll':
-			return `scroll de ${p.px ?? 600} px en ${p.selector || p.rol ? obj(p) : 'la página'}`;
+			return `прокрутка на ${p.px ?? 600} px в ${p.selector || p.rol ? obj(p) : 'странице'}`;
 		case 'esperar':
-			return p.ms !== undefined ? `esperar ${p.ms} ms` : `esperar a ${obj(p)}`;
+			return p.ms !== undefined ? `ждать ${p.ms} мс` : `ждать ${obj(p)}`;
 		case 'captura':
-			return `captura${p.archivo ? ` ${p.archivo}` : ''}`;
+			return `скриншот${p.archivo ? ` ${p.archivo}` : ''}`;
 	}
 }
 
@@ -183,7 +183,7 @@ export function revisarRiesgo(paso: Paso, indice: number, guion: Pick<Guion, 'ap
 		);
 	}
 	if (paso.riesgo === 'gasto') {
-		exigirSiGasto(argv, {servicio: `el paso ${indice + 1} del guion`, estimadoUsd: paso.costo_usd ?? Number.NaN});
+		exigirSiGasto(argv, {servicio: `шаг ${indice + 1} сценария`, estimadoUsd: paso.costo_usd ?? Number.NaN});
 	}
 }
 

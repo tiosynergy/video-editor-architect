@@ -220,9 +220,9 @@ const fondoDe = (nombre: NombreLibre, f: FondoMotionProps | undefined): FondoRes
  * íconos de iOS (medida de la comunidad, no publicada por Apple) [D].
  */
 export const PRINCIPIOS_PLANTILLA = [
-	{titulo: '44 pt', nota: 'mínimo para tocar'},
-	{titulo: '1024 px', nota: 'lienzo del ícono'},
-	{titulo: '22.37 %', nota: 'radio de la esquina'},
+	{titulo: '44 pt', nota: 'минимум для нажатия'},
+	{titulo: '1024 px', nota: 'холст иконки'},
+	{titulo: '22.37 %', nota: 'радиус угла'},
 ] as const;
 
 export function resolverLibre(

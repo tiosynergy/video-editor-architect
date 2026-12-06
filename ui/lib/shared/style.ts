@@ -170,7 +170,7 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 		motor: {
 			...motor,
 			version: 1,
-			velocidad: {factor: f.velocidad, decision: `${DECISION}: velocidad ×${f.velocidad}`},
+			velocidad: {factor: f.velocidad, decision: `${DECISION}: скорость ×${f.velocidad}`},
 			aires: {
 				...aires,
 				hueco_minimo_s: f.hueco_minimo_s,

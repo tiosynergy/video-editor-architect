@@ -31,15 +31,15 @@ const ZONA_PRUEBA: DecisionZona = {
 describe('fueraDeZona', () => {
 	it('capas: x 135–945 e y 220–1600', () => {
 		expect(fueraDeZona({x0: 135, x1: 945, y0: 220, y1: 1600}, 'capa')).toEqual([]);
-		expect(fueraDeZona({x0: 100, x1: 500, y0: 1000, y1: 1100}, 'capa')[0]).toMatch(/izquierda/);
-		expect(fueraDeZona({x0: 300, x1: 500, y0: 200, y1: 400}, 'capa')[0]).toMatch(/arriba/);
-		expect(fueraDeZona({x0: 300, x1: 500, y0: 1500, y1: 1610}, 'capa')[0]).toMatch(/caption/);
+		expect(fueraDeZona({x0: 100, x1: 500, y0: 1000, y1: 1100}, 'capa')[0]).toMatch(/влево/);
+		expect(fueraDeZona({x0: 300, x1: 500, y0: 200, y1: 400}, 'capa')[0]).toMatch(/верхняя/);
+		expect(fueraDeZona({x0: 300, x1: 500, y0: 1500, y1: 1610}, 'capa')[0]).toMatch(/подпись/);
 	});
 	it('subtítulos: hasta 1590 abajo; amplias: caja magenta sin la columna de íconos', () => {
 		expect(fueraDeZona({x0: 300, x1: 780, y0: 1510, y1: 1589}, 'subtitulo')).toEqual([]);
 		expect(fueraDeZona({x0: 300, x1: 780, y0: 1510, y1: 1595}, 'subtitulo')).toHaveLength(1);
 		expect(fueraDeZona({x0: 40, x1: 1040, y0: 650, y1: 1270}, 'amplia')).toEqual([]);
-		expect(fueraDeZona({x0: 40, x1: 1000, y0: 900, y1: 1300}, 'amplia').join(' ')).toMatch(/íconos/);
+		expect(fueraDeZona({x0: 40, x1: 1000, y0: 900, y1: 1300}, 'amplia').join(' ')).toMatch(/иконок/);
 	});
 });
 

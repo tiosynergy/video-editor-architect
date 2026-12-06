@@ -1,3 +1,3 @@
-# Aprendizajes del estilo base neutra
+# Уроки стиля «нейтральная база»
 
-Todavía no hay. Cuando el creador edite con este estilo y corrija algo, lo mejor es pasar a un estilo suyo (copia de `_template/`) y anotar ahí lo aprendido.
+Пока нет. Когда автор смонтирует что-то в этом стиле и поправит, лучше перейти на собственный стиль (копию `_template/`) и записывать уроки там.

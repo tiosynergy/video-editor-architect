@@ -34,7 +34,7 @@ function invalido(ruta: string, porque: string): Error {
 /** Lee los chunks RIFF ("fmt ", "data"; ignora LIST y demás) de un WAV PCM s16 mono. */
 export function parsearWav(buffer: Buffer, ruta = 'WAV'): Wav {
 	if (buffer.length < 12 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') {
-		throw invalido(ruta, 'no es un WAV (falta la cabecera RIFF/WAVE)');
+		throw invalido(ruta, 'это не WAV (нет заголовка RIFF/WAVE)');
 	}
 	let pos = 12;
 	let formato: {tipo: number; canales: number; frecuencia: number; bits: number} | null = null;
@@ -46,7 +46,7 @@ export function parsearWav(buffer: Buffer, ruta = 'WAV'): Wav {
 		// ffmpeg por pipe deja el tamaño en 0 o 0xFFFFFFFF: se toma lo que haya en el archivo.
 		const largo = Math.min(declarado === 0 && id === 'data' ? buffer.length - inicio : declarado, buffer.length - inicio);
 		if (id === 'fmt ') {
-			if (largo < 16) throw invalido(ruta, 'el chunk "fmt " está incompleto');
+			if (largo < 16) throw invalido(ruta, 'чанк "fmt " неполный');
 			let tipo = buffer.readUInt16LE(inicio);
 			// WAVE_FORMAT_EXTENSIBLE: el formato real viene en el subformato (GUID que empieza con el código).
 			if (tipo === 0xfffe && largo >= 40) tipo = buffer.readUInt16LE(inicio + 24);
@@ -62,12 +62,12 @@ export function parsearWav(buffer: Buffer, ruta = 'WAV'): Wav {
 		}
 		pos = inicio + largo + (largo % 2);
 	}
-	if (!formato) throw invalido(ruta, 'no trae el chunk "fmt "');
-	if (!datos) throw invalido(ruta, 'no trae el chunk "data"');
+	if (!formato) throw invalido(ruta, 'нет чанка "fmt "');
+	if (!datos) throw invalido(ruta, 'нет чанка "data"');
 	if (formato.tipo !== 1 || formato.bits !== 16) {
-		throw invalido(ruta, `no es PCM de 16 bits (formato ${formato.tipo}, ${formato.bits} bits)`);
+		throw invalido(ruta, `не 16-битный PCM (формат ${formato.tipo}, ${formato.bits} бит)`);
 	}
-	if (formato.canales !== 1) throw invalido(ruta, `tiene ${formato.canales} canales y se espera mono`);
+	if (formato.canales !== 1) throw invalido(ruta, `каналов ${formato.canales}, а нужен моно`);
 
 	const n = Math.floor(datos.largo / 2);
 	const muestras = new Int16Array(n);
@@ -85,7 +85,7 @@ export function leerWav(ruta: string, frecuenciaEsperada?: number): Wav {
 	}
 	const wav = parsearWav(buffer, ruta);
 	if (frecuenciaEsperada !== undefined && wav.frecuencia !== frecuenciaEsperada) {
-		throw invalido(ruta, `está a ${wav.frecuencia} Hz y se espera ${frecuenciaEsperada} Hz`);
+		throw invalido(ruta, `частота ${wav.frecuencia} Гц, а нужна ${frecuenciaEsperada} Гц`);
 	}
 	return wav;
 }

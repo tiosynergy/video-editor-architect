@@ -65,7 +65,7 @@ export const SANGRIA_TARJETA = 2;
 export const REGLA_OFFSET: [number, number] = [-2, 0];
 /** Límite conocido del detector de onsets (out/f2-onsets/result.json): los "pop" suaves se le escapan. */
 export const AVISO_POPS =
-	'cota: el detector de onsets encuentra pocos "pop" suaves (f2-onsets: pop 0 de 4 en mezcla mono a −6…−16 LU, 4 de 4 en estéreo), así que las capas con SFX pueden ser más (y el silencio menos) de lo que dice aquí';
+	'граница: детектор онсетов находит мало мягких "pop" (f2-onsets: pop 0 из 4 в моно-миксе при −6…−16 LU, 4 из 4 в стерео), поэтому слоёв с SFX может быть больше (а тишины меньше), чем здесь сказано';
 
 // ───────────────────────────── Utilidades puras ─────────────────────────────
 
@@ -473,11 +473,11 @@ export function estadisticasDeReel(d: DatosReel): EstadisticasReel {
 	const lt = luz(rs?.color_texto);
 	const lb = luz(rs?.color_borde);
 	let motivoSubs: string | null = null;
-	if (!s) motivoSubs = 'sin medir';
+	if (!s) motivoSubs = 'не измерено';
 	else if (s.n < MIN_SUBTITULOS && s.franja && Math.abs(s.franja.base1920.centro - 1500) > 150)
-		motivoSubs = `measure.ts ubicó la franja en y ≈ ${Math.round(s.franja.base1920.centro)} (otro texto fijo del cuadro, p. ej. un estampado), no en tus subtítulos: midió ${s.n}`;
-	else if (s.n < MIN_SUBTITULOS) motivoSubs = `solo ${s.n} subtítulos medidos (mínimo ${MIN_SUBTITULOS})`;
-	else if (lt === null || lb === null || lt < 80 || lb > 30) motivoSubs = `no son blancos con borde negro (texto ${rs?.color_texto ?? '—'}, borde ${rs?.color_borde ?? '—'})`;
+		motivoSubs = `measure.ts нашёл полосу на y ≈ ${Math.round(s.franja.base1920.centro)} (другой неподвижный текст кадра, например принт), а не ваши субтитры: измерено ${s.n}`;
+	else if (s.n < MIN_SUBTITULOS) motivoSubs = `измерено всего ${s.n} субтитров (минимум ${MIN_SUBTITULOS})`;
+	else if (lt === null || lb === null || lt < 80 || lb > 30) motivoSubs = `не белые с чёрной обводкой (текст ${rs?.color_texto ?? '—'}, обводка ${rs?.color_borde ?? '—'})`;
 	const eventosSubs = s?.eventos ?? [];
 	const adel = d.transcripcion ? adelantosSubtitulos(eventosSubs, d.transcripcion.palabras) : [];
 	const cajasSubs = eventosSubs.map((e) => ({x0: e.x - e.ancho / 2, x1: e.x + e.ancho / 2, y0: e.y - e.alto_caja / 2, y1: e.y + e.alto_caja / 2}));
@@ -810,16 +810,16 @@ export type Tipografia = {
 // ───────────────────────────── Estilo completo ─────────────────────────────
 
 const F = {
-	subs: 'medido: tools/style/measure.ts (Vision) en tus reels recientes; mediana de la cifra de cada reel',
-	capas: 'medido: tools/style/measure-layers.ts (titular y tarjetas, Vision + whisper)',
-	ov: 'medido: tools/style/overlays.ts (stickers, inserts y desenfoques por píxeles)',
-	onsets: 'medido: tools/lib/onsets.ts (arranques de SFX) contra la aparición de cada capa',
-	nivel: 'medido: learn.ts → sfx-level.json (ebur128 y RMS de 100 ms del audio publicado)',
-	cara: 'medido: Apple Vision a 30 fps (tools/face.ts) + cajas de tus capas',
-	zooms: 'medido: lib/face.ts (salto de tamaño de cara verificado con el fondo, 30 fps)',
+	subs: 'medido: tools/style/measure.ts (Vision) в ваших недавних рилсах; медиана значений каждого рилса',
+	capas: 'medido: tools/style/measure-layers.ts (заголовок и карточки, Vision + whisper)',
+	ov: 'medido: tools/style/overlays.ts (стикеры, вставки и размытия по пикселям)',
+	onsets: 'medido: tools/lib/onsets.ts (начала SFX) относительно появления каждого слоя',
+	nivel: 'medido: learn.ts → sfx-level.json (ebur128 и RMS 100 мс опубликованного звука)',
+	cara: 'medido: Apple Vision при 30 fps (tools/face.ts) + рамки ваших слоёв',
+	zooms: 'medido: lib/face.ts (скачок размера лица, проверенный по фону, 30 fps)',
 };
-const POND = 'ponderado con el puntaje del corpus';
-const RECIENTES = 'solo reels recientes (jun–sep 2026, 1440p), cada reel pesa igual';
+const POND = 'взвешено по оценке корпуса';
+const RECIENTES = 'только недавние рилсы (июнь–сентябрь 2026, 1440p), каждый весит одинаково';
 
 /** Arma style.json completo a partir de las estadísticas por reel (pura). */
 export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra): Record<string, unknown> {
@@ -828,7 +828,7 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const vr = (lista: readonly EstadisticasReel[], f: (s: EstadisticasReel) => number | null | undefined, n?: (s: EstadisticasReel) => number): ValorReel[] =>
 		lista.map((s) => ({sc: s.sc, v: f(s), w: s.peso, ...(n ? {n: n(s)} : {})}));
 	const nRec = recientes.length;
-	const faltaRec = `ningún reel reciente (de ${nRec}) trae este dato medido`;
+	const faltaRec = `ни в одном недавнем рилсе (из ${nRec}) это не измерено`;
 
 	// ── Subtítulos (solo recientes con tu estilo de subtítulo).
 	const subsOk = recientes.filter((s) => s.subs.aporta);
@@ -837,15 +837,15 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 		metricaPorReel(vr(subsOk, f, (s) => s.subs.n), {ponderar: false, fuente: fSub, unidad, falta: faltaRec, decimales: d, entreReels: true});
 	const subtitulosMetricas = {
 		franja: {
-			y_p10: ms((s) => s.subs.y_p10, 'px base 1920 (centro de la caja; p10 de cada reel)', 1),
-			y_p50: ms((s) => s.subs.y_p50, 'px base 1920 (centro de la caja; p50 de cada reel)', 1),
-			y_p90: ms((s) => s.subs.y_p90, 'px base 1920 (centro de la caja; p90 de cada reel)', 1),
+			y_p10: ms((s) => s.subs.y_p10, 'px базы 1920 (центр рамки; p10 каждого рилса)', 1),
+			y_p50: ms((s) => s.subs.y_p50, 'px базы 1920 (центр рамки; p50 каждого рилса)', 1),
+			y_p90: ms((s) => s.subs.y_p90, 'px базы 1920 (центр рамки; p90 каждого рилса)', 1),
 		},
-		ancho_p90: ms((s) => s.subs.ancho_p90, 'px base 1080 (ancho de la caja; p90 de cada reel)', 1),
-		alto_mayuscula_p50: ms((s) => s.subs.alto_mayuscula_p50, 'px base 1920 (caja de Vision ÷ 1.38)', 1),
+		ancho_p90: ms((s) => s.subs.ancho_p90, 'px базы 1080 (ширина рамки; p90 каждого рилса)', 1),
+		alto_mayuscula_p50: ms((s) => s.subs.alto_mayuscula_p50, 'px базы 1920 (рамка Vision ÷ 1.38)', 1),
 		grosor_borde_p50: ms((s) => s.subs.grosor_borde_p50, 'px base 1920 (borde visible)', 2),
-		color_texto: metricaColor(subsOk.map((s) => ({sc: s.sc, v: s.subs.color_texto})), {fuente: fSub, unidad: 'hex sRGB (mediana en Lab)', falta: faltaRec}),
-		color_borde: metricaColor(subsOk.map((s) => ({sc: s.sc, v: s.subs.color_borde})), {fuente: fSub, unidad: 'hex sRGB (mediana en Lab)', falta: faltaRec}),
+		color_texto: metricaColor(subsOk.map((s) => ({sc: s.sc, v: s.subs.color_texto})), {fuente: fSub, unidad: 'hex sRGB (медиана в Lab)', falta: faltaRec}),
+		color_borde: metricaColor(subsOk.map((s) => ({sc: s.sc, v: s.subs.color_borde})), {fuente: fSub, unidad: 'hex sRGB (медиана в Lab)', falta: faltaRec}),
 		palabras_por_evento: {
 			p10: ms((s) => s.subs.palabras.p10, 'palabras', 1),
 			p50: ms((s) => s.subs.palabras.p50, 'palabras', 1),
@@ -856,22 +856,22 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 			p50: ms((s) => s.subs.duracion.p50, 's', 3),
 			p90: ms((s) => s.subs.duracion.p90, 's', 3),
 		},
-		mayusculas: ms((s) => s.subs.mayusculas_pct, '% de subtítulos con todas sus letras en MAYÚSCULAS', 1),
-		una_linea: ms((s) => s.subs.una_linea_pct, '% de subtítulos en una sola línea', 1),
-		resaltado: ms((s) => s.subs.resaltado_pct, '% de subtítulos con alguna palabra de otro color, peso o escala', 1),
-		puntuacion: ms((s) => s.subs.puntuacion_pct, '% de subtítulos con signos de puntuación (.,;:!?¿¡…)', 1),
+		mayusculas: ms((s) => s.subs.mayusculas_pct, '% субтитров, где все буквы ЗАГЛАВНЫЕ', 1),
+		una_linea: ms((s) => s.subs.una_linea_pct, '% субтитров в одну строку', 1),
+		resaltado: ms((s) => s.subs.resaltado_pct, '% субтитров, где какое-то слово другого цвета, веса или масштаба', 1),
+		puntuacion: ms((s) => s.subs.puntuacion_pct, '% субтитров со знаками препинания (.,;:!?¿¡…)', 1),
 		adelanto_cuadros: metricaPorReel(vr(subsOk, (s) => s.subs.adelanto_cuadros, (s) => s.subs.n_adelanto), {
 			ponderar: false,
-			fuente: `${fSub}; contra la transcripción del reel (whisper, misma calibración que tus proyectos)`,
-			unidad: 'cuadros de 30 fps que el subtítulo aparece ANTES de que empieces la palabra (inicio de la 1.ª palabra − inicio del subtítulo)',
-			falta: 'ningún reel reciente con transcripción y ≥ 5 subtítulos emparejados',
+			fuente: `${fSub}; относительно расшифровки рилса (whisper, та же калибровка, что в ваших проектах)`,
+			unidad: 'кадры 30 fps, на которые субтитр появляется РАНЬШЕ, чем вы начинаете слово (начало 1-го слова − начало субтитра)',
+			falta: 'ни одного недавнего рилса с расшифровкой и ≥ 5 сопоставленными субтитрами',
 			decimales: 1,
 			entreReels: true,
 		}),
 	};
 	const descartadosSubs = recientes.filter((s) => !s.subs.aporta).map((s) => ({reel: s.sc, motivo: s.subs.motivo}));
 	const puntPct = numeroDe(subtitulosMetricas.puntuacion);
-	const quitarPuntuacion = puntPct === null ? sinDato('sin subtítulos medidos', fSub) : medida(puntPct < 50, subtitulosMetricas.puntuacion.n, fSub, {unidad: '¿quitar la puntuación? (sí si < 50 % de tus subtítulos la traen)', pct_con_puntuacion: puntPct});
+	const quitarPuntuacion = puntPct === null ? sinDato('субтитры не измерены', fSub) : medida(puntPct < 50, subtitulosMetricas.puntuacion.n, fSub, {unidad: 'убрать пунктуацию? (да, если она есть меньше чем в 50 % ваших субтитров)', pct_con_puntuacion: puntPct});
 
 	// ── Tipografía.
 	const tipografia = seccionTipografia(extra.tipografia);
@@ -897,33 +897,33 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	if (tSubs) {
 		pon('fuente', tSubs.id, 'tipografia.subtitulos.candidata');
 		pon('peso', tSubs.peso, 'tipografia.subtitulos.peso');
-		if (capSubs !== null) pon('tamano_px', red(capSubs / CANDIDATAS[tSubs.id].altoMayuscula, 2), `subtitulos.alto_mayuscula_p50 ÷ alto de mayúscula de ${CANDIDATAS[tSubs.id].nombre} (${CANDIDATAS[tSubs.id].altoMayuscula})`);
+		if (capSubs !== null) pon('tamano_px', red(capSubs / CANDIDATAS[tSubs.id].altoMayuscula, 2), `subtitulos.alto_mayuscula_p50 ÷ высота заглавной ${CANDIDATAS[tSubs.id].nombre} (${CANDIDATAS[tSubs.id].altoMayuscula})`);
 	}
 	pon('color', numeroOTexto(subtitulosMetricas.color_texto), 'subtitulos.color_texto');
 	pon('borde_px', numeroDe(subtitulosMetricas.grosor_borde_p50), 'subtitulos.grosor_borde_p50');
 	pon('color_borde', numeroOTexto(subtitulosMetricas.color_borde), 'subtitulos.color_borde');
-	pon('x', 540, 'centro del cuadro (tus subtítulos van centrados)');
+	pon('x', 540, 'центр кадра (ваши субтитры по центру)');
 	pon('y', numeroDe(subtitulosMetricas.franja.y_p50), 'subtitulos.franja.y_p50');
 	pon('ancho_max', numeroDe(subtitulosMetricas.ancho_p90), 'subtitulos.ancho_p90');
 	const may = numeroDe(subtitulosMetricas.mayusculas);
-	if (may !== null) pon('mayusculas', may >= 50, `subtitulos.mayusculas = ${may} % (≥ 50 % → sí)`);
+	if (may !== null) pon('mayusculas', may >= 50, `subtitulos.mayusculas = ${may} % (≥ 50 % → да)`);
 	if (typeof quitarPuntuacion.valor === 'boolean') pon('quitar_puntuacion', quitarPuntuacion.valor, `subtitulos.puntuacion = ${puntPct} % (< 50 % → quitarla)`);
 	const resPct = numeroDe(subtitulosMetricas.resaltado);
-	if (resPct !== null) pon('resaltado', {activo: resPct >= 5}, `subtitulos.resaltado = ${resPct} % de tus subtítulos (< 5 % → apagado hasta tu respuesta)`);
+	if (resPct !== null) pon('resaltado', {activo: resPct >= 5}, `subtitulos.resaltado = ${resPct} % ваших субтитров (< 5 % → выключено до вашего ответа)`);
 
 	// subtitles.ts acepta un adelanto de −3 a 6 cuadros: uno medido fuera de ese rango se reporta aparte.
 	const adelanto = numeroDe(subtitulosMetricas.adelanto_cuadros);
 	if (adelanto !== null && (adelanto < -3 || adelanto > 6)) {
 		(subtitulosMetricas as Record<string, unknown>).adelanto_medido_cuadros = subtitulosMetricas.adelanto_cuadros;
-		(subtitulosMetricas as Record<string, unknown>).adelanto_cuadros = sinDato(`lo medido (${adelanto} cuadros) cae fuera de lo que acepta subtitles.ts (−3 a 6): revisa adelanto_medido_cuadros`, fSub);
+		(subtitulosMetricas as Record<string, unknown>).adelanto_cuadros = sinDato(`измеренное (${adelanto} кадров) вне того, что принимает subtitles.ts (от −3 до 6): проверьте adelanto_medido_cuadros`, fSub);
 	}
 	const subtitulos = {
 		...subtitulosMetricas,
 		ancho_max: subtitulosMetricas.ancho_p90,
 		y_p50: subtitulosMetricas.franja.y_p50,
 		quitar_puntuacion: quitarPuntuacion,
-		tipografia: (tipografia.subtitulos as {candidata?: Metrica} | undefined)?.candidata ?? sinDato('falta la comparación de tipografías', 'learn.ts (tipografía)'),
-		peso: (tipografia.subtitulos as {peso?: Metrica} | undefined)?.peso ?? sinDato('falta la comparación de tipografías', 'learn.ts (tipografía)'),
+		tipografia: (tipografia.subtitulos as {candidata?: Metrica} | undefined)?.candidata ?? sinDato('нет сравнения шрифтов', 'learn.ts (типографика)'),
+		peso: (tipografia.subtitulos as {peso?: Metrica} | undefined)?.peso ?? sinDato('нет сравнения шрифтов', 'learn.ts (типографика)'),
 		reels_descartados: descartadosSubs,
 		config: {...cfgSubs, origen: origenSubs},
 	};
@@ -941,33 +941,33 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const fTit = `${F.capas}; ${RECIENTES}`;
 	const titRec = recientes.filter((s) => s.titular.presente && !s.titular.en_caja);
 	const mt = (f: (s: EstadisticasReel) => number | null, unidad: string, d = 1) =>
-		metricaPorReel(vr(titRec, f), {ponderar: false, fuente: fTit, unidad, falta: 'ningún reel reciente con titular medido', decimales: d, entreReels: true});
+		metricaPorReel(vr(titRec, f), {ponderar: false, fuente: fTit, unidad, falta: 'ни одного недавнего рилса с измеренным заголовком', decimales: d, entreReels: true});
 	const conTitularTodos = todos.filter((s) => s.titular.medido);
 	const titularMetricas = {
 		pct_reels_con_titular: conTitularTodos.length
-			? medida(red((100 * conTitularTodos.filter((s) => s.titular.presente).length) / conTitularTodos.length, 1)!, conTitularTodos.length, `${F.capas}; todos los reels medidos`, {
-					unidad: '% de reels con titular fijo (≥ 70 % del video)',
+			? medida(red((100 * conTitularTodos.filter((s) => s.titular.presente).length) / conTitularTodos.length, 1)!, conTitularTodos.length, `${F.capas}; все измеренные рилсы`, {
+					unidad: '% рилсов с постоянным заголовком (≥ 70 % видео)',
 					por_grupo: porGrupo(conTitularTodos, (g) => pct(g.filter((s) => s.titular.presente).length, g.length)),
 				})
-			: sinDato('ningún reel con capas medidas', F.capas),
+			: sinDato('ни одного рилса с измеренными слоями', F.capas),
 		pct_en_caja: conTitularTodos.some((s) => s.titular.presente)
-			? medida(red((100 * conTitularTodos.filter((s) => s.titular.en_caja).length) / conTitularTodos.filter((s) => s.titular.presente).length, 1)!, conTitularTodos.filter((s) => s.titular.presente).length, `${F.capas}; todos los reels con titular`, {
-					unidad: '% de titulares en caja blanca con texto negro (el resto: blanco con contorno negro)',
+			? medida(red((100 * conTitularTodos.filter((s) => s.titular.en_caja).length) / conTitularTodos.filter((s) => s.titular.presente).length, 1)!, conTitularTodos.filter((s) => s.titular.presente).length, `${F.capas}; все рилсы с заголовком`, {
+					unidad: '% заголовков в белой рамке с чёрным текстом (остальные: белые с чёрной обводкой)',
 					reels: conTitularTodos.filter((s) => s.titular.en_caja).map((s) => s.sc),
 				})
-			: sinDato('ningún reel con titular', F.capas),
-		n_lineas: mt((s) => s.titular.n_lineas, 'líneas', 0),
-		y: mt((s) => s.titular.y_mayusculas, 'px base 1920 (centro de las mayúsculas del 1.er renglón: línea base − media mayúscula)'),
-		y_caja: mt((s) => s.titular.y_caja, 'px base 1920 (centro de la caja de Vision del 1.er renglón)'),
-		y_abajo: mt((s) => s.titular.y_abajo, 'px base 1920 (orilla de abajo del último renglón)'),
+			: sinDato('ни одного рилса с заголовком', F.capas),
+		n_lineas: mt((s) => s.titular.n_lineas, 'строк', 0),
+		y: mt((s) => s.titular.y_mayusculas, 'px базы 1920 (центр заглавных 1-й строки: базовая линия − половина заглавной)'),
+		y_caja: mt((s) => s.titular.y_caja, 'px базы 1920 (центр рамки Vision 1-й строки)'),
+		y_abajo: mt((s) => s.titular.y_abajo, 'px базы 1920 (нижний край последней строки)'),
 		interlineado: mt((s) => s.titular.interlineado, 'px base (centro a centro)'),
-		alto_mayuscula: mt((s) => s.titular.alto_mayuscula, 'px base (relleno de la 1.ª mayúscula, sin contorno)'),
-		ancho_max: mt((s) => s.titular.ancho_max, 'px base 1080 (renglón más ancho)'),
+		alto_mayuscula: mt((s) => s.titular.alto_mayuscula, 'px базы (заливка 1-й заглавной, без обводки)'),
+		ancho_max: mt((s) => s.titular.ancho_max, 'px базы 1080 (самая широкая строка)'),
 		contorno_grosor: mt((s) => s.titular.contorno_grosor, 'px base (contorno visible)', 2),
-		peso_trazo: mt((s) => s.titular.peso, 'trazo ÷ alto de mayúscula', 3),
-		color: metricaColor(titRec.map((s) => ({sc: s.sc, v: s.titular.color})), {fuente: fTit, unidad: 'hex', falta: 'ningún titular reciente medido'}),
-		contorno_color: metricaColor(titRec.map((s) => ({sc: s.sc, v: s.titular.contorno_color})), {fuente: fTit, unidad: 'hex', falta: 'ningún titular reciente medido'}),
-		sombra: titRec.length ? medida(red((100 * titRec.filter((s) => s.titular.sombra).length) / titRec.length, 1)!, titRec.length, fTit, {unidad: '% de titulares con halo oscuro en todas sus líneas'}) : sinDato('ningún titular reciente medido', fTit),
+		peso_trazo: mt((s) => s.titular.peso, 'штрих ÷ высота заглавной', 3),
+		color: metricaColor(titRec.map((s) => ({sc: s.sc, v: s.titular.color})), {fuente: fTit, unidad: 'hex', falta: 'ни одного измеренного недавнего заголовка'}),
+		contorno_color: metricaColor(titRec.map((s) => ({sc: s.sc, v: s.titular.contorno_color})), {fuente: fTit, unidad: 'hex', falta: 'ни одного измеренного недавнего заголовка'}),
+		sombra: titRec.length ? medida(red((100 * titRec.filter((s) => s.titular.sombra).length) / titRec.length, 1)!, titRec.length, fTit, {unidad: '% заголовков с тёмным ореолом на всех строках'}) : sinDato('ни одного измеренного недавнего заголовка', fTit),
 		ejemplos: titRec.slice(0, 6).map((s) => ({reel: s.sc, texto: s.titular.texto})),
 	};
 	const cfgTit: Record<string, unknown> = {};
@@ -984,90 +984,90 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	ponT('alto_mayuscula_px', numeroDe(titularMetricas.alto_mayuscula), 'titular.alto_mayuscula');
 	ponT('color', numeroOTexto(titularMetricas.color), 'titular.color');
 	const gros = numeroDe(titularMetricas.contorno_grosor);
-	ponT('borde_px', gros === null ? null : red(gros + CORRECCION_BORDE_TITULAR, 2), `titular.contorno_grosor + ${CORRECCION_BORDE_TITULAR} (el Chrome de Remotion lo dibuja más delgado; MEDICIONES_CAPAS.titular_borde)`);
+	ponT('borde_px', gros === null ? null : red(gros + CORRECCION_BORDE_TITULAR, 2), `titular.contorno_grosor + ${CORRECCION_BORDE_TITULAR} (Chrome у Remotion рисует её тоньше; MEDICIONES_CAPAS.titular_borde)`);
 	ponT('color_borde', numeroOTexto(titularMetricas.contorno_color), 'titular.contorno_color');
-	ponT('x', 540, 'centro del cuadro');
+	ponT('x', 540, 'центр кадра');
 	ponT('y', numeroDe(titularMetricas.y), 'titular.y');
 	ponT('interlineado_px', numeroDe(titularMetricas.interlineado), 'titular.interlineado');
 	const anchoTit = titularMetricas.ancho_max as Metrica;
-	ponT('ancho_max', typeof anchoTit.p90 === 'number' ? anchoTit.p90 : null, 'titular.ancho_max p90 entre reels (el renglón más ancho que usas; uno más largo se achica)');
+	ponT('ancho_max', typeof anchoTit.p90 === 'number' ? anchoTit.p90 : null, 'titular.ancho_max p90 между рилсами (самая широкая строка, которую вы используете; более длинная уменьшается)');
 	const pctSombra = numeroDe(titularMetricas.sombra);
-	if (pctSombra !== null) ponT('sombra', {activa: pctSombra >= 50}, `titular.sombra = ${pctSombra} % (≥ 50 % → con sombra)`);
+	if (pctSombra !== null) ponT('sombra', {activa: pctSombra >= 50}, `titular.sombra = ${pctSombra} % (≥ 50 % → с тенью)`);
 	const titular = {...titularMetricas, config: {...cfgTit, origen: origenTit}};
 
 	// ── Tarjetas.
 	const conTar = todos.filter((s) => s.tarjetas.medido);
 	const conTarN = conTar.filter((s) => s.tarjetas.n > 0);
 	const recTar = recientes.filter((s) => s.tarjetas.n > 0);
-	const fTarP = `${F.capas}; todos los reels medidos, ${POND}`;
+	const fTarP = `${F.capas}; все измеренные рилсы, ${POND}`;
 	const fTarR = `${F.capas}; ${RECIENTES}`;
 	const dens = (lista: readonly EstadisticasReel[], f: (s: EstadisticasReel) => number | null, unidad: string, d = 2, n?: (s: EstadisticasReel) => number) =>
-		metricaPorReel(vr(lista, f, n), {ponderar: true, fuente: fTarP, unidad, falta: 'ningún reel con tarjetas medidas', decimales: d, entreReels: true});
+		metricaPorReel(vr(lista, f, n), {ponderar: true, fuente: fTarP, unidad, falta: 'ни одного рилса с измеренными карточками', decimales: d, entreReels: true});
 	const lay = (f: (s: EstadisticasReel) => number | null, unidad: string, d = 1) =>
-		metricaPorReel(vr(recTar, f, (s) => s.tarjetas.n), {ponderar: false, fuente: fTarR, unidad, falta: 'ningún reel reciente con tarjetas', decimales: d, entreReels: true});
+		metricaPorReel(vr(recTar, f, (s) => s.tarjetas.n), {ponderar: false, fuente: fTarR, unidad, falta: 'ни одного недавнего рилса с карточками', decimales: d, entreReels: true});
 	const totT = (f: (s: EstadisticasReel) => number) => conTarN.reduce((a, s) => a + f(s), 0);
 	const tiposTotal: Record<string, number> = {};
 	for (const s of conTarN) for (const [k, v] of Object.entries(s.tarjetas.tipos)) tiposTotal[k] = (tiposTotal[k] ?? 0) + v;
 	const dispTotal: Record<string, number> = {vertical: 0, horizontal: 0, mixta: 0};
 	for (const s of conTarN) for (const [k, v] of Object.entries(s.tarjetas.disposiciones)) dispTotal[k] = (dispTotal[k] ?? 0) + v;
 	const nTarTotal = totT((s) => s.tarjetas.n);
-	const tarjetasPorMin = dens(conTar, (s) => s.tarjetas.por_min, 'tarjetas por minuto (los reels sin tarjetas cuentan como 0)', 2, (s) => s.tarjetas.n);
+	const tarjetasPorMin = dens(conTar, (s) => s.tarjetas.por_min, 'карточек в минуту (рилсы без карточек считаются как 0)', 2, (s) => s.tarjetas.n);
 	const tarjetasMetricas = {
 		por_minuto: tarjetasPorMin,
 		por_min: tarjetasPorMin,
 		duracion_s: {
-			p10: dens(conTarN, (s) => s.tarjetas.duracion.p10, 's (p10 de cada reel)', 3),
-			p50: dens(conTarN, (s) => s.tarjetas.duracion.p50, 's (p50 de cada reel)', 3),
-			p90: dens(conTarN, (s) => s.tarjetas.duracion.p90, 's (p90 de cada reel)', 3),
+			p10: dens(conTarN, (s) => s.tarjetas.duracion.p10, 'с (p10 каждого рилса)', 3),
+			p50: dens(conTarN, (s) => s.tarjetas.duracion.p50, 'с (p50 каждого рилса)', 3),
+			p90: dens(conTarN, (s) => s.tarjetas.duracion.p90, 'с (p90 каждого рилса)', 3),
 		},
 		centro_y: {
-			p10: lay((s) => s.tarjetas.centro_y.p10, 'px base 1920 (centro de la caja)'),
-			p50: lay((s) => s.tarjetas.centro_y.p50, 'px base 1920 (centro de la caja)'),
-			p90: lay((s) => s.tarjetas.centro_y.p90, 'px base 1920 (centro de la caja)'),
+			p10: lay((s) => s.tarjetas.centro_y.p10, 'px базы 1920 (центр рамки)'),
+			p50: lay((s) => s.tarjetas.centro_y.p50, 'px базы 1920 (центр рамки)'),
+			p90: lay((s) => s.tarjetas.centro_y.p90, 'px базы 1920 (центр рамки)'),
 		},
 		desfase_habla_cuadros: {
-			p10: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p10 : null), 'cuadros de 30 fps (aparición − inicio de la palabra que coincide; negativo = antes)', 1),
-			p50: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p50 : null), 'cuadros de 30 fps (aparición − inicio de la palabra que coincide; negativo = antes)', 1),
-			p90: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p90 : null), 'cuadros de 30 fps', 1),
+			p10: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p10 : null), 'кадры 30 fps (появление − начало совпавшего слова; отрицательное = раньше)', 1),
+			p50: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p50 : null), 'кадры 30 fps (появление − начало совпавшего слова; отрицательное = раньше)', 1),
+			p90: dens(conTarN, (s) => (s.tarjetas.n_desfase >= 3 ? s.tarjetas.desfase.p90 : null), 'кадры 30 fps', 1),
 		},
-		palabras_p50: dens(conTarN, (s) => s.tarjetas.palabras_p50, 'palabras por tarjeta', 1),
-		pct_literal: dens(conTarN, (s) => s.tarjetas.pct_literal, '% de tarjetas cuyo texto dijiste tal cual', 1),
-		pct_parafraseo: dens(conTarN, (s) => s.tarjetas.pct_parafraseo, '% de tarjetas que parafrasean lo dicho', 1),
-		pct_sin_coincidencia: dens(conTarN, (s) => s.tarjetas.pct_sin_coincidencia, '% de tarjetas sin palabra dicha en ±2 s', 1),
-		pct_con_digitos: dens(conTarN, (s) => s.tarjetas.pct_con_digitos, '% de tarjetas con dígitos', 1),
-		pct_numeros_en_digitos: dens(conTarN, (s) => s.tarjetas.pct_numeros_en_digitos, '% de tarjetas con un número dicho que lo ponen en dígitos', 1),
-		pct_en_listas: dens(conTarN, (s) => s.tarjetas.pct_en_listas, '% de tarjetas que van en una lista (varias a la vez)', 1),
-		listas_por_reel: dens(conTarN, (s) => s.tarjetas.n_listas, 'listas por reel', 1),
+		palabras_p50: dens(conTarN, (s) => s.tarjetas.palabras_p50, 'слов на карточку', 1),
+		pct_literal: dens(conTarN, (s) => s.tarjetas.pct_literal, '% карточек, текст которых вы произнесли дословно', 1),
+		pct_parafraseo: dens(conTarN, (s) => s.tarjetas.pct_parafraseo, '% карточек, пересказывающих сказанное', 1),
+		pct_sin_coincidencia: dens(conTarN, (s) => s.tarjetas.pct_sin_coincidencia, '% карточек без произнесённого слова в ±2 с', 1),
+		pct_con_digitos: dens(conTarN, (s) => s.tarjetas.pct_con_digitos, '% карточек с цифрами', 1),
+		pct_numeros_en_digitos: dens(conTarN, (s) => s.tarjetas.pct_numeros_en_digitos, '% карточек, где произнесённое число записано цифрами', 1),
+		pct_en_listas: dens(conTarN, (s) => s.tarjetas.pct_en_listas, '% карточек в списке (несколько сразу)', 1),
+		listas_por_reel: dens(conTarN, (s) => s.tarjetas.n_listas, 'списков на рилс', 1),
 		disposicion_listas: Object.values(dispTotal).reduce((a, b) => a + b, 0) > 0
-			? medida(dispTotal, Object.values(dispTotal).reduce((a, b) => a + b, 0), `${F.capas}; todas las listas de todos los reels`, {unidad: 'listas por disposición (vertical = una debajo de otra, horizontal = lado a lado, mixta = árbol: 1 arriba y varias abajo)', reels: conTarN.filter((s) => s.tarjetas.n_listas > 0).length})
-			: sinDato('ningún reel con listas de tarjetas', F.capas),
-		pct_grande: dens(conTarN, (s) => s.tarjetas.pct_grande, '% de tarjetas grandes (mayúscula ≥ 1.4 × la del reel)', 1),
-		pct_escritura: dens(conTarN, (s) => s.tarjetas.pct_escritura, '% que se escriben letra por letra', 1),
-		pct_emoji: dens(conTarN, (s) => s.tarjetas.pct_emoji, '% con emoji o ícono de color', 1),
-		pct_mayuscula_inicial: dens(conTarN, (s) => s.tarjetas.pct_mayuscula_inicial, '% que empiezan con mayúscula', 1),
-		pct_entrada_corte: dens(conTarN, (s) => s.tarjetas.pct_entrada_corte, '% que entran con corte seco', 1),
-		pct_salida_corte: dens(conTarN, (s) => s.tarjetas.pct_salida_corte, '% que salen con corte seco', 1),
-		tipos_total: nTarTotal ? medida(tiposTotal, nTarTotal, `${F.capas}; todas las tarjetas (heurística de lib/layers.ts → tipoDeTarjeta)`, {unidad: 'tarjetas por tipo de palabra', reels: conTarN.length}) : sinDato('ningún reel con tarjetas', F.capas),
+			? medida(dispTotal, Object.values(dispTotal).reduce((a, b) => a + b, 0), `${F.capas}; все списки всех рилсов`, {unidad: 'списки по раскладке (vertical = одна под другой, horizontal = рядом, mixta = дерево: 1 сверху и несколько снизу)', reels: conTarN.filter((s) => s.tarjetas.n_listas > 0).length})
+			: sinDato('ни одного рилса со списками карточек', F.capas),
+		pct_grande: dens(conTarN, (s) => s.tarjetas.pct_grande, '% крупных карточек (заглавная ≥ 1.4 × обычной в рилсе)', 1),
+		pct_escritura: dens(conTarN, (s) => s.tarjetas.pct_escritura, '% печатаемых по буквам', 1),
+		pct_emoji: dens(conTarN, (s) => s.tarjetas.pct_emoji, '% с эмодзи или цветной иконкой', 1),
+		pct_mayuscula_inicial: dens(conTarN, (s) => s.tarjetas.pct_mayuscula_inicial, '% начинающихся с заглавной', 1),
+		pct_entrada_corte: dens(conTarN, (s) => s.tarjetas.pct_entrada_corte, '% входящих резкой склейкой', 1),
+		pct_salida_corte: dens(conTarN, (s) => s.tarjetas.pct_salida_corte, '% уходящих резкой склейкой', 1),
+		tipos_total: nTarTotal ? medida(tiposTotal, nTarTotal, `${F.capas}; все карточки (эвристика lib/layers.ts → tipoDeTarjeta)`, {unidad: 'карточки по типу слова', reels: conTarN.length}) : sinDato('ни одного рилса с карточками', F.capas),
 		con_sfx: dens(conTarN, (s) => {
 			const ts = s.capas.filter((c) => c.clase === 'tarjeta' && c.sfx);
 			return ts.length ? red((100 * ts.filter((c) => c.sfx!.con_sfx).length) / ts.length, 1) : null;
-		}, '% de tarjetas con un SFX a ±3 cuadros de su aparición (sin corregir por azar)', 1),
-		alto_mayuscula: lay((s) => s.tarjetas.alto_mayuscula, 'px base (tarjetas normales: ni grandes ni en lista)'),
-		alto_caja_1_renglon: lay((s) => s.tarjetas.alto_caja_1, 'px base (1 renglón, no grandes)'),
+		}, '% карточек с SFX в ±3 кадрах от появления (без поправки на случайность)', 1),
+		alto_mayuscula: lay((s) => s.tarjetas.alto_mayuscula, 'px базы (обычные карточки: не крупные и не в списке)'),
+		alto_caja_1_renglon: lay((s) => s.tarjetas.alto_caja_1, 'px базы (1 строка, не крупные)'),
 		ancho_p50: lay((s) => s.tarjetas.ancho_p50, 'px base 1080'),
-		ancho_max_observado: lay((s) => s.tarjetas.ancho_max, 'px base 1080 (la tarjeta más ancha del reel)'),
-		pad_arriba: lay((s) => s.tarjetas.pad_arriba, 'px base (línea de mayúsculas → orilla de arriba, 1 renglón)'),
-		pad_abajo: lay((s) => s.tarjetas.pad_abajo, 'px base (línea base → orilla de abajo, 1 renglón)'),
+		ancho_max_observado: lay((s) => s.tarjetas.ancho_max, 'px базы 1080 (самая широкая карточка рилса)'),
+		pad_arriba: lay((s) => s.tarjetas.pad_arriba, 'px базы (линия заглавных → верхний край, 1 строка)'),
+		pad_abajo: lay((s) => s.tarjetas.pad_abajo, 'px базы (базовая линия → нижний край, 1 строка)'),
 		pad_lados: lay((s) => s.tarjetas.pad_lados, 'px base (tinta → orilla, izquierda/derecha)'),
 		radio: lay((s) => s.tarjetas.radio, 'px base'),
-		interlineado: lay((s) => s.tarjetas.interlineado, 'px base (alto de 2 renglones − alto de 1)'),
-		escala_grande: lay((s) => s.tarjetas.escala_grande, '× la mayúscula de las normales del reel', 3),
-		escala_lista: lay((s) => s.tarjetas.escala_lista, '× la mayúscula de las normales del reel', 3),
-		separacion_lista: lay((s) => s.tarjetas.separacion, 'px base (hueco entre filas de una lista)'),
-		peso_trazo: lay((s) => s.tarjetas.peso_trazo, 'trazo ÷ alto de mayúscula', 3),
-		color_caja: metricaColor(recTar.map((s) => ({sc: s.sc, v: s.tarjetas.color_caja})), {fuente: fTarR, unidad: 'hex (mediana en Lab)', falta: 'ningún reel reciente con tarjetas'}),
-		color_texto: metricaColor(recTar.map((s) => ({sc: s.sc, v: s.tarjetas.color_texto})), {fuente: fTarR, unidad: 'hex (mediana en Lab)', falta: 'ningún reel reciente con tarjetas'}),
-		n_tarjetas: nTarTotal ? medida(nTarTotal, conTarN.length, `${F.capas}; todos los reels medidos`, {unidad: 'tarjetas medidas en total'}) : sinDato('ningún reel con tarjetas', F.capas),
+		interlineado: lay((s) => s.tarjetas.interlineado, 'px базы (высота 2 строк − высота 1)'),
+		escala_grande: lay((s) => s.tarjetas.escala_grande, '× заглавная обычных карточек рилса', 3),
+		escala_lista: lay((s) => s.tarjetas.escala_lista, '× заглавная обычных карточек рилса', 3),
+		separacion_lista: lay((s) => s.tarjetas.separacion, 'px базы (зазор между рядами списка)'),
+		peso_trazo: lay((s) => s.tarjetas.peso_trazo, 'штрих ÷ высота заглавной', 3),
+		color_caja: metricaColor(recTar.map((s) => ({sc: s.sc, v: s.tarjetas.color_caja})), {fuente: fTarR, unidad: 'hex (медиана в Lab)', falta: 'ни одного недавнего рилса с карточками'}),
+		color_texto: metricaColor(recTar.map((s) => ({sc: s.sc, v: s.tarjetas.color_texto})), {fuente: fTarR, unidad: 'hex (медиана в Lab)', falta: 'ни одного недавнего рилса с карточками'}),
+		n_tarjetas: nTarTotal ? medida(nTarTotal, conTarN.length, `${F.capas}; все измеренные рилсы`, {unidad: 'всего измерено карточек'}) : sinDato('ни одного рилса с карточками', F.capas),
 	};
 	const cfgTar: Record<string, unknown> = {};
 	const origenTar: Record<string, string> = {};
@@ -1086,10 +1086,10 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	ponK('pad_arriba_px', numeroDe(tarjetasMetricas.pad_arriba), 'tarjetas.pad_arriba');
 	ponK('pad_abajo_px', numeroDe(tarjetasMetricas.pad_abajo), 'tarjetas.pad_abajo');
 	const padL = numeroDe(tarjetasMetricas.pad_lados);
-	ponK('pad_lados_px', padL === null ? null : red(padL - SANGRIA_TARJETA, 1), `tarjetas.pad_lados − ${SANGRIA_TARJETA} (sangría de las letras; src/style/layers.ts)`);
+	ponK('pad_lados_px', padL === null ? null : red(padL - SANGRIA_TARJETA, 1), `tarjetas.pad_lados − ${SANGRIA_TARJETA} (отступ букв; src/style/layers.ts)`);
 	ponK('radio_px', numeroDe(tarjetasMetricas.radio), 'tarjetas.radio');
 	ponK('interlineado_px', numeroDe(tarjetasMetricas.interlineado), 'tarjetas.interlineado');
-	ponK('x', 540, 'centro del cuadro (tus tarjetas van centradas)');
+	ponK('x', 540, 'центр кадра (ваши карточки по центру)');
 	ponK('y', numeroDe(tarjetasMetricas.centro_y.p50), 'tarjetas.centro_y.p50');
 	ponK('escala_grande', numeroDe(tarjetasMetricas.escala_grande), 'tarjetas.escala_grande');
 	ponK('escala_lista', numeroDe(tarjetasMetricas.escala_lista), 'tarjetas.escala_lista');
@@ -1099,21 +1099,21 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const desP50 = tarjetasMetricas.desfase_habla_cuadros.p50 as Metrica;
 	const desfaseS =
 		typeof desP50.valor === 'number'
-			? medida(red(desP50.valor / 30, 3)!, desP50.n, String(desP50.fuente), {unidad: 's (aparición de la tarjeta − inicio de tu palabra; negativo = antes)', de: 'tarjetas.desfase_habla_cuadros.p50 ÷ 30'})
-			: sinDato('sin tarjetas emparejadas con lo dicho', F.capas);
+			? medida(red(desP50.valor / 30, 3)!, desP50.n, String(desP50.fuente), {unidad: 'с (появление карточки − начало вашего слова; отрицательное = раньше)', de: 'tarjetas.desfase_habla_cuadros.p50 ÷ 30'})
+			: sinDato('нет карточек, сопоставленных со сказанным', F.capas);
 	const tarjetas = {...tarjetasMetricas, y: tarjetasMetricas.centro_y.p50, desfase_s: desfaseS, config: {...cfgTar, origen: origenTar}};
 
 	// ── Stickers.
 	const conOv = todos.filter((s) => s.stickers.medido);
 	const conSt = conOv.filter((s) => s.stickers.n > 0);
 	const recSt = recientes.filter((s) => s.stickers.n > 0);
-	const fStP = `${F.ov}; todos los reels medidos, ${POND}`;
+	const fStP = `${F.ov}; все измеренные рилсы, ${POND}`;
 	const fStR = `${F.ov}; ${RECIENTES}`;
 	const densO = (lista: readonly EstadisticasReel[], f: (s: EstadisticasReel) => number | null, unidad: string, d = 2, n?: (s: EstadisticasReel) => number) =>
-		metricaPorReel(vr(lista, f, n), {ponderar: true, fuente: fStP, unidad, falta: 'ningún reel con stickers medidos', decimales: d, entreReels: true});
+		metricaPorReel(vr(lista, f, n), {ponderar: true, fuente: fStP, unidad, falta: 'ни одного рилса с измеренными стикерами', decimales: d, entreReels: true});
 	const layS = (f: (s: EstadisticasReel) => number | null, unidad: string, d = 1) =>
-		metricaPorReel(vr(recSt, f, (s) => s.stickers.n), {ponderar: false, fuente: fStR, unidad, falta: 'ningún reel reciente con stickers', decimales: d, entreReels: true});
-	const stickersPorMin = densO(conOv, (s) => s.stickers.por_min, 'stickers por minuto (los reels sin stickers cuentan como 0)', 2, (s) => s.stickers.n);
+		metricaPorReel(vr(recSt, f, (s) => s.stickers.n), {ponderar: false, fuente: fStR, unidad, falta: 'ни одного недавнего рилса со стикерами', decimales: d, entreReels: true});
+	const stickersPorMin = densO(conOv, (s) => s.stickers.por_min, 'стикеров в минуту (рилсы без стикеров считаются как 0)', 2, (s) => s.stickers.n);
 	const stickersMetricas = {
 		por_minuto: stickersPorMin,
 		por_min: stickersPorMin,
@@ -1123,22 +1123,22 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 			p90: densO(conSt, (s) => s.stickers.duracion.p90, 's', 3),
 		},
 		ancho_px: {
-			p10: layS((s) => s.stickers.ancho.p10, 'px base 1080 (caja visible con su borde)', 0),
-			p50: layS((s) => s.stickers.ancho.p50, 'px base 1080 (caja visible con su borde)', 0),
-			p90: layS((s) => s.stickers.ancho.p90, 'px base 1080 (caja visible con su borde)', 0),
+			p10: layS((s) => s.stickers.ancho.p10, 'px базы 1080 (видимая рамка с обводкой)', 0),
+			p50: layS((s) => s.stickers.ancho.p50, 'px базы 1080 (видимая рамка с обводкой)', 0),
+			p90: layS((s) => s.stickers.ancho.p90, 'px базы 1080 (видимая рамка с обводкой)', 0),
 		},
-		centro_y: layS((s) => s.stickers.centro_y, 'px base 1920 (centro de la caja)', 0),
-		centro_x: layS((s) => s.stickers.centro_x, 'px base 1080 (centro de la caja)', 0),
+		centro_y: layS((s) => s.stickers.centro_y, 'px базы 1920 (центр рамки)', 0),
+		centro_x: layS((s) => s.stickers.centro_x, 'px базы 1080 (центр рамки)', 0),
 		pop: {
-			cuadros: layS((s) => (s.stickers.n_pop ? s.stickers.pop_cuadros_30 : null), 'cuadros de 30 fps del primer cuadro visible a escala 1 (medido a los fps nativos)', 2),
-			escala_inicial: layS((s) => (s.stickers.n_pop ? s.stickers.pop_escala_inicial : null), 'escala del primer cuadro visible', 3),
-			sobrepaso: layS((s) => (s.stickers.n_pop ? s.stickers.pop_sobrepaso : null), 'máximo de escala − 1 durante la entrada', 3),
+			cuadros: layS((s) => (s.stickers.n_pop ? s.stickers.pop_cuadros_30 : null), 'кадры 30 fps от первого видимого кадра до масштаба 1 (измерено на родных fps)', 2),
+			escala_inicial: layS((s) => (s.stickers.n_pop ? s.stickers.pop_escala_inicial : null), 'масштаб первого видимого кадра', 3),
+			sobrepaso: layS((s) => (s.stickers.n_pop ? s.stickers.pop_sobrepaso : null), 'максимум масштаба − 1 во время появления', 3),
 		},
 		con_sfx: densO(conSt, (s) => {
 			const ts = s.capas.filter((c) => c.clase === 'sticker' && c.sfx);
 			return ts.length ? red((100 * ts.filter((c) => c.sfx!.con_sfx).length) / ts.length, 1) : null;
-		}, '% de stickers con un SFX a ±3 cuadros de su aparición (sin corregir por azar; mínimo, ver nota)', 1),
-		n_stickers: conSt.length ? medida(conSt.reduce((a, s) => a + s.stickers.n, 0), conSt.length, `${F.ov}; todos los reels medidos`, {unidad: 'stickers medidos en total'}) : sinDato('ningún reel con stickers', F.ov),
+		}, '% стикеров с SFX в ±3 кадрах от появления (без поправки на случайность; минимум, см. заметку)', 1),
+		n_stickers: conSt.length ? medida(conSt.reduce((a, s) => a + s.stickers.n, 0), conSt.length, `${F.ov}; все измеренные рилсы`, {unidad: 'всего измерено стикеров'}) : sinDato('ни одного рилса со стикерами', F.ov),
 	};
 	const cfgSt: Record<string, unknown> = {};
 	const origenSt: Record<string, string> = {};
@@ -1150,14 +1150,14 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const popC = numeroDe(stickersMetricas.pop.cuadros);
 	const popE = numeroDe(stickersMetricas.pop.escala_inicial);
 	if (popC !== null && popC >= 1) {
-		ponS('entrada', 'pop', `stickers.pop.cuadros = ${popC} (≥ 1 cuadro de animación → pop)`);
+		ponS('entrada', 'pop', `stickers.pop.cuadros = ${popC} (≥ 1 кадра анимации → pop)`);
 		const cuadros = Math.round(popC) + 1;
 		const escala0 = popE === null ? null : red(Math.max(0, Math.min(0.95, (popE * cuadros - 1) / (cuadros - 1))), 3);
 		const op = MEDICIONES_CAPAS.sticker_pop_opacidad;
 		ponS(
 			'pop',
 			{cuadros, ...(escala0 === null ? {} : {escalaInicial: escala0}), opacidadInicial: op.valor, cuadrosOpacidad: 1},
-			`stickers.pop: cuadros = ${popC} + 1 (ParamsPop cuenta hasta el cuadro que ya vale 1); escalaInicial despejada de la escala del 1.er cuadro visible (${popE}); opacidad: MEDICIONES_CAPAS.sticker_pop_opacidad (n = ${op.n})`,
+			`stickers.pop: cuadros = ${popC} + 1 (ParamsPop считает до кадра, где уже 1); escalaInicial выведен из масштаба 1-го видимого кадра (${popE}); прозрачность: MEDICIONES_CAPAS.sticker_pop_opacidad (n = ${op.n})`,
 		);
 	}
 	ponS('salida', 'corte', `MEDICIONES_CAPAS.sticker_salida (${MEDICIONES_CAPAS.sticker_salida.valor}, n = ${MEDICIONES_CAPAS.sticker_salida.n})`);
@@ -1165,24 +1165,24 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const stickers = {...stickersMetricas, config: {...cfgSt, origen: origenSt}};
 
 	// ── Inserts.
-	const fIn = `${F.ov}; todos los reels medidos, ${POND}`;
+	const fIn = `${F.ov}; все измеренные рилсы, ${POND}`;
 	const conIns = conOv.filter((s) => s.inserts.n > 0);
 	const recInsT = recientes.filter((s) => s.inserts.n_tarjeta > 0);
-	const insertsPorMin = metricaPorReel(vr(conOv, (s) => s.inserts.por_min, (s) => s.inserts.n), {ponderar: true, fuente: fIn, unidad: 'inserts por minuto (tarjeta + pantalla completa)', falta: 'ningún reel con overlays medidos', entreReels: true});
+	const insertsPorMin = metricaPorReel(vr(conOv, (s) => s.inserts.por_min, (s) => s.inserts.n), {ponderar: true, fuente: fIn, unidad: 'вставок в минуту (в рамке + на весь экран)', falta: 'ни одного рилса с измеренными наложениями', entreReels: true});
 	const nInsT = conOv.reduce((a, s) => a + s.inserts.n_tarjeta, 0);
 	const nInsPC = conOv.reduce((a, s) => a + s.inserts.n_pantalla_completa, 0);
 	const inserts = {
 		por_minuto: insertsPorMin,
 		por_min: insertsPorMin,
-		secuencias_por_minuto: metricaPorReel(vr(conOv, (s) => s.inserts.secuencias_por_min), {ponderar: true, fuente: fIn, unidad: 'secuencias de inserts a pantalla completa por minuto (tomas pegadas = una)', falta: 'ningún reel con overlays medidos', entreReels: true}),
-		pct_pantalla_completa: nInsT + nInsPC ? medida(red((100 * nInsPC) / (nInsT + nInsPC), 1)!, conIns.length, `${F.ov}; todos los inserts de todos los reels`, {unidad: '% de inserts a pantalla completa (el resto va en tarjeta)', n_eventos: nInsT + nInsPC, pantalla_completa: nInsPC, tarjeta: nInsT}) : sinDato('ningún insert medido', F.ov),
+		secuencias_por_minuto: metricaPorReel(vr(conOv, (s) => s.inserts.secuencias_por_min), {ponderar: true, fuente: fIn, unidad: 'серий полноэкранных вставок в минуту (идущие подряд = одна)', falta: 'ни одного рилса с измеренными наложениями', entreReels: true}),
+		pct_pantalla_completa: nInsT + nInsPC ? medida(red((100 * nInsPC) / (nInsT + nInsPC), 1)!, conIns.length, `${F.ov}; все вставки всех рилсов`, {unidad: '% полноэкранных вставок (остальные в рамке)', n_eventos: nInsT + nInsPC, pantalla_completa: nInsPC, tarjeta: nInsT}) : sinDato('ни одной измеренной вставки', F.ov),
 		duracion_s: {
-			p10: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p10), {ponderar: true, fuente: fIn, unidad: 's (p10 de cada reel)', falta: 'ningún insert medido', decimales: 3, entreReels: true}),
-			p50: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p50), {ponderar: true, fuente: fIn, unidad: 's (p50 de cada reel)', falta: 'ningún insert medido', decimales: 3, entreReels: true}),
-			p90: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p90), {ponderar: true, fuente: fIn, unidad: 's (p90 de cada reel)', falta: 'ningún insert medido', decimales: 3, entreReels: true}),
+			p10: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p10), {ponderar: true, fuente: fIn, unidad: 'с (p10 каждого рилса)', falta: 'ни одной измеренной вставки', decimales: 3, entreReels: true}),
+			p50: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p50), {ponderar: true, fuente: fIn, unidad: 'с (p50 каждого рилса)', falta: 'ни одной измеренной вставки', decimales: 3, entreReels: true}),
+			p90: metricaPorReel(vr(conIns, (s) => s.inserts.duracion.p90), {ponderar: true, fuente: fIn, unidad: 'с (p90 каждого рилса)', falta: 'ни одной измеренной вставки', decimales: 3, entreReels: true}),
 		},
-		tarjeta_centro_y: metricaPorReel(vr(recInsT, (s) => s.inserts.tarjeta_centro_y), {ponderar: false, fuente: `${F.ov}; ${RECIENTES}`, unidad: 'px base 1920 (centro de los inserts en tarjeta)', falta: 'ningún insert en tarjeta en tus reels recientes', decimales: 0, entreReels: true}),
-		tarjeta_ancho: metricaPorReel(vr(recInsT, (s) => s.inserts.tarjeta_ancho), {ponderar: false, fuente: `${F.ov}; ${RECIENTES}`, unidad: 'px base 1080 (ancho de los inserts en tarjeta)', falta: 'ningún insert en tarjeta en tus reels recientes', decimales: 0, entreReels: true}),
+		tarjeta_centro_y: metricaPorReel(vr(recInsT, (s) => s.inserts.tarjeta_centro_y), {ponderar: false, fuente: `${F.ov}; ${RECIENTES}`, unidad: 'px базы 1920 (центр вставок в рамке)', falta: 'в ваших недавних рилсах нет вставок в рамке', decimales: 0, entreReels: true}),
+		tarjeta_ancho: metricaPorReel(vr(recInsT, (s) => s.inserts.tarjeta_ancho), {ponderar: false, fuente: `${F.ov}; ${RECIENTES}`, unidad: 'px базы 1080 (ширина вставок в рамке)', falta: 'в ваших недавних рилсах нет вставок в рамке', decimales: 0, entreReels: true}),
 		config: {} as Record<string, unknown>,
 	};
 	const yIns = numeroDe(inserts.tarjeta_centro_y);
@@ -1190,46 +1190,46 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	if (yIns !== null || wIns !== null) {
 		inserts.config = {
 			tarjeta: {x: 540, ...(yIns !== null ? {y: yIns} : {}), ...(wIns !== null ? {ancho_px: wIns} : {})},
-			origen: {'tarjeta.x': 'centro del cuadro', ...(yIns !== null ? {'tarjeta.y': 'inserts.tarjeta_centro_y'} : {}), ...(wIns !== null ? {'tarjeta.ancho_px': 'inserts.tarjeta_ancho'} : {})},
+			origen: {'tarjeta.x': 'центр кадра', ...(yIns !== null ? {'tarjeta.y': 'inserts.tarjeta_centro_y'} : {}), ...(wIns !== null ? {'tarjeta.ancho_px': 'inserts.tarjeta_ancho'} : {})},
 		};
 	}
 
 	// ── Zooms y efectos.
 	const conZ = todos.filter((s) => s.zooms.medido);
-	const zoomsPorMin = metricaPorReel(vr(conZ, (s) => s.zooms.por_min, (s) => s.zooms.confirmados), {ponderar: true, fuente: `${F.zooms}; todos los reels medidos, ${POND}`, unidad: 'zooms de edición por minuto (confirmados por el fondo)', falta: 'ningún reel con la cara medida a 30 fps', entreReels: true});
+	const zoomsPorMin = metricaPorReel(vr(conZ, (s) => s.zooms.por_min, (s) => s.zooms.confirmados), {ponderar: true, fuente: `${F.zooms}; все измеренные рилсы, ${POND}`, unidad: 'монтажных зумов в минуту (подтверждённых по фону)', falta: 'ни одного рилса с лицом, измеренным при 30 fps', entreReels: true});
 	const escalas = conZ.flatMap((s) => s.zooms.escalas);
 	const zooms = {
 		por_minuto: zoomsPorMin,
 		por_min: zoomsPorMin,
-		candidatos: conZ.length ? medida(conZ.reduce((a, s) => a + s.zooms.candidatos, 0), conZ.length, F.zooms, {unidad: 'saltos de tamaño de cara > 7 % (zoom o corte entre tomas)'}) : sinDato('ningún reel con la cara medida', F.zooms),
-		confirmados: conZ.length ? medida(conZ.reduce((a, s) => a + s.zooms.confirmados, 0), conZ.length, F.zooms, {unidad: 'zooms donde el fondo también crece o se encoge'}) : sinDato('ningún reel con la cara medida', F.zooms),
-		escala_p50: escalas.length ? medida(red(mediana(escalas.map((x) => (x >= 1 ? x : 1 / x))), 3)!, escalas.length, F.zooms, {unidad: 'escala del zoom (≥ 1)'}) : sinDato('ningún zoom de edición confirmado por el fondo en tus reels medidos', F.zooms),
+		candidatos: conZ.length ? medida(conZ.reduce((a, s) => a + s.zooms.candidatos, 0), conZ.length, F.zooms, {unidad: 'скачки размера лица > 7 % (зум или склейка дублей)'}) : sinDato('ни одного рилса с измеренным лицом', F.zooms),
+		confirmados: conZ.length ? medida(conZ.reduce((a, s) => a + s.zooms.confirmados, 0), conZ.length, F.zooms, {unidad: 'зумы, где фон тоже растёт или сжимается'}) : sinDato('ни одного рилса с измеренным лицом', F.zooms),
+		escala_p50: escalas.length ? medida(red(mediana(escalas.map((x) => (x >= 1 ? x : 1 / x))), 3)!, escalas.length, F.zooms, {unidad: 'масштаб зума (≥ 1)'}) : sinDato('в измеренных рилсах нет ни одного монтажного зума, подтверждённого фоном', F.zooms),
 	};
 	const conDes = todos.filter((s) => s.desenfoque.medido);
-	const desPorMin = metricaPorReel(vr(conDes, (s) => s.desenfoque.por_min, (s) => s.desenfoque.n), {ponderar: true, fuente: `${F.ov}; todos los reels medidos, ${POND}`, unidad: 'desenfoques de énfasis por minuto (nitidez < 50 % de su mediana)', falta: 'ningún reel con overlays medidos', entreReels: true});
+	const desPorMin = metricaPorReel(vr(conDes, (s) => s.desenfoque.por_min, (s) => s.desenfoque.n), {ponderar: true, fuente: `${F.ov}; все измеренные рилсы, ${POND}`, unidad: 'акцентных размытий в минуту (резкость < 50 % от медианы)', falta: 'ни одного рилса с измеренными наложениями', entreReels: true});
 	const efectos = {
 		desenfoque_por_minuto: desPorMin,
 		desenfoque_por_min: desPorMin,
-		desenfoque_duracion_s: metricaPorReel(vr(conDes.filter((s) => s.desenfoque.n > 0), (s) => s.desenfoque.duracion_p50), {ponderar: true, fuente: `${F.ov}; ${POND}`, unidad: 's', falta: 'ningún desenfoque medido', decimales: 3}),
+		desenfoque_duracion_s: metricaPorReel(vr(conDes.filter((s) => s.desenfoque.n > 0), (s) => s.desenfoque.duracion_p50), {ponderar: true, fuente: `${F.ov}; ${POND}`, unidad: 's', falta: 'ни одного измеренного размытия', decimales: 3}),
 	};
 
 	// ── SFX.
 	const conSfx = todos.filter((s) => s.sfx.medido);
-	const fSfx = `${F.onsets}; todos los reels medidos, ${POND}`;
+	const fSfx = `${F.onsets}; все измеренные рилсы, ${POND}`;
 	const probSil = metricaPorReel(vr(conSfx, (s) => s.sfx.prob_silencio, (s) => s.sfx.capas), {
 		ponderar: true,
-		fuente: `${fSfx}; corregido por azar`,
-		unidad: 'probabilidad de que una capa salga SIN sonido: 1 − (con SFX − al azar) / (1 − al azar), por reel',
-		falta: 'ningún reel con onsets y ≥ 3 capas',
+		fuente: `${fSfx}; с поправкой на случайность`,
+		unidad: 'вероятность, что слой появится БЕЗ звука: 1 − (с SFX − случайно) / (1 − случайно), по рилсу',
+		falta: 'ни одного рилса с онсетами и ≥ 3 слоями',
 		decimales: 3,
 		entreReels: true,
 	});
 	(probSil as Record<string, unknown>).nota = AVISO_POPS;
 	const probSilLimpio = metricaPorReel(vr(conSfx.filter((s) => s.sfx.lateral_limpio), (s) => s.sfx.prob_silencio, (s) => s.sfx.capas), {
 		ponderar: true,
-		fuente: `${fSfx}; corregido por azar; solo reels con el canal lateral limpio (tu voz al centro: el detector encuentra ~88 % de los SFX)`,
-		unidad: 'probabilidad de que una capa salga SIN sonido (control de calidad del detector)',
-		falta: 'ningún reel con el canal lateral limpio',
+		fuente: `${fSfx}; с поправкой на случайность; только рилсы с чистым боковым каналом (голос в центре: детектор находит ~88 % SFX)`,
+		unidad: 'вероятность, что слой появится БЕЗ звука (контроль качества детектора)',
+		falta: 'ни одного рилса с чистым боковым каналом',
 		decimales: 3,
 		entreReels: true,
 	});
@@ -1237,10 +1237,10 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const offs = conConfiables.length >= 10 ? conConfiables : conSfx.flatMap((s) => s.sfx.offsets_30);
 	// Arranque del SFX: [p25, p75] medidos; lo que lee el selector se queda dentro de la regla del plan (Fase 3: cada
 	// SFX arranca entre −2 y 0 cuadros de su primer cuadro visible). El rango crudo queda en offset_medido_cuadros.
-	const fOff = `${F.onsets}; ${conConfiables.length >= 10 ? 'onsets confiables (clic, tono, golpe o lateral)' : 'todos los onsets'}, eventos juntos`;
+	const fOff = `${F.onsets}; ${conConfiables.length >= 10 ? 'надёжные онсеты (клик, тон, удар или боковой канал)' : 'все онсеты'}, события вместе`;
 	const reelsOff = conSfx.filter((s) => s.sfx.offsets_30.length > 0).length;
-	let offsetMedido: Metrica = sinDato('menos de 5 capas con SFX medido', F.onsets);
-	let offsetMetrica: Metrica = sinDato('menos de 5 capas con SFX medido', F.onsets);
+	let offsetMedido: Metrica = sinDato('меньше 5 слоёв с измеренным SFX', F.onsets);
+	let offsetMetrica: Metrica = sinDato('меньше 5 слоёв с измеренным SFX', F.onsets);
 	if (offs.length >= 5) {
 		const a = Math.max(-6, Math.round(cuantil(offs, 0.25)!));
 		const b = Math.min(6, Math.max(a, Math.round(cuantil(offs, 0.75)!)));
@@ -1251,64 +1251,64 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 			p50: red(cuantil(offs, 0.5), 2),
 			p75: red(cuantil(offs, 0.75), 2),
 			p90: red(cuantil(offs, 0.9), 2),
-			nota: 'la ventana de emparejamiento es ±3 cuadros a los fps nativos (lo de afuera no se ve); si un mp4 no declara el retraso de su AAC (20–45 ms), el audio sale hasta 1 cuadro tarde: 1 cuadro de diferencia no es concluyente',
+			nota: 'окно сопоставления ±3 кадра на родных fps (что снаружи, не видно); если mp4 не указывает задержку своего AAC (20–45 мс), звук идёт до 1 кадра позже: разница в 1 кадр не показательна',
 		};
-		offsetMedido = medida([a, b], reelsOff, fOff, {unidad: 'cuadros de 30 fps que el SFX arranca respecto al primer cuadro visible de la capa: [p25, p75] redondeados (positivo = después)', ...extraOff});
+		offsetMedido = medida([a, b], reelsOff, fOff, {unidad: 'кадры 30 fps, на которые SFX начинается относительно первого видимого кадра слоя: [p25, p75] с округлением (положительное = позже)', ...extraOff});
 		const lo = Math.max(a, REGLA_OFFSET[0]);
 		const hi = Math.min(b, REGLA_OFFSET[1]);
 		offsetMetrica =
 			lo <= hi
 				? medida([lo, hi], reelsOff, fOff, {
-						unidad: `cuadros de 30 fps (lo que usa el selector): la parte de tu rango medido [${a}, ${b}] que cumple la regla del plan [${REGLA_OFFSET.join(', ')}]`,
+						unidad: `кадры 30 fps (их использует подборщик): часть вашего измеренного диапазона [${a}, ${b}], которая укладывается в правило плана [${REGLA_OFFSET.join(', ')}]`,
 						medido: [a, b],
 						...extraOff,
 					})
-				: sinDato(`tu rango medido [${a}, ${b}] cae fuera de la regla del plan [${REGLA_OFFSET.join(', ')}]: decide tú cuál manda`, fOff, {medido: [a, b], ...extraOff});
+				: sinDato(`ваш измеренный диапазон [${a}, ${b}] вне правила плана [${REGLA_OFFSET.join(', ')}]: решите, что главнее`, fOff, {medido: [a, b], ...extraOff});
 	}
 	const conNivel = todos.filter((s) => s.nivel.medido);
-	const fNiv = `${F.nivel}; todos los reels medidos, ${POND}`;
-	const nivelLu = metricaPorReel(vr(conNivel, (s) => s.nivel.lu.p50, (s) => s.nivel.n), {ponderar: true, fuente: fNiv, unidad: 'LU: sonoridad momentánea máx. del SFX (resta de potencias) − LUFS integrado de tu voz; p50 de cada reel', falta: 'ningún reel con SFX y voz medibles', decimales: 1, entreReels: true});
+	const fNiv = `${F.nivel}; все измеренные рилсы, ${POND}`;
+	const nivelLu = metricaPorReel(vr(conNivel, (s) => s.nivel.lu.p50, (s) => s.nivel.n), {ponderar: true, fuente: fNiv, unidad: 'LU: макс. кратковременная громкость SFX (разность мощностей) − интегральный LUFS вашего голоса; p50 каждого рилса', falta: 'ни одного рилса с измеримыми SFX и голосом', decimales: 1, entreReels: true});
 	const todosLu = conNivel.flatMap((s) => s.nivel.lus);
-	const nivelRms = metricaPorReel(vr(conNivel, (s) => s.nivel.db_rms_p50, (s) => s.nivel.dbs.length), {ponderar: true, fuente: fNiv, unidad: 'dB: RMS de 100 ms en el SFX (mezcla con tu voz) − mediana del RMS de 100 ms de tu voz; p50 de cada reel', falta: 'ningún reel con SFX y voz medibles', decimales: 1, entreReels: true});
-	(nivelRms as Record<string, unknown>).antes = 'la medición previa daba +4.7 y +10.2 dB (RMS de 100 ms, n = 2 SFX): esta la repite en todos tus reels medidos';
+	const nivelRms = metricaPorReel(vr(conNivel, (s) => s.nivel.db_rms_p50, (s) => s.nivel.dbs.length), {ponderar: true, fuente: fNiv, unidad: 'дБ: RMS 100 мс на SFX (вместе с голосом) − медиана RMS 100 мс вашего голоса; p50 каждого рилса', falta: 'ни одного рилса с измеримыми SFX и голосом', decimales: 1, entreReels: true});
+	(nivelRms as Record<string, unknown>).antes = 'прошлый замер давал +4.7 и +10.2 дБ (RMS 100 мс, n = 2 SFX): этот повторяет его на всех измеренных рилсах';
 	const variacion = cuantil(finitos(conNivel.map((s) => (s.nivel.lu.p90 !== null && s.nivel.lu.p10 !== null ? (s.nivel.lu.p90 - s.nivel.lu.p10) / 2 : null))), 0.5);
 	const luM = nivelLu as Metrica;
 	const ganancia: Metrica =
 		typeof luM.valor === 'number' && typeof luM.p10 === 'number' && typeof luM.p90 === 'number'
 			? medida([red(luM.p10, 1), red(luM.p90, 1)], luM.n, fNiv, {
-					unidad: 'LU respecto a tu voz (sonoridad momentánea máx. del SFX − LUFS integrado de la voz): [p10, p90] entre reels del centro de cada reel',
+					unidad: 'LU относительно вашего голоса (макс. кратковременная громкость SFX − интегральный LUFS голоса): [p10, p90] между рилсами по центру каждого рилса',
 					variacion_db: red(variacion ?? 0, 1),
 					centro: luM.valor,
-					nota: 'positivo = el SFX suena más fuerte que tu voz (así está en tus reels)',
+					nota: 'положительное = SFX громче вашего голоса (так в ваших рилсах)',
 				})
-			: sinDato('sin nivel de SFX medido', F.nivel);
+			: sinDato('уровень SFX не измерен', F.nivel);
 	// Rango de eventos por video para la simulación del selector: solo reels con alguna capa (un reel sin capas no
 	// tiene eventos que sonorizar).
 	const conCapas = todos.filter((s) => (s.sfx.eventos_por_video ?? 0) >= 1);
-	const nEv = metricaPorReel(vr(conCapas, (s) => s.sfx.eventos_por_video), {ponderar: true, fuente: `medido: tarjetas (medir-capas) + stickers e inserts (overlays) + zooms confirmados, por reel con alguna capa; ${POND}`, unidad: 'capas por video', falta: 'ningún reel con capas y overlays medidos', decimales: 0, entreReels: true});
+	const nEv = metricaPorReel(vr(conCapas, (s) => s.sfx.eventos_por_video), {ponderar: true, fuente: `medido: карточки (measure-layers) + стикеры и вставки (overlays) + подтверждённые зумы, по рилсам хотя бы с одним слоем; ${POND}`, unidad: 'слоёв на видео', falta: 'ни одного рилса с измеренными слоями и наложениями', decimales: 0, entreReels: true});
 	const nEvM = nEv as Metrica;
 	const eventosPorVideo: Metrica =
 		typeof nEvM.p10 === 'number' && typeof nEvM.p90 === 'number' && nEvM.p10 >= 1
-			? medida([Math.round(nEvM.p10), Math.round(nEvM.p90)], nEvM.n, String(nEvM.fuente), {unidad: 'capas por video: [p10, p90] entre reels con alguna capa', p50: nEvM.valor, sin_capas: todos.filter((s) => s.sfx.eventos_por_video === 0).map((s) => s.sc), por_reel: nEvM.por_reel})
-			: sinDato('ningún reel con capas medidas', String(nEvM.fuente));
+			? medida([Math.round(nEvM.p10), Math.round(nEvM.p90)], nEvM.n, String(nEvM.fuente), {unidad: 'слоёв на видео: [p10, p90] между рилсами хотя бы с одним слоем', p50: nEvM.valor, sin_capas: todos.filter((s) => s.sfx.eventos_por_video === 0).map((s) => s.sc), por_reel: nEvM.por_reel})
+			: sinDato('ни одного рилса с измеренными слоями', String(nEvM.fuente));
 	const fuentesTot: Record<string, Record<string, number>> = {};
 	for (const s of conSfx) for (const [clase, m] of Object.entries(s.sfx.fuentes_por_clase)) for (const [f, k] of Object.entries(m)) ((fuentesTot[clase] ??= {})[f] = (fuentesTot[clase][f] ?? 0) + k);
 	const sfx = {
 		prob_silencio: probSil,
 		prob_silencio_lateral_limpio: probSilLimpio,
-		pct_capas_con_sfx: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_con_sfx, (s) => s.sfx.capas), {ponderar: true, fuente: fSfx, unidad: '% de capas con un onset a ±3 cuadros de su aparición (sin corregir)', falta: 'ningún reel con onsets', decimales: 1, entreReels: true}),
-		pct_esperado_al_azar: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_azar), {ponderar: true, fuente: fSfx, unidad: '% del video a ±3 cuadros de algún onset (lo que coincidiría por azar)', falta: 'ningún reel con onsets', decimales: 1, entreReels: true}),
-		pct_capas_con_sfx_corregido: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_corregido), {ponderar: true, fuente: `${fSfx}; corregido por azar`, unidad: '% de capas con SFX después de quitar lo que coincidiría por azar', falta: 'ningún reel con onsets', decimales: 1, entreReels: true}),
+		pct_capas_con_sfx: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_con_sfx, (s) => s.sfx.capas), {ponderar: true, fuente: fSfx, unidad: '% слоёв с онсетом в ±3 кадрах от появления (без поправки)', falta: 'ни одного рилса с онсетами', decimales: 1, entreReels: true}),
+		pct_esperado_al_azar: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_azar), {ponderar: true, fuente: fSfx, unidad: '% видео в ±3 кадрах от какого-либо онсета (столько совпало бы случайно)', falta: 'ни одного рилса с онсетами', decimales: 1, entreReels: true}),
+		pct_capas_con_sfx_corregido: metricaPorReel(vr(conSfx, (s) => s.sfx.pct_corregido), {ponderar: true, fuente: `${fSfx}; с поправкой на случайность`, unidad: '% слоёв с SFX после вычета случайных совпадений', falta: 'ни одного рилса с онсетами', decimales: 1, entreReels: true}),
 		offset_cuadros: offsetMetrica,
 		offset_medido_cuadros: offsetMedido,
 		nivel_lu: nivelLu,
-		nivel_lu_eventos: todosLu.length ? medida(red(mediana(todosLu), 1)!, todosLu.length, `${F.nivel}; todos los SFX juntos`, {unidad: 'LU (cada SFX cuenta igual)', p10: red(cuantil(todosLu, 0.1), 1), p90: red(cuantil(todosLu, 0.9), 1), reels: conNivel.length}) : sinDato('sin SFX medibles', F.nivel),
+		nivel_lu_eventos: todosLu.length ? medida(red(mediana(todosLu), 1)!, todosLu.length, `${F.nivel}; все SFX вместе`, {unidad: 'LU (каждый SFX весит одинаково)', p10: red(cuantil(todosLu, 0.1), 1), p90: red(cuantil(todosLu, 0.9), 1), reels: conNivel.length}) : sinDato('нет измеримых SFX', F.nivel),
 		nivel_rms_db: nivelRms,
 		ganancia_db: ganancia,
 		eventos_por_video: eventosPorVideo,
-		huecos_entre_sfx_s: metricaPorReel(vr(conSfx, (s) => s.sfx.huecos_p50), {ponderar: true, fuente: fSfx, unidad: 's entre apariciones con sonido (p50 de cada reel)', falta: 'ningún reel con 2 o más capas con sonido', decimales: 2}),
-		fuentes_de_onset_por_clase: Object.keys(fuentesTot).length ? medida(fuentesTot, conSfx.length, `${F.onsets}; todos los SFX emparejados`, {unidad: 'cuántos SFX vio cada detector, por clase de capa (pista de qué suena, no la categoría)'}) : sinDato('sin SFX emparejados', F.onsets),
-		categorias_por_tipo: sinDato('qué SFX (pop, clic, whoosh…) usas en cada tipo de capa necesita escucharlos o la semántica de Gemini, que cuesta y necesita tu sí: el selector sigue con su mapeo supuesto', 'N/A (semántica)'),
+		huecos_entre_sfx_s: metricaPorReel(vr(conSfx, (s) => s.sfx.huecos_p50), {ponderar: true, fuente: fSfx, unidad: 'с между появлениями со звуком (p50 каждого рилса)', falta: 'ни одного рилса с 2 и более слоями со звуком', decimales: 2}),
+		fuentes_de_onset_por_clase: Object.keys(fuentesTot).length ? medida(fuentesTot, conSfx.length, `${F.onsets}; все сопоставленные SFX`, {unidad: 'сколько SFX увидел каждый детектор, по классу слоя (подсказка, что звучит, а не категория)'}) : sinDato('нет сопоставленных SFX', F.onsets),
+		categorias_por_tipo: sinDato('какие SFX (pop, клик, whoosh…) вы используете на каждом типе слоя, можно узнать, только прослушав их или через семантику Gemini, которая стоит денег и требует вашего «да»: подборщик остаётся на предполагаемом сопоставлении', 'N/A (семантика)'),
 	};
 
 	// ── Cortes y encuadre (de otras piezas).
@@ -1317,28 +1317,28 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 
 	// ── Zona UI (recientes): envolvente de tus capas por reel → p10 de arriba/izquierda y p90 de abajo/derecha.
 	const recZona = recientes.filter((s) => s.zona);
-	const fZona = `medido: envolvente de titular, subtítulos, tarjetas, stickers e inserts en tarjeta de cada reel; ${RECIENTES}`;
+	const fZona = `medido: огибающая заголовка, субтитров, карточек, стикеров и вставок в рамке каждого рилса; ${RECIENTES}`;
 	const zona = (f: (c: Caja) => number, p: number, unidad: string) => {
 		const v = recZona.map((s) => ({sc: s.sc, v: f(s.zona!), w: 1}));
-		if (!v.length) return sinDato('ningún reel reciente con capas medidas', fZona);
+		if (!v.length) return sinDato('ни одного недавнего рилса с измеренными слоями', fZona);
 		return medida(red(cuantil(v.map((x) => x.v), p), 1)!, v.length, fZona, {unidad, mediana: red(mediana(v.map((x) => x.v)), 1), min: red(Math.min(...v.map((x) => x.v)), 1), max: red(Math.max(...v.map((x) => x.v)), 1), por_reel: Object.fromEntries(v.map((x) => [x.sc, x.v]))});
 	};
 	const zona_ui = {
-		arriba: zona((c) => c.y0, 0.1, 'px base 1920: p10 entre reels del borde de arriba de tus capas (el titular)'),
-		abajo: zona((c) => c.y1, 0.9, 'px base 1920: p90 entre reels del borde de abajo de tus capas (los subtítulos)'),
-		izquierda: zona((c) => c.x0, 0.1, 'px base 1080: p10 entre reels del borde izquierdo de tus capas'),
-		derecha: zona((c) => c.x1, 0.9, 'px base 1080: p90 entre reels del borde derecho de tus capas'),
-		guia_meta: supuesto({arriba: 268.8, abajo: 1248, izquierda: 64.8, derecha: 1015.2}, 'guía de Meta para Reels: 14 % arriba, 35 % abajo, 6 % a los lados', 'es la guía externa: solo se usa donde lo medido sea N/A'),
+		arriba: zona((c) => c.y0, 0.1, 'px базы 1920: p10 между рилсами для верхнего края ваших слоёв (заголовок)'),
+		abajo: zona((c) => c.y1, 0.9, 'px базы 1920: p90 между рилсами для нижнего края ваших слоёв (субтитры)'),
+		izquierda: zona((c) => c.x0, 0.1, 'px базы 1080: p10 между рилсами для левого края ваших слоёв'),
+		derecha: zona((c) => c.x1, 0.9, 'px базы 1080: p90 между рилсами для правого края ваших слоёв'),
+		guia_meta: supuesto({arriba: 268.8, abajo: 1248, izquierda: 64.8, derecha: 1015.2}, 'руководство Meta для Reels: 14 % сверху, 35 % снизу, 6 % по бокам', 'это внешнее руководство: используется только там, где измеренное — N/A'),
 	};
 
 	// ── Tapa la cabeza (frecuencia: todos, ponderado).
 	const conCab = todos.filter((s) => s.cabeza.medido);
-	const fCab = `${F.cara}; todos los reels medidos, ${POND}`;
+	const fCab = `${F.cara}; все измеренные рилсы, ${POND}`;
 	const tapaP = (p: number) => {
 		const v = conCab.map((s) => ({v: s.cabeza.inserts_tapan ?? NaN, w: s.peso}));
 		const ok = v.filter((x) => Number.isFinite(x.v));
-		if (!ok.length) return sinDato('ningún reel con face.json y overlays medidos', F.cara);
-		return medida(red(cuantilPonderado(ok, p), 2)!, ok.length, fCab, {unidad: `inserts en tarjeta que tapan tu cabeza por reel (p${Math.round(p * 100)} entre reels)`, sin_ponderar: red(cuantil(ok.map((x) => x.v), p), 2), por_reel: Object.fromEntries(conCab.map((s) => [s.sc, s.cabeza.inserts_tapan]))});
+		if (!ok.length) return sinDato('ни одного рилса с измеренными face.json и наложениями', F.cara);
+		return medida(red(cuantilPonderado(ok, p), 2)!, ok.length, fCab, {unidad: `вставок в рамке, закрывающих вашу голову, на рилс (p${Math.round(p * 100)} между рилсами)`, sin_ponderar: red(cuantil(ok.map((x) => x.v), p), 2), por_reel: Object.fromEntries(conCab.map((s) => [s.sc, s.cabeza.inserts_tapan]))});
 	};
 	const tapanTot: Record<string, number> = {tarjeta: 0, sticker: 0, insert: 0};
 	for (const s of conCab) for (const [k, v] of Object.entries(s.cabeza.tapan)) tapanTot[k] += v;
@@ -1348,34 +1348,34 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const tapa_cabeza = {
 		p50: tapaP(0.5),
 		p90: tapaP(0.9),
-		por_clase: conCab.length ? medida(tapanTot, conCab.length, `${F.cara}; todas las capas de todos los reels`, {unidad: 'capas que se enciman con la caja de tu cabeza (borde de arriba sobre la barbilla y ≥ 20 % de traslape horizontal)'}) : sinDato('ningún reel con cara medida', F.cara),
+		por_clase: conCab.length ? medida(tapanTot, conCab.length, `${F.cara}; все слои всех рилсов`, {unidad: 'слои, перекрывающие рамку вашей головы (верхний край выше подбородка и ≥ 20 % перекрытия по горизонтали)'}) : sinDato('ни одного рилса с измеренным лицом', F.cara),
 	};
 	const cabeza = {
-		margen_barbilla_px: sobre.length >= 5 ? medida(red(cuantil(sobre, 0.1), 1)!, recientes.filter((s) => s.cabeza.sobre_barbilla.length).length, `${F.cara}; stickers y tarjetas que NO tapan la cabeza; ${RECIENTES}`, {unidad: 'px base: borde de arriba de la capa − barbilla más baja de su ventana (p10 de todas las capas)', p50: red(cuantil(sobre, 0.5), 1), p90: red(cuantil(sobre, 0.9), 1), n_eventos: sobre.length}) : sinDato('menos de 5 capas con cara medida en tus reels recientes', F.cara),
-		margen_plan: supuesto(60, 'plan, Fase 3: borde de arriba ≥ barbilla máx + 60 px', 'compáralo con margen_barbilla_px: es lo que de verdad dejas en tus reels'),
+		margen_barbilla_px: sobre.length >= 5 ? medida(red(cuantil(sobre, 0.1), 1)!, recientes.filter((s) => s.cabeza.sobre_barbilla.length).length, `${F.cara}; стикеры и карточки, которые НЕ закрывают голову; ${RECIENTES}`, {unidad: 'px базы: верхний край слоя − самый низкий подбородок за его время (p10 всех слоёв)', p50: red(cuantil(sobre, 0.5), 1), p90: red(cuantil(sobre, 0.9), 1), n_eventos: sobre.length}) : sinDato('меньше 5 слоёв с измеренным лицом в ваших недавних рилсах', F.cara),
+		margen_plan: supuesto(60, 'план, этап 3: верхний край ≥ макс. подбородок + 60 px', 'сравните с margen_barbilla_px: столько вы на самом деле оставляете в своих рилсах'),
 		margen_boca_px: sobreBoca.length >= 5
-			? medida(red(cuantil(sobreBoca, 0.1), 1)!, recBoca.length, `${F.cara}; stickers y tarjetas a la altura de tu cabeza; ${RECIENTES}`, {
-					unidad: 'px base: borde de arriba de la capa − boca más baja de su ventana (p10 de todas las capas; negativo = tapa la boca)',
+			? medida(red(cuantil(sobreBoca, 0.1), 1)!, recBoca.length, `${F.cara}; стикеры и карточки на уровне вашей головы; ${RECIENTES}`, {
+					unidad: 'px базы: верхний край слоя − самый низкий рот за его время (p10 всех слоёв; отрицательное = закрывает рот)',
 					p50: red(cuantil(sobreBoca, 0.5), 1),
 					p90: red(cuantil(sobreBoca, 0.9), 1),
 					n_eventos: sobreBoca.length,
-					boca: `${recBoca.filter((s) => s.cabeza.boca_medida).length} de ${recBoca.length} reels con la boca medida (labios de Vision); en los demás se estima con barbilla − 0.18 × alto de la cara`,
+					boca: `${recBoca.filter((s) => s.cabeza.boca_medida).length} из ${recBoca.length} рилсов с измеренным ртом (губы по Vision); в остальных оценка как подбородок − 0.18 × высота лица`,
 				})
-			: sinDato('menos de 5 capas con cara medida en tus reels recientes', F.cara),
+			: sinDato('меньше 5 слоёв с измеренным лицом в ваших недавних рилсах', F.cara),
 		pct_capas_tapan_boca: sobreBoca.length >= 5
-			? medida(red((100 * sobreBoca.filter((v) => v < 0).length) / sobreBoca.length, 1)!, recBoca.length, `${F.cara}; ${RECIENTES}`, {unidad: '% de stickers y tarjetas cuyo borde de arriba sube sobre tu boca (la zona protegida del director)', n_eventos: sobreBoca.length})
-			: sinDato('menos de 5 capas con cara medida en tus reels recientes', F.cara),
+			? medida(red((100 * sobreBoca.filter((v) => v < 0).length) / sobreBoca.length, 1)!, recBoca.length, `${F.cara}; ${RECIENTES}`, {unidad: '% стикеров и карточек, чей верхний край поднимается выше вашего рта (защищённая зона режиссёра)', n_eventos: sobreBoca.length})
+			: sinDato('меньше 5 слоёв с измеренным лицом в ваших недавних рилсах', F.cara),
 	};
 
 	// ── Ritmo (todos, ponderado).
 	const conRitmo = todos.filter((s) => s.ritmo.gancho !== null);
-	const fRit = `medido: tarjetas + stickers + inserts que APARECEN en cada tramo, por reel; todos los reels medidos, ${POND}`;
-	const rit = (f: (s: EstadisticasReel) => number | null, unidad: string) => metricaPorReel(vr(conRitmo, f), {ponderar: true, fuente: fRit, unidad, falta: 'ningún reel con capas y overlays medidos (y de más de 8 s)', decimales: 2, entreReels: true});
+	const fRit = `medido: карточки + стикеры + вставки, которые ПОЯВЛЯЮТСЯ в каждом отрезке, по рилсам; все измеренные рилсы, ${POND}`;
+	const rit = (f: (s: EstadisticasReel) => number | null, unidad: string) => metricaPorReel(vr(conRitmo, f), {ponderar: true, fuente: fRit, unidad, falta: 'ни одного рилса с измеренными слоями и наложениями (и длиннее 8 с)', decimales: 2, entreReels: true});
 	const ritmo = {
-		gancho: {capas_por_min: rit((s) => s.ritmo.gancho, `capas por minuto en 0–${GANCHO_S} s`), desde_s: 0, hasta_s: GANCHO_S},
-		cuerpo: {capas_por_min: rit((s) => s.ritmo.cuerpo, `capas por minuto entre ${GANCHO_S} s y el final − ${CIERRE_S} s`)},
-		cierre: {capas_por_min: rit((s) => s.ritmo.cierre, `capas por minuto en los últimos ${CIERRE_S} s`)},
-		primera_capa_s: rit((s) => s.ritmo.primera_capa_s, 's hasta que aparece la primera capa'),
+		gancho: {capas_por_min: rit((s) => s.ritmo.gancho, `слоёв в минуту в 0–${GANCHO_S} с`), desde_s: 0, hasta_s: GANCHO_S},
+		cuerpo: {capas_por_min: rit((s) => s.ritmo.cuerpo, `слоёв в минуту от ${GANCHO_S} с до конца − ${CIERRE_S} с`)},
+		cierre: {capas_por_min: rit((s) => s.ritmo.cierre, `слоёв в минуту в последние ${CIERRE_S} с`)},
+		primera_capa_s: rit((s) => s.ritmo.primera_capa_s, 'с до появления первого слоя'),
 	};
 
 	// ── Densidades (alias para el director).
@@ -1385,14 +1385,14 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 		inserts_por_min: insertsPorMin,
 		zooms_por_min: zoomsPorMin,
 		desenfoque_por_min: desPorMin,
-		capas_por_min: metricaPorReel(vr(todos.filter((s) => s.tarjetas.medido && s.stickers.medido), (s) => (s.duracion_s ? red((s.capas.length / s.duracion_s) * 60, 2) : null)), {ponderar: true, fuente: `medido: tarjetas + stickers + inserts por reel; ${POND}`, unidad: 'capas por minuto', falta: 'ningún reel con capas y overlays medidos', entreReels: true}),
-		sfx_por_min: metricaPorReel(vr(conSfx, (s) => (s.duracion_s ? red((s.sfx.con_sfx / s.duracion_s) * 60, 2) : null)), {ponderar: true, fuente: fSfx, unidad: 'capas con SFX por minuto (sin corregir por azar)', falta: 'ningún reel con onsets', entreReels: true}),
+		capas_por_min: metricaPorReel(vr(todos.filter((s) => s.tarjetas.medido && s.stickers.medido), (s) => (s.duracion_s ? red((s.capas.length / s.duracion_s) * 60, 2) : null)), {ponderar: true, fuente: `medido: карточки + стикеры + вставки по рилсам; ${POND}`, unidad: 'слоёв в минуту', falta: 'ни одного рилса с измеренными слоями и наложениями', entreReels: true}),
+		sfx_por_min: metricaPorReel(vr(conSfx, (s) => (s.duracion_s ? red((s.sfx.con_sfx / s.duracion_s) * 60, 2) : null)), {ponderar: true, fuente: fSfx, unidad: 'слоёв с SFX в минуту (без поправки на случайность)', falta: 'ни одного рилса с онсетами', entreReels: true}),
 	};
 
 	// ── Textos: mínimo por palabra (lo medido manda sobre BRAG).
 	const textos = {
-		min_por_palabra_s: metricaPorReel(vr(conTarN, (s) => s.tarjetas.min_por_palabra_p10, (s) => s.tarjetas.n), {ponderar: true, fuente: `${F.capas}; p10 de (duración ÷ palabras) de las tarjetas de cada reel; ${POND}`, unidad: 's por palabra que dejas un texto en pantalla (lo mínimo que usas)', falta: 'ningún reel con tarjetas', decimales: 3, entreReels: true}),
-		min_por_palabra_brag: supuesto(0.3, 'BRAG: ~0.3 s por palabra leída', 'regla externa: solo si tus reels no lo traen medido'),
+		min_por_palabra_s: metricaPorReel(vr(conTarN, (s) => s.tarjetas.min_por_palabra_p10, (s) => s.tarjetas.n), {ponderar: true, fuente: `${F.capas}; p10 от (длительность ÷ слова) карточек каждого рилса; ${POND}`, unidad: 'с на слово, которые текст остаётся на экране (ваш минимум)', falta: 'ни одного рилса с карточками', decimales: 3, entreReels: true}),
+		min_por_palabra_brag: supuesto(0.3, 'BRAG: ~0.3 с на прочитанное слово', 'внешнее правило: только если в ваших рилсах это не измерено'),
 	};
 
 	// ── Resaltado.
@@ -1400,48 +1400,48 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	for (const s of subsOk) for (const [k, v] of Object.entries(s.subs.resaltado_modos)) modos[k] = (modos[k] ?? 0) + v;
 	const resaltado = {
 		pct: subtitulosMetricas.resaltado,
-		modos: subsOk.length ? medida(modos, subsOk.length, fSub, {unidad: 'subtítulos con resaltado por modo (color, peso, escala)'}) : sinDato(faltaRec, fSub),
+		modos: subsOk.length ? medida(modos, subsOk.length, fSub, {unidad: 'субтитры с выделением по способу (цвет, вес, масштаб)'}) : sinDato(faltaRec, fSub),
 		config: {activo: resPct !== null && resPct >= 5},
-		pregunta: resPct !== null && resPct < 5 ? 'En tus reels recientes casi no hay palabras resaltadas en los subtítulos. Tú dijiste "resalto las palabras como con bold": ¿lo enciendo (más peso en la palabra clave) o lo dejo apagado como en tus reels?' : null,
+		pregunta: resPct !== null && resPct < 5 ? 'В ваших недавних рилсах в субтитрах почти нет выделенных слов. Вы говорили «выделяю слова как жирным»: включить (больше веса у ключевого слова) или оставить выключенным, как в ваших рилсах?' : null,
 	};
 
 	// ── Supuestos externos (nunca como medidos).
 	const supuestos = {
 		brag: {
-			gancho_s: supuesto(2, 'BRAG: hook en 2 s', 'regla externa para el titular y los inserts de lanzamiento; no se mide en tus reels'),
-			por_palabra_s: supuesto(0.3, 'BRAG: ~0.3 s por palabra leída', 'tus tarjetas mandan (textos.min_por_palabra_s)'),
-			entrada: supuesto('entra rápido y se queda', 'BRAG', 'regla de estilo externa, solo para sus insertos'),
+			gancho_s: supuesto(2, 'BRAG: крючок за 2 с', 'внешнее правило для заголовка и вставок-запусков; в ваших рилсах не измеряется'),
+			por_palabra_s: supuesto(0.3, 'BRAG: ~0.3 с на прочитанное слово', 'главнее ваши карточки (textos.min_por_palabra_s)'),
+			entrada: supuesto('входит быстро и остаётся', 'BRAG', 'внешнее правило стиля, только для их вставок'),
 		},
 		zoom_demos: {
-			entra_antes_ms: supuesto([400, 500], 'plan, Fase 5: el zoom de las demos entra 400–500 ms antes del evento', 'no hay demos tuyas medidas'),
-			se_mantiene_s: supuesto([1, 1.5], 'plan, Fase 5', 'no hay demos tuyas medidas'),
-			escala: supuesto('clamp(0.7·min(viewW/boxW, viewH/boxH), 1, 2.5)', 'plan, Fase 5', 'no hay demos tuyas medidas'),
+			entra_antes_ms: supuesto([400, 500], 'план, этап 5: зум демо начинается за 400–500 мс до события', 'ваших демо не измерено'),
+			se_mantiene_s: supuesto([1, 1.5], 'plan, Fase 5', 'ваших демо не измерено'),
+			escala: supuesto('clamp(0.7·min(viewW/boxW, viewH/boxH), 1, 2.5)', 'plan, Fase 5', 'ваших демо не измерено'),
 		},
-		franja_margen_px: supuesto(20, 'plan, layout: margen entre las capas y la franja de subtítulos', 'no se midió el aire que dejas sobre los subtítulos'),
+		franja_margen_px: supuesto(20, 'план, раскладка: отступ между слоями и полосой субтитров', 'воздух, который вы оставляете над субтитрами, не измерен'),
 	};
 
 	// ── Comparación de grupos (hipótesis).
 	const grupos = ['top', 'recientes', 'resto'] as const;
 	const comparacion: Record<string, unknown> = {
-		nota: 'HIPÓTESIS: medianas simples por grupo con n chico; no prueba que algo cause más vistas. "recientes" incluye los reels medidos antes (jul–sep, 1440p) además de los 10 de la muestra.',
+		nota: 'ГИПОТЕЗА: простые медианы по группам с малым n; это не доказывает, что что-то даёт больше просмотров. "recientes" включает рилсы, измеренные раньше (июль–сентябрь, 1440p), а не только 10 из выборки.',
 	};
 	for (const g of grupos) {
 		const sg = todos.filter((s) => s.grupo === g);
 		const m = (f: (s: EstadisticasReel) => number | null, unidad: string, d = 2) =>
-			metricaPorReel(sg.map((s) => ({sc: s.sc, v: f(s), w: 1})), {ponderar: false, fuente: `medido; grupo "${g}" (mediana simple)`, unidad, falta: `ningún reel del grupo ${g} con este dato`, decimales: d});
+			metricaPorReel(sg.map((s) => ({sc: s.sc, v: f(s), w: 1})), {ponderar: false, fuente: `medido; группа "${g}" (простая медиана)`, unidad, falta: `ни в одном рилсе группы ${g} это не измерено`, decimales: d});
 		comparacion[g] = {
 			reels: sg.length,
-			tarjetas_por_min: m((s) => s.tarjetas.por_min, 'tarjetas por minuto'),
-			stickers_por_min: m((s) => s.stickers.por_min, 'stickers por minuto'),
-			inserts_por_min: m((s) => s.inserts.por_min, 'inserts por minuto'),
-			capas_por_min: m((s) => (s.duracion_s && s.tarjetas.medido && s.stickers.medido ? red((s.capas.length / s.duracion_s) * 60, 2) : null), 'capas por minuto'),
-			pct_capas_con_sfx: m((s) => s.sfx.pct_corregido, '% de capas con SFX (corregido por azar)', 1),
-			prob_silencio: m((s) => s.sfx.prob_silencio, 'probabilidad de capa sin SFX', 3),
-			nivel_lu: m((s) => s.nivel.lu.p50, 'LU del SFX respecto a tu voz', 1),
+			tarjetas_por_min: m((s) => s.tarjetas.por_min, 'карточек в минуту'),
+			stickers_por_min: m((s) => s.stickers.por_min, 'стикеров в минуту'),
+			inserts_por_min: m((s) => s.inserts.por_min, 'вставок в минуту'),
+			capas_por_min: m((s) => (s.duracion_s && s.tarjetas.medido && s.stickers.medido ? red((s.capas.length / s.duracion_s) * 60, 2) : null), 'слоёв в минуту'),
+			pct_capas_con_sfx: m((s) => s.sfx.pct_corregido, '% слоёв с SFX (с поправкой на случайность)', 1),
+			prob_silencio: m((s) => s.sfx.prob_silencio, 'вероятность слоя без SFX', 3),
+			nivel_lu: m((s) => s.nivel.lu.p50, 'LU SFX относительно вашего голоса', 1),
 			pct_con_titular: sg.some((s) => s.titular.medido)
-				? medida(pct(sg.filter((s) => s.titular.presente).length, sg.filter((s) => s.titular.medido).length)!, sg.filter((s) => s.titular.medido).length, `medido; grupo "${g}"`, {unidad: '% de reels con titular'})
-				: sinDato(`ningún reel del grupo ${g} con el titular medido`, `medido; grupo "${g}"`),
-			puntaje_p50: m((s) => s.puntaje, 'puntaje del corpus', 2),
+				? medida(pct(sg.filter((s) => s.titular.presente).length, sg.filter((s) => s.titular.medido).length)!, sg.filter((s) => s.titular.medido).length, `medido; grupo "${g}"`, {unidad: '% рилсов с заголовком'})
+				: sinDato(`ни в одном рилсе группы ${g} заголовок не измерен`, `medido; grupo "${g}"`),
+			puntaje_p50: m((s) => s.puntaje, 'оценка корпуса', 2),
 		};
 	}
 
@@ -1453,13 +1453,13 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const esperado = extra.dueno ?? c.dueno;
 	const delDueno = c.dueno.username.toLowerCase() === esperado.username.toLowerCase() && (esperado.id === null || c.dueno.id === esperado.id);
 	const otraCuenta = delDueno ? c.reels.filter((r) => r.mp4 !== null && /comp_|competid/i.test(r.mp4)).length : c.reels.length;
-	const top10 = c.top10.map((t) => ({rank: t.rank, shortCode: t.shortCode, puntaje: t.puntaje, mp4_local: !!t.mp4 && extra.mp4Existe(t.mp4), falta: t.mp4 && extra.mp4Existe(t.mp4) ? null : (t.falta ?? 'sin mp4 local')}));
+	const top10 = c.top10.map((t) => ({rank: t.rank, shortCode: t.shortCode, puntaje: t.puntaje, mp4_local: !!t.mp4 && extra.mp4Existe(t.mp4), falta: t.mp4 && extra.mp4Existe(t.mp4) ? null : (t.falta ?? 'нет локального mp4')}));
 	const corpus = {
-		reels: medida(c.reels.length, c.reels.length, 'style/corpus.json (tools/style/corpus.ts)', {unidad: 'shortCodes tuyos', repetidos}),
-		de_otra_cuenta: medida(otraCuenta, c.reels.length, `style/corpus.json: dueño ${esperado.username}${esperado.id ? ` / ${esperado.id}` : ''} y rutas de mp4`, {unidad: 'reels de otra cuenta'}),
-		comp: medida(comp, c.reels.length, 'style/corpus.json', {unidad: 'shortCodes comp_* (videos de competidores)'}),
-		en_ranking: medida(c.ranking.n, c.reels.length, 'style/corpus.json → ranking', {unidad: 'reels con ≥ 14 días al capturarse y plays', mediana_puntaje: c.ranking.mediana_puntaje}),
-		top10_con_mp4: medida(top10.filter((t) => t.mp4_local).length, 10, 'style/corpus.json → top10 + archivo local', {unidad: 'de los 10 primeros por puntaje con mp4 local', top10}),
+		reels: medida(c.reels.length, c.reels.length, 'style/corpus.json (tools/style/corpus.ts)', {unidad: 'ваши shortCodes', repetidos}),
+		de_otra_cuenta: medida(otraCuenta, c.reels.length, `style/corpus.json: владелец ${esperado.username}${esperado.id ? ` / ${esperado.id}` : ''} и пути к mp4`, {unidad: 'рилсы другого аккаунта'}),
+		comp: medida(comp, c.reels.length, 'style/corpus.json', {unidad: 'shortCodes comp_* (видео конкурентов)'}),
+		en_ranking: medida(c.ranking.n, c.reels.length, 'style/corpus.json → ranking', {unidad: 'рилсы, которым ≥ 14 дней на момент снимка, с просмотрами', mediana_puntaje: c.ranking.mediana_puntaje}),
+		top10_con_mp4: medida(top10.filter((t) => t.mp4_local).length, 10, 'style/corpus.json → top10 + локальный файл', {unidad: 'из 10 лучших по оценке с локальным mp4', top10}),
 	};
 	const porGrupoN: Record<string, number> = {};
 	for (const s of todos) porGrupoN[s.grupo] = (porGrupoN[s.grupo] ?? 0) + 1;
@@ -1471,26 +1471,26 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 
 	const metodo = {
 		reglas: [
-			'Cada número es {valor | "N/A", n, fuente, falta}; los N/A no cuentan.',
-			'Primero una cifra por reel y luego entre reels (cada reel pesa igual o según su puntaje).',
-			'Apariencia y layout: solo reels recientes (desde el 1-jun-2026, 1440×2560), cada reel pesa igual.',
-			'Densidades, frecuencias y tiempos: todos los reels medidos, ponderados con su puntaje del corpus (sin puntaje: la mediana del ranking).',
-			'Top / recientes / resto: medianas simples; es una hipótesis.',
-			'BRAG, el zoom de las demos y la guía de Meta van como "supuesto" (n = 0).',
+			'Каждое число — {valor | "N/A", n, fuente, falta}; N/A не считаются.',
+			'Сначала одно значение на рилс, потом между рилсами (каждый рилс весит одинаково или по своей оценке).',
+			'Внешний вид и раскладка: только недавние рилсы (с 1 июня 2026, 1440×2560), каждый весит одинаково.',
+			'Плотности, частоты и тайминги: все измеренные рилсы, взвешенные по оценке корпуса (без оценки — медиана рейтинга).',
+			'Топ / недавние / остальные: простые медианы; это гипотеза.',
+			'BRAG, зум демо и руководство Meta идут как "supuesto" (n = 0).',
 		],
-		cuantil_ponderado: 'el primer valor cuya suma de pesos pasa p × el total (en el borde exacto, el promedio de los dos vecinos): con pesos iguales es la mediana de siempre y, si un reel tiene más de la mitad del peso, la mediana es la suya',
-		sfx_por_azar: 'un onset cae cerca de una aparición por casualidad con probabilidad igual a la fracción del video a ±3 cuadros de algún onset; se corrige: (observado − azar) / (1 − azar)',
-		tapa_cabeza: 'una capa tapa la cabeza si su borde de arriba sube más de 10 px sobre la barbilla más baja de su ventana y se encima ≥ 20 % del ancho de la cabeza (face.json a 30 fps)',
-		gemini: 'N/A: la semántica (qué stickers, logos, música y categorías de SFX) usa Gemini, que cuesta (≈ US$1.3–1.9 los 25 reels) y necesita tu sí',
+		cuantil_ponderado: 'первое значение, у которого сумма весов превышает p × итог (ровно на границе — среднее двух соседей): при равных весах это обычная медиана, а если у одного рилса больше половины веса, медиана — его',
+		sfx_por_azar: 'онсет попадает рядом с появлением случайно с вероятностью, равной доле видео в ±3 кадрах от какого-либо онсета; поправка: (наблюдаемое − случайное) / (1 − случайное)',
+		tapa_cabeza: 'слой закрывает голову, если его верхний край поднимается больше чем на 10 px выше самого низкого подбородка за его время и перекрывает ≥ 20 % ширины головы (face.json при 30 fps)',
+		gemini: 'N/A: семантика (какие стикеры, логотипы, музыка и категории SFX) использует Gemini, который стоит денег (≈ 1.3–1.9 $ за 25 рилсов) и требует вашего «да»',
 	};
 
 	const estilo: Record<string, unknown> = {
 		version: VERSION_ESTILO,
 		esquema: 1,
 		generado_en: extra.fecha,
-		generado_por: 'tools/style/aggregate.ts (lo llama tools/style/learn.ts)',
+		generado_por: 'tools/style/aggregate.ts (вызывается из tools/style/learn.ts)',
 		aprobado: false,
-		pendiente: 'Tu aprobación del estilo, la fuente y las excepciones (titular arriba de la cabeza, inserts que tapan la cara) en style/report.md',
+		pendiente: 'Ваше утверждение стиля, шрифта и исключений (заголовок над головой, вставки, закрывающие лицо) в style/report.md',
 		metodo,
 		corpus,
 		muestra,
@@ -1517,7 +1517,7 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 		comparacion_grupos: comparacion,
 	};
 	const {conteo} = revisarMetricas(estilo);
-	estilo.resumen = {metricas: conteo.total, medidas: conteo.medidas, na: conteo.na, supuestos: conteo.supuestos, texto: `${conteo.medidas} métricas medidas, ${conteo.supuestos} supuestos y ${conteo.na} N/A (de ${conteo.total})`};
+	estilo.resumen = {metricas: conteo.total, medidas: conteo.medidas, na: conteo.na, supuestos: conteo.supuestos, texto: `метрик измерено: ${conteo.medidas}, допущений: ${conteo.supuestos}, N/A: ${conteo.na} (из ${conteo.total})`};
 	return estilo;
 }
 
@@ -1543,25 +1543,25 @@ function porGrupo(lista: readonly EstadisticasReel[], f: (g: EstadisticasReel[])
 /** Sección de tipografía a partir de references/typography.json (o N/A). */
 export function seccionTipografia(t: Tipografia | null): Record<string, unknown> {
 	const salida: Record<string, unknown> = {
-		candidatas: ['TikTok Sans 600 y 800', 'Instrument Sans 600 y 700', 'Inter 600 y 800'],
-		metodo: t?.metodo ?? 'recortes reales de tus reels contra cada candidata dibujada con el mismo texto y el mismo alto de tinta; parecido = IoU de las máscaras',
-		regla: 'por capa gana la candidata (familia y peso) con más parecido; si otras quedan a < 0.02 de IoU, de esas la de tinta más cercana a la tuya. "familia" junta todas tus capas como dato. Ninguna candidata es idéntica: tu letra real probablemente es de Meta y no se distribuye; la decisión final es tuya',
+		candidatas: ['TikTok Sans 600 и 800', 'Instrument Sans 600 и 700', 'Inter 600 y 800'],
+		metodo: t?.metodo ?? 'настоящие вырезки из ваших рилсов против каждого кандидата, нарисованного тем же текстом и той же высотой краски; parecido = IoU масок',
+		regla: 'в каждом слое выигрывает кандидат (семейство и вес) с наибольшим сходством; если другие отстают меньше чем на 0.02 по IoU, из них берётся тот, чья краска ближе к вашей. "familia" объединяет все ваши слои для справки. Ни один кандидат не совпадает полностью: ваш настоящий шрифт, вероятно, от Meta и не распространяется; окончательное решение за вами',
 		familia: t?.familias?.length
-			? medida(t.familia ?? t.familias[0].id, t.familias[0].n, 'medido: learn.ts (tipografía) → references/typography.json; todas las muestras juntas', {ranking: t.familias, nombre: CANDIDATAS[(t.familia ?? t.familias[0].id) as IdFuente].nombre})
-			: sinDato('falta la comparación de tipografías (corre learn.ts)', 'learn.ts (tipografía)'),
+			? medida(t.familia ?? t.familias[0].id, t.familias[0].n, 'medido: learn.ts (типографика) → references/typography.json; все образцы вместе', {ranking: t.familias, nombre: CANDIDATAS[(t.familia ?? t.familias[0].id) as IdFuente].nombre})
+			: sinDato('нет сравнения шрифтов (запустите learn.ts)', 'learn.ts (типографика)'),
 	};
 	for (const capa of ['subtitulos', 'titular', 'tarjetas'] as const) {
 		const c = t?.capas[capa];
-		const fuente = `medido: learn.ts (tipografía) → references/typography.json; ${c ? `${c.n_muestras} recortes de ${c.reels.length} reels` : ''}`.replace(/; $/, '');
+		const fuente = `medido: learn.ts (типографика) → references/typography.json; ${c ? `${c.n_muestras} вырезок из ${c.reels.length} рилсов` : ''}`.replace(/; $/, '');
 		if (!c || !c.ranking.length || c.n_muestras === 0) {
-			salida[capa] = {candidata: sinDato(c?.nota ?? 'falta la comparación de tipografías (corre learn.ts)', 'learn.ts (tipografía)'), peso: sinDato('falta la comparación de tipografías', 'learn.ts (tipografía)'), parecido: sinDato('falta la comparación', 'learn.ts (tipografía)')};
+			salida[capa] = {candidata: sinDato(c?.nota ?? 'нет сравнения шрифтов (запустите learn.ts)', 'learn.ts (типографика)'), peso: sinDato('нет сравнения шрифтов', 'learn.ts (типографика)'), parecido: sinDato('нет сравнения', 'learn.ts (типографика)')};
 			continue;
 		}
 		const mejor = c.elegida ?? c.ranking[0];
 		salida[capa] = {
 			candidata: medida(mejor.id, c.n_muestras, fuente, {nombre: CANDIDATAS[mejor.id].nombre, reels: c.reels}),
-			peso: medida(mejor.peso, c.n_muestras, fuente, {unidad: 'peso de la instancia más parecida'}),
-			parecido: medida(mejor.parecido_p50, c.n_muestras, fuente, {unidad: 'IoU p50 de las máscaras (1 = idénticas)', ancho_rel_p50: mejor.ancho_rel_p50, tinta_rel_p50: mejor.tinta_rel_p50}),
+			peso: medida(mejor.peso, c.n_muestras, fuente, {unidad: 'вес самого похожего начертания'}),
+			parecido: medida(mejor.parecido_p50, c.n_muestras, fuente, {unidad: 'IoU p50 масок (1 = идентичны)', ancho_rel_p50: mejor.ancho_rel_p50, tinta_rel_p50: mejor.tinta_rel_p50}),
 			ranking: c.ranking,
 			...(c.nota ? {nota: c.nota} : {}),
 		};
@@ -1573,7 +1573,7 @@ export function seccionTipografia(t: Tipografia | null): Record<string, unknown>
 export function seccionCortes(cal: Record<string, unknown> | null): Record<string, unknown> {
 	const fuente = 'style/calibration-cuts.json (tools/style/calibrate-cuts.ts)';
 	if (!cal) {
-		const falta = 'style/calibration-cuts.json todavía no existe (lo escribe la pieza de cortes con tus pares crudo ↔ publicado)';
+		const falta = 'style/calibration-cuts.json ещё нет (его пишет часть про вырезки по вашим парам исходник ↔ опубликованное)';
 		return {parametros: sinDato(falta, fuente), cortes_por_min: sinDato(falta, fuente), velocidad: sinDato(falta, fuente), pads: sinDato(falta, fuente)};
 	}
 	const nPares = typeof cal.n_pares === 'number' ? cal.n_pares : Array.isArray(cal.por_par) ? cal.por_par.length : 0;
@@ -1581,13 +1581,13 @@ export function seccionCortes(cal: Record<string, unknown> | null): Record<strin
 	const cpm = finitos(porPar.map((p) => p.cortes_por_min_publicado as number | null));
 	const envolver = (k: string) => {
 		const v = cal[k];
-		if (v === undefined || v === null) return sinDato(`calibration-cuts.json no trae "${k}"`, fuente);
+		if (v === undefined || v === null) return sinDato(`в calibration-cuts.json нет "${k}"`, fuente);
 		if (typeof v === 'object' && v !== null && Object.hasOwn(v, 'valor')) return {...(v as object), fuente: (v as {fuente?: string}).fuente ?? fuente, falta: (v as {falta?: string | null}).falta ?? null, n: (v as {n?: number}).n ?? nPares};
-		return nPares > 0 ? medida(v, nPares, fuente) : sinDato('sin pares calibrados', fuente);
+		return nPares > 0 ? medida(v, nPares, fuente) : sinDato('нет откалиброванных пар', fuente);
 	};
 	return {
-		parametros: cal.parametros && nPares > 0 ? medida(cal.parametros, nPares, fuente, {unidad: 'parámetros de cuts.ts calibrados con tus pares'}) : sinDato('sin parámetros calibrados', fuente),
-		cortes_por_min: cpm.length ? medida(red(mediana(cpm), 2)!, cpm.length, fuente, {unidad: 'cortes por minuto en tus reels publicados (pares)'}) : sinDato('sin pares con cortes medidos', fuente),
+		parametros: cal.parametros && nPares > 0 ? medida(cal.parametros, nPares, fuente, {unidad: 'параметры cuts.ts, откалиброванные по вашим парам'}) : sinDato('нет откалиброванных параметров', fuente),
+		cortes_por_min: cpm.length ? medida(red(mediana(cpm), 2)!, cpm.length, fuente, {unidad: 'вырезок в минуту в ваших опубликованных рилсах (пары)'}) : sinDato('нет пар с измеренными вырезками', fuente),
 		velocidad: envolver('velocidad'),
 		pads: envolver('pads'),
 		pausas: envolver('pausas'),
@@ -1602,8 +1602,8 @@ export function seccionEncuadre(enc: Record<string, unknown> | null): Record<str
 		const v = enc?.[k] as {valor?: unknown; n?: unknown; p10?: unknown; p90?: unknown} | undefined;
 		salida[k] =
 			v && typeof v.valor === 'number' && typeof v.n === 'number' && v.n > 0
-				? medida(v.valor, v.n, fuente, {p10: v.p10 ?? null, p90: v.p90 ?? null, unidad: 'px base (p50 de cada reel, mediana entre reels recientes)'})
-				: sinDato(enc ? `style/framing.json no trae ${k}` : 'style/framing.json todavía no existe (lo escribe la pieza de encuadre)', fuente);
+				? medida(v.valor, v.n, fuente, {p10: v.p10 ?? null, p90: v.p90 ?? null, unidad: 'px базы (p50 каждого рилса, медиана по недавним рилсам)'})
+				: sinDato(enc ? `в style/framing.json нет ${k}` : 'style/framing.json ещё нет (его пишет часть про кадрирование)', fuente);
 	}
 	return salida;
 }
@@ -1689,7 +1689,7 @@ const fmt = (m: unknown, unidad = '', d?: number): string => {
 	const v = o.valor;
 	if (typeof v === 'number') return `${d === undefined ? v : v.toFixed(d)}${unidad}`;
 	if (Array.isArray(v)) return `${v.join(' a ')}${unidad}`;
-	if (typeof v === 'boolean') return v ? 'sí' : 'no';
+	if (typeof v === 'boolean') return v ? 'да' : 'нет';
 	return `${String(v)}${unidad}`;
 };
 const nDe = (m: unknown): string => {
@@ -1713,88 +1713,88 @@ export function informeMarkdown(estilo: Record<string, unknown>, stats: readonly
 	const fallan = datos.criterios.filter((c) => c.estado === 'FALLA').length;
 	const na = datos.criterios.filter((c) => c.estado === 'N/A').length;
 	const L: string[] = [];
-	L.push('# Tu estilo, medido en tus reels publicados');
+	L.push('# Ваш стиль, измеренный по вашим опубликованным рилсам');
 	L.push('');
 	const fallidos = datos.criterios.filter((c) => c.estado === 'FALLA').map((c) => c.criterio);
-	L.push(`Versión ${String(estilo.version)} · ${String(estilo.generado_en).slice(0, 10)} · **pendiente de tu aprobación**. Cumple ${cumple} de ${cumple + fallan} checks (${na} N/A)${fallidos.length ? `; no cumple: ${fallidos.join('; ')}` : ''}.`);
+	L.push(`Версия ${String(estilo.version)} · ${String(estilo.generado_en).slice(0, 10)} · **ждёт вашего утверждения**. Выполнено ${cumple} из ${cumple + fallan} проверок (${na} N/A)${fallidos.length ? `; не выполнено: ${fallidos.join('; ')}` : ''}.`);
 	L.push('');
 	L.push('## En 30 segundos');
 	L.push('');
-	L.push(`- Medí **${stats.length} reels tuyos**: los ${nTop} más virales, ${nRec} recientes y ${nResto} del resto (la muestra de 25 más los ${stats.filter((s) => !s.en_muestra).length} que ya se habían medido). Todo local y gratis${datos.tiempos ? `: ${datos.tiempos.total_min} min de cómputo (más o menos la mitad de reloj, 2 a la vez), ${datos.tiempos.por_reel_p50_min} min por reel (p50)` : ''}.`);
-	L.push(`- Subtítulos y layout salen solo de tus **${nRecLayout} reels recientes** (jun–sep, 1440p). Las densidades (por minuto, SFX, ritmo) usan todos, pesando más los de mejor puntaje.`);
-	L.push(`- ${resumen.medidas} números medidos, ${resumen.supuestos} supuestos (BRAG, zoom de demos, guía de Meta) y ${resumen.na} N/A. Cada uno trae su n y su fuente en \`style/style.json\`.`);
-	L.push(`- Lo semántico (qué sticker, qué logo, qué tipo de SFX) queda N/A: necesita Gemini, que cuesta y necesita tu sí.`);
-	if (datos.fallos.length) L.push(`- Ojo: ${datos.fallos.length} mediciones fallaron (ver "Lo que no sabemos").`);
+	L.push(`- Измерил **${stats.length} ваших рилсов**: ${nTop} самых вирусных, ${nRec} недавних и ${nResto} из остальных (выборка из 25 плюс ${stats.filter((s) => !s.en_muestra).length}, измеренных раньше). Всё локально и бесплатно${datos.tiempos ? `: ${datos.tiempos.total_min} мин вычислений (примерно вдвое меньше по часам, по 2 одновременно), ${datos.tiempos.por_reel_p50_min} мин на рилс (p50)` : ''}.`);
+	L.push(`- Субтитры и раскладка берутся только из ваших **${nRecLayout} недавних рилсов** (июнь–сентябрь, 1440p). Плотности (в минуту, SFX, ритм) — по всем, с большим весом у рилсов с лучшей оценкой.`);
+	L.push(`- Измерено чисел: ${resumen.medidas}, допущений: ${resumen.supuestos} (BRAG, зум демо, руководство Meta), N/A: ${resumen.na}. У каждого есть n и источник в \`style/style.json\`.`);
+	L.push(`- Семантика (какой стикер, какой логотип, какой тип SFX) остаётся N/A: нужен Gemini, который стоит денег и требует вашего «да».`);
+	if (datos.fallos.length) L.push(`- Внимание: не удалось замеров: ${datos.fallos.length} (см. «Чего мы не знаем»).`);
 	L.push('');
-	L.push('## Lo que necesito que apruebes');
+	L.push('## Что нужно, чтобы вы утвердили');
 	L.push('');
 	const letra = (capa: string): string => {
 		const c = g(`tipografia.${capa}.candidata`) as {valor?: unknown; nombre?: string} | undefined;
 		const p = g(`tipografia.${capa}.peso`) as {valor?: unknown} | undefined;
 		if (!c || c.valor === NA || c.valor === undefined) return `${capa}: N/A`;
-		const etiqueta = ({subtitulos: 'subtítulos', titular: 'titular', tarjetas: 'tarjetas'} as Record<string, string>)[capa] ?? capa;
+		const etiqueta = ({subtitulos: 'субтитры', titular: 'заголовок', tarjetas: 'карточки'} as Record<string, string>)[capa] ?? capa;
 		return `${etiqueta}: **${c.nombre ?? String(c.valor)} ${String(p?.valor ?? '')}** (parecido ${fmt(g(`tipografia.${capa}.parecido`))})`;
 	};
-	L.push(`1. **Fuente** (la más parecida a tus recortes; ninguna es idéntica): ${['subtitulos', 'titular', 'tarjetas'].map(letra).join(' · ')}. Ver la hoja de tipografía.${datos.revisionTipografia ? ` A ojo: ${datos.revisionTipografia}` : ''}`);
-	L.push(`2. **Titular arriba de la cabeza:** está en ${fmt(g('titular.pct_reels_con_titular'), ' %')} de tus reels medidos. Es una excepción a "todo debajo de la cabeza": ¿la apruebas?`);
+	L.push(`1. **Шрифт** (самый похожий на ваши вырезки; ни один не совпадает полностью): ${['subtitulos', 'titular', 'tarjetas'].map(letra).join(' · ')}. См. лист типографики.${datos.revisionTipografia ? ` На глаз: ${datos.revisionTipografia}` : ''}`);
+	L.push(`2. **Заголовок над головой:** есть в ${fmt(g('titular.pct_reels_con_titular'), ' %')} ваших измеренных рилсов. Это исключение из правила «всё ниже головы»: утверждаете?`);
 	const porClase = (g('tapa_cabeza.por_clase') as {valor?: Record<string, number>} | undefined)?.valor;
-	L.push(`3. **Inserts que tapan la cara:** p50 ${fmt(g('tapa_cabeza.p50'))} y p90 ${fmt(g('tapa_cabeza.p90'))} por reel${porClase ? ` (en todos los reels medidos solo ${porClase.insert ?? 0} inserts en tarjeta te tapan; los stickers suben sobre tu barbilla ${porClase.sticker ?? 0} veces, pero tu boca casi nunca se tapa: ${fmt(g('cabeza.pct_capas_tapan_boca'), ' %')} de stickers y tarjetas)` : ''}. El director usa el p90 como tope de excepciones por reel: ¿lo dejamos así?`);
+	L.push(`3. **Вставки, закрывающие лицо:** p50 ${fmt(g('tapa_cabeza.p50'))} и p90 ${fmt(g('tapa_cabeza.p90'))} на рилс${porClase ? ` (во всех измеренных рилсах вас закрывают только ${porClase.insert ?? 0} вставок в рамке; стикеры поднимаются выше подбородка ${porClase.sticker ?? 0} раз, но рот почти никогда не закрыт: ${fmt(g('cabeza.pct_capas_tapan_boca'), ' %')} стикеров и карточек)` : ''}. Режиссёр берёт p90 как предел исключений на рилс: оставляем так?`);
 	const preg = g('resaltado.pregunta');
-	L.push(`4. **Resaltado en bold:** ${fmt(g('resaltado.pct'), ' %')} de tus subtítulos recientes traen una palabra resaltada.${typeof preg === 'string' ? ` ${preg}` : ''}`);
+	L.push(`4. **Выделение жирным:** в ${fmt(g('resaltado.pct'), ' %')} ваших недавних субтитров есть выделенное слово.${typeof preg === 'string' ? ` ${preg}` : ''}`);
 	const aire = g('cabeza.margen_barbilla_px') as {valor?: unknown} | undefined;
-	if (typeof aire?.valor === 'number' && aire.valor < 60) L.push(`5. **Aire bajo tu barbilla:** el plan pide que una capa empiece ≥ 60 px debajo de tu barbilla; en tus reels recientes el 10 % de tus stickers y tarjetas quedan a ${aire.valor} px o menos. ¿Mantengo los 60 px o me acerco a lo tuyo?`);
+	if (typeof aire?.valor === 'number' && aire.valor < 60) L.push(`5. **Воздух под подбородком:** план требует, чтобы слой начинался ≥ 60 px ниже подбородка; в ваших недавних рилсах 10 % стикеров и карточек стоят на ${aire.valor} px или ближе. Оставить 60 px или подстроиться под вас?`);
 	L.push('');
-	L.push('## Números clave');
+	L.push('## Ключевые числа');
 	L.push('');
-	L.push('| Qué | Valor | n (reels) | Nota |');
+	L.push('| Что | Значение | n (рилсов) | Заметка |');
 	L.push('|---|---|---|---|');
-	L.push(fila('Subtítulos: Y del centro', g('subtitulos.franja.y_p50'), ' px', undefined, 'base 1920'));
-	L.push(fila('Subtítulos: alto de mayúscula', g('subtitulos.alto_mayuscula_p50'), ' px'));
-	L.push(fila('Subtítulos: ancho máx (p90)', g('subtitulos.ancho_p90'), ' px', undefined, 'base 1080'));
-	L.push(fila('Subtítulos: borde', g('subtitulos.grosor_borde_p50'), ' px'));
-	L.push(fila('Subtítulos: palabras (p50)', g('subtitulos.palabras_por_evento.p50')));
-	L.push(fila('Subtítulos: duración mínima (p10)', g('subtitulos.duracion_evento.p10'), ' s'));
-	L.push(fila('Subtítulos: adelanto sobre tu voz', g('subtitulos.adelanto_cuadros'), ' cuadros', undefined, 'positivo = antes de la palabra'));
-	L.push(fila('Titular: Y de las mayúsculas', g('titular.y'), ' px'));
-	L.push(fila('Titular: alto de mayúscula', g('titular.alto_mayuscula'), ' px'));
-	L.push(fila('Titular: contorno visible', g('titular.contorno_grosor'), ' px'));
-	L.push(fila('Tarjetas por minuto', g('tarjetas.por_minuto'), '', undefined, 'ponderado por puntaje'));
-	L.push(fila('Tarjetas: duración p50', g('tarjetas.duracion_s.p50'), ' s'));
-	L.push(fila('Tarjetas: centro Y', g('tarjetas.centro_y.p50'), ' px'));
-	L.push(fila('Tarjetas: desfase con tu voz (p50)', g('tarjetas.desfase_habla_cuadros.p50'), ' cuadros', undefined, 'negativo = aparece antes'));
-	L.push(fila('Tarjetas: % dicho tal cual', g('tarjetas.pct_literal'), ' %'));
-	L.push(fila('Tarjetas: % en listas', g('tarjetas.pct_en_listas'), ' %'));
-	L.push(fila('Stickers por minuto', g('stickers.por_minuto'), '', undefined, 'ponderado por puntaje'));
-	L.push(fila('Stickers: ancho p50', g('stickers.ancho_px.p50'), ' px'));
-	L.push(fila('Stickers: centro Y', g('stickers.centro_y'), ' px'));
-	L.push(fila('Stickers: pop', g('stickers.pop.cuadros'), ' cuadros', undefined, `escala inicial ${fmt(g('stickers.pop.escala_inicial'))}`));
-	L.push(fila('Inserts por minuto', g('inserts.por_minuto')));
-	L.push(fila('Inserts a pantalla completa', g('inserts.pct_pantalla_completa'), ' %'));
-	L.push(fila('Zooms de edición por minuto', g('zooms.por_minuto'), '', undefined, `confirmados por el fondo: ${fmt(g('zooms.confirmados'))} de ${fmt(g('zooms.candidatos'))} saltos`));
-	L.push(fila('Desenfoques por minuto', g('efectos.desenfoque_por_minuto')));
-	L.push(fila('Capas SIN sonido (prob.)', g('sfx.prob_silencio'), '', undefined, 'corregido por azar'));
-	L.push(fila('SFX: arranque vs la capa', g('sfx.offset_medido_cuadros'), ' cuadros', undefined, `el selector usa ${fmt(g('sfx.offset_cuadros'), ' cuadros')} (regla del plan: −2 a 0)`));
-	L.push(fila('SFX: nivel vs tu voz (LU)', g('sfx.nivel_lu'), ' LU', undefined, 'M máx. del SFX − LUFS de tu voz'));
-	L.push(fila('SFX: nivel vs tu voz (RMS 100 ms)', g('sfx.nivel_rms_db'), ' dB'));
-	L.push(fila('Ritmo: gancho 0–3 s', g('ritmo.gancho.capas_por_min'), ' capas/min'));
-	L.push(fila('Ritmo: cuerpo', g('ritmo.cuerpo.capas_por_min'), ' capas/min'));
-	L.push(fila('Ritmo: cierre (últimos 5 s)', g('ritmo.cierre.capas_por_min'), ' capas/min'));
-	L.push(fila('Zona UI: arriba / abajo', g('zona_ui.arriba'), ' px', undefined, `abajo ${fmt(g('zona_ui.abajo'), ' px')}`));
-	L.push(fila('Zona UI: izquierda / derecha', g('zona_ui.izquierda'), ' px', undefined, `derecha ${fmt(g('zona_ui.derecha'), ' px')}`));
-	L.push(fila('Aire bajo tu barbilla (p10)', g('cabeza.margen_barbilla_px'), ' px', undefined, 'el plan supone 60 px'));
-	L.push(fila('Aire sobre tu boca (p10)', g('cabeza.margen_boca_px'), ' px', undefined, `capas que tapan tu boca: ${fmt(g('cabeza.pct_capas_tapan_boca'), ' %')}`));
+	L.push(fila('Субтитры: Y центра', g('subtitulos.franja.y_p50'), ' px', undefined, 'base 1920'));
+	L.push(fila('Субтитры: высота заглавной', g('subtitulos.alto_mayuscula_p50'), ' px'));
+	L.push(fila('Субтитры: макс. ширина (p90)', g('subtitulos.ancho_p90'), ' px', undefined, 'base 1080'));
+	L.push(fila('Субтитры: обводка', g('subtitulos.grosor_borde_p50'), ' px'));
+	L.push(fila('Субтитры: слов (p50)', g('subtitulos.palabras_por_evento.p50')));
+	L.push(fila('Субтитры: минимальная длительность (p10)', g('subtitulos.duracion_evento.p10'), ' с'));
+	L.push(fila('Субтитры: опережение голоса', g('subtitulos.adelanto_cuadros'), ' кадров', undefined, 'положительное = раньше слова'));
+	L.push(fila('Заголовок: Y заглавных', g('titular.y'), ' px'));
+	L.push(fila('Заголовок: высота заглавной', g('titular.alto_mayuscula'), ' px'));
+	L.push(fila('Заголовок: видимая обводка', g('titular.contorno_grosor'), ' px'));
+	L.push(fila('Карточек в минуту', g('tarjetas.por_minuto'), '', undefined, 'взвешено по оценке'));
+	L.push(fila('Карточки: длительность p50', g('tarjetas.duracion_s.p50'), ' с'));
+	L.push(fila('Карточки: центр Y', g('tarjetas.centro_y.p50'), ' px'));
+	L.push(fila('Карточки: сдвиг относительно голоса (p50)', g('tarjetas.desfase_habla_cuadros.p50'), ' кадров', undefined, 'отрицательное = появляется раньше'));
+	L.push(fila('Карточки: % сказанного дословно', g('tarjetas.pct_literal'), ' %'));
+	L.push(fila('Карточки: % в списках', g('tarjetas.pct_en_listas'), ' %'));
+	L.push(fila('Стикеров в минуту', g('stickers.por_minuto'), '', undefined, 'взвешено по оценке'));
+	L.push(fila('Стикеры: ширина p50', g('stickers.ancho_px.p50'), ' px'));
+	L.push(fila('Стикеры: центр Y', g('stickers.centro_y'), ' px'));
+	L.push(fila('Стикеры: pop', g('stickers.pop.cuadros'), ' кадров', undefined, `начальный масштаб ${fmt(g('stickers.pop.escala_inicial'))}`));
+	L.push(fila('Вставок в минуту', g('inserts.por_minuto')));
+	L.push(fila('Вставки на весь экран', g('inserts.pct_pantalla_completa'), ' %'));
+	L.push(fila('Монтажных зумов в минуту', g('zooms.por_minuto'), '', undefined, `подтверждено фоном: ${fmt(g('zooms.confirmados'))} из ${fmt(g('zooms.candidatos'))} скачков`));
+	L.push(fila('Размытий в минуту', g('efectos.desenfoque_por_minuto')));
+	L.push(fila('Слои БЕЗ звука (вероятн.)', g('sfx.prob_silencio'), '', undefined, 'с поправкой на случайность'));
+	L.push(fila('SFX: начало относительно слоя', g('sfx.offset_medido_cuadros'), ' кадров', undefined, `подборщик использует ${fmt(g('sfx.offset_cuadros'), ' кадров')} (правило плана: от −2 до 0)`));
+	L.push(fila('SFX: уровень относительно голоса (LU)', g('sfx.nivel_lu'), ' LU', undefined, 'макс. M SFX − LUFS вашего голоса'));
+	L.push(fila('SFX: уровень относительно голоса (RMS 100 мс)', g('sfx.nivel_rms_db'), ' dB'));
+	L.push(fila('Ритм: крючок 0–3 с', g('ritmo.gancho.capas_por_min'), ' слоёв/мин'));
+	L.push(fila('Ритм: середина', g('ritmo.cuerpo.capas_por_min'), ' слоёв/мин'));
+	L.push(fila('Ритм: концовка (последние 5 с)', g('ritmo.cierre.capas_por_min'), ' слоёв/мин'));
+	L.push(fila('Зона UI: сверху / снизу', g('zona_ui.arriba'), ' px', undefined, `снизу ${fmt(g('zona_ui.abajo'), ' px')}`));
+	L.push(fila('Зона UI: слева / справа', g('zona_ui.izquierda'), ' px', undefined, `справа ${fmt(g('zona_ui.derecha'), ' px')}`));
+	L.push(fila('Воздух под подбородком (p10)', g('cabeza.margen_barbilla_px'), ' px', undefined, 'план предполагает 60 px'));
+	L.push(fila('Воздух над ртом (p10)', g('cabeza.margen_boca_px'), ' px', undefined, `слоёв, закрывающих рот: ${fmt(g('cabeza.pct_capas_tapan_boca'), ' %')}`));
 	L.push('');
-	L.push('## Contra lo que el editor suponía');
+	L.push('## Что редактор предполагал и что измерено');
 	L.push('');
-	L.push('| Qué | Supuesto | Medido en tus reels |');
+	L.push('| Что | Допущение | Измерено в ваших рилсах |');
 	L.push('|---|---|---|');
 	const sup = ESTILO_SFX_SUPUESTO;
-	L.push(`| Nivel del SFX contra tu voz | ${sup.ganancia_db.valor.join(' a ')} LU (lib/sfx.ts) | ${fmt(g('sfx.ganancia_db'), ' LU')} (centro ${fmt(g('sfx.nivel_lu'), ' LU')}) |`);
-	L.push(`| Arranque del SFX | ${sup.offset_cuadros.valor.join(' a ')} cuadros | ${fmt(g('sfx.offset_medido_cuadros'), ' cuadros')} (p50 ${String((g('sfx.offset_medido_cuadros') as {p50?: number})?.p50 ?? 'N/A')}) |`);
-	L.push(`| Capas sin sonido | ${sup.prob_silencio.valor} (${sup.prob_silencio.p10}–${sup.prob_silencio.p90}) | ${fmt(g('sfx.prob_silencio'))} (${String((g('sfx.prob_silencio') as {p10?: number})?.p10 ?? 'N/A')}–${String((g('sfx.prob_silencio') as {p90?: number})?.p90 ?? 'N/A')}) |`);
-	L.push(`| Capas por video | ${sup.eventos_por_video.valor.join(' a ')} | ${fmt(g('sfx.eventos_por_video'))} |`);
-	L.push(`| Aire entre tu barbilla y una capa | 60 px (plan) | p10 ${fmt(g('cabeza.margen_barbilla_px'), ' px')} |`);
-	L.push(`| Alto de mayúscula del titular | ${String(MEDICIONES_CAPAS.titular_alto_mayuscula.valor)} px (MEDICIONES_CAPAS) | ${fmt(g('titular.alto_mayuscula'), ' px')} |`);
+	L.push(`| Уровень SFX относительно голоса | ${sup.ganancia_db.valor.join(' до ')} LU (lib/sfx.ts) | ${fmt(g('sfx.ganancia_db'), ' LU')} (центр ${fmt(g('sfx.nivel_lu'), ' LU')}) |`);
+	L.push(`| Начало SFX | ${sup.offset_cuadros.valor.join(' до ')} кадров | ${fmt(g('sfx.offset_medido_cuadros'), ' кадров')} (p50 ${String((g('sfx.offset_medido_cuadros') as {p50?: number})?.p50 ?? 'N/A')}) |`);
+	L.push(`| Слои без звука | ${sup.prob_silencio.valor} (${sup.prob_silencio.p10}–${sup.prob_silencio.p90}) | ${fmt(g('sfx.prob_silencio'))} (${String((g('sfx.prob_silencio') as {p10?: number})?.p10 ?? 'N/A')}–${String((g('sfx.prob_silencio') as {p90?: number})?.p90 ?? 'N/A')}) |`);
+	L.push(`| Слоёв на видео | ${sup.eventos_por_video.valor.join(' до ')} | ${fmt(g('sfx.eventos_por_video'))} |`);
+	L.push(`| Воздух между подбородком и слоем | 60 px (план) | p10 ${fmt(g('cabeza.margen_barbilla_px'), ' px')} |`);
+	L.push(`| Высота заглавной заголовка | ${String(MEDICIONES_CAPAS.titular_alto_mayuscula.valor)} px (MEDICIONES_CAPAS) | ${fmt(g('titular.alto_mayuscula'), ' px')} |`);
 	L.push('');
 	if (datos.hojas.length) {
 		L.push('## Ejemplos');
@@ -1806,16 +1806,16 @@ export function informeMarkdown(estilo: Record<string, unknown>, stats: readonly
 			L.push('');
 		}
 	}
-	L.push('## Tus 3 virales, cuadro por cuadro');
+	L.push('## Ваши 3 вирусных рилса, кадр за кадром');
 	L.push('');
-	L.push('| Reel | Lo que se ve en sus cuadros | Contra lo medido |');
+	L.push('| Рилс | Что видно в кадрах | Относительно измеренного |');
 	L.push('|---|---|---|');
 	if (datos.revision.length) for (const r of datos.revision) L.push(`| #${r.rank} ${r.shortCode} | ${celda(r.visto)} | ${celda(r.discrepancias)} |`);
-	else L.push('| — | N/A: falta la revisión visual (style/report/viral-review.json) | — |');
+	else L.push('| — | N/A: нет визуальной проверки (style/report/viral-review.json) | — |');
 	L.push('');
-	L.push('## Top vs recientes vs resto (hipótesis, n chico)');
+	L.push('## Топ, недавние и остальные (гипотеза, малое n)');
 	L.push('');
-	L.push('| Grupo | Reels | Tarjetas/min | Stickers/min | Inserts/min | Capas con SFX | Con titular |');
+	L.push('| Группа | Рилсов | Карточек/мин | Стикеров/мин | Вставок/мин | Слои с SFX | С заголовком |');
 	L.push('|---|---|---|---|---|---|---|');
 	for (const k of ['top', 'recientes', 'resto']) {
 		const c = g(`comparacion_grupos.${k}`) as Record<string, unknown> | undefined;
@@ -1823,32 +1823,32 @@ export function informeMarkdown(estilo: Record<string, unknown>, stats: readonly
 		L.push(`| ${k} | ${String(c.reels)} | ${fmt(c.tarjetas_por_min)} | ${fmt(c.stickers_por_min)} | ${fmt(c.inserts_por_min)} | ${fmt(c.pct_capas_con_sfx, ' %')} | ${fmt(c.pct_con_titular, ' %')} |`);
 	}
 	L.push('');
-	L.push('Que un grupo tenga más o menos de algo no prueba que eso dé más vistas: son pocos reels y de épocas distintas.');
+	L.push('Если в группе чего-то больше или меньше, это не доказывает, что это даёт больше просмотров: рилсов мало, и они из разных периодов.');
 	L.push('');
-	L.push('## Lo que no sabemos');
+	L.push('## Чего мы не знаем');
 	L.push('');
 	const nas = listarNA(estilo).slice(0, 14);
-	L.push('- **Semántica (Gemini): N/A.** Qué stickers, logos, música y qué tipo de SFX (pop, clic, whoosh) usas en cada momento. Cuesta ≈ US$1.3–1.9 por los 25 reels y necesita tu sí.');
+	L.push('- **Семантика (Gemini): N/A.** Какие стикеры, логотипы, музыку и какой тип SFX (pop, клик, whoosh) вы используете в каждый момент. Стоит ≈ 1.3–1.9 $ за 25 рилсов и требует вашего «да».');
 	for (const x of nas) L.push(`- \`${x.ruta}\`: ${x.falta}`);
 	const descartados = (g('subtitulos.reels_descartados') as Array<{reel: string; motivo: string}> | undefined) ?? [];
-	for (const d of descartados) L.push(`- Subtítulos de ${d.reel} fuera del promedio: ${d.motivo}.`);
-	L.push('- **Tipografía:** ninguna candidata es idéntica a tu letra (parecido de 0.6–0.7); la final la eliges tú.');
+	for (const d of descartados) L.push(`- Субтитры ${d.reel} выбиваются из среднего: ${d.motivo}.`);
+	L.push('- **Типографика:** ни один кандидат не совпадает с вашим шрифтом полностью (сходство 0.6–0.7); окончательный выбираете вы.');
 	L.push(`- **SFX:** ${AVISO_POPS.replace(/^cota: /, '')}.`);
 	const chicos = listarNChico(estilo, 3).slice(0, 8);
 	if (chicos.length) L.push(`- **n chico (≤ 3):** ${chicos.map((x) => `\`${x}\``).join(', ')}.`);
 	for (const f of datos.fallos.slice(0, 8)) L.push(`- Falló: ${f}`);
 	L.push('');
-	L.push('## Checks de la Fase 2');
+	L.push('## Проверки этапа 2');
 	L.push('');
 	L.push('| Criterio | Estado | Evidencia |');
 	L.push('|---|---|---|');
 	for (const c of datos.criterios) L.push(`| ${celda(c.criterio)} | ${c.estado} | ${celda(c.evidencia)} |`);
 	L.push('');
-	L.push('## Cómo se midió');
+	L.push('## Как измерялось');
 	L.push('');
-	L.push('- Subtítulos: Vision (`measure.ts`). Titular y tarjetas: Vision + whisper (`measure-layers.ts`). Stickers, inserts y desenfoques: diferencias de píxeles (`overlays.ts`). SFX: arranques de sonido (`onsets.ts`) a ±3 cuadros de cada capa, corregidos por azar. Cara y zooms: Vision a 30 fps (`face.ts`).');
-	L.push('- Nivel del SFX: sonoridad momentánea (400 ms) en el ataque menos la de tu voz justo antes (resta de potencias), contra el LUFS integrado de tu voz (bloques dentro de palabras, sin SFX).');
-	L.push('- Caché por reel en `references/reels/<sc>/` (se reusa si no cambió el video ni el código). Para rehacer: `npx tsx tools/style/learn.ts --muestra --rehacer`.');
+	L.push('- Субтитры: Vision (`measure.ts`). Заголовок и карточки: Vision + whisper (`measure-layers.ts`). Стикеры, вставки и размытия: разница пикселей (`overlays.ts`). SFX: начала звуков (`onsets.ts`) в ±3 кадрах от каждого слоя, с поправкой на случайность. Лицо и зумы: Vision при 30 fps (`face.ts`).');
+	L.push('- Уровень SFX: кратковременная громкость (400 мс) на атаке минус громкость голоса прямо перед ней (разность мощностей), относительно интегрального LUFS вашего голоса (блоки внутри слов, без SFX).');
+	L.push('- Кэш по рилсам в `references/reels/<sc>/` (используется повторно, если не изменились видео и код). Пересчитать: `npx tsx tools/style/learn.ts --muestra --rehacer`.');
 	L.push('');
 	return L.join('\n');
 }
@@ -1965,16 +1965,16 @@ export function datosInforme(estilo: Record<string, unknown>, stats: readonly Es
 	const onsetsRes = leer<{pasa?: boolean; criterio_mono?: {precision: number; exhaustividad: number}}>(join(RAIZ, 'out', 'f2-onsets', 'result.json'));
 	const overlaysRes = leer<{pasa?: boolean; criterio?: string; detectados?: number; total?: number}>(join(RAIZ, 'out', 'f2-overlays', 'result.json'));
 	const criterios: DatosInforme['criterios'] = [
-		{criterio: 'Corpus: 449 shortCodes tuyos', estado: v('corpus.reels') === 449 ? 'PASA' : 'FALLA', evidencia: `${String(v('corpus.reels'))} en style/corpus.json (${String(g('corpus.reels')?.repetidos ?? 0)} repetidos)`},
-		{criterio: 'Corpus: 0 de otra cuenta y 0 comp_*', estado: v('corpus.de_otra_cuenta') === 0 && v('corpus.comp') === 0 ? 'PASA' : 'FALLA', evidencia: `${String(v('corpus.de_otra_cuenta'))} de otra cuenta, ${String(v('corpus.comp'))} comp_*`},
-		{criterio: 'Top 10 con sus mp4 en local', estado: faltan.length === 0 ? 'PASA' : 'FALLA', evidencia: faltan.length ? `faltan: ${faltan.map((t) => `${t.shortCode} (${t.falta})`).join(', ')}` : '10 de 10 mp4 locales (2 bajados con yt-dlp sin cookies)'},
-		{criterio: 'Cada métrica con {valor|N/A, n, fuente, falta}', estado: problemas.length === 0 ? 'PASA' : 'FALLA', evidencia: problemas.length ? `${problemas.length} problemas, p. ej. ${problemas[0].ruta}: ${problemas[0].problema}` : `${conteo.total} métricas revisadas (${conteo.na} N/A, que no cuentan)`},
-		{criterio: 'Gemini: 0 respuestas inválidas y costo ±20 %', estado: 'N/A', evidencia: 'no se corrió: cuesta y necesita tu sí'},
-		{criterio: 'onsets.ts: precisión y exhaustividad ≥ 0.8 (otra pieza)', estado: onsetsRes ? (onsetsRes.pasa ? 'PASA' : 'FALLA') : 'N/A', evidencia: onsetsRes?.criterio_mono ? `precisión ${onsetsRes.criterio_mono.precision}, exhaustividad ${onsetsRes.criterio_mono.exhaustividad} (out/f2-onsets/result.json)` : 'sin resultado de f2-onsets'},
-		{criterio: 'overlays.ts: ≥ 90 % de stickers con IoU ≥ 0.7 (otra pieza)', estado: overlaysRes ? (overlaysRes.pasa === false ? 'FALLA' : overlaysRes.pasa === true ? 'PASA' : 'N/A') : 'N/A', evidencia: overlaysRes ? `${overlaysRes.detectados ?? '?'} de ${overlaysRes.total ?? '?'} stickers conocidos (${overlaysRes.criterio ?? ''}; out/f2-overlays/result.json)` : 'sin resultado de f2-overlays'},
-		{criterio: '/watch: una fila por cada uno de los 3 virales', estado: revision.length >= 3 ? 'PASA' : 'FALLA', evidencia: `${revision.length} filas (revisión de cuadros con Read, sin whisper)`},
-		{criterio: 'Resaltado: fixture con el peso, la escala y el color de style.json', estado: 'N/A', evidencia: `0 % de resaltado medido: queda apagado hasta tu respuesta (resaltado.pregunta)`},
-		{criterio: 'Aprobación del estilo, la fuente y las excepciones', estado: 'N/A', evidencia: 'pendiente: la das tú leyendo este informe'},
+		{criterio: 'Корпус: 449 ваших shortCodes', estado: v('corpus.reels') === 449 ? 'PASA' : 'FALLA', evidencia: `${String(v('corpus.reels'))} в style/corpus.json (повторов: ${String(g('corpus.reels')?.repetidos ?? 0)})`},
+		{criterio: 'Корпус: 0 чужих аккаунтов и 0 comp_*', estado: v('corpus.de_otra_cuenta') === 0 && v('corpus.comp') === 0 ? 'PASA' : 'FALLA', evidencia: `чужого аккаунта: ${String(v('corpus.de_otra_cuenta'))}, comp_*: ${String(v('corpus.comp'))}`},
+		{criterio: 'Топ-10 с локальными mp4', estado: faltan.length === 0 ? 'PASA' : 'FALLA', evidencia: faltan.length ? `faltan: ${faltan.map((t) => `${t.shortCode} (${t.falta})`).join(', ')}` : '10 из 10 mp4 локально (2 скачаны через yt-dlp без cookies)'},
+		{criterio: 'У каждой метрики {valor|N/A, n, fuente, falta}', estado: problemas.length === 0 ? 'PASA' : 'FALLA', evidencia: problemas.length ? `${problemas.length} problemas, p. ej. ${problemas[0].ruta}: ${problemas[0].problema}` : `проверено метрик: ${conteo.total} (N/A: ${conteo.na}, они не считаются)`},
+		{criterio: 'Gemini: 0 неверных ответов и стоимость ±20 %', estado: 'N/A', evidencia: 'не запускался: стоит денег и требует вашего «да»'},
+		{criterio: 'onsets.ts: точность и полнота ≥ 0.8 (другая часть)', estado: onsetsRes ? (onsetsRes.pasa ? 'PASA' : 'FALLA') : 'N/A', evidencia: onsetsRes?.criterio_mono ? `точность ${onsetsRes.criterio_mono.precision}, полнота ${onsetsRes.criterio_mono.exhaustividad} (out/f2-onsets/result.json)` : 'нет результата f2-onsets'},
+		{criterio: 'overlays.ts: ≥ 90 % стикеров с IoU ≥ 0.7 (другая часть)', estado: overlaysRes ? (overlaysRes.pasa === false ? 'FALLA' : overlaysRes.pasa === true ? 'PASA' : 'N/A') : 'N/A', evidencia: overlaysRes ? `${overlaysRes.detectados ?? '?'} из ${overlaysRes.total ?? '?'} известных стикеров (${overlaysRes.criterio ?? ''}; out/f2-overlays/result.json)` : 'нет результата f2-overlays'},
+		{criterio: '/watch: по строке на каждый из 3 вирусных', estado: revision.length >= 3 ? 'PASA' : 'FALLA', evidencia: `строк: ${revision.length} (проверка кадров через Read, без whisper)`},
+		{criterio: 'Выделение: фикстура с весом, масштабом и цветом из style.json', estado: 'N/A', evidencia: `0 % выделения измерено: остаётся выключенным до вашего ответа (resaltado.pregunta)`},
+		{criterio: 'Утверждение стиля, шрифта и исключений', estado: 'N/A', evidencia: 'ждёт: вы утверждаете, прочитав этот отчёт'},
 	];
 	void stats;
 	void reels;
