@@ -2,7 +2,7 @@ import 'server-only';
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, StageRecord} from '@/lib/shared/types';
-import {parseProposedText} from '@/lib/shared/texto';
+import {parseProposedText} from '@/lib/shared/text';
 import {previewSources} from './preview';
 import {insideRepo, isValidSlug, projectDir, repoRoot} from './root';
 
@@ -29,22 +29,22 @@ type EditarRecord = {punto_de_control?: Checkpoint; etapas?: StageRecord[]; crud
 function versionsOf(dir: string): number[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir)
-		.map((n) => /^edicion-v(\d+)\.json$/.exec(n))
+		.map((n) => /^edit-v(\d+)\.json$/.exec(n))
 		.filter((m): m is RegExpExecArray => m !== null)
 		.map((m) => Number(m[1]))
 		.sort((a, b) => a - b);
 }
 
 function mediaOf(dir: string): MediaFile[] {
-	const out = join(dir, 'salida');
+	const out = join(dir, 'output');
 	if (!existsSync(out)) return [];
 	return readdirSync(out)
 		.filter((n) => n.toLowerCase().endsWith('.mp4'))
 		.map((name) => {
 			const full = join(out, name);
 			const st = statSync(full);
-			const m = /^(final|borrador)-v(\d+)/.exec(name);
-			const kind: MediaFile['kind'] = m ? (m[1] as 'final' | 'borrador') : 'other';
+			const m = /^(final|draft|borrador)-v(\d+)/.exec(name);
+			const kind: MediaFile['kind'] = m ? (m[1] === 'final' ? 'final' : 'draft') : 'other';
 			return {name, path: rel(full), kind, version: m ? Number(m[2]) : null, bytes: st.size, mtime: st.mtime.toISOString()};
 		})
 		.sort((a, b) => b.mtime.localeCompare(a.mtime));
@@ -65,7 +65,7 @@ function latestMtime(dir: string): string {
 
 function summary(slug: string): ProjectSummary {
 	const dir = projectDir(slug);
-	const editar = readJson<EditarRecord>(join(dir, 'editar.json'));
+	const editar = readJson<EditarRecord>(join(dir, 'edit.json'));
 	const versions = versionsOf(dir);
 	const media = mediaOf(dir);
 	const failed = editar?.etapas?.slice().reverse().find((e) => !e.ok);
@@ -81,7 +81,7 @@ function summary(slug: string): ProjectSummary {
 }
 
 export function listProjects(): ProjectSummary[] {
-	const base = insideRepo('proyectos');
+	const base = insideRepo('projects');
 	if (!existsSync(base)) return [];
 	return readdirSync(base, {withFileTypes: true})
 		.filter((d) => d.isDirectory() && isValidSlug(d.name))
@@ -104,7 +104,7 @@ type EdlLike = {
 const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const assetName = (a: string) => a.split('/').pop() ?? a;
 
-/** Flattens an EDL (edicion-vN.json or direccion.json) into one list of layers, by start time. */
+/** Flattens an EDL (edit-vN.json or direction.json) into one list of layers, by start time. */
 export function layersOf(edl: EdlLike): Layer[] {
 	const out: Layer[] = [];
 	if (edl.titular) out.push({kind: 'titular', id: 'titular', label: edl.titular.texto.replace(/\n/g, ' '), removeKey: null, from: edl.titular.desde, to: edl.titular.hasta, detail: 'заголовок'});
@@ -132,7 +132,7 @@ function qaReports(dir: string): ProjectDetail['qaReports'] {
 				.filter((n) => /^hoja-\d+\.(jpg|png)$/.test(n))
 				.sort()
 				.map((n) => rel(join(vdir, n)));
-			return {version: Number(m[1]), path: rel(join(vdir, 'reporte.md')), sheets};
+			return {version: Number(m[1]), path: rel(join(vdir, 'report.md')), sheets};
 		})
 		.sort((a, b) => b.version - a.version);
 }
@@ -141,21 +141,21 @@ export function getProject(slug: string): ProjectDetail | null {
 	if (!isValidSlug(slug)) return null;
 	const dir = projectDir(slug);
 	if (!existsSync(dir)) return null;
-	const editar = readJson<EditarRecord>(join(dir, 'editar.json'));
+	const editar = readJson<EditarRecord>(join(dir, 'edit.json'));
 	const versions = versionsOf(dir);
-	const proposedRaw = readText(join(dir, 'texto-propuesto.md'));
+	const proposedRaw = readText(join(dir, 'proposed-text.md'));
 	const proposedText: ProposedText | null = proposedRaw ? parseProposedText(proposedRaw) : null;
-	const notesRaw = readJson<{quitar?: string[]}>(join(dir, 'notas-director.json'));
+	const notesRaw = readJson<{quitar?: string[]}>(join(dir, 'director-notes.json'));
 	const latest = versions.at(-1);
 	let layersSource: string | null = null;
 	let edl: EdlLike | null = null;
 	if (latest !== undefined) {
-		edl = readJson<EdlLike>(join(dir, `edicion-v${latest}.json`));
-		layersSource = `edicion-v${latest}.json`;
+		edl = readJson<EdlLike>(join(dir, `edit-v${latest}.json`));
+		layersSource = `edit-v${latest}.json`;
 	}
 	if (!edl) {
-		edl = readJson<EdlLike>(join(dir, 'direccion.json'));
-		layersSource = edl ? 'direccion.json' : null;
+		edl = readJson<EdlLike>(join(dir, 'direction.json'));
+		layersSource = edl ? 'direction.json' : null;
 	}
 	return {
 		...summary(slug),
@@ -163,8 +163,8 @@ export function getProject(slug: string): ProjectDetail | null {
 		versions,
 		media: mediaOf(dir),
 		proposedText,
-		approvedText: readText(join(dir, 'texto-aprobado.txt')),
-		directionMd: readText(join(dir, 'direccion.md')),
+		approvedText: readText(join(dir, 'approved-text.txt')),
+		directionMd: readText(join(dir, 'direction.md')),
 		notes: notesRaw ? {quitar: notesRaw.quitar ?? [], raw: notesRaw} : null,
 		layers: edl ? layersOf(edl) : [],
 		layersSource,

@@ -6,7 +6,7 @@ Revisado el 2026-10-11. Fuentes en [fuentes-investigacion.md](fuentes-investigac
 
 ## Qué hace Remotion aquí
 
-Claude escribe cada edición como un JSON (`proyectos/<slug>/edicion-vN.json`, la EDL). Remotion es el motor que la dibuja: una composición de React llamada "Reel" lee la EDL y acomoda el video base, los subtítulos, el titular, las tarjetas, los stickers, los inserts y el sonido, cuadro por cuadro. `herramientas/render.ts` llama a `selectComposition` y `renderMedia` de Remotion para sacar `salida/final-vN.mp4`. Con Remotion Studio ves la edición antes de renderizar.
+Claude escribe cada edición como un JSON (`projects/<slug>/edit-vN.json`, la EDL). Remotion es el motor que la dibuja: una composición de React llamada "Reel" lee la EDL y acomoda el video base, los subtítulos, el titular, las tarjetas, los stickers, los inserts y el sonido, cuadro por cuadro. `tools/render.ts` llama a `selectComposition` y `renderMedia` de Remotion para sacar `output/final-vN.mp4`. Con Remotion Studio ves la edición antes de renderizar.
 
 La plantilla fija Remotion en **4.0.532** (`package.json`). La versión estable más nueva en npm el 2026-10-11 era **4.0.534**. Actualiza a propósito y lleva todos los paquetes `@remotion/*` a la misma versión (la skill `remotion-upgrade` te ayuda).
 

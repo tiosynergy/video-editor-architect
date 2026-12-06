@@ -2,10 +2,10 @@ import 'server-only';
 import {insideRepo, isInside} from './root';
 
 /**
- * The same folders Remotion serves from public/ (herramientas/preparar-public.ts): an EDL names its assets as
- * staticFile('p/<slug>/base.mp4'), 'biblioteca/…', 'demos/…' or 'fx/…'. entrada/ is never served.
+ * The same folders Remotion serves from public/ (tools/prepare-public.ts): an EDL names its assets as
+ * staticFile('p/<slug>/base.mp4'), 'library/…', 'demos/…' or 'fx/…'. input/ is never served.
  */
-export const STATIC_ROOTS: Record<string, string> = {p: 'proyectos', biblioteca: 'biblioteca', demos: 'demos', fx: 'pruebas/fixtures'};
+export const STATIC_ROOTS: Record<string, string> = {p: 'projects', library: 'library', demos: 'demos', fx: 'tests/fixtures'};
 
 /** Absolute path for a staticFile() path, or null when it is not one of the served folders. */
 export function staticPath(parts: string[]): string | null {

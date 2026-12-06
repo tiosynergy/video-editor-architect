@@ -6,7 +6,7 @@ Checked on 2026-10-11. Sources in [fuentes-investigacion.md](fuentes-investigaci
 
 ## What Remotion does here
 
-Claude writes each edit as a JSON file (`proyectos/<slug>/edicion-vN.json`, the EDL). Remotion is the engine that draws it: a React composition called "Reel" reads the EDL and lays out the base video, subtitles, title, keyword cards, stickers, inserts and sound, frame by frame. `herramientas/render.ts` calls Remotion's `selectComposition` and `renderMedia` to produce `salida/final-vN.mp4`. Remotion Studio lets you preview an edit before rendering.
+Claude writes each edit as a JSON file (`projects/<slug>/edit-vN.json`, the EDL). Remotion is the engine that draws it: a React composition called "Reel" reads the EDL and lays out the base video, subtitles, title, keyword cards, stickers, inserts and sound, frame by frame. `tools/render.ts` calls Remotion's `selectComposition` and `renderMedia` to produce `output/final-vN.mp4`. Remotion Studio lets you preview an edit before rendering.
 
 The template pins Remotion **4.0.532** (`package.json`). The latest stable on npm on 2026-10-11 was **4.0.534**. Upgrade on purpose, all `@remotion/*` packages to the same version (the `remotion-upgrade` skill helps).
 

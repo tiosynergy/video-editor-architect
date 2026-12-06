@@ -60,7 +60,7 @@ export default function NewReelPage() {
 		setSending(true);
 		setError(null);
 		try {
-			// /edit takes the style and the voice language from creador.json (estilo_activo, idioma_voz).
+			// /edit takes the style and the voice language from creator.json (estilo_activo, idioma_voz).
 			await api('/api/creator', {method: 'PUT', body: JSON.stringify({estilo_activo: style, idioma_voz: voice})});
 			await run('edit', [path.trim(), '--slug', slug, ...(all ? ['--all'] : [])]);
 			router.push(`/reel/${slug}`);
@@ -82,7 +82,7 @@ export default function NewReelPage() {
 			{step === 0 ? (
 				<div className="rf-stack">
 					{inputs.length > 0 ? (
-						<Select id="input" labelText="Видео из папки entrada/" value={inputs.some((i) => i.path === path) ? path : ''} onChange={(e) => setPath(e.target.value)}>
+						<Select id="input" labelText="Видео из папки input/" value={inputs.some((i) => i.path === path) ? path : ''} onChange={(e) => setPath(e.target.value)}>
 							<SelectItem value="" text="— выбрать —" />
 							{inputs.map((i) => (
 								<SelectItem key={i.path} value={i.path} text={`${i.name} · ${(i.bytes / 1e6).toFixed(0)} МБ`} />
@@ -92,7 +92,7 @@ export default function NewReelPage() {
 					<TextInput id="path" labelText="Или путь к файлу на диске" helperText="Например D:\Videos\IMG_4874.MOV. Оригинал только читается, его не копируют и не меняют." value={path} onChange={(e) => setPath(e.target.value)} />
 					<TextInput
 						id="slug"
-						labelText="Название проекта (папка в proyectos/)"
+						labelText="Название проекта (папка в projects/)"
 						helperText="Только строчные латинские буквы, цифры, «-» и «_»; лучше в формате ГГГГ-ММ-ДД-тема"
 						value={slug}
 						invalid={slug.length > 0 && !slugOk}
@@ -107,7 +107,7 @@ export default function NewReelPage() {
 
 			{step === 1 ? (
 				styles.length === 0 ? (
-					<InlineNotification kind="warning" title="Стилей нет" subtitle="Не нашёл estilo/estilos/estilos.json." hideCloseButton />
+					<InlineNotification kind="warning" title="Стилей нет" subtitle="Не нашёл style/styles/styles.json." hideCloseButton />
 				) : (
 					<TileGroup className="rf-tilegroup" legend="Стиль монтажа" name="style" valueSelected={style} onChange={(v) => setStyle(String(v))}>
 						{styles.map((s) => (
@@ -122,7 +122,7 @@ export default function NewReelPage() {
 
 			{step === 2 ? (
 				<div className="rf-stack">
-					<Dropdown id="voice" titleText="Язык голоса в видео" helperText="Отдельно от языка сообщений; сохраняется в creador.json → idioma_voz" label="Язык" items={VOICES} itemToString={(i) => i?.text ?? ''} selectedItem={voiceItem} onChange={({selectedItem}) => selectedItem && setVoice(selectedItem.id)} />
+					<Dropdown id="voice" titleText="Язык голоса в видео" helperText="Отдельно от языка сообщений; сохраняется в creator.json → idioma_voz" label="Язык" items={VOICES} itemToString={(i) => i?.text ?? ''} selectedItem={voiceItem} onChange={({selectedItem}) => selectedItem && setVoice(selectedItem.id)} />
 					<Toggle id="all" labelText="Режим" labelA="С остановками: текст → режиссура → ревью" labelB="Всё сразу, без остановок (--all)" toggled={all} onToggle={setAll} />
 					<p className="rf-muted" style={{fontSize: '0.85rem'}}>
 						Подготовка (транскрипция whisper, нарезка пауз) идёт на твоём ПК и может занять несколько минут. Прогресс виден в панели «Задачи» справа вверху.

@@ -48,7 +48,7 @@ export default function SettingsPage() {
 			{error ? <InlineNotification kind="error" title="Ошибка" subtitle={error} onClose={() => setError(null)} /> : null}
 
 			<section className="rf-panel">
-				<h3>Профиль креатора (creador.json)</h3>
+				<h3>Профиль креатора (creator.json)</h3>
 				{profile ? (
 					<Layer>
 					<Form

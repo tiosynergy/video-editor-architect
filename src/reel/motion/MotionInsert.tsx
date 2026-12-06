@@ -4,20 +4,20 @@
 import React from 'react';
 import {AbsoluteFill, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {Audio} from '@remotion/media';
-import {dbAGanancia} from '../../esquema/edicion';
-import {intensidadLibre} from '../../estilo/poses-libres';
-import type {LibreResuelto} from '../../estilo/motion-libre';
-import type {Edicion} from '../../esquema/edicion';
-import {CENTRO_PANTALLA, COLORES_MOTION as C, ESCENA, TARJETA_MOTION, cajaMotion, resolverMotion, type MotionResuelto} from '../../estilo/motion';
-import {BasuraADiseno} from './BasuraADiseno';
-import {FondoMotion, cargarFuentesMotion} from './comun';
-import {ReglasApple} from './ReglasApple';
-import {SkillsInstaladas} from './SkillsInstaladas';
-import {EscenaFlotante} from '../Flotante';
-import {Grano} from './materiales';
-import {PantallaAObjeto} from './PantallaAObjeto';
-import {PlantillaApple} from './PlantillaApple';
-import {PruebaCorregida} from './PruebaCorregida';
+import {dbAGanancia} from '../../schema/edl';
+import {intensidadLibre} from '../../style/free-poses';
+import type {LibreResuelto} from '../../style/free-motion';
+import type {Edicion} from '../../schema/edl';
+import {CENTRO_PANTALLA, COLORES_MOTION as C, ESCENA, TARJETA_MOTION, cajaMotion, resolverMotion, type MotionResuelto} from '../../style/motion';
+import {BasuraADiseno} from './TrashToDesign';
+import {FondoMotion, cargarFuentesMotion} from './common';
+import {ReglasApple} from './AppleRules';
+import {SkillsInstaladas} from './InstalledSkills';
+import {EscenaFlotante} from '../Floating';
+import {Grano} from './materials';
+import {PantallaAObjeto} from './ScreenToObject';
+import {PlantillaApple} from './AppleTemplate';
+import {PruebaCorregida} from './CorrectedProof';
 
 /**
  * Insert de tipo "motion" (dentro de su Sequence; coordenadas base 1080×1920 del contenedor ×4/3 de Reel.tsx).
@@ -25,7 +25,7 @@ import {PruebaCorregida} from './PruebaCorregida';
  * - pantalla-completa: fondo oscuro desde el cuadro 0 (entra y sale en corte, como tus inserts) y la escena de
  *   810 × 980 centrada en (540, 740): todo lo legible queda en x 135–945, y 250–1230, dentro de la zona segura y
  *   arriba de tus tarjetas, stickers y subtítulos.
- * - flotante (src/estilo/flotante.ts): sin fondo; tu toma sigue detrás, desenfocada (Flotante.tsx → ConFondoFlotante)
+ * - flotante (src/style/floating.ts): sin fondo; tu toma sigue detrás, desenfocada (Floating.tsx → ConFondoFlotante)
  *   y la escena flota encima con un velo radial y sombra; por defecto en (540, 740), caja.x / caja.y / caja.escala la mueven.
  * - tarjeta: panel oscuro redondeado (por defecto 810 px de ancho, centro y ≈ 940 como tus memes en tarjeta; tapa la
  *   cara a propósito) con la escena escalada a su ancho.
@@ -41,7 +41,7 @@ const Escena: React.FC<{m: MotionResuelto}> = ({m}) => {
 };
 
 /**
- * Motion LIBRE (src/estilo/motion-libre.ts): sin escena ni velo; cada pieza vive en px base 1080×1920 anclada a tu
+ * Motion LIBRE (src/style/free-motion.ts): sin escena ni velo; cada pieza vive en px base 1080×1920 anclada a tu
  * cabeza, con su propia entrada y salida. Encima, el grano (sigue a la rampa del fondo flotante) y sus SFX por golpe.
  */
 const EscenaLibre: React.FC<{m: LibreResuelto; dur: number; id: string}> = ({m, dur, id}) => {

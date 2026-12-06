@@ -2,7 +2,7 @@ import {guard} from '@/lib/server/guard';
 import {serveFile} from '@/lib/server/serve';
 import {staticPath} from '@/lib/server/static';
 
-/** staticFile() for the preview player: /api/static/p/<slug>/base.mp4 → proyectos/<slug>/base.mp4 (see lib/server/static.ts). */
+/** staticFile() for the preview player: /api/static/p/<slug>/base.mp4 → projects/<slug>/base.mp4 (see lib/server/static.ts). */
 export async function GET(request: Request, {params}: {params: Promise<{path: string[]}>}) {
 	const denied = guard(request);
 	if (denied) return denied;

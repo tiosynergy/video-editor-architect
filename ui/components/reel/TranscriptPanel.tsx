@@ -98,7 +98,7 @@ export function TranscriptPanel({project, editable, onApprove, busy}: Props) {
 
 			{editable ? (
 				<>
-					{changed ? <InlineNotification kind="info" lowContrast hideCloseButton title="Текст изменён" subtitle="При утверждении сохраню его в texto-editado-ui.md и передам в монтаж." /> : null}
+					{changed ? <InlineNotification kind="info" lowContrast hideCloseButton title="Текст изменён" subtitle="При утверждении сохраню его в edited-text-ui.md и передам в монтаж." /> : null}
 					<Button disabled={busy} onClick={() => void onApprove(changed ? script : null)}>
 						{busy ? 'Идёт задача…' : 'Утвердить текст'}
 					</Button>

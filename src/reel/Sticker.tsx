@@ -3,9 +3,9 @@
 // id: er-2f298797
 import React from 'react';
 import {AnimatedImage, Img, Sequence, staticFile, useCurrentFrame} from 'remotion';
-import type {Edicion} from '../esquema/edicion';
-import {cuadrosDe, resolverEstiloSticker, type EntradaSticker, type EstiloSticker, type SalidaSticker} from '../estilo/capas';
-import {escalaPop, escalaRebote, escalaRespira, opacidadPop, salidaEncoger} from '../estilo/animaciones';
+import type {Edicion} from '../schema/edl';
+import {cuadrosDe, resolverEstiloSticker, type EntradaSticker, type EstiloSticker, type SalidaSticker} from '../style/layers';
+import {escalaPop, escalaRebote, escalaRespira, opacidadPop, salidaEncoger} from '../style/animations';
 
 /**
  * Stickers (mascota voxel, logos en tile, PNG con borde tipo sticker). Coordenadas base 1080×1920 (dentro del ×4/3).
@@ -24,8 +24,8 @@ import {escalaPop, escalaRebote, escalaRespira, opacidadPop, salidaEncoger} from
  * - Sombra suave con drop-shadow (sigue la silueta del PNG). estilos.stickers.sombra = false la apaga para PNG que
  *   ya traen la suya.
  * - El primer cuadro visible es aCuadro(desde): ahí debe arrancar su SFX (lo pone Reel.tsx con sfx.offset_frames).
- * - Emojis animados (biblioteca/stickers/emojis, Noto Emoji Animation, CC BY 4.0): el asset de la EDL es su póster PNG
- *   (`emoji-<nombre>.png`, lo que revisan validar.ts y el layout) y aquí se dibuja la animación de al lado
+ * - Emojis animados (library/stickers/emojis, Noto Emoji Animation, CC BY 4.0): el asset de la EDL es su póster PNG
+ *   (`emoji-<nombre>.png`, lo que revisan validate.ts y el layout) y aquí se dibuja la animación de al lado
  *   (`emoji-<nombre>.webp`, mismo lienzo cuadrado) con <AnimatedImage>, en loop desde su primer cuadro visible y con
  *   la misma entrada pop y salida seca que los demás.
  */
@@ -34,7 +34,7 @@ type StickerEdl = Edicion['stickers'][number];
 
 /** Animación de un sticker (relativa a public/) o null si es un PNG fijo. Solo los emojis del catálogo la tienen. */
 export function animacionDeSticker(asset: string): string | null {
-	return /^biblioteca\/stickers\/emojis\/emoji-[a-z0-9-]+\.png$/.test(asset) ? asset.replace(/\.png$/, '.webp') : null;
+	return /^library\/stickers\/emojis\/emoji-[a-z0-9-]+\.png$/.test(asset) ? asset.replace(/\.png$/, '.webp') : null;
 }
 
 /** Lado del lienzo del canvas de un emoji: el tamaño real en el lienzo de 1440 (base ×4/3), sin pasarse de 1024. */

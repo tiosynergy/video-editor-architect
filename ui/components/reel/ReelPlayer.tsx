@@ -11,7 +11,7 @@ if (typeof window !== 'undefined') window.remotion_staticBase = '/api/static';
 const FPS = 30;
 
 type Props = {
-	/** edicion-vN.json (or what build-edl would assemble now). */
+	/** edit-vN.json (or what build-edl would assemble now). */
 	edl: {duracion_s: number; lienzo?: {w?: number; h?: number; fps?: number}} & Record<string, unknown>;
 	onTime?: (seconds: number) => void;
 	onError?: (message: string) => void;

@@ -1,5 +1,5 @@
 /**
- * Stage names of herramientas/editar.ts. Older editar.json records and logs still carry the Spanish names:
+ * Stage names of tools/edit.ts. Older edit.json records and logs still carry the Spanish names:
  * they are shown in Russian (Igor's rule: no Spanish in the UI).
  */
 const STAGE_RU: Record<string, string> = {

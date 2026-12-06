@@ -4,7 +4,7 @@ import {errorResponse, guard} from '@/lib/server/guard';
 import {projectDir} from '@/lib/server/root';
 
 /**
- * Edits notas-director.json → quitar (US-5.2): elements are removed by their text, so the change survives a new draft.
+ * Edits director-notes.json → quitar (US-5.2): elements are removed by their text, so the change survives a new draft.
  * Other keys of the file stay as they were. The director is re-run by the client afterwards.
  */
 export async function POST(request: Request, ctx: {params: Promise<{slug: string}>}) {
@@ -12,7 +12,7 @@ export async function POST(request: Request, ctx: {params: Promise<{slug: string
 	if (denied) return denied;
 	try {
 		const {slug} = await ctx.params;
-		const path = join(projectDir(slug), 'notas-director.json');
+		const path = join(projectDir(slug), 'director-notes.json');
 		const body = (await request.json()) as {remove?: string; restore?: string};
 		const notes = (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}) as Record<string, unknown>;
 		const quitar = Array.isArray(notes.quitar) ? (notes.quitar as unknown[]).filter((q): q is string => typeof q === 'string') : [];

@@ -3,7 +3,7 @@ import {stateText, styleName, styleSummary} from '../lib/shared/style-labels';
 
 describe('style labels', () => {
 	it('shows the built-in base style in Russian', () => {
-		const s = {id: 'base-neutra', nombre: 'Base neutra', resumen: 'Arranque genérico / generic starter'};
+		const s = {id: 'neutral-base', nombre: 'Base neutra', resumen: 'Arranque genérico / generic starter'};
 		expect(styleName(s)).toBe('Базовый нейтральный');
 		expect(styleSummary(s)).toMatch(/^Универсальный стартовый стиль/);
 	});

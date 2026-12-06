@@ -61,8 +61,8 @@ describe('MG-Studio jobs', () => {
 	});
 
 	it('a broken record does not stop the server', async () => {
-		mkdirSync(join(root, 'proyectos', '_logs'), {recursive: true});
-		writeFileSync(join(root, 'proyectos', '_logs', 'mg-studio-jobs.json'), '{oops');
+		mkdirSync(join(root, 'projects', '_logs'), {recursive: true});
+		writeFileSync(join(root, 'projects', '_logs', 'mg-studio-jobs.json'), '{oops');
 		const jobs = await load();
 		expect(jobs.listJobs()).toEqual([]);
 	});

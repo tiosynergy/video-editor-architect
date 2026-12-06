@@ -76,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/vigilar-bash.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\""
           }
         ]
       }
@@ -113,30 +113,30 @@
       ]
     },
     "excludedCommands": [
-      "npx tsx herramientas/doctor.ts",
-      "npx tsx herramientas/doctor.ts *",
-      "npx tsx herramientas/instalar.ts",
-      "npx tsx herramientas/instalar.ts *",
-      "npm run instalar",
-      "npm run instalar *",
-      "npx tsx herramientas/grabador/estudio.ts *",
-      "npx tsx herramientas/grabador/ventana.ts *",
+      "npx tsx tools/doctor.ts",
+      "npx tsx tools/doctor.ts *",
+      "npx tsx tools/install.ts",
+      "npx tsx tools/install.ts *",
+      "npm run setup",
+      "npm run setup *",
+      "npx tsx tools/recorder/studio.ts *",
+      "npx tsx tools/recorder/window.ts *",
       "npx remotion render *",
       "npx remotion still *",
       "npx remotion benchmark *",
-      "npx tsx herramientas/render.ts *",
-      "npx tsx herramientas/qa.ts *",
-      "npx tsx herramientas/transcribir.ts *",
-      "npx tsx herramientas/emparejar.ts",
-      "npx tsx herramientas/emparejar.ts *",
-      "npx tsx herramientas/cara.ts *",
-      "npx tsx herramientas/editar.ts *",
-      "npx tsx herramientas/estilo/medir.ts *",
-      "npx tsx herramientas/estilo/medir-capas.ts *",
-      "npx tsx herramientas/estilo/overlays.ts *",
-      "npx tsx herramientas/estilo/aprender.ts *",
-      "npx tsx herramientas/stickers/procesar.ts *",
-      "npx tsx pruebas/integracion/*",
+      "npx tsx tools/render.ts *",
+      "npx tsx tools/qa.ts *",
+      "npx tsx tools/transcribe.ts *",
+      "npx tsx tools/match.ts",
+      "npx tsx tools/match.ts *",
+      "npx tsx tools/face.ts *",
+      "npx tsx tools/edit.ts *",
+      "npx tsx tools/style/measure.ts *",
+      "npx tsx tools/style/measure-layers.ts *",
+      "npx tsx tools/style/overlays.ts *",
+      "npx tsx tools/style/learn.ts *",
+      "npx tsx tools/stickers/process.ts *",
+      "npx tsx tests/integration/*",
       "npx playwright-cli *"
     ],
     "credentials": {

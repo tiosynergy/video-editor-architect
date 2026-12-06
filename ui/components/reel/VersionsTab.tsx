@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * Versions are never overwritten (US-6.1): every render and every edit is a new edicion-vN.json.
+ * Versions are never overwritten (US-6.1): every render and every edit is a new edit-vN.json.
  * "Новая версия" copies vN to vN+1 (`adjust --from N`); the old one stays as it was.
  */
 export function VersionsTab({project, selected, busy, onSelect, onNewVersion}: Props) {
@@ -27,8 +27,8 @@ export function VersionsTab({project, selected, busy, onSelect, onNewVersion}: P
 				{project.media.map((m) => (
 					<div key={m.path} className="rf-row" style={{justifyContent: 'space-between'}}>
 						<div className="rf-row" style={{gap: '0.5rem'}}>
-							<Tag size="sm" type={m.kind === 'final' ? 'green' : m.kind === 'borrador' ? 'blue' : 'gray'}>
-								{m.kind === 'final' ? 'финал' : m.kind === 'borrador' ? 'черновик' : 'видео'}
+							<Tag size="sm" type={m.kind === 'final' ? 'green' : m.kind === 'draft' ? 'blue' : 'gray'}>
+								{m.kind === 'final' ? 'финал' : m.kind === 'draft' ? 'черновик' : 'видео'}
 							</Tag>
 							<span>{m.name}</span>
 							<span className="rf-muted" style={{fontSize: '0.8rem'}}>
@@ -49,7 +49,7 @@ export function VersionsTab({project, selected, busy, onSelect, onNewVersion}: P
 				<div className="rf-row">
 					{project.versions.map((v) => (
 						<Tag key={v} type={v === latest ? 'cyan' : 'outline'}>
-							edicion-v{v}.json
+							edit-v{v}.json
 						</Tag>
 					))}
 				</div>
@@ -71,7 +71,7 @@ export function VersionsTab({project, selected, busy, onSelect, onNewVersion}: P
 							<div className="rf-row">
 								<Tag size="sm">v{r.version}</Tag>
 								<a href={mediaUrl(r.path)} target="_blank" rel="noreferrer">
-									reporte.md
+									report.md
 								</a>
 							</div>
 							<div className="rf-sheets">

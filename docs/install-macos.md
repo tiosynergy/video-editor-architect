@@ -10,7 +10,7 @@ Checked on 2026-10-11. Versions in parentheses are what Homebrew offered that da
 - Apple Silicon or Intel both work.
 - About 5 GB free for the speech models, plus room for your videos.
 
-When you finish, run `npx tsx herramientas/doctor.ts` in the project. It checks everything below and tells you exactly what is missing.
+When you finish, run `npx tsx tools/doctor.ts` in the project. It checks everything below and tells you exactly what is missing.
 
 ## The quick way: `npm run setup`
 
@@ -23,19 +23,19 @@ npm run setup -- --yes # installs it, step by step
 
 It installs only what is missing: ffmpeg, uv, yt-dlp, whisper.cpp and Chrome with Homebrew; the Python `.venv`; the whisper large-v3 model (**about 3.1 GB**, the download resumes if it gets cut) and the silero VAD; the OCR and face packages; Playwright's Chromium; the OFL fonts; and it compiles Apple Vision if `swiftc` is there. Each step is checked right after, and it ends with "listo X de Y (Z omitidos)". `--solo uv,venv` limits it to some pieces.
 
-It never uses `sudo` and never touches your keys. What needs your password, it prints for you to run: Homebrew itself (if you do not have it) and `xcode-select --install`. Then run `npx tsx herramientas/doctor.ts` to confirm.
+It never uses `sudo` and never touches your keys. What needs your password, it prints for you to run: Homebrew itself (if you do not have it) and `xcode-select --install`. Then run `npx tsx tools/doctor.ts` to confirm.
 
 The manual steps below do the same, one by one.
 
 ## 1. Xcode Command Line Tools
 
-Face tracking, OCR and some style measurements use Apple Vision through small Swift programs (`herramientas/vision/`). Compiling them needs `swiftc`:
+Face tracking, OCR and some style measurements use Apple Vision through small Swift programs (`tools/vision/`). Compiling them needs `swiftc`:
 
 ```bash
 xcode-select --install
 ```
 
-Then compile them with the scripts in `herramientas/vision/` (`compilar*.sh`). The binaries are ignored by git.
+Then compile them with the scripts in `tools/vision/` (`compilar*.sh`). The binaries are ignored by git.
 
 ## 2. Homebrew
 
@@ -89,7 +89,7 @@ curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-
 curl -L -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
 ```
 
-Then tell the tools where they are. `doctor.ts` shows the path or environment variable it expects (at the time of writing, `EDITOR_WHISPER_MODELO` and `EDITOR_VAD_MODELO`, plus `EDITOR_VAD_CLI` if `whisper-vad-speech-segments` is not next to `whisper-cli`). If you put both models in one folder, `EDITOR_MODELOS=<folder>` is enough (default `~/.cache/video-editor/modelos`).
+Then tell the tools where they are. `doctor.ts` shows the path or environment variable it expects (at the time of writing, `EDITOR_WHISPER_MODELO` and `EDITOR_VAD_MODELO`, plus `EDITOR_VAD_CLI` if `whisper-vad-speech-segments` is not next to `whisper-cli`). If you put both models in one folder, `EDITOR_MODELOS=<folder>` is enough (default `~/.cache/video-editor/models`).
 
 whisper.cpp is MIT. The transcription runs on your Mac; nothing is uploaded.
 
@@ -100,7 +100,7 @@ brew install uv
 uv python install 3.12
 ```
 
-(uv 0.13.0). Alternative: `curl -LsSf https://astral.sh/uv/install.sh | sh`. In the project, create the environment with `uv venv .venv --python 3.12`; then install the pinned Python packages with `uv pip install --python .venv/bin/python -r herramientas/py/requirements.txt` (`doctor.ts` prints the same line). Apple Vision is used by default when its binaries are compiled; `EDITOR_VISION=python` forces the Python engine (RapidOCR + MediaPipe) and `EDITOR_VISION=vision` forces Apple Vision.
+(uv 0.13.0). Alternative: `curl -LsSf https://astral.sh/uv/install.sh | sh`. In the project, create the environment with `uv venv .venv --python 3.12`; then install the pinned Python packages with `uv pip install --python .venv/bin/python -r tools/py/requirements.txt` (`doctor.ts` prints the same line). Apple Vision is used by default when its binaries are compiled; `EDITOR_VISION=python` forces the Python engine (RapidOCR + MediaPipe) and `EDITOR_VISION=vision` forces Apple Vision.
 
 ## 7. yt-dlp
 
@@ -144,7 +144,7 @@ On macOS the project runs every Bash command inside Claude Code's sandbox (confi
 
 ```bash
 npm ci
-npx tsx herramientas/doctor.ts
+npx tsx tools/doctor.ts
 claude
 ```
 

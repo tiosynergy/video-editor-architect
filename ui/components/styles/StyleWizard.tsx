@@ -123,7 +123,7 @@ export function StyleWizard({initial, styles}: Props) {
 						<TextInput
 							id="st-id"
 							labelText="Папка (id)"
-							helperText={creating ? `estilo/estilos/${form.id || '…'}/ — латиница, цифры и дефисы` : 'id существующего стиля не меняется'}
+							helperText={creating ? `style/styles/${form.id || '…'}/ — латиница, цифры и дефисы` : 'id существующего стиля не меняется'}
 							value={f.id}
 							disabled={!creating}
 							invalid={idTaken}
@@ -141,7 +141,7 @@ export function StyleWizard({initial, styles}: Props) {
 									.map((s) => (
 										<SelectItem key={s.id} value={s.id} text={`${styleName(s)} (${s.id})`} />
 									))}
-								<SelectItem value="_plantilla" text="Пустой шаблон" />
+								<SelectItem value="_template" text="Пустой шаблон" />
 							</Select>
 						) : null}
 					</>
@@ -212,11 +212,11 @@ export function StyleWizard({initial, styles}: Props) {
 						<h3>{form.nombre || 'Без названия'}</h3>
 						<dl className="rf-summary">
 							<dt>Папка</dt>
-							<dd>estilo/estilos/{form.id}/</dd>
+							<dd>style/styles/{form.id}/</dd>
 							{creating ? (
 								<>
 									<dt>Основа</dt>
-									<dd>{form.base === '_plantilla' ? 'пустой шаблон' : form.base}</dd>
+									<dd>{form.base === '_template' ? 'пустой шаблон' : form.base}</dd>
 								</>
 							) : null}
 							<dt>Референсы</dt>
@@ -239,7 +239,7 @@ export function StyleWizard({initial, styles}: Props) {
 						{creating ? <Checkbox id="st-activate" labelText="Сделать активным (новые рилсы пойдут с ним)" checked={activate} onChange={(_e, {checked}) => setActivate(checked)} /> : null}
 						{errors.length ? <InlineNotification kind="error" lowContrast hideCloseButton title="Поправь перед сохранением" subtitle={errors.join('; ')} /> : null}
 						<p className="rf-muted" style={{fontSize: '0.8rem', margin: 0}}>
-							Сохранение пишет perfil.json, fuentes.json и строку в историю perfil.md. Раздел «motor» читает режиссёр при следующем запуске.
+							Сохранение пишет profile.json, sources.json и строку в историю profile.md. Раздел «motor» читает режиссёр при следующем запуске.
 						</p>
 					</>
 				) : null}

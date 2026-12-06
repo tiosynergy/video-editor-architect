@@ -40,7 +40,7 @@ export default function ReelsPage() {
 			</div>
 			{error ? <InlineNotification kind="error" title="Не смог прочитать проекты" subtitle={error} hideCloseButton /> : null}
 			{data && !data.rootOk ? (
-				<InlineNotification kind="warning" title="Не вижу репозиторий" subtitle={`В ${data.root} нет herramientas/reel.ts. Запусти UI из папки ui/ внутри репозитория или задай REEL_ROOT.`} hideCloseButton />
+				<InlineNotification kind="warning" title="Не вижу репозиторий" subtitle={`В ${data.root} нет tools/reel.ts. Запусти UI из папки ui/ внутри репозитория или задай REEL_ROOT.`} hideCloseButton />
 			) : null}
 			<Search labelText="Найти рилс" placeholder="Найти по названию" size="lg" value={query} onChange={(e) => setQuery(e.target.value)} />
 			{!data && !error ? <SkeletonText paragraph lineCount={4} /> : null}

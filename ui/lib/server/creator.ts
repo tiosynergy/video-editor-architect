@@ -9,14 +9,14 @@ export const UI_LANGUAGES = ['es', 'en', 'ru'] as const;
 type Raw = Record<string, unknown>;
 
 function creatorPath(): string {
-	return insideRepo('creador.json');
+	return insideRepo('creator.json');
 }
 
-/** creador.json, created from creador.example.json when it is missing (US-1.4). */
+/** creator.json, created from creator.example.json when it is missing (US-1.4). */
 function readRaw(): Raw {
 	const path = creatorPath();
 	if (!existsSync(path)) {
-		const example = insideRepo('creador.example.json');
+		const example = insideRepo('creator.example.json');
 		if (existsSync(example)) copyFileSync(example, path);
 		else return {};
 	}
@@ -37,7 +37,7 @@ export function readCreator(): CreatorProfile {
 	};
 }
 
-/** Changes only the fields the UI edits; every other key of creador.json stays as it was. */
+/** Changes only the fields the UI edits; every other key of creator.json stays as it was. */
 export function updateCreator(patch: Partial<CreatorProfile>): CreatorProfile {
 	const r = readRaw();
 	if (patch.nombre !== undefined) r.nombre = String(patch.nombre).slice(0, 80);
@@ -63,7 +63,7 @@ export function updateCreator(patch: Partial<CreatorProfile>): CreatorProfile {
 type Registry = {estilos?: {id: string; nombre?: string; estado?: string; resumen?: string | null}[]};
 
 export function listStyles(): StyleEntry[] {
-	const path = insideRepo('estilo', 'estilos', 'estilos.json');
+	const path = insideRepo('style', 'styles', 'styles.json');
 	if (!existsSync(path)) return [];
 	const reg = JSON.parse(readFileSync(path, 'utf8')) as Registry;
 	let active: string | null = null;
