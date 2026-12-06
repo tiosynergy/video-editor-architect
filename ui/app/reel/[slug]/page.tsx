@@ -98,7 +98,7 @@ export default function ReelPage() {
 		act(async () => {
 			await api(`/api/projects/${slug}/notes`, {method: 'POST', body: JSON.stringify(body)});
 			await run('direct', [slug]);
-			// After the review checkpoint the change needs a new draft (a new edicion-vN.json); before it the director is enough.
+			// After the review checkpoint the change needs a new draft (a new edit-vN.json); before it the director is enough.
 			if (cp === 'revision' || cp === 'listo') await run('edit', ['--slug', slug, '--draft']);
 		});
 
@@ -216,7 +216,7 @@ export default function ReelPage() {
 									}} onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))} />
 							</TabPanel>
 							<TabPanel>
-								{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direccion.md появится после этапа режиссуры.</p>}
+								{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direction.md появится после этапа режиссуры.</p>}
 							</TabPanel>
 						</TabPanels>
 					</Tabs>

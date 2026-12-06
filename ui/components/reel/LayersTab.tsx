@@ -12,14 +12,14 @@ type Props = {
 	removed: string[];
 	busy: boolean;
 	onShow: (t: number) => void;
-	/** Adds the text to notas-director.json → quitar and re-runs the director. */
+	/** Adds the text to director-notes.json → quitar and re-runs the director. */
 	onRemove: (key: string) => void;
 	onRestore: (key: string) => void;
 };
 
 /**
  * Layers as a list (type, text, time) with one main action each (UX research): "Показать" and "Убрать".
- * Removal goes by text through notas-director.json (US-5.2), so it survives the next draft.
+ * Removal goes by text through director-notes.json (US-5.2), so it survives the next draft.
  */
 export function LayersTab({layers, source, removed, busy, onShow, onRemove, onRestore}: Props) {
 	return (
@@ -28,7 +28,7 @@ export function LayersTab({layers, source, removed, busy, onShow, onRemove, onRe
 				{source ? `Из ${source}` : 'Режиссура ещё не готова'} · {layers.length} элементов
 			</span>
 			{removed.length > 0 ? (
-				<InlineNotification kind="info" lowContrast hideCloseButton title="Убрано в notas-director.json" subtitle="Вернётся после перезапуска режиссёра, если снять отметку." />
+				<InlineNotification kind="info" lowContrast hideCloseButton title="Убрано в director-notes.json" subtitle="Вернётся после перезапуска режиссёра, если снять отметку." />
 			) : null}
 			{removed.map((r) => (
 				<div key={`r-${r}`} className="rf-row" style={{justifyContent: 'space-between'}}>

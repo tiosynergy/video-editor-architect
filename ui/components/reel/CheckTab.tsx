@@ -20,7 +20,7 @@ type Props = {
  * "Показать" that jumps to the frame (JS-6.2). Colour always comes with an icon and words (Carbon status rules).
  */
 export function CheckTab({result, loading, layers, hasVersion, onRefresh, onShow}: Props) {
-	if (!hasVersion) return <p className="rf-muted">Проверка появится после сборки первой версии (edicion-v1.json).</p>;
+	if (!hasVersion) return <p className="rf-muted">Проверка появится после сборки первой версии (edit-v1.json).</p>;
 	return (
 		<div className="rf-stack" style={{gap: '0.75rem'}}>
 			<div className="rf-row" style={{justifyContent: 'space-between'}}>

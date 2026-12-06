@@ -3,7 +3,7 @@ import {checkCommand} from '@/lib/server/commands';
 import {isInside} from '@/lib/server/root';
 import {layersOf} from '@/lib/server/projects';
 import {suggestSlug} from '@/lib/shared/slug';
-import {onlyDeletions, parseProposedText, replaceScript} from '@/lib/shared/texto';
+import {onlyDeletions, parseProposedText, replaceScript} from '@/lib/shared/text';
 import {findingTime, parseValidation, rulesLine, secondsIn} from '@/lib/shared/validation';
 
 const PROPUESTO = `# Texto propuesto · demo
@@ -30,7 +30,7 @@ comentario
 - nada
 `;
 
-describe('texto-propuesto.md', () => {
+describe('proposed-text.md', () => {
 	it('reads the script and the discarded phrases', () => {
 		const t = parseProposedText(PROPUESTO);
 		expect(t.script).toBe('Привіт, сьогодні покажу три інструменти.\n\nПерший це Claude.');
@@ -59,7 +59,7 @@ describe('texto-propuesto.md', () => {
 describe('commands allowed from the UI', () => {
 	it('passes allowed flags and finds the slug', () => {
 		expect(checkCommand('edit', ['D:\\Videos\\IMG_1.MOV', '--slug', '2026-12-05-test', '--all'])).toMatchObject({slug: '2026-12-05-test', heavy: true});
-		expect(checkCommand('validate', ['proyectos/demo/edicion-v2.json', '--json']).slug).toBe('demo');
+		expect(checkCommand('validate', ['projects/demo/edit-v2.json', '--json']).slug).toBe('demo');
 		expect(checkCommand('render', ['demo', '--version', '2', '--4k']).args).toEqual(['demo', '--version', '2', '--4k']);
 	});
 
@@ -75,9 +75,9 @@ describe('commands allowed from the UI', () => {
 
 describe('paths', () => {
 	it('keeps paths inside the repository', () => {
-		expect(isInside('/repo', '/repo/proyectos/x/salida/a.mp4')).toBe(true);
+		expect(isInside('/repo', '/repo/projects/x/output/a.mp4')).toBe(true);
 		expect(isInside('/repo', '/repo/../etc')).toBe(false);
-		expect(isInside('/repo/proyectos', '/repo/creador.json')).toBe(false);
+		expect(isInside('/repo/projects', '/repo/creator.json')).toBe(false);
 	});
 });
 
@@ -120,9 +120,9 @@ describe('layers', () => {
 		const l = layersOf({
 			titular: {texto: 'Три\nінструменти', desde: 0, hasta: 30},
 			tarjetas: [{id: 'k1', desde: 5, hasta: 7, texto: 'Claude'}],
-			stickers: [{id: 'st1', desde: 2, hasta: 4, asset: 'biblioteca/stickers/money.png'}],
+			stickers: [{id: 'st1', desde: 2, hasta: 4, asset: 'library/stickers/money.png'}],
 			zooms: [],
-			sfx_extra: [{en: 1, sfx: {asset: 'biblioteca/sfx/pop.wav'}}],
+			sfx_extra: [{en: 1, sfx: {asset: 'library/sfx/pop.wav'}}],
 		});
 		expect(l.map((x) => x.kind)).toEqual(['titular', 'sfx', 'sticker', 'tarjeta']);
 		expect(l.find((x) => x.kind === 'tarjeta')?.removeKey).toBe('Claude');

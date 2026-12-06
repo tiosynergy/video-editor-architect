@@ -2,7 +2,7 @@ import 'server-only';
 import {isValidSlug} from './root';
 
 /**
- * The only CLI commands the UI may launch (a subset of herramientas/lib/comandos.ts), each with the flags it may pass.
+ * The only CLI commands the UI may launch (a subset of tools/lib/commands.ts), each with the flags it may pass.
  * Nothing here spends money: --yes-spend is never passed, so paid steps (Apify, Gemini) still stop with exit code 3
  * and stay in Claude Code, where the price is shown first (US-10.1).
  */
@@ -60,8 +60,8 @@ export function checkCommand(command: string, args: readonly string[]): CheckedC
 		if (++positionals > spec.positionals) throw new Error(`лишний аргумент «${a}» для ${command}`);
 		if (!SAFE_VALUE.test(a) || a.includes('..')) throw new Error(`недопустимый аргумент «${a}»`);
 		out.push(a);
-		// For per-project commands the positional is the slug or a path under proyectos/<slug>/.
-		const m = /^(?:proyectos[/\\])?([a-z0-9_][a-z0-9_-]{0,79})(?:[/\\]|$)/.exec(a);
+		// For per-project commands the positional is the slug or a path under projects/<slug>/.
+		const m = /^(?:projects[/\\])?([a-z0-9_][a-z0-9_-]{0,79})(?:[/\\]|$)/.exec(a);
 		if (!slug && m && isValidSlug(m[1]) && command !== 'edit') slug = m[1];
 	}
 	return {command, args: out, heavy: spec.heavy, label: spec.label, slug};

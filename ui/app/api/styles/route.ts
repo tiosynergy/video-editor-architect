@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 	}
 }
 
-/** Creates estilo/estilos/<id>/ "en-prueba" from the wizard (see lib/server/styles.ts). */
+/** Creates style/styles/<id>/ "en-prueba" from the wizard (see lib/server/styles.ts). */
 export async function POST(request: Request) {
 	const denied = guard(request, true);
 	if (denied) return denied;

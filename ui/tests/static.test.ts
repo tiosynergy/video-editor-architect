@@ -8,11 +8,11 @@ const REPO = resolve(__dirname, '..', '..');
 describe('preview static files', () => {
 	it('maps staticFile() folders and refuses the rest', () => {
 		process.env.REEL_ROOT = REPO;
-		expect(staticPath(['p', 'demo', 'base.mp4'])).toBe(join(REPO, 'proyectos', 'demo', 'base.mp4'));
-		expect(staticPath(['fx', 'clip.mp4'])).toBe(join(REPO, 'pruebas', 'fixtures', 'clip.mp4'));
-		expect(staticPath(['biblioteca', 'fuentes', 'inter', 'Inter-Bold.ttf'])).not.toBeNull();
-		expect(staticPath(['entrada', 'crudo.mp4'])).toBeNull();
-		expect(staticPath(['p', '..', 'creador.json'])).toBeNull();
+		expect(staticPath(['p', 'demo', 'base.mp4'])).toBe(join(REPO, 'projects', 'demo', 'base.mp4'));
+		expect(staticPath(['fx', 'clip.mp4'])).toBe(join(REPO, 'tests', 'fixtures', 'clip.mp4'));
+		expect(staticPath(['library', 'fonts', 'inter', 'Inter-Bold.ttf'])).not.toBeNull();
+		expect(staticPath(['input', 'crudo.mp4'])).toBeNull();
+		expect(staticPath(['p', '..', 'creator.json'])).toBeNull();
 		expect(staticPath(['p'])).toBeNull();
 		expect(staticPath(['p', 'a\\..\\..\\x'])).toBeNull();
 		delete process.env.REEL_ROOT;

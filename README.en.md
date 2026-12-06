@@ -63,7 +63,7 @@ Claude    The doctor is all green. What should I call you?
 Claude    Where does your style come from?
           a) Your own published reels (free with yt-dlp or a folder of MP4s)
           b) Creators you name as reference
-          c) Start with base-neutra and train later
+          c) Start with neutral-base and train later
 
 You       a, my reels.
 
@@ -92,24 +92,24 @@ claude
 
 Inside Claude Code, type `/start` (saying "start" also works).
 
-`npm run setup` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp and its models, uv and Python, yt-dlp, Chromium and the fonts. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx herramientas/doctor.ts` confirms everything is there.
+`npm run setup` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp and its models, uv and Python, yt-dlp, Chromium and the fonts. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx tools/doctor.ts` confirms everything is there.
 
 ## What it does
 
 ### Train your style
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-estilo-en-static.svg">
-  <img alt="Three reels are read and fill a style profile that goes from testing to approved" src="assets/banner-estilo-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-style-en-static.svg">
+  <img alt="Three reels are read and fill a style profile that goes from testing to approved" src="assets/banner-style-en.svg" width="100%">
 </picture>
 
-You pick where it comes from: your own published reels (`/learn-style`), creators you name (`/train-style`), or `base-neutra` to edit today and train later. The result is a profile in `estilo/estilos/<id>/` that starts as `en-prueba` (testing) and becomes `aprobado` (approved) when you say so. Anything that could not be measured stays `N/A`, with a note on what is missing.
+You pick where it comes from: your own published reels (`/learn-style`), creators you name (`/train-style`), or `neutral-base` to edit today and train later. The result is a profile in `style/styles/<id>/` that starts as `en-prueba` (testing) and becomes `aprobado` (approved) when you say so. Anything that could not be measured stays `N/A`, with a note on what is missing.
 
 ### Cuts without dead air
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cortes-en-static.svg">
-  <img alt="The repeat, the filler and the dead air are struck, the text is approved and the rest closes up" src="assets/banner-cortes-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cuts-en-static.svg">
+  <img alt="The repeat, the filler and the dead air are struck, the text is approved and the rest closes up" src="assets/banner-cuts-en.svg" width="100%">
 </picture>
 
 whisper.cpp transcribes your raw footage on your machine and Claude proposes the text without silences or repeated takes. You approve it before anything gets cut. If your style asks for it, the take is sped up without changing the pitch of your voice. The original is never touched.
@@ -117,8 +117,8 @@ whisper.cpp transcribes your raw footage on your machine and Claude proposes the
 ### Subtitles and cards
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitulos-en-static.svg">
-  <img alt="Word-by-word subtitle, keyword card and a prompt that types itself" src="assets/banner-subtitulos-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitles-en-static.svg">
+  <img alt="Word-by-word subtitle, keyword card and a prompt that types itself" src="assets/banner-subtitles-en.svg" width="100%">
 </picture>
 
 Two-to-three-word subtitles with your style's size and position, and keyword cards with what you say, word for word. When you say "ask Claude…", a prompt card types itself in so viewers can copy it.
@@ -130,7 +130,7 @@ Two-to-three-word subtitles with your style's size and position, and keyword car
   <img alt="Sticker, SFX, insert and demo tracks fill up; a meme is dropped because the profile says no memes" src="assets/banner-director-en.svg" width="100%">
 </picture>
 
-Claude decides what goes in and when: logos and stickers from your library, sound effects without repeats, your screenshots, and screen demos recorded with `/record-demo`. Its decisions go in `notas-director.json`, and your profile wins whenever it clashes with the draft.
+Claude decides what goes in and when: logos and stickers from your library, sound effects without repeats, your screenshots, and screen demos recorded with `/record-demo`. Its decisions go in `director-notes.json`, and your profile wins whenever it clashes with the draft.
 
 ### Render and review
 
@@ -139,13 +139,13 @@ Claude decides what goes in and when: logos and stickers from your library, soun
   <img alt="Render to final-v1.mp4, loudness at −14 LUFS and validation of safe zone, timing and overlaps" src="assets/banner-render-en.svg" width="100%">
 </picture>
 
-Remotion renders at 1440×2560 (and 4K if your raw footage is 4K) at −14 LUFS / −1.5 dBTP. Before that, `validar.ts` checks the edit against fixed rules and reports "passes X of Y rules (Z N/A)"; after it, QA with contact sheets.
+Remotion renders at 1440×2560 (and 4K if your raw footage is 4K) at −14 LUFS / −1.5 dBTP. Before that, `validate.ts` checks the edit against fixed rules and reports "passes X of Y rules (Z N/A)"; after it, QA with contact sheets.
 
 ### Learns from your fixes
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-aprende-en-static.svg">
-  <img alt="An adjustment request creates edicion-v3.json without touching v2 and is saved verbatim in the profile history" src="assets/banner-aprende-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-learn-en-static.svg">
+  <img alt="An adjustment request creates edit-v3.json without touching v2 and is saved verbatim in the profile history" src="assets/banner-learn-en.svg" width="100%">
 </picture>
 
 `/adjust "<what to change>"` makes a new version (the previous one stays read-only). If it is a general preference, it goes to your profile in your own words, dated, so the next reel already starts with it.
@@ -165,20 +165,20 @@ On native Windows the repo's rules still apply, but there is no sandbox enforcin
 
 ## How your style is stored
 
-Each style is a folder in `estilo/estilos/<id>/`:
+Each style is a folder in `style/styles/<id>/`:
 
-- `perfil.md`: the rules in plain words, what never goes, reference numbers (each with its n and source) and the history of your corrections, word for word and dated.
-- `perfil.json`: the same values for the code, with a `motor` section (speed, air cuts, safe zone, subtitles, cards, stickers and sound).
-- `aprendizajes.md`: what worked and what didn't while training it.
-- `fuentes.json`: the reels and profiles it was learned from.
+- `profile.md`: the rules in plain words, what never goes, reference numbers (each with its n and source) and the history of your corrections, word for word and dated.
+- `profile.json`: the same values for the code, with a `motor` section (speed, air cuts, safe zone, subtitles, cards, stickers and sound).
+- `learnings.md`: what worked and what didn't while training it.
+- `sources.json`: the reels and profiles it was learned from.
 
-The registry is `estilo/estilos/estilos.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creador.json`), your styles and `ESTADO.md` are meant to be committed to **your** private repo. More in [estilo/estilos/README.md](estilo/estilos/README.md).
+The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`), your styles and `STATUS.md` are meant to be committed to **your** private repo. More in [style/styles/README.md](style/styles/README.md).
 
-Tool names, folders and flags are in Spanish (`herramientas/` = tools, `crudo` = raw footage, `proyectos/` = projects, `estilo/` = style, `biblioteca/` = library). Claude talks to you in English all the same.
+Folders and files have English names (`tools/`, `projects/`, `style/`, `library/`); script flags and JSON keys are still Spanish. Claude talks to you in English all the same.
 
 ## What this repo does NOT include
 
-No videos, stickers, sound effects, memes, logos or font files. You add your own and record the license of each file in [biblioteca/LICENCIAS.md](biblioteca/LICENCIAS.md). The OFL fonts are downloaded from Google Fonts by a script. It doesn't ship anyone's style either: yours comes from your reels or from the creators you name.
+No videos, stickers, sound effects, memes, logos or font files. You add your own and record the license of each file in [library/LICENSES.md](library/LICENSES.md). The OFL fonts are downloaded from Google Fonts by a script. It doesn't ship anyone's style either: yours comes from your reels or from the creators you name.
 
 ## Skills
 
@@ -195,18 +195,18 @@ No videos, stickers, sound effects, memes, logos or font files. You add your own
 
 ## Terminal commands
 
-Every tool can be run with English commands through one entry point (the Spanish scripts and flags still work):
+Every tool can be run with English commands through one entry point (the Spanish script flags still work):
 
 ```bash
-npx tsx herramientas/reel.ts --help                      # list of commands
-npx tsx herramientas/reel.ts edit raw.mp4                # = herramientas/editar.ts
-npx tsx herramientas/reel.ts edit --slug s --approve-text
-npx tsx herramientas/reel.ts transcribe s --language uk
-npx tsx herramientas/reel.ts render s --version 2 --draft
-npm run reel -- validate proyectos/s/edicion-v1.json
+npx tsx tools/reel.ts --help                      # list of commands
+npx tsx tools/reel.ts edit raw.mp4                # = tools/edit.ts
+npx tsx tools/reel.ts edit --slug s --approve-text
+npx tsx tools/reel.ts transcribe s --language uk
+npx tsx tools/reel.ts render s --version 2 --draft
+npm run reel -- validate projects/s/edit-v1.json
 ```
 
-Flags are in English too: `--yes`, `--yes-spend=<amount>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. The full table is in `herramientas/lib/comandos.ts`. Project folders and files (`proyectos/`, `edicion-vN.json`) keep their names.
+Flags are in English too: `--yes`, `--yes-spend=<amount>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. The full table is in `tools/lib/commands.ts`. Project folders and files (`projects/`, `edit-vN.json`) keep their names.
 
 ## Design and video skills
 
@@ -223,7 +223,7 @@ They are listed in `.claude/settings.json` but don't install themselves: trust t
 ## Keys and spending
 
 > [!WARNING]
-> **Claude never reads, prints or asks for your keys.** They go in `~/.config/claude-editor/.env`, written by you. `npx tsx herramientas/doctor.ts` only says whether each one is present.
+> **Claude never reads, prints or asks for your keys.** They go in `~/.config/claude-editor/.env`, written by you. `npx tsx tools/doctor.ts` only says whether each one is present.
 
 Transcribing, cutting and rendering cost nothing beyond your Claude plan: they run on your machine. The optional paid parts (Apify to fetch reels with their metrics, Gemini for content analysis) need your yes in the same turn, with the cost stated first, and the scripts refuse to run without `--si-gasto=<amount>`.
 
@@ -244,10 +244,10 @@ Transcription (whisper.cpp) and rendering (Remotion) run on your machine. What C
 Yes. Face tracking and OCR run with Python instead of Apple Vision, and native Windows has no sandbox (WSL2 does). The [Windows guide](docs/install-windows.md) covers the differences.
 
 **Can I have more than one style?**
-Yes. Each one lives in its own folder and is registered in `estilos.json`. When editing, Claude asks which one to use if you don't name it.
+Yes. Each one lives in its own folder and is registered in `styles.json`. When editing, Claude asks which one to use if you don't name it.
 
 **Does it post for me?**
-No. It hands you the final MP4 (`salida/final-vN.mp4`) and you decide where it goes.
+No. It hands you the final MP4 (`output/final-vN.mp4`) and you decide where it goes.
 
 **What if I don't like something in the reel?**
 Ask with `/adjust`. You get a new version and the previous one stays as it was.
@@ -259,8 +259,8 @@ Issues and PRs in English or Spanish. If you touch the engine, run `npx vitest r
 ## About
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-serie-en-static.svg">
-  <img alt="The Architect series: Jarvis Architect, Motion Architect and Video Editor Architect" src="assets/banner-serie-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-series-en-static.svg">
+  <img alt="The Architect series: Jarvis Architect, Motion Architect and Video Editor Architect" src="assets/banner-series-en.svg" width="100%">
 </picture>
 
 Video Editor Architect is part of the Architect series by [tododeia](https://tododeia.com), alongside [Jarvis Architect](https://github.com/Hainrixz/jarvis-architect) and [Motion Architect](https://github.com/Hainrixz/motion-architect). Made by Enrique Rocha ([@soyenriquerocha](https://www.instagram.com/soyenriquerocha)).

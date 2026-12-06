@@ -12,7 +12,7 @@ export async function POST(request: Request, {params}: {params: Promise<{slug: s
 		const project = getProject(slug);
 		if (!project) return Response.json({error: `проект «${slug}» не найден`}, {status: 404});
 		const latest = project.versions.at(-1);
-		if (latest === undefined) throw new Error('сначала нужен черновик (edicion-v1.json)');
+		if (latest === undefined) throw new Error('сначала нужен черновик (edit-v1.json)');
 		const {text} = (await request.json()) as {text?: unknown};
 		return Response.json({job: enqueue(claudeJob(slug, latest, typeof text === 'string' ? text : ''))});
 	} catch (error) {

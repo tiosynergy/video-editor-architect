@@ -1,0 +1,18 @@
+{
+	"_nota": {
+		"es": "Calibración neutra de cuts.ts: sin parámetros calibrados (mandan los valores por defecto de cuts.ts: pausas de más de 0.3 s, pads 0.08/0.12 s) y sin velocidad medida (×1). tools/style/calibrate-cuts.ts la reemplaza con tus pares crudo ↔ publicado.",
+		"en": "Neutral cuts.ts calibration: no calibrated parameters (cuts.ts defaults apply: pauses over 0.3 s, pads 0.08/0.12 s) and no measured speed (×1). tools/style/calibrate-cuts.ts replaces it with your raw ↔ published pairs."
+	},
+	"version": 1,
+	"fuente": "plantilla",
+	"n_pares": 0,
+	"parametros": {},
+	"velocidad": {
+		"mediana": null,
+		"consistente": false,
+		"n_pares": 0,
+		"n_tramos": 0,
+		"min": null,
+		"max": null
+	}
+}

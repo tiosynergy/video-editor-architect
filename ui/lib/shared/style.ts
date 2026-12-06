@@ -1,7 +1,7 @@
 /**
- * Style wizard: the form the UI edits and how it maps onto estilo/estilos/<id>/perfil.json and fuentes.json.
+ * Style wizard: the form the UI edits and how it maps onto style/styles/<id>/profile.json and sources.json.
  * Pure functions (no fs): the server (lib/server/styles.ts) reads and writes the files.
- * The `motor` section must stay valid for herramientas/lib/perfil-estilo.ts (tests/style.test.ts checks it).
+ * The `motor` section must stay valid for tools/lib/style-profile.ts (tests/style.test.ts checks it).
  */
 
 export const STYLE_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/;
@@ -12,7 +12,7 @@ export type StyleForm = {
 	id: string;
 	nombre: string;
 	resumen: string;
-	/** Style whose files are the starting point ("_plantilla" = empty template). Only used when creating. */
+	/** Style whose files are the starting point ("_template" = empty template). Only used when creating. */
 	base: string;
 	origen: 'propios' | 'referencias';
 	perfiles: string[];
@@ -42,7 +42,7 @@ export const DEFAULT_FORM: StyleForm = {
 	id: '',
 	nombre: '',
 	resumen: '',
-	base: 'base-neutra',
+	base: 'neutral-base',
 	origen: 'referencias',
 	perfiles: [],
 	reels: [],
@@ -104,7 +104,7 @@ const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const valor = (v: unknown, d: number): number => num(obj(v).valor, d);
 
-/** The form as it stands in an existing perfil.json + fuentes.json (missing values take the defaults). */
+/** The form as it stands in an existing profile.json + sources.json (missing values take the defaults). */
 export function formFromProfile(id: string, entry: {nombre?: string; resumen?: string | null}, perfil: Json, fuentes: Json): StyleForm {
 	const motor = obj(perfil.motor);
 	const subs = obj(perfil.subtitulos);
@@ -145,7 +145,7 @@ export function formFromProfile(id: string, entry: {nombre?: string; resumen?: s
 const DECISION = 'decisión del creador en MG-Studio';
 
 /**
- * perfil.json after the form: starts from `base` (the style's current perfil.json, or the one it is copied from) and
+ * profile.json after the form: starts from `base` (the style's current profile.json, or the one it is copied from) and
  * changes only what the form owns. Everything else (referencias, demos, sfx, exportar_4k, unknown keys) stays.
  */
 export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
@@ -159,7 +159,7 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 		id: f.id,
 		estado: base.estado === 'aprobado' || base.estado === 'descartado' ? base.estado : 'en-prueba',
 		fecha: typeof base.fecha === 'string' ? base.fecha : today,
-		documento: `estilo/estilos/${f.id}/perfil.md`,
+		documento: `style/styles/${f.id}/profile.md`,
 		velocidad: {...obj(base.velocidad), factor: f.velocidad},
 		cortes: {...obj(base.cortes), solo_silencios: true, quitar_repeticiones_y_autocorrecciones: f.quitar_repeticiones},
 		subtitulos: {...obj(base.subtitulos), min_palabras: f.subs_min, max_palabras: f.subs_max, color: f.subs_color.toUpperCase(), borde: f.subs_borde.toUpperCase()},
@@ -189,7 +189,7 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 	};
 }
 
-/** fuentes.json after the form. */
+/** sources.json after the form. */
 export function sourcesFromForm(base: Json, f: StyleForm, today: string): Json {
 	return {
 		...base,
@@ -204,7 +204,7 @@ export function sourcesFromForm(base: Json, f: StyleForm, today: string): Json {
 	};
 }
 
-/** One dated line for the "Historial de entrenamiento" of perfil.md (the history is never rewritten). */
+/** One dated line for the "Historial de entrenamiento" of profile.md (the history is never rewritten). */
 export function historyLine(f: StyleForm, today: string, creating: boolean, prev?: Pick<StyleForm, 'lo_que_le_gusta' | 'lo_que_no'>): string {
 	const parts = [creating ? `creado en MG-Studio a partir de «${f.base}»` : 'parámetros cambiados en MG-Studio'];
 	parts.push(`velocidad ×${f.velocidad}, pausas > ${f.hueco_minimo_s} s, subtítulos ${f.subs_min}–${f.subs_max} palabras, ${f.tarjetas_por_min} tarjetas/min, ${f.stickers_por_min} stickers/min, ${f.zooms_por_min} zooms/min`);

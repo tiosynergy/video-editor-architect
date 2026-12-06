@@ -108,7 +108,7 @@ export function PreviewPanel({slug, project, mode, onMode, video, seek, onTime, 
 					) : loading ? (
 						empty('Собираю превью…')
 					) : !canLive ? (
-						empty('Живое превью появится после этапа режиссуры (нужны base.mp4 и direccion.json)')
+						empty('Живое превью появится после этапа режиссуры (нужны base.mp4 и direction.json)')
 					) : null
 				) : video ? (
 					<video ref={videoRef} key={video} src={mediaUrl(video)} controls playsInline preload="metadata" onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)} />

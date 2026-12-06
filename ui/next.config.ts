@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 
 /**
  * MG-Studio runs only on the creator's machine (127.0.0.1): it reads the repository one folder up
- * and launches the same CLI (herramientas/reel.ts) that Claude Code uses.
+ * and launches the same CLI (tools/reel.ts) that Claude Code uses.
  *
  * The preview (Remotion Player) renders the real composition from ../src, so Turbopack's root is the repository.
  * ui/ installs only @remotion/player: remotion itself (and @remotion/media, @remotion/fonts, zod) come from the

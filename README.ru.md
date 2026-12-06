@@ -67,7 +67,7 @@ Claude    На каком языке вы говорите в роликах: р
 Claude    Откуда берём стиль?
           а) Ваши опубликованные рилсы (бесплатно через yt-dlp или папку MP4)
           б) Авторы, которых вы назовёте образцом
-          в) Начать с base-neutra и обучить позже
+          в) Начать с neutral-base и обучить позже
 
 Вы        а, мои рилсы.
 
@@ -81,7 +81,7 @@ Claude    Понял. Скачаю их из вашего профиля чер�
 
 ## Быстрый старт
 
-**Сначала:** Node.js 24, Git и Claude Code со входом в ваш аккаунт. Каждый пункт описан в руководствах для [macOS](docs/install-macos.md) и [Windows](docs/ustanovka-windows.ru.md).
+**Сначала:** Node.js 24, Git и Claude Code со входом в ваш аккаунт. Каждый пункт описан в руководствах для [macOS](docs/install-macos.md) и [Windows](docs/install-windows.ru.md).
 
 Склонируйте репозиторий и зайдите в него:
 
@@ -96,24 +96,24 @@ claude
 
 Внутри Claude Code напишите `/start` (или просто «начать»).
 
-`npm run setup` ставит только то, чего не хватает вашей системе (macOS или Windows): ffmpeg, whisper.cpp и его модели, uv и Python, yt-dlp, Chromium и шрифты. Он никогда не использует `sudo` и не трогает ваши ключи; всё, что требует пароля, печатается, чтобы вы выполнили сами. После этого `npx tsx herramientas/doctor.ts` подтвердит, что всё на месте.
+`npm run setup` ставит только то, чего не хватает вашей системе (macOS или Windows): ffmpeg, whisper.cpp и его модели, uv и Python, yt-dlp, Chromium и шрифты. Он никогда не использует `sudo` и не трогает ваши ключи; всё, что требует пароля, печатается, чтобы вы выполнили сами. После этого `npx tsx tools/doctor.ts` подтвердит, что всё на месте.
 
 ## Что он делает
 
 ### Обучает ваш стиль
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-estilo-en-static.svg">
-  <img alt="Три рилса читаются и заполняют профиль стиля, который переходит из проверки в одобренный" src="assets/banner-estilo-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-style-en-static.svg">
+  <img alt="Три рилса читаются и заполняют профиль стиля, который переходит из проверки в одобренный" src="assets/banner-style-en.svg" width="100%">
 </picture>
 
-Вы выбираете, откуда он берётся: ваши опубликованные рилсы (`/learn-style`), авторы, которых вы назвали (`/train-style`), или `base-neutra`, чтобы смонтировать сегодня, а обучить позже. Результат — профиль в `estilo/estilos/<id>/`, который начинается как `en-prueba` (проверка) и становится `aprobado` (одобрен), когда вы так скажете. Всё, что не удалось измерить, остаётся `N/A` с пометкой, чего не хватает.
+Вы выбираете, откуда он берётся: ваши опубликованные рилсы (`/learn-style`), авторы, которых вы назвали (`/train-style`), или `neutral-base`, чтобы смонтировать сегодня, а обучить позже. Результат — профиль в `style/styles/<id>/`, который начинается как `en-prueba` (проверка) и становится `aprobado` (одобрен), когда вы так скажете. Всё, что не удалось измерить, остаётся `N/A` с пометкой, чего не хватает.
 
 ### Склейки без пустот
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cortes-en-static.svg">
-  <img alt="Повтор, слово-паразит и пауза вычёркиваются, текст утверждается, остальное смыкается" src="assets/banner-cortes-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cuts-en-static.svg">
+  <img alt="Повтор, слово-паразит и пауза вычёркиваются, текст утверждается, остальное смыкается" src="assets/banner-cuts-en.svg" width="100%">
 </picture>
 
 whisper.cpp расшифровывает исходник на вашем компьютере (русский, украинский, испанский, английский), и Claude предлагает текст без пауз и повторных дублей. Вы утверждаете его, прежде чем что-то будет вырезано. Если стиль просит, дубль ускоряется без изменения высоты голоса. Оригинал никогда не трогается.
@@ -121,8 +121,8 @@ whisper.cpp расшифровывает исходник на вашем ком
 ### Субтитры и карточки
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitulos-en-static.svg">
-  <img alt="Субтитр по словам, карточка с ключевым словом и промпт, который печатается сам" src="assets/banner-subtitulos-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitles-en-static.svg">
+  <img alt="Субтитр по словам, карточка с ключевым словом и промпт, который печатается сам" src="assets/banner-subtitles-en.svg" width="100%">
 </picture>
 
 Субтитры по 2–3 слова с размером и положением из вашего стиля и карточки с ключевыми словами — дословно то, что вы говорите. Когда вы говорите «попросите Claude…», карточка с промптом печатается сама, чтобы зрители могли её скопировать. Для кириллицы используйте шрифт с кириллицей (TikTok Sans или Inter); это проверяет правило R14.
@@ -134,7 +134,7 @@ whisper.cpp расшифровывает исходник на вашем ком
   <img alt="Дорожки стикеров, SFX, вставок и демо заполняются; мем убирается, потому что профиль запрещает мемы" src="assets/banner-director-en.svg" width="100%">
 </picture>
 
-Claude решает, что и когда появляется: логотипы и стикеры из вашей библиотеки, звуковые эффекты без повторов, ваши скриншоты и демо экрана, записанные через `/record-demo`. Его решения идут в `notas-director.json`, а ваш профиль главнее, если он расходится с черновиком.
+Claude решает, что и когда появляется: логотипы и стикеры из вашей библиотеки, звуковые эффекты без повторов, ваши скриншоты и демо экрана, записанные через `/record-demo`. Его решения идут в `director-notes.json`, а ваш профиль главнее, если он расходится с черновиком.
 
 ### Рендер и проверка
 
@@ -143,13 +143,13 @@ Claude решает, что и когда появляется: логотипы
   <img alt="Рендер в final-v1.mp4, громкость −14 LUFS и проверка безопасной зоны, таймингов и наложений" src="assets/banner-render-en.svg" width="100%">
 </picture>
 
-Remotion рендерит в 1440×2560 (и в 4K, если исходник в 4K) при −14 LUFS / −1.5 dBTP. Перед этим `validar.ts` проверяет монтаж по фиксированным правилам и сообщает «выполнено X из Y правил (Z N/A)»; после — QA с контактными листами.
+Remotion рендерит в 1440×2560 (и в 4K, если исходник в 4K) при −14 LUFS / −1.5 dBTP. Перед этим `validate.ts` проверяет монтаж по фиксированным правилам и сообщает «выполнено X из Y правил (Z N/A)»; после — QA с контактными листами.
 
 ### Учится на ваших правках
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-aprende-en-static.svg">
-  <img alt="Запрос на правку создаёт edicion-v3.json, не трогая v2, и дословно сохраняется в истории профиля" src="assets/banner-aprende-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-learn-en-static.svg">
+  <img alt="Запрос на правку создаёт edit-v3.json, не трогая v2, и дословно сохраняется в истории профиля" src="assets/banner-learn-en.svg" width="100%">
 </picture>
 
 `/adjust "<что поменять>"` делает новую версию (предыдущая остаётся только для чтения). Если это общее предпочтение, оно попадает в ваш профиль вашими словами и с датой, так что следующий рилс уже начинается с него.
@@ -158,7 +158,7 @@ Remotion рендерит в 1440×2560 (и в 4K, если исходник в 
 
 | | macOS | Windows |
 |---|---|---|
-| Руководство по установке | [docs/install-macos.md](docs/install-macos.md) | [docs/ustanovka-windows.ru.md](docs/ustanovka-windows.ru.md) |
+| Руководство по установке | [docs/install-macos.md](docs/install-macos.md) | [docs/install-windows.ru.md](docs/install-windows.ru.md) |
 | Node.js | 24 или новее | 24 или новее |
 | Ещё нужно | ffmpeg, whisper.cpp, Python с uv, Chrome | ffmpeg, whisper.cpp, Python с uv, Chrome |
 | Claude Code | да | да |
@@ -169,20 +169,20 @@ Remotion рендерит в 1440×2560 (и в 4K, если исходник в 
 
 ## Как хранится ваш стиль
 
-Каждый стиль — папка в `estilo/estilos/<id>/`:
+Каждый стиль — папка в `style/styles/<id>/`:
 
-- `perfil.md`: правила простыми словами, что никогда не допускается, эталонные числа (у каждого n и источник) и история ваших правок, дословно и с датой.
-- `perfil.json`: те же значения для кода, с разделом `motor` (скорость, вырезание пауз, безопасная зона, субтитры, карточки, стикеры и звук).
-- `aprendizajes.md`: что сработало и что нет во время обучения.
-- `fuentes.json`: рилсы и профили, по которым он выучен.
+- `profile.md`: правила простыми словами, что никогда не допускается, эталонные числа (у каждого n и источник) и история ваших правок, дословно и с датой.
+- `profile.json`: те же значения для кода, с разделом `motor` (скорость, вырезание пауз, безопасная зона, субтитры, карточки, стикеры и звук).
+- `learnings.md`: что сработало и что нет во время обучения.
+- `sources.json`: рилсы и профили, по которым он выучен.
 
-Реестр — `estilo/estilos/estilos.json`. Стилей может быть несколько; если при монтаже вы не назовёте стиль, Claude спросит какой. Ваш профиль (`creador.json`), стили и `ESTADO.md` предназначены для коммита в **ваш** приватный репозиторий. Подробнее в [estilo/estilos/README.md](estilo/estilos/README.md).
+Реестр — `style/styles/styles.json`. Стилей может быть несколько; если при монтаже вы не назовёте стиль, Claude спросит какой. Ваш профиль (`creator.json`), стили и `STATUS.md` предназначены для коммита в **ваш** приватный репозиторий. Подробнее в [style/styles/README.md](style/styles/README.md).
 
-Названия инструментов, папок и флагов на испанском (`herramientas/` = инструменты, `crudo` = исходник, `proyectos/` = проекты, `estilo/` = стиль, `biblioteca/` = библиотека). Claude всё равно говорит с вами по-русски: для этого в `creador.json` стоит `"idioma": "ru"`. Язык речи в роликах задаётся отдельно: `"idioma_voz"` (`ru`, `uk`, `es`, `en` или `auto`).
+Папки и файлы называются по-английски (`tools/` — инструменты, `projects/` — проекты, `style/` — стили, `library/` — библиотека); флаги скриптов и ключи JSON остались испанскими. Claude всё равно говорит с вами по-русски: для этого в `creator.json` стоит `"idioma": "ru"`. Язык речи в роликах задаётся отдельно: `"idioma_voz"` (`ru`, `uk`, `es`, `en` или `auto`).
 
 ## Чего в репозитории НЕТ
 
-Никаких видео, стикеров, звуковых эффектов, мемов, логотипов и файлов шрифтов. Вы добавляете свои и записываете лицензию каждого файла в [biblioteca/LICENCIAS.md](biblioteca/LICENCIAS.md). Шрифты OFL скачиваются с Google Fonts скриптом. Чужого стиля тоже нет: ваш берётся из ваших рилсов или из авторов, которых вы назвали.
+Никаких видео, стикеров, звуковых эффектов, мемов, логотипов и файлов шрифтов. Вы добавляете свои и записываете лицензию каждого файла в [library/LICENSES.md](library/LICENSES.md). Шрифты OFL скачиваются с Google Fonts скриптом. Чужого стиля тоже нет: ваш берётся из ваших рилсов или из авторов, которых вы назвали.
 
 ## Навыки
 
@@ -199,18 +199,18 @@ Remotion рендерит в 1440×2560 (и в 4K, если исходник в 
 
 ## Команды в терминале
 
-Все инструменты можно запускать английскими командами через одну точку входа (испанские скрипты и флаги тоже продолжают работать):
+Все инструменты можно запускать английскими командами через одну точку входа (испанские флаги скриптов тоже продолжают работать):
 
 ```bash
-npx tsx herramientas/reel.ts --help                      # список команд
-npx tsx herramientas/reel.ts edit raw.mp4                # = herramientas/editar.ts
-npx tsx herramientas/reel.ts edit --slug s --approve-text
-npx tsx herramientas/reel.ts transcribe s --language uk
-npx tsx herramientas/reel.ts render s --version 2 --draft
-npm run reel -- validate proyectos/s/edicion-v1.json
+npx tsx tools/reel.ts --help                      # список команд
+npx tsx tools/reel.ts edit raw.mp4                # = tools/edit.ts
+npx tsx tools/reel.ts edit --slug s --approve-text
+npx tsx tools/reel.ts transcribe s --language uk
+npx tsx tools/reel.ts render s --version 2 --draft
+npm run reel -- validate projects/s/edit-v1.json
 ```
 
-Флаги тоже английские: `--yes`, `--yes-spend=<сумма>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. Полная таблица — в `herramientas/lib/comandos.ts`. Папки и файлы проекта (`proyectos/`, `edicion-vN.json`) называются по-прежнему.
+Флаги тоже английские: `--yes`, `--yes-spend=<сумма>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. Полная таблица — в `tools/lib/commands.ts`. Папки и файлы проекта (`projects/`, `edit-vN.json`) называются по-прежнему.
 
 ## Навыки для дизайна и видео
 
@@ -227,7 +227,7 @@ npm run reel -- validate proyectos/s/edicion-v1.json
 ## Ключи и расходы
 
 > [!WARNING]
-> **Claude никогда не читает, не печатает и не запрашивает ваши ключи.** Они лежат в `~/.config/claude-editor/.env`, который пишете вы. `npx tsx herramientas/doctor.ts` только сообщает, есть ли каждый из них.
+> **Claude никогда не читает, не печатает и не запрашивает ваши ключи.** Они лежат в `~/.config/claude-editor/.env`, который пишете вы. `npx tsx tools/doctor.ts` только сообщает, есть ли каждый из них.
 
 Расшифровка, нарезка и рендер ничего не стоят сверх вашего тарифа Claude: они идут на вашем компьютере. Необязательные платные части (Apify, чтобы получить рилсы с метриками, Gemini для анализа содержания) требуют вашего «да» в том же сообщении, с заранее названной стоимостью, а скрипты отказываются работать без `--si-gasto=<сумма>`.
 
@@ -245,16 +245,16 @@ npm run reel -- validate proyectos/s/edicion-v1.json
 Расшифровка (whisper.cpp) и рендер (Remotion) идут на вашем компьютере. То, что Claude читает для режиссуры, например расшифровка и контактные листы, проходит через вашу сессию Claude Code.
 
 **Работает ли на Windows?**
-Да. Отслеживание лица и OCR работают на Python вместо Apple Vision, а на обычной Windows нет песочницы (в WSL2 есть). Различия описаны в [руководстве для Windows](docs/ustanovka-windows.ru.md).
+Да. Отслеживание лица и OCR работают на Python вместо Apple Vision, а на обычной Windows нет песочницы (в WSL2 есть). Различия описаны в [руководстве для Windows](docs/install-windows.ru.md).
 
 **Понимает ли он русскую и украинскую речь?**
-Да: модель whisper large-v3 многоязычная. Укажите язык в `creador.json` → `idioma_voz`. Есть ограничения: OCR (RapidOCR) читает только латиницу, а часть эвристик режиссёра (выбор ключевых слов для карточек) пока настроена на испанский.
+Да: модель whisper large-v3 многоязычная. Укажите язык в `creator.json` → `idioma_voz`. Есть ограничения: OCR (RapidOCR) читает только латиницу, а часть эвристик режиссёра (выбор ключевых слов для карточек) пока настроена на испанский.
 
 **Можно ли иметь несколько стилей?**
-Да. Каждый живёт в своей папке и зарегистрирован в `estilos.json`. При монтаже Claude спросит, какой использовать, если вы его не назвали.
+Да. Каждый живёт в своей папке и зарегистрирован в `styles.json`. При монтаже Claude спросит, какой использовать, если вы его не назвали.
 
 **Публикует ли он за меня?**
-Нет. Он отдаёт готовый MP4 (`salida/final-vN.mp4`), а куда его выложить, решаете вы.
+Нет. Он отдаёт готовый MP4 (`output/final-vN.mp4`), а куда его выложить, решаете вы.
 
 **Что если мне что-то не нравится в рилсе?**
 Попросите через `/adjust`. Вы получите новую версию, а предыдущая останется как была.
@@ -266,8 +266,8 @@ Issues и PR — на английском или испанском. Если �
 ## Об авторе
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-serie-en-static.svg">
-  <img alt="Серия Architect: Jarvis Architect, Motion Architect и Video Editor Architect" src="assets/banner-serie-en.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-series-en-static.svg">
+  <img alt="Серия Architect: Jarvis Architect, Motion Architect и Video Editor Architect" src="assets/banner-series-en.svg" width="100%">
 </picture>
 
 Video Editor Architect входит в серию Architect от [tododeia](https://tododeia.com) вместе с [Jarvis Architect](https://github.com/Hainrixz/jarvis-architect) и [Motion Architect](https://github.com/Hainrixz/motion-architect). Автор — Энрике Роча ([@soyenriquerocha](https://www.instagram.com/soyenriquerocha)). Оригинальный репозиторий: [Hainrixz/video-editor-architect](https://github.com/Hainrixz/video-editor-architect).

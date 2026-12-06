@@ -7,15 +7,15 @@ export type StageRecord = {etapa: string; inicio: string; duracion_s: number; ok
 export type ProjectSummary = {
 	slug: string;
 	checkpoint: Checkpoint;
-	/** Latest edicion-vN.json number, or null. */
+	/** Latest edit-vN.json number, or null. */
 	version: number | null;
 	updatedAt: string;
-	/** Relative to the repository, e.g. proyectos/x/salida/final-v2.mp4 */
+	/** Relative to the repository, e.g. projects/x/output/final-v2.mp4 */
 	latestVideo: string | null;
 	failedStage: string | null;
 };
 
-export type MediaFile = {name: string; path: string; kind: 'final' | 'borrador' | 'other'; version: number | null; bytes: number; mtime: string};
+export type MediaFile = {name: string; path: string; kind: 'final' | 'draft' | 'other'; version: number | null; bytes: number; mtime: string};
 
 export type DiscardedPhrase = {n: number; text: string; from: string; to: string; reason: string};
 
@@ -26,7 +26,7 @@ export type LayerKind = 'titular' | 'tarjeta' | 'sticker' | 'insert' | 'zoom' | 
 export type Layer = {
 	kind: LayerKind;
 	id: string;
-	/** Human text used by notas-director.json → quitar ("Minutes", "sticker:money"). */
+	/** Human text used by director-notes.json → quitar ("Minutes", "sticker:money"). */
 	label: string;
 	removeKey: string | null;
 	from: number;
@@ -34,7 +34,7 @@ export type Layer = {
 	detail: string;
 };
 
-/** What the live preview plays: the director's current work (not rendered yet) or a saved edicion-vN.json. */
+/** What the live preview plays: the director's current work (not rendered yet) or a saved edit-vN.json. */
 export type PreviewSource = 'direccion' | `v${number}`;
 
 export type ProjectDetail = ProjectSummary & {
@@ -49,7 +49,7 @@ export type ProjectDetail = ProjectSummary & {
 	layersSource: string | null;
 	duration: number | null;
 	qaReports: {version: number; path: string; sheets: string[]}[];
-	/** Newest first: 'direccion' (when base.mp4 and direccion.json exist), then v<latest> … v1. */
+	/** Newest first: 'direccion' (when base.mp4 and direction.json exist), then v<latest> … v1. */
 	previewSources: PreviewSource[];
 };
 

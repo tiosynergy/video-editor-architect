@@ -1,7 +1,7 @@
 import type {Checkpoint} from '@/lib/shared/types';
 import {stageName} from '@/lib/shared/stages';
 
-/** The 4 steps of the reel workspace, in the order of editar.ts checkpoints. */
+/** The 4 steps of the reel workspace, in the order of edit.ts checkpoints. */
 export const STEPS = [
 	{key: 'texto', label: 'Текст', hint: 'убрать или вернуть фразы'},
 	{key: 'direccion', label: 'Режиссура', hint: 'заголовок, карточки, стикеры'},

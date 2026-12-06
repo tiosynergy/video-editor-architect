@@ -4,11 +4,11 @@
 import React from 'react';
 import {AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Video} from '@remotion/media';
-import {dbAGanancia, type Edicion} from '../esquema/edicion';
-import {cuadrosDe, resolverEstiloInsert, resolverEstiloTarjeta, type EstiloInsert, type EstiloTarjeta} from '../estilo/capas';
-import {POP_MEDIDO, deslizar, escalaKenBurns, escalaPop, opacidadPop} from '../estilo/animaciones';
-import {TarjetaVisual} from './Tarjeta';
-import {esMeme, radioMeme} from '../estilo/memes';
+import {dbAGanancia, type Edicion} from '../schema/edl';
+import {cuadrosDe, resolverEstiloInsert, resolverEstiloTarjeta, type EstiloInsert, type EstiloTarjeta} from '../style/layers';
+import {POP_MEDIDO, deslizar, escalaKenBurns, escalaPop, opacidadPop} from '../style/animations';
+import {TarjetaVisual} from './Card';
+import {esMeme, radioMeme} from '../style/memes';
 
 /**
  * Inserts de tu material (capturas, B-roll, tomas de tu laptop). Coordenadas base 1080×1920 (dentro del ×4/3).
@@ -24,7 +24,7 @@ import {esMeme, radioMeme} from '../estilo/memes';
  *   (= trim_desde × fps cuadros; en 4.0.532 trimBefore es el vigente y trimAfter está en desuso).
  * - audio: "mute" → sin sonido; "duck" → el sonido del insert a ganancia_db (lo de bajar tu voz va en Reel.tsx).
  * - texto: si viene, va como una tarjeta normal en su lugar de siempre (y ≈ 1274), encima del insert, mientras dure.
- * - Memes (asset en biblioteca/memes/, src/estilo/memes.ts): misma tarjeta, con el radio del meme medido en
+ * - Memes (asset en library/memes/, src/style/memes.ts): misma tarjeta, con el radio del meme medido en
  *   reel P20 (≈ 52 px a 770 de ancho, proporcional) y en loop si el clip dura menos que el insert.
  * - El SFX lo pone Reel.tsx.
  */
@@ -48,7 +48,7 @@ const Medio: React.FC<{insert: InsertEdl; ajuste: 'cover' | 'auto'}> = ({insert,
 		<Video
 			src={staticFile(insert.asset)}
 			trimBefore={Math.max(0, Math.round(insert.trim_desde * fps))}
-			// Los memes (biblioteca/memes/) son clips de 1–2 s: si el insert dura más, el clip vuelve a empezar.
+			// Los memes (library/memes/) son clips de 1–2 s: si el insert dura más, el clip vuelve a empezar.
 			loop={esMeme(insert.asset)}
 			muted={mudo}
 			volume={mudo ? 0 : dbAGanancia(insert.audio.ganancia_db)}

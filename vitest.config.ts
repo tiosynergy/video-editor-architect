@@ -4,13 +4,13 @@
 import {defineConfig} from 'vitest/config';
 
 // Pruebas unitarias del editor: corren en Node, sin red y sin tocar tus archivos originales.
-// Las pruebas largas de integración no van aquí: son scripts en pruebas/integracion/.
+// Las pruebas largas de integración no van aquí: son scripts en tests/integration/.
 export default defineConfig({
 	test: {
-		include: ['pruebas/unit/**/*.test.ts'],
+		include: ['tests/unit/**/*.test.ts'],
 		environment: 'node',
 		testTimeout: 60_000,
-		// Las pruebas no leen el creador.json de tu máquina: el idioma de los mensajes queda fijo.
+		// Las pruebas no leen el creator.json de tu máquina: el idioma de los mensajes queda fijo.
 		env: {EDITOR_IDIOMA: 'ru'},
 	},
 });

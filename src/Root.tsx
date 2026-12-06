@@ -3,12 +3,12 @@
 // id: er-2f298797
 import {Composition} from 'remotion';
 import {Reel} from './reel/Reel';
-import {EdicionBase, edicionVacia, type Edicion} from './esquema/edicion';
+import {EdicionBase, edicionVacia, type Edicion} from './schema/edl';
 
 /**
  * Una sola composición. La duración sale de la EDL (`duracion_s`) vía calculateMetadata,
- * así cada render dura lo que diga edicion-vN.json y no lo que diga este archivo.
- * Ojo: Remotion NO valida las props contra el schema al renderizar; eso lo hace herramientas/validar.ts.
+ * así cada render dura lo que diga edit-vN.json y no lo que diga este archivo.
+ * Ojo: Remotion NO valida las props contra el schema al renderizar; eso lo hace tools/validate.ts.
  */
 export const RemotionRoot: React.FC = () => (
 	<Composition

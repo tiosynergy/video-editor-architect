@@ -3,10 +3,10 @@
 // id: er-2f298797
 import React, {useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
-import {aCuadro, type Edicion} from '../esquema/edicion';
-import {BASE_ANCHO} from '../estilo/fuentes';
-import {ZOOM_POR_DEFECTO} from '../estilo/capas';
-import {estadoZoomEn, planZoom, type ZoomCuadros} from '../estilo/animaciones';
+import {aCuadro, type Edicion} from '../schema/edl';
+import {BASE_ANCHO} from '../style/fonts';
+import {ZOOM_POR_DEFECTO} from '../style/layers';
+import {estadoZoomEn, planZoom, type ZoomCuadros} from '../style/animations';
 
 /**
  * Envoltura de la toma base: le aplica el zoom activo (edicion.zooms) alrededor de su origen (base 1080×1920).

@@ -19,7 +19,7 @@ type Store = {jobs: Job[]; listeners: Map<string, Set<Listener>>};
 
 /** Jobs live in memory; this file keeps their record so a restart can say which ones it cut off. */
 export function jobsFile(): string {
-	return join(repoRoot(), 'proyectos', '_logs', 'mg-studio-jobs.json');
+	return join(repoRoot(), 'projects', '_logs', 'mg-studio-jobs.json');
 }
 
 const SAVED_LOG_LINES = 200;
@@ -147,7 +147,7 @@ function start(job: Job): void {
 	const child =
 		job.prompt !== null
 			? spawnClaude(root, job.prompt)
-			: spawn(process.execPath, [cli, join('herramientas', 'reel.ts'), job.command, ...job.args], {
+			: spawn(process.execPath, [cli, join('tools', 'reel.ts'), job.command, ...job.args], {
 					cwd: root,
 					env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'},
 					windowsHide: true,
@@ -263,7 +263,7 @@ export function subscribe(id: string | '*', listener: Listener): () => void {
 
 /** Runs a command and waits for its output (for quick reads like `validate --json`), outside the queue. */
 export function runAndCollect(command: string, args: string[], timeoutMs = 60_000): Promise<{code: number; stdout: string; stderr: string}> {
-	return runScript(join('herramientas', 'reel.ts'), [command, ...args], timeoutMs);
+	return runScript(join('tools', 'reel.ts'), [command, ...args], timeoutMs);
 }
 
 /** Runs a TypeScript file of the repository with the root tsx (cwd = repository root) and collects its output. */

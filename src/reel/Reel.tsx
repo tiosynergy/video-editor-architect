@@ -4,31 +4,31 @@
 import React from 'react';
 import {AbsoluteFill, Sequence, staticFile} from 'remotion';
 import {Audio, Video} from '@remotion/media';
-import {aCuadro, dbAGanancia, tramosVoz, volumenMusica, volumenSfx, type Edicion} from '../esquema/edicion';
-import {resolverEstilo} from '../estilo/fuentes';
-import {franjaSubtitulos, llevaFranja} from '../estilo/franja';
-import {TERMINAL_POR_DEFECTO} from '../estilo/terminal';
-import {DemoPantalla} from './DemoPantalla';
-import {ConDesenfoque} from './Desenfoque';
-import {ConFondoFlotante} from './Flotante';
+import {aCuadro, dbAGanancia, tramosVoz, volumenMusica, volumenSfx, type Edicion} from '../schema/edl';
+import {resolverEstilo} from '../style/fonts';
+import {franjaSubtitulos, llevaFranja} from '../style/band';
+import {TERMINAL_POR_DEFECTO} from '../style/terminal';
+import {DemoPantalla} from './ScreenDemo';
+import {ConDesenfoque} from './Blur';
+import {ConFondoFlotante} from './Floating';
 import {CapaInserts} from './Insert';
 import {MotionInsert} from './motion/MotionInsert';
 import {CapaStickers} from './Sticker';
-import {CapaSubtitulos} from './Subtitulo';
-import {CapaTarjetas} from './Tarjeta';
-import {TerminalDesdeArchivo} from './TerminalAnimada';
-import {CapaPersona, CapaVivo, CapaVivoDetras, SubtitulosVivos, subtitulosNormales} from './TextoVivo';
-import {CapaTitular} from './Titular';
+import {CapaSubtitulos} from './Subtitle';
+import {CapaTarjetas} from './Card';
+import {TerminalDesdeArchivo} from './AnimatedTerminal';
+import {CapaPersona, CapaVivo, CapaVivoDetras, SubtitulosVivos, subtitulosNormales} from './LiveText';
+import {CapaTitular} from './Headline';
 import {ConZoom} from './Zoom';
 
 /**
  * Composición del reel. Capas, de abajo hacia arriba:
- *   1. Toma base (tu video) con zoom, fondo de los motion flotantes (push-in + desenfoque + oscurecer, src/reel/Flotante.tsx)
+ *   1. Toma base (tu video) con zoom, fondo de los motion flotantes (push-in + desenfoque + oscurecer, src/reel/Floating.tsx)
  *      y desenfoque de énfasis — a tamaño de lienzo, fuera de toda Sequence.
  *   2. Contenedor base 1080×1920 escalado ×4/3, donde viven todos los overlays:
  *      inserts (capturas, B-roll, demos de pantalla y de terminal) → franja de legibilidad (solo demos a pantalla
- *      completa, src/estilo/franja.ts) → stickers → tarjetas → titular → subtítulos (los subtítulos van al final: encima de todo).
- *   Con `texto_vivo` (src/reel/TextoVivo.tsx): entre 1 y 2 van lo que va detrás de ti y tu silueta recortada; arriba de
+ *      completa, src/style/band.ts) → stickers → tarjetas → titular → subtítulos (los subtítulos van al final: encima de todo).
+ *   Con `texto_vivo` (src/reel/LiveText.tsx): entre 1 y 2 van lo que va detrás de ti y tu silueta recortada; arriba de
  *   las tarjetas, sus píldoras, notas y tarjetas de UI; y sus subtítulos vivos reemplazan a los normales.
  *   3. Audio: SFX de stickers, tarjetas e inserts en su primer cuadro visible + su offset, y sfx_extra (si traen
  *      duracion_frames, cortados a esa duración con un fundido corto: el tecleo de los prompts).
@@ -50,7 +50,7 @@ const duracionDe = (desde: number, hasta: number) => Math.max(1, aCuadro(hasta) 
  */
 const pegadoAOtro = (i: InsertEdl, todos: readonly InsertEdl[]) => todos.some((o) => o.id !== i.id && Math.abs(aCuadro(o.hasta) - aCuadro(i.desde)) <= 1);
 
-/** Demo grabada con el estudio (toma.mp4 + eventos.json): zoom al clic, cursor y onda. */
+/** Demo grabada con el estudio (take.mp4 + events.json): zoom al clic, cursor y onda. */
 const InsertDemo: React.FC<{insert: InsertEdl}> = ({insert}) => {
 	const encuadre = insert.encuadre ?? (insert.layout === 'pantalla-completa' ? 'vertical' : 'horizontal');
 	if (insert.layout === 'pantalla-completa') {
@@ -94,7 +94,7 @@ const InsertTerminal: React.FC<{insert: InsertEdl; enCorte?: boolean}> = ({inser
 
 /**
  * Degradado negro detrás de la franja de subtítulos mientras dura una demo a pantalla completa (decisión de
- * legibilidad 2026-10-04, no medida en tus reels: ver src/estilo/franja.ts).
+ * legibilidad 2026-10-04, no medida en tus reels: ver src/style/band.ts).
  */
 const FranjaLegibilidad: React.FC<{y: number}> = ({y}) => {
 	const f = franjaSubtitulos(y);
@@ -131,7 +131,7 @@ export const Reel: React.FC<Edicion> = (edicion) => {
 				</ConFondoFlotante>
 			</ConDesenfoque>
 
-			{/* Texto vivo: lo que va detrás de ti, y tu silueta encima (src/reel/TextoVivo.tsx). */}
+			{/* Texto vivo: lo que va detrás de ti, y tu silueta encima (src/reel/LiveText.tsx). */}
 			<AbsoluteFill style={{width: 1080, height: 1920, transform: 'scale(1.3333333)', transformOrigin: '0 0'}}>
 				<CapaVivoDetras vivo={edicion.texto_vivo} />
 			</AbsoluteFill>

@@ -16,10 +16,10 @@ export const CLAUDE_TOOLS = [
 	'Glob',
 	'Grep',
 	'Skill',
-	'Bash(npx tsx herramientas/ajustar.ts:*)',
-	'Bash(npx tsx herramientas/render.ts:*)',
-	'Bash(npx tsx herramientas/qa.ts:*)',
-	'Bash(npx tsx herramientas/sfx/elegir.ts:*)',
+	'Bash(npx tsx tools/adjust.ts:*)',
+	'Bash(npx tsx tools/render.ts:*)',
+	'Bash(npx tsx tools/qa.ts:*)',
+	'Bash(npx tsx tools/sfx/pick.ts:*)',
 	'Bash(ls:*)',
 ];
 
@@ -40,7 +40,7 @@ export function cleanRequest(text: string): string {
 
 export function adjustPrompt(slug: string, version: number, request: string): string {
 	return [
-		`Выполни скилл /adjust (.claude/skills/adjust/SKILL.md) для проекта proyectos/${slug}, последняя версия v${version}.`,
+		`Выполни скилл /adjust (.claude/skills/adjust/SKILL.md) для проекта projects/${slug}, последняя версия v${version}.`,
 		`Правка автора: «${request}»`,
 		'Ты работаешь без собеседника, из интерфейса MG-Studio: не задавай вопросов. Если правку можно понять по-разному, выбери самое вероятное прочтение и назови его.',
 		'Не делай git-коммитов и не трогай версии, которые уже есть. Отрендери новую версию (render и qa), как написано в скилле.',

@@ -5,11 +5,11 @@ import {insideRepo, repoRoot} from '@/lib/server/root';
 
 const VIDEO = /\.(mp4|mov|m4v|mkv|webm)$/i;
 
-/** Raw videos in entrada/ (the repository's input folder), newest first, to pick one without typing a path. */
+/** Raw videos in input/ (the repository's input folder), newest first, to pick one without typing a path. */
 export async function GET(request: Request) {
 	const denied = guard(request);
 	if (denied) return denied;
-	const dir = insideRepo('entrada');
+	const dir = insideRepo('input');
 	if (!existsSync(dir)) return Response.json({files: []});
 	const files = readdirSync(dir)
 		.filter((n) => VIDEO.test(n))
