@@ -120,6 +120,9 @@ describe('validation output', () => {
 	it('reads seconds', () => {
 		expect(secondsIn('en 3.2 s')).toBe(3.2);
 		expect(secondsIn('sin tiempo')).toBeNull();
+		expect(secondsIn('лицо закрыто при t=4.5 с')).toBe(4.5);
+		expect(secondsIn('в 2,5 с')).toBe(2.5);
+		expect(secondsIn('без времени')).toBeNull();
 	});
 });
 
