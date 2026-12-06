@@ -56,8 +56,9 @@ export function replaceScript(raw: string, script: string): string {
 /** Words of a text, for the "only delete, never add" check (US-3.2). */
 export const words = (s: string): string[] =>
 	strip(s)
-		.replace(/[^\p{L}\p{N}'’\s-]/gu, ' ')
 		.split(/\s+/)
+		// Same as cortes.ts normalizarPalabra: punctuation inside a word (' ’ -) is dropped, so «м'ята» = «м’ята».
+		.map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
 		.filter(Boolean);
 
 /**

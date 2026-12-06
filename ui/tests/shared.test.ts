@@ -51,6 +51,7 @@ describe('texto-propuesto.md', () => {
 		expect(onlyDeletions(original, 'Привіт, покажу три інструменти.')).toBe(true);
 		expect(onlyDeletions(original, 'Привіт, покажу чотири інструменти.')).toBe(false);
 		expect(onlyDeletions(original, 'Claude перший.')).toBe(false);
+		expect(onlyDeletions("м’ята і пам'ять", "м'ята пам’ять")).toBe(true);
 	});
 });
 
@@ -133,5 +134,13 @@ describe('slug', () => {
 		const s = suggestSlug('D:\\Videos\\IMG_4874 Мій рілс.MOV', new Date('2026-12-05T10:00:00Z'));
 		expect(s).toBe('2026-12-05-img-4874-mii-rils');
 		expect(/^[a-z0-9_][a-z0-9_-]{0,79}$/.test(s)).toBe(true);
+	});
+});
+
+describe('stage names', () => {
+	it('shows the Spanish stage names of older records in Russian', async () => {
+		const {stageName} = await import('@/lib/shared/stages');
+		expect(stageName('cortes (texto aprobado)')).toBe('нарезка (утверждённый текст)');
+		expect(stageName('нарезка (предложение)')).toBe('нарезка (предложение)');
 	});
 });

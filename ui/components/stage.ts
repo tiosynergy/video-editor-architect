@@ -1,4 +1,5 @@
 import type {Checkpoint} from '@/lib/shared/types';
+import {stageName} from '@/lib/shared/stages';
 
 /** The 4 steps of the reel workspace, in the order of editar.ts checkpoints. */
 export const STEPS = [
@@ -14,7 +15,7 @@ export function stepIndex(c: Checkpoint): number {
 }
 
 export function stageTag(c: Checkpoint, failed: string | null): {text: string; type: 'red' | 'blue' | 'purple' | 'teal' | 'green' | 'gray'} {
-	if (failed) return {text: `ошибка: ${failed}`, type: 'red'};
+	if (failed) return {text: `ошибка: ${stageName(failed)}`, type: 'red'};
 	switch (c) {
 		case 'texto':
 			return {text: 'ждёт: текст', type: 'blue'};
