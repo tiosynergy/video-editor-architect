@@ -45,17 +45,17 @@ describe('patrones: positivos', () => {
 		['sk- (Anthropic, OpenAI)', 'ANTHROPIC_API_KEY=sk-ant-TEST-1234567890abcdef', 'llave sk-'],
 		['sk- de OpenAI', 'OPENAI_API_KEY sk-proj-AbCdEf0123456789xyz', 'llave sk-'],
 		['sk_ (Stripe)', 'clave sk_live_51HxYzAbCdEfGh012345', 'llave sk_'],
-		['AIza (Google)', 'key=AIzaSyA-1234567890abcdefghijklmnopqrs', 'llave de Google (AIza)'],
-		['apify_api_', 'token apify_api_AbCdEf123456GhIjKl', 'token de Apify'],
-		['ghp_', 'ghp_1234567890abcdefghijABCDEFGHIJ123456', 'token de GitHub (gh*_)'],
-		['gho_', 'gho_1234567890abcdefghijABCDEF', 'token de GitHub (gh*_)'],
-		['ghu_', 'ghu_1234567890abcdefghijABCDEF', 'token de GitHub (gh*_)'],
-		['ghs_', 'ghs_1234567890abcdefghijABCDEF', 'token de GitHub (gh*_)'],
-		['ghr_', 'ghr_1234567890abcdefghijABCDEF', 'token de GitHub (gh*_)'],
-		['github_pat_', 'github_pat_11ABCDEFG0123456789_abcdefghij', 'token de GitHub (github_pat_)'],
-		['hf_', 'HF_TOKEN=hf_AbCdEfGhIjKlMnOpQrStUv', 'token de Hugging Face (hf_)'],
-		['AKIA', 'aws AKIAIOSFODNN7EXAMPLE', 'llave de AWS (AKIA)'],
-		['xox (Slack)', 'xoxb-123456789012-abcdefABCDEF', 'token de Slack (xox)'],
+		['AIza (Google)', 'key=AIzaSyA-1234567890abcdefghijklmnopqrs', 'ключ Google (AIza)'],
+		['apify_api_', 'token apify_api_AbCdEf123456GhIjKl', 'токен Apify'],
+		['ghp_', 'ghp_1234567890abcdefghijABCDEFGHIJ123456', 'токен GitHub (gh*_)'],
+		['gho_', 'gho_1234567890abcdefghijABCDEF', 'токен GitHub (gh*_)'],
+		['ghu_', 'ghu_1234567890abcdefghijABCDEF', 'токен GitHub (gh*_)'],
+		['ghs_', 'ghs_1234567890abcdefghijABCDEF', 'токен GitHub (gh*_)'],
+		['ghr_', 'ghr_1234567890abcdefghijABCDEF', 'токен GitHub (gh*_)'],
+		['github_pat_', 'github_pat_11ABCDEFG0123456789_abcdefghij', 'токен GitHub (github_pat_)'],
+		['hf_', 'HF_TOKEN=hf_AbCdEfGhIjKlMnOpQrStUv', 'токен Hugging Face (hf_)'],
+		['AKIA', 'aws AKIAIOSFODNN7EXAMPLE', 'ключ AWS (AKIA)'],
+		['xox (Slack)', 'xoxb-123456789012-abcdefABCDEF', 'токен Slack (xox)'],
 		['eyJ (JWT)', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.abc', 'JWT (eyJ)'],
 		['-----BEGIN', '-----BEGIN TEST PRIVATE KEY-----', 'llave privada (BEGIN)'],
 	])('%s', (_n, texto, tipo) => {
@@ -312,7 +312,7 @@ describe('hide.json y review.json', () => {
 
 		writeFileSync(toma, 'toma de prueba v2');
 		expect(estadoRevision(dir)).toMatchObject({estado: 'BLOQUEADA'});
-		expect(estadoRevision(dir).motivo).toContain('cambió');
+		expect(estadoRevision(dir).motivo).toContain('изменился');
 
 		// Un escaneo nuevo con hallazgos (otra toma) vuelve a bloquear aunque estaba aprobada.
 		expect(registrarEscaneo(dir, escaneo(conSecreto()), toma).estado).toBe('BLOQUEADA');
@@ -343,7 +343,7 @@ describe('hide.json y review.json', () => {
 		writeFileSync(join(d, 'captures', 'explorar-20261003.png'), 'solo para que Claude mire');
 		expect(estadoRevision(d).estado).toBe('LIMPIA');
 		writeFileSync(join(d, 'captures', 'nueva.png'), 'sin escanear');
-		expect(estadoRevision(d)).toEqual({estado: 'BLOQUEADA', motivo: 'captures/nueva.png sin escanear'});
+		expect(estadoRevision(d)).toEqual({estado: 'BLOQUEADA', motivo: 'не просканирован: captures/nueva.png'});
 		// Con algo sin escanear no se puede aprobar (código 2).
 		let codigo = 0;
 		try {

@@ -180,11 +180,11 @@ describe('revisión del MP4 (CFR, cuadros y tamaño = ventana × escala)', () =>
 
 	it.each([
 		['otro códec', {codec: 'hevc'}, /h264/],
-		['con audio', {audio: true}, /audio/],
+		['con audio', {audio: true}, /звуковая дорожка/],
 		['VFR (avg distinto)', {avgFrameRate: '2997/100'}, /avg_frame_rate/],
-		['cuadros de menos', {cuadros: 299}, /299 cuadros/],
-		['tamaño que no es ventana × escala', {w: 1500, h: 1200}, /ventana × escala/],
-		['un cuadro fuera de su ranura', {tiempos: [...bueno.tiempos.slice(0, 100), 100 / 30 + 0.01, ...bueno.tiempos.slice(101)]}, /no es CFR/],
+		['cuadros de menos', {cuadros: 299}, /кадров 299/],
+		['tamaño que no es ventana × escala', {w: 1500, h: 1200}, /окно × масштаб/],
+		['un cuadro fuera de su ranura', {tiempos: [...bueno.tiempos.slice(0, 100), 100 / 30 + 0.01, ...bueno.tiempos.slice(101)]}, /это не CFR/],
 	])('detecta %s', (_n, cambio, texto) => {
 		const problemas = revisarVideo({...bueno, ...cambio} as SondaVideo, res, 30, 10);
 		expect(problemas.join(' ')).toMatch(texto);
@@ -206,13 +206,13 @@ describe('secretos en el texto del OCR', () => {
 		['correo', 'escríbeme a creador.ejemplo@gmail.com'],
 		['llave sk-', 'ANTHROPIC_API_KEY=sk-ant-TEST-0123456789abcdef'],
 		['llave sk_', 'stripe sk_live_51HxYzABCDEFGHIJ'],
-		['llave de Google (AIza)', 'AIzaSyA1234567890abcdefghijklmnopq'],
-		['token de Apify', 'apify_api_ABCDEFGHIJ1234'],
-		['token de GitHub', 'ghp_ABCDEFGHIJKLMNOPQRSTUVWX123456'],
-		['token de GitHub', 'github_pat_11ABCDEFG0123456789_abcdef'],
-		['token de Hugging Face', 'hf_ABCDEFGHIJKLMNOPQRSTU'],
-		['llave de AWS', 'AKIAIOSFODNN7EXAMPLE'],
-		['token de Slack', 'xoxb-1234567890-abcdefghij'],
+		['ключ Google (AIza)', 'AIzaSyA1234567890abcdefghijklmnopq'],
+		['токен Apify', 'apify_api_ABCDEFGHIJ1234'],
+		['токен GitHub', 'ghp_ABCDEFGHIJKLMNOPQRSTUVWX123456'],
+		['токен GitHub', 'github_pat_11ABCDEFG0123456789_abcdef'],
+		['токен Hugging Face', 'hf_ABCDEFGHIJKLMNOPQRSTU'],
+		['ключ AWS', 'AKIAIOSFODNN7EXAMPLE'],
+		['токен Slack', 'xoxb-1234567890-abcdefghij'],
 		['token JWT', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0'],
 		['llave privada', '-----BEGIN TEST PRIVATE KEY-----'],
 		['valor junto a key/token/secret', 'token: 9f8e7d6c5b4a39281706'],

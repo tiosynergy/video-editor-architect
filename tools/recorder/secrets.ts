@@ -83,7 +83,7 @@ export function leerSelectores(dirDemo: string): string[] {
 
 /** Init script del blur (texto de JS para context.addInitScript). Una regla por selector. */
 export function scriptOcultar(selectores: readonly string[], radioPx = RADIO_BLUR_PX): string {
-	const reglas = selectores.map((s) => `${revisarSelector(s, 'la lista de selectores')}{filter:blur(${radioPx}px) !important;}`).join('\n');
+	const reglas = selectores.map((s) => `${revisarSelector(s, 'список селекторов')}{filter:blur(${radioPx}px) !important;}`).join('\n');
 	return `(() => {
 	const ID = ${JSON.stringify(ID_ESTILO)};
 	const CSS = ${JSON.stringify(reglas)};
@@ -149,13 +149,13 @@ export const PATRONES: readonly Patron[] = [
 	{tipo: 'correo', re: /[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}/g, descartar: (v) => CORREOS_PUBLICOS.test(v)},
 	{tipo: 'llave sk-', re: /(?<![A-Za-z0-9])sk-[A-Za-z0-9][A-Za-z0-9_-]{7,}/g},
 	{tipo: 'llave sk_', re: /(?<![A-Za-z0-9])sk_[A-Za-z0-9_]{8,}/g},
-	{tipo: 'llave de Google (AIza)', re: /AIza[0-9A-Za-z_-]{20,}/g},
-	{tipo: 'token de Apify', re: /apify_api_[A-Za-z0-9]{8,}/g},
-	{tipo: 'token de GitHub (gh*_)', re: /(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{12,}/g},
-	{tipo: 'token de GitHub (github_pat_)', re: /github_pat_[A-Za-z0-9_]{12,}/g},
-	{tipo: 'token de Hugging Face (hf_)', re: /(?<![A-Za-z0-9])hf_[A-Za-z0-9]{12,}/g},
-	{tipo: 'llave de AWS (AKIA)', re: /(?<![A-Za-z0-9])(?:AKIA|ASIA)[0-9A-Z]{12,}/g},
-	{tipo: 'token de Slack (xox)', re: /(?<![A-Za-z0-9])xox[abeoprs]-[A-Za-z0-9-]{6,}/g},
+	{tipo: 'ключ Google (AIza)', re: /AIza[0-9A-Za-z_-]{20,}/g},
+	{tipo: 'токен Apify', re: /apify_api_[A-Za-z0-9]{8,}/g},
+	{tipo: 'токен GitHub (gh*_)', re: /(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{12,}/g},
+	{tipo: 'токен GitHub (github_pat_)', re: /github_pat_[A-Za-z0-9_]{12,}/g},
+	{tipo: 'токен Hugging Face (hf_)', re: /(?<![A-Za-z0-9])hf_[A-Za-z0-9]{12,}/g},
+	{tipo: 'ключ AWS (AKIA)', re: /(?<![A-Za-z0-9])(?:AKIA|ASIA)[0-9A-Z]{12,}/g},
+	{tipo: 'токен Slack (xox)', re: /(?<![A-Za-z0-9])xox[abeoprs]-[A-Za-z0-9-]{6,}/g},
 	{tipo: 'JWT (eyJ)', re: /(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{10,}/g},
 	{tipo: 'llave privada (BEGIN)', re: /-{3,}\s*BEGIN\b(?:[ ][A-Z]+)*/g},
 ];
@@ -429,7 +429,7 @@ export const Revision = z.object({
 export type Revision = z.infer<typeof Revision>;
 
 export const COMO_APROBAR =
-	'Mira los cuadros y capturas de "hallazgos". Si no hay nada privado, corre tú (no Claude): npx tsx tools/recorder/studio.ts revision <slug> --aprobar';
+	'Посмотрите кадры и скриншоты из "hallazgos". Если там нет ничего личного, запустите сами (не Claude): npx tsx tools/recorder/studio.ts revision <slug> --aprobar';
 
 export function rutaRevision(dirDemo: string): string {
 	return join(dirDemo, 'review.json');
@@ -459,12 +459,12 @@ export function leerRevision(dirDemo: string): Revision | null {
  */
 function calcularEstado(fuentes: Revision['fuentes'], aprobados: Record<string, string>): {estado: EstadoRevision; motivo: string} {
 	const conHallazgos = fuentes.filter((f) => f.hallazgos.length > 0 || f.avisos.length > 0);
-	if (conHallazgos.length === 0) return {estado: 'LIMPIA', motivo: `OCR sin hallazgos en ${fuentes.length} archivo(s)`};
+	if (conHallazgos.length === 0) return {estado: 'LIMPIA', motivo: `OCR ничего не нашёл (файлов: ${fuentes.length})`};
 	const sinAprobar = conHallazgos.filter((f) => aprobados[f.archivo] !== f.sha256);
 	const contar = (lista: typeof fuentes) => lista.reduce((s, f) => s + f.hallazgos.length + f.avisos.length, 0);
 	const tipos = (lista: typeof fuentes) => [...new Set(lista.flatMap((f) => [...f.hallazgos.map((h) => h.tipo), ...f.avisos]))].join(', ');
-	if (sinAprobar.length === 0) return {estado: 'APROBADA', motivo: `${contar(conHallazgos)} hallazgo(s) (${tipos(conHallazgos)}) revisados y aprobados por ti`};
-	return {estado: 'BLOQUEADA', motivo: `OCR encontró ${contar(sinAprobar)} posible(s) secreto(s) (${tipos(sinAprobar)}) en ${sinAprobar.map((f) => f.archivo).join(', ')}`};
+	if (sinAprobar.length === 0) return {estado: 'APROBADA', motivo: `находок: ${contar(conHallazgos)} (${tipos(conHallazgos)}), проверены и одобрены: вами`};
+	return {estado: 'BLOQUEADA', motivo: `OCR нашёл возможных секретов: ${contar(sinAprobar)} (${tipos(sinAprobar)}) в ${sinAprobar.map((f) => f.archivo).join(', ')}`};
 }
 
 /**
@@ -510,14 +510,14 @@ export function aprobarRevision(dirDemo: string, quien = 'creador'): Revision {
 	const r = leerRevision(dirDemo);
 	if (!r) throw fallo('одобрить проверку', 'у демо нет review.json', 'сначала запишите или просканируйте демо', 2);
 	const vigente = estadoRevision(dirDemo);
-	if (vigente.estado === 'BLOQUEADA' && /cambió|sin escanear/.test(vigente.motivo)) {
+	if (vigente.estado === 'BLOQUEADA' && /изменился после сканирования|не просканирован/.test(vigente.motivo)) {
 		throw fallo('одобрить проверку', vigente.motivo, 'запишите или просканируйте заново перед одобрением', 2);
 	}
 	const fuentes = r.fuentes.filter((f) => existsSync(join(dirDemo, f.archivo)));
 	const aprobados: Record<string, string> = {};
 	for (const f of fuentes) if (f.hallazgos.length > 0 || f.avisos.length > 0) aprobados[f.archivo] = f.sha256;
 	const {estado, motivo} = calcularEstado(fuentes, aprobados);
-	const revision: Revision = {...r, fuentes, estado, motivo: estado === 'APROBADA' ? motivo.replace('por ti', `por ${quien}`) : motivo, revisado_por: quien, revisado_en: new Date().toISOString(), aprobado_sha256: aprobados};
+	const revision: Revision = {...r, fuentes, estado, motivo: estado === 'APROBADA' ? motivo.replace('одобрены: вами', `одобрены: ${quien}`) : motivo, revisado_por: quien, revisado_en: new Date().toISOString(), aprobado_sha256: aprobados};
 	writeFileSync(rutaRevision(dirDemo), `${JSON.stringify(revision, null, '\t')}\n`);
 	return revision;
 }
@@ -532,10 +532,10 @@ export function aprobarRevision(dirDemo: string, quien = 'creador'): Revision {
  */
 export function estadoRevision(dirDemo: string): {estado: EstadoRevision; motivo: string} {
 	const r = leerRevision(dirDemo);
-	if (!r) return {estado: 'BLOQUEADA', motivo: 'la demo no tiene review.json (no se escaneó)'};
+	if (!r) return {estado: 'BLOQUEADA', motivo: 'у демо нет review.json (не сканировалось)'};
 	const presentes = r.fuentes.filter((f) => existsSync(join(dirDemo, f.archivo)));
 	for (const f of presentes) {
-		if (sha256De(join(dirDemo, f.archivo)) !== f.sha256) return {estado: 'BLOQUEADA', motivo: `${f.archivo} cambió desde el escaneo`};
+		if (sha256De(join(dirDemo, f.archivo)) !== f.sha256) return {estado: 'BLOQUEADA', motivo: `${f.archivo} изменился после сканирования`};
 	}
 	const escaneados = new Set(presentes.map((f) => f.archivo));
 	const usables = [
@@ -547,7 +547,7 @@ export function estadoRevision(dirDemo: string): {estado: EstadoRevision; motivo
 			: []),
 	];
 	const sinEscanear = usables.filter((a) => !escaneados.has(a));
-	if (sinEscanear.length) return {estado: 'BLOQUEADA', motivo: `${sinEscanear.join(', ')} sin escanear`};
+	if (sinEscanear.length) return {estado: 'BLOQUEADA', motivo: `не просканирован: ${sinEscanear.join(', ')}`};
 	return calcularEstado(presentes, r.aprobado_sha256);
 }
 

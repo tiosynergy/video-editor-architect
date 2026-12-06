@@ -50,7 +50,7 @@ export const ZOOM = {
 	omega: 14,
 } as const;
 
-export const FUENTE_ZOOM = 'supuesto (plan v5): sin medir en tus reels';
+export const FUENTE_ZOOM = 'допущение (план v5): в ваших рилсах не измерено';
 
 export type ParametrosZoom = {-readonly [K in keyof typeof ZOOM]: number};
 
