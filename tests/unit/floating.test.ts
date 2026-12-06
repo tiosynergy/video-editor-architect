@@ -45,7 +45,7 @@ describe('contrato del layout "flotante"', () => {
 	it('no lo deja en otros tipos de insert', () => {
 		const r = EdicionValidada.safeParse({...edicionVacia, duracion_s: 10, inserts: [flotante({tipo: 'imagen', asset: 'p/x/a.png', motion: undefined})]});
 		expect(r.success).toBe(false);
-		if (!r.success) expect(r.error.issues.map((i) => i.message).join(' ')).toMatch(/solo para motion graphics/);
+		if (!r.success) expect(r.error.issues.map((i) => i.message).join(' ')).toMatch(/только для моушн-гр/);
 	});
 
 	it('director-notes.json acepta "flotante" en inserts', () => {

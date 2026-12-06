@@ -383,7 +383,7 @@ describe('qa.ts', () => {
 		actualizarReporte(slug, 1, 'ab', {titulo: 'A/B', checks: [texto, pendiente]}, proyectos);
 		expect(registrarVeredicto(slug, 1, 'si', proyectos)).toBe('выполнено 2 из 2 проверок (0 N/A)');
 		const checks = leerReporte(slug, proyectos).versiones['1'].secciones.ab.checks;
-		expect(checks.find((c) => c.id === 'ab.veredicto')).toMatchObject({estado: 'PASA', valor: 'sí'});
+		expect(checks.find((c) => c.id === 'ab.veredicto')).toMatchObject({estado: 'PASA', valor: 'да'});
 		expect(checks.find((c) => c.id === 'ab.texto')).toEqual(texto);
 		expect(registrarVeredicto(slug, 1, 'no', proyectos)).toBe('выполнено 1 из 2 проверок (0 N/A)');
 	});
@@ -500,6 +500,6 @@ describe('lib/ab.ts', () => {
 	it('si measure.ts no existe, lo dice en vez de tronar', async () => {
 		const r = await cargarMedir(join(tmp, 'no-existe', 'measure.ts'));
 		expect(r.modulo).toBeNull();
-		expect(r.motivo).toMatch(/todavía no existe/);
+		expect(r.motivo).toMatch(/ещё нет/);
 	});
 });

@@ -435,7 +435,7 @@ describe('capas y estadísticas de un reel', () => {
 		expect(estadisticasDeReel(reelFalso({sc: 'pocos', subs: 6})).subs.aporta).toBe(false);
 		const invertido = estadisticasDeReel(reelFalso({sc: 'inv', colorTexto: '#070408'}));
 		expect(invertido.subs.aporta).toBe(false);
-		expect(invertido.subs.motivo).toMatch(/no son blancos/);
+		expect(invertido.subs.motivo).toMatch(/не белые/);
 		expect(estadisticasDeReel(reelFalso({sc: 'ok'})).subs.aporta).toBe(true);
 	});
 
@@ -599,7 +599,7 @@ describe('style.json armado', () => {
 		const casi = conLag(0.6);
 		expect(casi.sfx.offset_medido_cuadros.valor).toEqual([1, 1]);
 		expect(casi.sfx.offset_cuadros.valor).toBe('N/A');
-		expect(String(casi.sfx.offset_cuadros.falta)).toMatch(/fuera de la regla/);
+		expect(String(casi.sfx.offset_cuadros.falta)).toMatch(/вне правила/);
 		const justo = conLag(0);
 		expect(justo.sfx.offset_cuadros.valor).toEqual([0, 0]);
 		const {estilo: sfx} = estiloSfxDesde(justo);
