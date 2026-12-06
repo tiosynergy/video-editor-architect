@@ -12,6 +12,10 @@ npm run ui:install        # = npm --prefix ui install
 
 # каждый раз
 npm run ui                # http://127.0.0.1:3000
+
+# или продакшен-сборка (быстрее, но после каждого обновления собирать заново)
+npm run ui:build          # = npm --prefix ui run build
+npm run ui:start          # http://127.0.0.1:3000
 ```
 
 Нужно то же, что и для `/edit`: установленный проект (`npm install` в корне, `npm run setup`, `npm run doctor`). Живое превью берёт Remotion и типы React (`@types/react`) из корневого `node_modules`, поэтому после обновления репозитория сначала `npm install` в корне, потом `npm run ui:install`. Интерфейс работает только на этом компьютере: сервер слушает `127.0.0.1` и отвечает только на запросы с него.
