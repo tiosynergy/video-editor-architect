@@ -99,5 +99,8 @@ export function parseTrashRecord(raw: unknown): TrashRecord | null {
 /** What a bulk deletion already moved to the trash, across retries of the same selection. */
 export type BulkDeleted = {ids: string[]; deleted: string[]};
 
+/** What a retry still has to do: everything not already done in an earlier attempt. */
+export const pending = (all: string[], done: string[]): string[] => all.filter((x) => !done.includes(x));
+
 /** The reels of a selection still to move: a retry never sends one that already went to the trash. */
-export const pendingSlugs = (all: string[], done: BulkDeleted): string[] => all.filter((s) => !done.deleted.includes(s));
+export const pendingSlugs = (all: string[], done: BulkDeleted): string[] => pending(all, done.deleted);

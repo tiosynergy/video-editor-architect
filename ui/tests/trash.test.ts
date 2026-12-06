@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'n
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, pendingSlugs, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
+import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, pending, pendingSlugs, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
 
 const g = globalThis as unknown as {__mgStudioJobs?: unknown};
 const when = new Date('2026-12-06T20:33:37.123Z');
@@ -61,6 +61,12 @@ describe('pendingSlugs', () => {
 		expect(pendingSlugs(['a', 'b', 'c'], {ids: [], deleted: []})).toEqual(['a', 'b', 'c']);
 		expect(pendingSlugs(['a', 'b', 'c'], {ids: ['a__t', 'c__t'], deleted: ['a', 'c']})).toEqual(['b']);
 		expect(pendingSlugs(['a'], {ids: ['a__t'], deleted: ['a']})).toEqual([]);
+	});
+
+	it('a retry of «Вернуть» sends only the entries not restored yet', () => {
+		expect(pending(['a__t', 'b__t'], [])).toEqual(['a__t', 'b__t']);
+		expect(pending(['a__t', 'b__t'], ['a__t'])).toEqual(['b__t']);
+		expect(pending(['a__t'], ['a__t'])).toEqual([]);
 	});
 });
 

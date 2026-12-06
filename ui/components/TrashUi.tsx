@@ -2,7 +2,7 @@
 
 import {ActionableNotification, InlineNotification, Modal} from '@carbon/react';
 import {useEffect, useState} from 'react';
-import {pendingSlugs, type BulkDeleted} from '@/lib/shared/trash';
+import {pending, pendingSlugs, type BulkDeleted} from '@/lib/shared/trash';
 import {api} from './JobsProvider';
 
 /** Trash ids of the last deletion, kept across a page change (reel page → home) for the "Вернуть" notice. */
@@ -121,7 +121,7 @@ export function UndoNotice({ids, label, onClose, onRestored}: {ids: string[]; la
 		setError(null);
 		const back = [...restored];
 		const failed: string[] = [];
-		for (const id of ids.filter((x) => !back.includes(x))) {
+		for (const id of pending(ids, back)) {
 			try {
 				await api(`/api/trash/restore`, {method: 'POST', body: JSON.stringify({id})});
 				back.push(id);
