@@ -3,6 +3,7 @@ import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, StageRecord} from '@/lib/shared/types';
 import {parseProposedText} from '@/lib/shared/texto';
+import {previewSources} from './preview';
 import {insideRepo, isValidSlug, projectDir, repoRoot} from './root';
 
 const readJson = <T>(path: string): T | null => {
@@ -169,5 +170,6 @@ export function getProject(slug: string): ProjectDetail | null {
 		layersSource,
 		duration: edl?.duracion_s ?? null,
 		qaReports: qaReports(dir),
+		previewSources: previewSources(slug, versions),
 	};
 }

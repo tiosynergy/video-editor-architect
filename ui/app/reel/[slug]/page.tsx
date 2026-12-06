@@ -3,14 +3,16 @@
 import {ActionableNotification, Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
 import {useParams} from 'next/navigation';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
 import {LayersTab} from '@/components/reel/LayersTab';
 import {Minimap} from '@/components/reel/Minimap';
+import {PreviewPanel, type PreviewMode, type SeekRequest} from '@/components/reel/PreviewPanel';
 import {TranscriptPanel} from '@/components/reel/TranscriptPanel';
 import {VersionsTab} from '@/components/reel/VersionsTab';
-import {STEPS, mediaUrl, stageTag, stepIndex} from '@/components/stage';
+import {WordEditPanel} from '@/components/reel/WordEditPanel';
+import {STEPS, stageTag, stepIndex} from '@/components/stage';
 import type {JobView, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
 
@@ -24,7 +26,8 @@ export default function ReelPage() {
 	const [playhead, setPlayhead] = useState(0);
 	const [validation, setValidation] = useState<ValidationResult | null>(null);
 	const [validating, setValidating] = useState(false);
-	const videoRef = useRef<HTMLVideoElement>(null);
+	const [mode, setMode] = useState<PreviewMode | null>(null);
+	const [seekReq, setSeekReq] = useState<SeekRequest>(null);
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -32,6 +35,7 @@ export default function ReelPage() {
 				setProject(p);
 				setError(null);
 				setVideo((v) => (v && p.media.some((m) => m.path === v) ? v : (p.media[0]?.path ?? null)));
+				setMode((m) => m ?? (p.previewSources.length > 0 ? 'live' : 'video'));
 			})
 			.catch((e: Error) => setError(e.message));
 	}, [slug]);
@@ -58,11 +62,7 @@ export default function ReelPage() {
 	const busy = active !== undefined;
 
 	const seek = useCallback((t: number) => {
-		const v = videoRef.current;
-		if (v) {
-			v.currentTime = t;
-			v.pause();
-		}
+		setSeekReq((r) => ({seconds: t, n: (r?.n ?? 0) + 1}));
 		setPlayhead(t);
 	}, []);
 
@@ -188,20 +188,10 @@ export default function ReelPage() {
 			<div className="rf-workspace">
 				<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
 
-				<section className="rf-panel rf-stack" style={{gap: '0.5rem'}}>
-					<div className="rf-preview">
-						{video ? <video ref={videoRef} key={video} src={mediaUrl(video)} controls playsInline preload="metadata" onTimeUpdate={(e) => setPlayhead(e.currentTarget.currentTime)} /> : null}
-						<div className="rf-safezone" title="Safe zone Reels" />
-						{!video ? (
-							<p className="rf-muted" style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', padding: '1rem', margin: 0}}>
-								Превью появится после черновика 720p
-							</p>
-						) : null}
-					</div>
-					<span className="rf-muted" style={{fontSize: '0.75rem'}}>
-						{video ? video.split('/').pop() : ''} · пунктир — safe zone Reels
-					</span>
-				</section>
+				<div className="rf-stack" style={{gap: '1rem'}}>
+					<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
+					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} /> : null}
+				</div>
 
 				<section className="rf-panel">
 					<Tabs>
@@ -219,7 +209,10 @@ export default function ReelPage() {
 								<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />
 							</TabPanel>
 							<TabPanel>
-								<VersionsTab project={project} selected={video} busy={busy} onSelect={(m) => setVideo(m.path)} onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))} />
+								<VersionsTab project={project} selected={video} busy={busy} onSelect={(m) => {
+										setVideo(m.path);
+										setMode('video');
+									}} onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))} />
 							</TabPanel>
 							<TabPanel>
 								{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direccion.md появится после этапа режиссуры.</p>}

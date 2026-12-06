@@ -1,5 +1,5 @@
 {
-  "name": "radflow-studio",
+  "name": "mg-studio",
   "version": "0.1.0",
   "private": true,
   "description": "Local web UI for video-editor-architect (Next.js + Carbon). Runs on your machine only.",
@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@types/node": "24.19.1",
-    "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "typescript": "5.9.3",
     "vitest": "4.1.11"

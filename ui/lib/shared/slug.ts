@@ -7,3 +7,9 @@ export function suggestSlug(fileName: string, today = new Date()): string {
 	const topic = latin.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'reel';
 	return `${today.toISOString().slice(0, 10)}-${topic}`;
 }
+
+/** "Мій стиль Reels" → "mii-stil-reels": an id for estilo/estilos/<id>/ (no date). */
+export function styleIdFrom(name: string): string {
+	const latin = [...name.toLowerCase()].map((c) => TRANSLIT[c] ?? c).join('');
+	return latin.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+}
