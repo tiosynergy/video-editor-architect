@@ -109,7 +109,7 @@ export type OpcionesElegir = {
  * Sonoridad de voz que se usa si no se da `vozLufs`: la integrada de la base real de prueba
  * (projects/2026-09-23-img-4874/base.mp4, ffmpeg ebur128, n = 1). El CLI siempre mide la base de la EDL.
  */
-export const VOZ_LUFS_REFERENCIA = {valor: -18.3, n: 1, fuente: 'ebur128 de projects/2026-09-23-img-4874/base.mp4'} as const;
+export const VOZ_LUFS_REFERENCIA = {valor: -18.3, n: 1, fuente: 'ebur128 по projects/2026-09-23-img-4874/base.mp4'} as const;
 
 // ───────────────────────────── Selector ─────────────────────────────
 
@@ -276,36 +276,36 @@ export function revisarReglas(elecciones: Eleccion[], cat: Catalogo, op: {estilo
 		if (!e.sfx) continue;
 		const a = porArchivo.get(e.sfx.asset);
 		if (!a) {
-			v.push({regla: 'archivo-del-catalogo', evento: e.id, detalle: `${e.sfx.asset} no está en el catálogo`});
+			v.push({regla: 'archivo-del-catalogo', evento: e.id, detalle: `${e.sfx.asset} нет в каталоге`});
 			continue;
 		}
-		if (!usable(a)) v.push({regla: 'aprobacion', evento: e.id, detalle: `${a.id} está ${a.aprobacion}`});
-		if (ventana.includes(a.fuente_id)) v.push({regla: 'ventana-5', evento: e.id, detalle: `${a.fuente_id} ya sonó en los últimos ${REGLAS_SFX.ventana_sin_repetir} eventos con sonido`});
+		if (!usable(a)) v.push({regla: 'aprobacion', evento: e.id, detalle: `${a.id}: aprobacion = ${a.aprobacion}`});
+		if (ventana.includes(a.fuente_id)) v.push({regla: 'ventana-5', evento: e.id, detalle: `${a.fuente_id} уже звучал в последних ${REGLAS_SFX.ventana_sin_repetir} событиях со звуком`});
 		ventana.push(a.fuente_id);
 		if (ventana.length > REGLAS_SFX.ventana_sin_repetir) ventana.shift();
 		categorias.push(a.categoria);
 		const racha = categorias.slice(-(REGLAS_SFX.max_racha_categoria + 1));
 		if (racha.length === REGLAS_SFX.max_racha_categoria + 1 && racha.every((c) => c === a.categoria)) {
-			v.push({regla: 'racha-categoria', evento: e.id, detalle: `"${a.categoria}" va ${racha.length} veces seguidas`});
+			v.push({regla: 'racha-categoria', evento: e.id, detalle: `"${a.categoria}" идёт ${racha.length} раз подряд`});
 		}
 		const [o0, o1] = estilo.offset_cuadros.valor;
 		if (!Number.isInteger(e.sfx.offset_frames) || e.sfx.offset_frames < o0 || e.sfx.offset_frames > o1) {
-			v.push({regla: 'offset', evento: e.id, detalle: `offset ${e.sfx.offset_frames} fuera de [${o0}, ${o1}]`});
+			v.push({regla: 'offset', evento: e.id, detalle: `offset ${e.sfx.offset_frames} вне [${o0}, ${o1}]`});
 		}
-		if (!(e.sfx.ganancia_db <= 0 && e.sfx.ganancia_db >= -40)) v.push({regla: 'ganancia', evento: e.id, detalle: `ganancia ${e.sfx.ganancia_db} dB fuera de [−40, 0]`});
+		if (!(e.sfx.ganancia_db <= 0 && e.sfx.ganancia_db >= -40)) v.push({regla: 'ganancia', evento: e.id, detalle: `усиление ${e.sfx.ganancia_db} дБ вне [−40, 0]`});
 		const [r0, r1] = estilo.ganancia_db.valor;
 		if (e.nivel_rel_db !== null && (e.nivel_rel_db < r0 - 0.05 || e.nivel_rel_db > r1 + 0.05)) {
-			v.push({regla: 'nivel-bajo-la-voz', evento: e.id, detalle: `nivel ${e.nivel_rel_db} dB respecto a la voz, fuera de [${r0}, ${r1}]`});
+			v.push({regla: 'nivel-bajo-la-voz', evento: e.id, detalle: `уровень ${e.nivel_rel_db} дБ относительно голоса, вне [${r0}, ${r1}]`});
 		}
 		const mapeadas = new Set(TIPOS_EVENTO.flatMap((t) => cat.eventos[t]));
-		if (!mapeadas.has(a.categoria)) v.push({regla: 'categoria-mapeada', evento: e.id, detalle: `"${a.categoria}" no está en el mapeo (no cumple ≥ 5 fuentes o no se usa)`});
+		if (!mapeadas.has(a.categoria)) v.push({regla: 'categoria-mapeada', evento: e.id, detalle: `"${a.categoria}" нет в сопоставлении (меньше 5 источников или не используется)`});
 	}
 	const elegibles = elecciones.filter((e) => e.motivo !== 'sin-categoria');
 	const rango = rangoSilencios(elegibles.length, estilo.prob_silencio.p10, estilo.prob_silencio.p90);
 	if (rango.factible) {
 		const callados = elegibles.filter((e) => !e.sfx).length;
 		if (callados < rango.min || callados > rango.max) {
-			v.push({regla: 'silencio-p10-p90', evento: null, detalle: `${callados} de ${elegibles.length} en silencio, fuera de [${rango.min}, ${rango.max}]`});
+			v.push({regla: 'silencio-p10-p90', evento: null, detalle: `без звука ${callados} из ${elegibles.length}, вне [${rango.min}, ${rango.max}]`});
 		}
 	}
 	return v;
@@ -451,7 +451,7 @@ export function simularVideos(videos: number, op: {catalogo: Catalogo; estilo?: 
 		repeticion_entre_videos: {
 			media: redondear(media(repeticiones), 3),
 			p90: redondear(cuantil(repeticiones, 0.9), 3),
-			nota: 'fracción de las fuentes que sonaron en un video y también en el anterior',
+			nota: 'доля источников, звучавших и в этом видео, и в предыдущем',
 		},
 		semilla: String(op.semilla),
 	};
@@ -585,7 +585,7 @@ function resumen(el: Eleccion[]): string {
 	const callados = elegibles.filter((e) => !e.sfx).length;
 	const respaldo = el.filter((e) => e.respaldo).length;
 	const niveles = el.filter((e) => e.nivel_rel_db !== null).map((e) => e.nivel_rel_db!);
-	return `${elegibles.length} eventos con opción de SFX, ${callados} en silencio (${elegibles.length ? Math.round((100 * callados) / elegibles.length) : 0} %), ${respaldo} con categoría de respaldo${niveles.length ? `, nivel ${Math.min(...niveles)}…${Math.max(...niveles)} dB respecto a tu voz` : ''}`;
+	return `событий, где возможен SFX: ${elegibles.length}, без звука ${callados} (${elegibles.length ? Math.round((100 * callados) / elegibles.length) : 0} %), с запасной категорией ${respaldo}${niveles.length ? `, уровень ${Math.min(...niveles)}…${Math.max(...niveles)} дБ относительно вашего голоса` : ''}`;
 }
 
 async function main(): Promise<void> {

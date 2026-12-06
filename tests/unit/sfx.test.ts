@@ -509,7 +509,7 @@ describe.runIf(hayCatalogo)('catálogo real (library/sfx/catalog.json)', () => {
 		expect(pix.identicos.map((g) => [...g].sort().join('='))).toEqual(['click-soft.mp3=click.mp3', 'whoosh-short.mp3=whoosh.mp3']);
 		// Cada audio distinto queda como un original de la biblioteca o como descartado con su motivo.
 		const originales = cat.archivos.filter((a) => a.fuente === 'pixabay' && !a.variante_de);
-		expect(originales.length + cat.descartados.filter((d) => !/mismo audio/.test(d.motivo)).length).toBe(17);
+		expect(originales.length + cat.descartados.filter((d) => !/то же аудио/.test(d.motivo)).length).toBe(17);
 		expect(new Set(originales.map((a) => a.sha256_audio_origen)).size).toBe(originales.length);
 		expect(originales.map((a) => a.id)).toContain('pixabay-click');
 		expect(originales.map((a) => a.id)).not.toContain('pixabay-click-soft');
@@ -817,7 +817,7 @@ describe.runIf(hayCatalogo)('CLI de pick.ts', () => {
 		const salida = join(dir, 'edit-v3.json');
 		const r = correrCli('pick.ts', ['--edicion', entrada, '--salida', salida, '--semilla', 'medida', '--sin-historial']);
 		expect(r.status, r.stderr).toBe(0);
-		expect(r.stdout).toMatch(/Voz -?\d+(\.\d)? LUFS \(medida en la base\)/);
+		expect(r.stdout).toMatch(/Голос -?\d+(\.\d)? LUFS \(измерен по базе\)/);
 	});
 
 	it('--simular 50 sale con 0 y reporta 0 violaciones', () => {
