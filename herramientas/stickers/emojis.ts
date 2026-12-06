@@ -78,14 +78,14 @@ export type CuadroWebp = {ancho: number; alto: number; x: number; y: number; dur
 /** Lee la salida de `webpmux -info` (lienzo y una fila por cuadro). */
 export function parsearInfoWebp(texto: string): {ancho: number; alto: number; cuadros: CuadroWebp[]} {
 	const lienzo = /Canvas size:\s*(\d+)\s*x\s*(\d+)/.exec(texto);
-	if (!lienzo) throw fallo('leer el WebP', 'webpmux no dio el tamaño del lienzo', 'revisa que el archivo sea un WebP animado', 2);
+	if (!lienzo) throw fallo('прочитать WebP', 'webpmux не сообщил размер холста', 'проверьте, что файл — анимированный WebP', 2);
 	const cuadros: CuadroWebp[] = [];
 	for (const linea of texto.split('\n')) {
 		const m = /^\s*\d+:\s+(\d+)\s+(\d+)\s+(yes|no)\s+(\d+)\s+(\d+)\s+(\d+)\s+(background|none)\s+(yes|no)\b/.exec(linea);
 		if (!m) continue;
 		cuadros.push({ancho: +m[1], alto: +m[2], x: +m[4], y: +m[5], duracion_ms: +m[6], desecho: m[7] === 'background' ? 'fondo' : 'nada', fusion: m[8] === 'yes'});
 	}
-	if (cuadros.length === 0) throw fallo('leer el WebP', 'no trae cuadros de animación', 'usa el 512.webp animado de Noto', 2);
+	if (cuadros.length === 0) throw fallo('прочитать WebP', 'в нём нет кадров анимации', 'используйте анимированный 512.webp из Noto', 2);
 	return {ancho: +lienzo[1], alto: +lienzo[2], cuadros};
 }
 
@@ -95,11 +95,11 @@ export function leerPam(buf: Uint8Array): ImagenRGBA {
 	const fin = cabeza.indexOf('ENDHDR\n');
 	const w = /WIDTH (\d+)/.exec(cabeza);
 	const h = /HEIGHT (\d+)/.exec(cabeza);
-	if (fin < 0 || !w || !h || !/DEPTH 4/.test(cabeza) || !/MAXVAL 255/.test(cabeza)) throw fallo('leer un cuadro', 'el PAM no es RGBA de 8 bits', 'revisa dwebp', 1);
+	if (fin < 0 || !w || !h || !/DEPTH 4/.test(cabeza) || !/MAXVAL 255/.test(cabeza)) throw fallo('прочитать кадр', 'PAM не 8-битный RGBA', 'проверьте dwebp', 1);
 	const ancho = +w[1];
 	const alto = +h[1];
 	const ini = fin + 'ENDHDR\n'.length;
-	if (buf.length < ini + ancho * alto * 4) throw fallo('leer un cuadro', 'el PAM viene incompleto', 'revisa dwebp', 1);
+	if (buf.length < ini + ancho * alto * 4) throw fallo('прочитать кадр', 'PAM неполный', 'проверьте dwebp', 1);
 	return {ancho, alto, datos: new Uint8ClampedArray(buf.slice(ini, ini + ancho * alto * 4))};
 }
 
@@ -166,7 +166,7 @@ const union = (a: Caja | null, b: Caja | null): Caja | null => {
  * índice del póster (el cuadro de tinta más grande).
  */
 export function bordeAnimado(cuadros: readonly ImagenRGBA[], op: {grosor?: number; sombra?: OpcionesSombra | null} = {}): {cuadros: ImagenRGBA[]; caja_tinta: Caja; poster: number; grosor: number} {
-	if (cuadros.length === 0) throw fallo('poner el borde al emoji', 'no hay cuadros', 'revisa el WebP', 1);
+	if (cuadros.length === 0) throw fallo('добавить обводку эмодзи', 'нет кадров', 'проверьте WebP', 1);
 	const {ancho: W, alto: H} = cuadros[0];
 	const tintas = cuadros.map((c) => cajaTinta(c, 1));
 	const lado = Math.max(1, ...tintas.map((t) => (t ? Math.max(t.w, t.h) : 0)));
@@ -190,7 +190,7 @@ export function bordeAnimado(cuadros: readonly ImagenRGBA[], op: {grosor?: numbe
 		}
 		return L;
 	});
-	if (m < 0) throw fallo('poner el borde al emoji', 'todos los cuadros vienen vacíos', 'revisa el WebP', 1);
+	if (m < 0) throw fallo('добавить обводку эмодзи', 'все кадры пустые', 'проверьте WebP', 1);
 	let u: Caja | null = null;
 	for (const g of grandes) if (g) u = union(u, cajaTinta(g, 1));
 	const caja = u!;
@@ -280,8 +280,8 @@ const correrCmd = (cmd: string, args: string[]): Buffer => {
 		return execFileSync(cmd, args, {stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28});
 	} catch (e) {
 		const err = e as {code?: string; stderr?: Buffer};
-		if (err.code === 'ENOENT') throw fallo(`correr ${cmd}`, 'no está instalado', 'instala libwebp (brew install webp; viene con ffmpeg de Homebrew)', 2);
-		throw fallo(`correr ${cmd}`, String(err.stderr ?? e).trim().split('\n').at(-1) ?? 'falló', 'revisa el archivo de entrada', 1, e);
+		if (err.code === 'ENOENT') throw fallo(`запустить ${cmd}`, 'не установлен', 'установите libwebp (brew install webp; идёт вместе с ffmpeg из Homebrew)', 2);
+		throw fallo(`запустить ${cmd}`, String(err.stderr ?? e).trim().split('\n').at(-1) ?? 'упал', 'проверьте входной файл', 1, e);
 	}
 };
 
@@ -290,7 +290,7 @@ function bajar(codepoint: string, destino: string): void {
 		execFileSync('curl', ['-fsSL', '--retry', '2', '-o', destino, URL_NOTO(codepoint)], {stdio: ['ignore', 'pipe', 'pipe']});
 	} catch (e) {
 		rmSync(destino, {force: true});
-		throw fallo(`bajar el emoji ${codepoint}`, 'fonts.gstatic.com no respondió', 'revisa la red (o corre con --sin-bajar para usar solo los que ya están)', 3, e);
+		throw fallo(`скачать эмодзи ${codepoint}`, 'fonts.gstatic.com не ответил', 'проверьте сеть (или запустите с --sin-bajar, чтобы взять только уже скачанные)', 3, e);
 	}
 }
 
@@ -352,7 +352,7 @@ async function main(): Promise<void> {
 	const sinBajar = argv.includes('--sin-bajar');
 	const iSolo = argv.indexOf('--solo');
 	const solo = iSolo >= 0 ? new Set((argv[iSolo + 1] ?? '').split(',').filter(Boolean)) : null;
-	if (solo) for (const n of solo) if (!EMOJIS.some((e) => e.nombre === n)) throw fallo('elegir los emojis', `no conozco "${n}"`, `usa uno de: ${EMOJIS.map((e) => e.nombre).join(', ')}`, 2);
+	if (solo) for (const n of solo) if (!EMOJIS.some((e) => e.nombre === n)) throw fallo('выбрать эмодзи', `неизвестно "${n}"`, `используйте один из: ${EMOJIS.map((e) => e.nombre).join(', ')}`, 2);
 	mkdirSync(join(DIR_EMOJIS, 'fuente'), {recursive: true});
 	const rutaCat = join(DIR_EMOJIS, 'catalogo.json');
 	const previas: FilaEmoji[] = existsSync(rutaCat) ? JSON.parse(readFileSync(rutaCat, 'utf8')) : [];
@@ -379,7 +379,7 @@ async function main(): Promise<void> {
 	rmSync(tmp, {recursive: true, force: true});
 	writeFileSync(rutaCat, `${JSON.stringify(filas, null, '\t')}\n`);
 	writeFileSync(join(RAIZ, 'biblioteca', 'licencias', 'emojis.md'), licencias(filas));
-	console.log(`Emojis: ${filas.length} en el catálogo${faltan.length ? ` · sin original (corre sin --sin-bajar): ${faltan.join(', ')}` : ''}.`);
+	console.log(`Эмодзи: ${filas.length} в каталоге${faltan.length ? ` · без оригинала (запустите без --sin-bajar): ${faltan.join(', ')}` : ''}.`);
 }
 
 if (esPrincipal(import.meta.url)) correr(main);

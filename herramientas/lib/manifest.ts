@@ -72,9 +72,9 @@ export type Manifest = z.infer<typeof ManifestEsquema>;
 export function validarSlug(slug: string): string {
 	if (!esSlugValido(slug)) {
 		throw fallo(
-			`usar el slug "${slug}"`,
-			'solo acepto minúsculas, números, guion y guion bajo (máx. 80 caracteres, sin espacios ni barras)',
-			'usa algo como 2026-10-03-claude-code',
+			`использовать slug "${slug}"`,
+			'допускаются только строчные буквы, цифры, дефис и подчёркивание (до 80 символов, без пробелов и слэшей)',
+			'используйте что-то вроде 2026-10-03-claude-code',
 			2,
 		);
 	}
@@ -106,9 +106,9 @@ export function rutaSalidaSegura(slug: string, nombre: string, original: string,
 	const originalReal = real(original);
 	if (!salida.startsWith(dir + sep) || salida === resolve(original) || real(salida) === originalReal) {
 		throw fallo(
-			'preparar la salida',
-			`${salida} cae fuera de ${dir} o apunta al original`,
-			'revisa proyectos/_logs/fallos.log y avísame',
+			'подготовить вывод',
+			`${salida} лежит вне ${dir} или указывает на оригинал`,
+			'посмотрите proyectos/_logs/fallos.log и напишите мне',
 			1,
 			{salida, original},
 		);
@@ -129,15 +129,15 @@ export function leerManifest(slug: string, proyectos = DIR_PROYECTOS): Manifest 
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(`leer el manifest de ${slug}`, 'no es JSON válido', `revisa ${ruta} o usa otro --slug`, 1, error);
+		throw fallo(`прочитать manifest ${slug}`, 'некорректный JSON', `проверьте ${ruta} или используйте другой --slug`, 1, error);
 	}
 	const r = ManifestEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
 		throw fallo(
-			`leer el manifest de ${slug}`,
-			`no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`,
-			`revisa ${ruta} o usa otro --slug`,
+			`прочитать manifest ${slug}`,
+			`не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`,
+			`проверьте ${ruta} или используйте другой --slug`,
 			1,
 			r.error.issues,
 		);

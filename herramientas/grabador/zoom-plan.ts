@@ -157,7 +157,7 @@ type Foco = {ini: number; ultimo: number; fin: number; caja: CajaPx; eventos: nu
 function revisarOpciones(op: OpcionesZoom): void {
 	for (const [nombre, valor] of [['ancho', op.ancho], ['alto', op.alto], ['aspecto', op.aspecto]] as const) {
 		if (!(typeof valor === 'number' && Number.isFinite(valor) && valor > 0)) {
-			throw new Error(`No pude planear el zoom: ${nombre} (${String(valor)}) debe ser un número mayor que 0. Siguiente paso: revisa toma.json.`);
+			throw new Error(`Не получилось спланировать зум: ${nombre} (${String(valor)}) должно быть числом больше 0. Следующий шаг: проверьте toma.json.`);
 		}
 	}
 }

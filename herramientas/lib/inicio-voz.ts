@@ -152,7 +152,7 @@ const PISO_DB = -120;
 const Q_BUTTER4 = [0.5411961001461969, 1.3065629648763766] as const;
 
 function invalida(porque: string): Error {
-	return fallo('buscar el inicio de la voz', porque, 'revisa las opciones que le pasas a ajustarInicios()', 2);
+	return fallo('найти начало речи', porque, 'проверьте опции, которые передаёте в ajustarInicios()', 2);
 }
 
 function validar(o: OpcionesInicioVoz, frecuencia: number): void {

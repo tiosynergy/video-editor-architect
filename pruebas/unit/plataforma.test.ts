@@ -151,7 +151,7 @@ describe('cómo instalar (tabla de datos)', () => {
 		expect(comoInstalar('node', 'windows')).toBe('winget install OpenJS.NodeJS');
 		expect(comoInstalar('yt-dlp', 'windows')).toBe('winget install yt-dlp.yt-dlp');
 		expect(comoInstalar('whisper-cpp', 'windows')).toMatch(/github\.com\/ggml-org\/whisper\.cpp\/releases/);
-		expect(comoInstalar('swift', 'windows')).toMatch(/no hace falta/);
+		expect(comoInstalar('swift', 'windows')).toMatch(/не нужен/);
 		for (const [dep, porSistema] of Object.entries(INSTALACION)) {
 			if (dep !== 'swift') for (const s of ['mac', 'windows', 'linux'] as const) expect(porSistema[s], `${dep} en ${s}`).toBeTruthy();
 		}
@@ -171,7 +171,7 @@ describe('doctor por sistema', () => {
 		}
 		expect(dependenciasDe('mac').map((d) => d.item)).toEqual(expect.arrayContaining(['swiftc', 'Pantalla Retina']));
 		expect(filtrosRequeridos('mac')).toEqual([...FILTROS_REQUERIDOS]);
-		expect(NOTA_REMOTION).toMatch(/licencia/);
+		expect(NOTA_REMOTION).toMatch(/лицензия/);
 	});
 
 	it('caché de Playwright por sistema', () => {
@@ -231,5 +231,33 @@ describe('perfil del estudio y máscara sin shell', () => {
 		expect(a.mascara).toEqual(['--ancho', '720', '--alto', '1280']);
 		expect(a.salida.at(-1)).toBe('/p/salida.webm');
 		expect(a.salida.join(' ')).toContain('alphamerge');
+	});
+});
+
+describe('binarioWhisper', () => {
+	it('encuentra whisper-cli y el VAD en la carpeta de instalar.ts aunque el proceso no vea las variables', async () => {
+		const {mkdtempSync, mkdirSync, writeFileSync, chmodSync} = await import('node:fs');
+		const {tmpdir} = await import('node:os');
+		const {join} = await import('node:path');
+		const {binarioWhisper, carpetaWhisperInstalada} = await import('../../herramientas/lib/plataforma');
+		const home = mkdtempSync(join(tmpdir(), 'whisper-home-'));
+		const env = {PATH: ''};
+		const release = join(carpetaWhisperInstalada(env, home), 'b5907', 'Release');
+		mkdirSync(release, {recursive: true});
+		for (const b of ['whisper-cli', 'whisper-vad-speech-segments']) {
+			writeFileSync(join(release, b), '');
+			chmodSync(join(release, b), 0o755);
+		}
+		expect(binarioWhisper('whisper-cli', {env, sistema: 'linux', home})).toBe(join(release, 'whisper-cli'));
+		expect(binarioWhisper('whisper-vad-speech-segments', {env, sistema: 'linux', home})).toBe(join(release, 'whisper-vad-speech-segments'));
+	});
+
+	it('la variable EDITOR_WHISPER_CLI manda si apunta a un archivo que existe; si no, null', async () => {
+		const {mkdtempSync} = await import('node:fs');
+		const {tmpdir} = await import('node:os');
+		const {join} = await import('node:path');
+		const {binarioWhisper} = await import('../../herramientas/lib/plataforma');
+		const home = mkdtempSync(join(tmpdir(), 'whisper-vacio-'));
+		expect(binarioWhisper('whisper-cli', {env: {PATH: '', EDITOR_WHISPER_CLI: join(home, 'no-existe')}, sistema: 'linux', home})).toBeNull();
 	});
 });

@@ -34,7 +34,7 @@ export type DatosPerfil = {nombre: string; usuario: string; sitio?: string; foto
 /** SVG de la tarjeta (modo oscuro de X). */
 export function svgPerfil(d: DatosPerfil): string {
 	const tipo = tipoImagen(d.foto);
-	if (!tipo) throw fallo('armar el perfil', 'la foto no es PNG, JPEG ni WebP', 'pasa otra foto con --foto', 2);
+	if (!tipo) throw fallo('собрать профиль', 'фото не PNG, не JPEG и не WebP', 'передайте другое фото через --foto', 2);
 	const P = PERFIL;
 	const extra = abrirFuente(join(RAIZ, 'biblioteca/fuentes/inter/Inter-ExtraBold.ttf'));
 	const semi = abrirFuente(join(RAIZ, 'biblioteca/fuentes/inter/Inter-SemiBold.ttf'));
@@ -75,9 +75,9 @@ ${sitio ? `<path transform="translate(${P.margen} ${ySitio})" d="${sitio.d}" fil
 
 function principal(argv: string[]): void {
 	const {values: v} = parseArgs({args: argv, options: {id: {type: 'string'}, nombre: {type: 'string'}, usuario: {type: 'string'}, sitio: {type: 'string'}, foto: {type: 'string'}}});
-	if (!v.id || !v.nombre || !v.usuario || !v.foto) throw fallo('armar el perfil', 'faltan datos', 'pasa --id, --nombre, --usuario y --foto', 2);
+	if (!v.id || !v.nombre || !v.usuario || !v.foto) throw fallo('собрать профиль', 'не хватает данных', 'передайте --id, --nombre, --usuario и --foto', 2);
 	const rutaFoto = join(RAIZ, v.foto);
-	if (!existsSync(rutaFoto)) throw fallo('armar el perfil', `no existe ${v.foto}`, 'revisa la ruta de --foto', 2);
+	if (!existsSync(rutaFoto)) throw fallo('собрать профиль', `нет файла ${v.foto}`, 'проверьте путь в --foto', 2);
 	const svg = svgPerfil({nombre: v.nombre, usuario: v.usuario.replace(/^@/, ''), sitio: v.sitio, foto: readFileSync(rutaFoto)});
 	const img = ponerBorde(dibujarSvg(svg, PERFIL.ancho)).imagen;
 	const destino = join(DIR_LOGOS, `${v.id}-perfil-x.png`);

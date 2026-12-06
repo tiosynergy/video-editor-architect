@@ -51,8 +51,8 @@ export type TramoBase = Tramo & {tramo: number};
 const HOLGURA_S = 1e-6;
 
 const QUE = 'remapear los tiempos';
-const SIGUIENTE_KEEP = 'revisa el paso que armó keep[] (cortes o eventos) y vuelve a correrlo';
-const SIGUIENTE_TIEMPO = 'revisa de dónde salió ese tiempo (transcripción, eventos o EDL)';
+const SIGUIENTE_KEEP = 'проверьте шаг, который собрал keep[] (нарезка или события), и запустите его снова';
+const SIGUIENTE_TIEMPO = 'проверьте, откуда взялось это время (транскрипция, события или EDL)';
 
 type TramoInterno = {
 	/** Bordes en el crudo, en cuadros enteros. */
@@ -103,7 +103,7 @@ export function remapearIntervalo(keep: readonly Tramo[], a: number, b: number, 
 	revisarTiempo(a, 'a');
 	revisarTiempo(b, 'b');
 	if (a > b) {
-		throw fallo('remapear el intervalo', `empieza en ${seg(a)} y termina antes, en ${seg(b)}`, SIGUIENTE_TIEMPO, 1);
+		throw fallo('пересчитать интервал', `начинается в ${seg(a)}, а заканчивается раньше, в ${seg(b)}`, SIGUIENTE_TIEMPO, 1);
 	}
 	if (a === b) {
 		const i = tramoEnCrudo(tramos, a);
@@ -137,8 +137,8 @@ export function aCrudo(keep: readonly Tramo[], tBase: number, velocidad = 1): nu
 	const ultimo = tramos[tramos.length - 1];
 	if (tBase < -HOLGURA_S || tBase > ultimo.finBase + HOLGURA_S) {
 		throw fallo(
-			'pasar un tiempo de la base al crudo',
-			`${seg(tBase)} queda fuera de la base, que dura ${seg(ultimo.finBase)}`,
+			'перевести время базы во время исходника',
+			`${seg(tBase)} вне базы, которая длится ${seg(ultimo.finBase)}`,
 			SIGUIENTE_TIEMPO,
 			1,
 		);
@@ -157,22 +157,22 @@ export function aCrudo(keep: readonly Tramo[], tBase: number, velocidad = 1): nu
  */
 function preparar(keep: readonly Tramo[], velocidad = 1): TramoInterno[] {
 	if (!esVelocidadValida(velocidad)) {
-		throw fallo(QUE, `la velocidad ${String(velocidad)} no es un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX}`, 'revisa de dónde salió la velocidad (cortes.json o el manifest de la base)', 1);
+		throw fallo(QUE, `скорость ${String(velocidad)} — не число от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX}`, 'проверьте, откуда взялась скорость (cortes.json или manifest базы)', 1);
 	}
-	if (!Array.isArray(keep)) throw fallo(QUE, 'keep[] no es una lista de tramos', SIGUIENTE_KEEP, 1);
-	if (keep.length === 0) throw fallo(QUE, 'keep[] está vacío y no queda nada del crudo', SIGUIENTE_KEEP, 1);
+	if (!Array.isArray(keep)) throw fallo(QUE, 'keep[] — не список отрезков', SIGUIENTE_KEEP, 1);
+	if (keep.length === 0) throw fallo(QUE, 'keep[] пуст, и от исходника ничего не остаётся', SIGUIENTE_KEEP, 1);
 	const tramos: TramoInterno[] = [];
 	let cuadrosBase = 0;
 	keep.forEach((tramo: unknown, i) => {
 		if (typeof tramo !== 'object' || tramo === null) {
-			throw fallo(QUE, `keep[${i}] no es un tramo {desde, hasta}`, SIGUIENTE_KEEP, 1);
+			throw fallo(QUE, `keep[${i}] — не отрезок {desde, hasta}`, SIGUIENTE_KEEP, 1);
 		}
 		const {desde, hasta} = tramo as Partial<Tramo>;
 		const cuadroDesde = aCuadroExacto(desde, `keep[${i}].desde`);
 		const cuadroHasta = aCuadroExacto(hasta, `keep[${i}].hasta`);
 		const texto = `${seg(cuadroDesde / FPS)}–${seg(cuadroHasta / FPS)}`;
-		if (cuadroDesde < 0) throw fallo(QUE, `el tramo ${i} (${texto}) empieza antes del segundo 0`, SIGUIENTE_KEEP, 1);
-		if (cuadroHasta <= cuadroDesde) throw fallo(QUE, `el tramo ${i} (${texto}) no dura ni un cuadro`, SIGUIENTE_KEEP, 1);
+		if (cuadroDesde < 0) throw fallo(QUE, `отрезок ${i} (${texto}) начинается раньше нулевой секунды`, SIGUIENTE_KEEP, 1);
+		if (cuadroHasta <= cuadroDesde) throw fallo(QUE, `отрезок ${i} (${texto}) короче одного кадра`, SIGUIENTE_KEEP, 1);
 		const anterior = tramos[i - 1];
 		if (anterior) {
 			const textoAnterior = `${seg(anterior.desde)}–${seg(anterior.hasta)}`;
@@ -181,13 +181,13 @@ function preparar(keep: readonly Tramo[], velocidad = 1): TramoInterno[] {
 				throw fallo(QUE, porque, SIGUIENTE_KEEP, 1);
 			}
 			if (cuadroDesde < anterior.cuadroHasta) {
-				throw fallo(QUE, `el tramo ${i} (${texto}) se encima con el tramo ${i - 1} (${textoAnterior})`, SIGUIENTE_KEEP, 1);
+				throw fallo(QUE, `отрезок ${i} (${texto}) пересекается с отрезком ${i - 1} (${textoAnterior})`, SIGUIENTE_KEEP, 1);
 			}
 			if (cuadroDesde === anterior.cuadroHasta) {
 				throw fallo(
 					QUE,
-					`el tramo ${i} empieza justo donde acaba el tramo ${i - 1} (${seg(anterior.hasta)}), sin corte en medio`,
-					'une esos dos tramos en uno solo en el paso que armó keep[] y vuelve a correrlo',
+					`отрезок ${i} начинается ровно там, где кончается отрезок ${i - 1} (${seg(anterior.hasta)}), без склейки между ними`,
+					'объедините эти два отрезка в один на шаге, который собрал keep[], и запустите его снова',
 					1,
 				);
 			}
@@ -210,14 +210,14 @@ function preparar(keep: readonly Tramo[], velocidad = 1): TramoInterno[] {
 
 function aCuadroExacto(valor: unknown, etiqueta: string): number {
 	if (typeof valor !== 'number' || !Number.isFinite(valor)) {
-		throw fallo(QUE, `${etiqueta} no es un número válido (${String(valor)})`, SIGUIENTE_KEEP, 1);
+		throw fallo(QUE, `${etiqueta} — некорректное число (${String(valor)})`, SIGUIENTE_KEEP, 1);
 	}
 	const cuadro = Math.round(valor * FPS);
 	if (Math.abs(valor - cuadro / FPS) > HOLGURA_S) {
 		throw fallo(
 			QUE,
-			`${etiqueta} = ${valor} s no cae en un cuadro de 30 fps`,
-			'pasa los bordes de keep[] por cuantizar() antes de usarlos',
+			`${etiqueta} = ${valor} с не попадает на кадр при 30 fps`,
+			'пропустите границы keep[] через cuantizar() перед использованием',
 			1,
 		);
 	}
@@ -226,7 +226,7 @@ function aCuadroExacto(valor: unknown, etiqueta: string): number {
 
 function revisarTiempo(t: unknown, etiqueta: string, que = QUE): void {
 	if (typeof t !== 'number' || !Number.isFinite(t)) {
-		throw fallo(que, `${etiqueta} no es un tiempo válido (${String(t)})`, SIGUIENTE_TIEMPO, 1);
+		throw fallo(que, `${etiqueta} — некорректное время (${String(t)})`, SIGUIENTE_TIEMPO, 1);
 	}
 }
 

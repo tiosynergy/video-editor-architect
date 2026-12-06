@@ -55,7 +55,7 @@ export const SOMBRA_POR_DEFECTO = {caida: 0.011, desenfoque: 0.008, opacidad: 0.
 
 export function nuevaImagen(ancho: number, alto: number, color?: readonly [number, number, number, number]): ImagenRGBA {
 	if (!(Number.isInteger(ancho) && Number.isInteger(alto) && ancho > 0 && alto > 0)) {
-		throw fallo('crear la imagen', `el tamaño ${ancho}×${alto} no es válido`, 'revisa el ancho y el alto (enteros mayores que 0)', 1);
+		throw fallo('создать изображение', `размер ${ancho}×${alto} некорректен`, 'проверьте ширину и высоту (целые больше 0)', 1);
 	}
 	const datos = new Uint8ClampedArray(ancho * alto * 4);
 	if (color) {
@@ -118,7 +118,7 @@ export function recortar(img: ImagenRGBA, caja: Caja): ImagenRGBA {
 export function recortarATinta(img: ImagenRGBA, umbral = 1, margen = 0): {imagen: ImagenRGBA; caja: Caja} {
 	const caja = cajaTinta(img, umbral);
 	if (!caja) {
-		throw fallo('recortar a la tinta', 'la imagen quedó vacía (ningún píxel visible)', 'revisa que el sticker tenga algo además del fondo', 2);
+		throw fallo('обрезать по рисунку', 'изображение пустое (ни одного видимого пикселя)', 'проверьте, что в стикере есть что-то кроме фона', 2);
 	}
 	const conMargen = {x: caja.x - margen, y: caja.y - margen, w: caja.w + 2 * margen, h: caja.h + 2 * margen};
 	return {imagen: recortar(img, conMargen), caja};
@@ -139,7 +139,7 @@ export function mascaraAlfa(img: ImagenRGBA, umbral = 128): Uint8Array {
 
 /** Intersección sobre unión de dos máscaras binarias del mismo tamaño. */
 export function iou(a: ArrayLike<number>, b: ArrayLike<number>): number {
-	if (a.length !== b.length) throw fallo('comparar máscaras', `miden distinto (${a.length} y ${b.length})`, 'compara máscaras del mismo tamaño', 1);
+	if (a.length !== b.length) throw fallo('сравнить маски', `у них разный размер (${a.length} и ${b.length})`, 'сравнивайте маски одного размера', 1);
 	let inter = 0;
 	let union = 0;
 	for (let i = 0; i < a.length; i++) {
@@ -211,7 +211,7 @@ function paeth(a: number, b: number, c: number): number {
 	return c;
 }
 
-const errorPng = (porque: string) => fallo('leer el PNG', porque, 'vuelve a exportar la imagen como PNG normal', 2);
+const errorPng = (porque: string) => fallo('прочитать PNG', porque, 'экспортируйте изображение заново как обычный PNG', 2);
 
 /** Deshace los filtros de una pasada. Devuelve las filas crudas y dónde acabó. */
 function desfiltrar(crudo: Uint8Array, desde: number, w: number, h: number, bitsPixel: number): {filas: Uint8Array; bytesFila: number; fin: number} {
@@ -306,7 +306,7 @@ export function leerPng(buf: Uint8Array): ImagenRGBA {
 	try {
 		crudo = inflateSync(Buffer.concat(idat));
 	} catch (error) {
-		throw fallo('leer el PNG', 'los datos comprimidos están dañados', 'vuelve a exportar la imagen', 2, error);
+		throw fallo('прочитать PNG', 'сжатые данные повреждены', 'экспортируйте изображение заново', 2, error);
 	}
 
 	const salida = nuevaImagen(ancho, alto);
@@ -456,7 +456,7 @@ export function leerPngArchivo(ruta: string): ImagenRGBA {
 	try {
 		buf = readFileSync(ruta);
 	} catch (error) {
-		throw fallo('leer el PNG', `no pude abrir ${ruta}`, 'revisa la ruta', 2, error);
+		throw fallo('прочитать PNG', `не удалось открыть ${ruta}`, 'проверьте путь', 2, error);
 	}
 	return leerPng(buf);
 }
@@ -820,7 +820,7 @@ export function ponerBorde(img: ImagenRGBA, op: OpcionesBorde = {}): ResultadoBo
 		}
 	}
 	const cajaCuerpo = cajaTinta(cuerpo, 1);
-	if (!cajaCuerpo) throw fallo('poner el borde', 'el sticker quedó vacío', 'revisa la máscara de entrada', 1);
+	if (!cajaCuerpo) throw fallo('добавить обводку', 'стикер получился пустым', 'проверьте входную маску', 1);
 	if (!sombra) return {imagen: cuerpo, cuerpo: cajaCuerpo, grosor, sombra: null};
 
 	// 3. Sombra debajo del cuerpo.

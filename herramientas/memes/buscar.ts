@@ -34,10 +34,10 @@ export function resultadosGiphy(html: string, maximo = 12): ResultadoGiphy[] {
 
 async function main(): Promise<void> {
 	const n = Number(process.argv[2] ?? 12);
-	if (!(n > 0)) throw fallo('buscar memes', `"${process.argv[2]}" no es un número`, 'usa p. ej. … | npx tsx herramientas/memes/buscar.ts 8', 2);
+	if (!(n > 0)) throw fallo('найти мемы', `"${process.argv[2]}" — не число`, 'используйте, например, … | npx tsx herramientas/memes/buscar.ts 8', 2);
 	const html = readFileSync(0, 'utf8');
 	const r = resultadosGiphy(html, n);
-	if (!r.length) throw fallo('buscar memes', 'no encontré GIFs en lo que llegó por stdin', 'revisa que curl haya bajado giphy.com/search/<término>', 2);
+	if (!r.length) throw fallo('найти мемы', 'во входных данных stdin не нашёл GIF', 'проверьте, что curl скачал giphy.com/search/<запрос>', 2);
 	for (const x of r) console.log(`${x.id.padEnd(22)} ${x.titulo.padEnd(50)} ${x.mp4}`);
 }
 

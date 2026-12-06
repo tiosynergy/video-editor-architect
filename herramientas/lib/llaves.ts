@@ -48,9 +48,9 @@ export function obtenerLlave(nombre: string, opciones: OpcionesLlaves = {}): str
 	if (fuente === 'falta') {
 		const donde = mostrarRuta(ruta);
 		throw fallo(
-			`usar ${nombre}`,
-			`no está en ${donde} ni en tus variables de entorno`,
-			`agrégala tú a ${donde} con la línea ${nombre}=<tu llave> y deja ese archivo con permisos 600`,
+			`использовать ${nombre}`,
+			`нет ни в ${donde}, ни в переменных окружения`,
+			`добавьте его сами в ${donde} строкой ${nombre}=<ваш ключ> и выставьте файлу права 600`,
 			3,
 			{nombre},
 		);
@@ -72,9 +72,9 @@ function revisarNombre(nombre: unknown): void {
 	if (typeof nombre !== 'string' || !NOMBRE_VALIDO.test(nombre)) {
 		const visto = typeof nombre === 'string' ? nombre.replace(/[^\x20-\x7E]/g, '?').slice(0, 40) : String(nombre);
 		throw fallo(
-			'buscar la llave',
-			`«${visto}» no es un nombre de variable válido`,
-			'usa solo letras, números y guion bajo, como GEMINI_API_KEY',
+			'найти ключ',
+			`«${visto}» — некорректное имя переменной`,
+			'используйте только буквы, цифры и подчёркивание, например GEMINI_API_KEY',
 			1,
 		);
 	}
@@ -91,26 +91,26 @@ function leerArchivo(ruta: string): Map<string, string> {
 		const donde = mostrarRuta(ruta);
 		if (codigo === 'EACCES' || codigo === 'EPERM') {
 			throw fallo(
-				'leer tus llaves',
-				`no tengo permiso para abrir ${donde} (${codigo})`,
-				'si esto corrió dentro del sandbox, córrelo fuera de él con tu permiso; si no, revisa que ese archivo sea tuyo y tenga permisos 600',
+				'прочитать ваши ключи',
+				`нет прав открыть ${donde} (${codigo})`,
+				'если это запускалось в песочнице, запустите вне её с вашего разрешения; иначе проверьте, что файл ваш и у него права 600',
 				3,
 				{codigo},
 			);
 		}
 		if (codigo === 'EISDIR') {
 			throw fallo(
-				'leer tus llaves',
-				`${donde} es una carpeta y no un archivo`,
-				'deja ahí un archivo de texto con una línea NOMBRE=valor por llave',
+				'прочитать ваши ключи',
+				`${donde} — папка, а не файл`,
+				'положите туда текстовый файл со строкой ИМЯ=значение на каждый ключ',
 				3,
 				{codigo},
 			);
 		}
 		throw fallo(
-			'leer tus llaves',
-			`falló al abrir ${donde} (${codigo ?? 'error sin código'})`,
-			'revisa ese archivo y vuelve a intentarlo',
+			'прочитать ваши ключи',
+			`не удалось открыть ${donde} (${codigo ?? 'ошибка без кода'})`,
+			'проверьте этот файл и попробуйте снова',
 			3,
 			{codigo},
 		);

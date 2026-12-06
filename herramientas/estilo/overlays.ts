@@ -239,7 +239,7 @@ export async function analizarReel(video: string, op: OpcionesReel = {}): Promis
 	const t0 = performance.now();
 	const s = await sondear(video);
 	const fps = s.video.fpsReal;
-	if (!(fps > 0)) throw fallo(`analizar ${basename(video)}`, 'ffprobe no reporta los fps', 'revisa que el video esté completo', 2);
+	if (!(fps > 0)) throw fallo(`analizar ${basename(video)}`, 'ffprobe не сообщает fps', 'проверьте, что видео целое', 2);
 	const total = s.video.cuadros ?? Math.round(s.duracion * fps);
 	const franja = op.franja ?? FRANJA_SUBTITULOS;
 	const r = await capasDeVideo(video, {fps, totalCuadros: total, franja, alProgreso: op.alProgreso});
@@ -347,7 +347,7 @@ function leerFranja(texto: string | undefined): [number, number] | undefined {
 	if (!texto) return undefined;
 	const m = /^(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/.exec(texto.trim());
 	if (!m || Number(m[1]) >= Number(m[2])) {
-		throw fallo('leer --franja', `"${texto}" no es y0,y1 con y0 < y1`, 'usa, por ejemplo, --franja 1420,1580 (base 1920)', 2);
+		throw fallo('прочитать --franja', `"${texto}" — не y0,y1 с y0 < y1`, 'используйте, например, --franja 1420,1580 (база 1920)', 2);
 	}
 	return [Number(m[1]), Number(m[2])];
 }
@@ -358,18 +358,18 @@ async function main(): Promise<void> {
 		options: {salida: {type: 'string'}, franja: {type: 'string'}, 'sin-onsets': {type: 'boolean'}},
 	});
 	if (positionals.length !== 1) {
-		throw fallo('buscar capas', 'falta el video (o sobran argumentos)', 'usa: npx tsx herramientas/estilo/overlays.ts <reel.mp4> [--salida x.json] [--franja 1420,1580] [--sin-onsets]', 2);
+		throw fallo('найти слои', 'не указано видео (или лишние аргументы)', 'использование: npx tsx herramientas/estilo/overlays.ts <reel.mp4> [--salida x.json] [--franja 1420,1580] [--sin-onsets]', 2);
 	}
 	const video = resolve(positionals[0]);
-	if (!existsSync(video)) throw fallo(`buscar capas en ${basename(video)}`, `no existe ${video}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2);
+	if (!existsSync(video)) throw fallo(`найти слои в ${basename(video)}`, `нет файла ${video}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2);
 	const salida = resolve(values.salida ?? salidaPorDefecto(video, 'overlays.json'));
 	const onsets = values['sin-onsets'] ? null : await analizarOnsets(video);
 	const rep = await analizarReel(video, {franja: leerFranja(values.franja), onsets, sinOnsets: values['sin-onsets'], alProgreso: (m) => console.log(`· ${m}`)});
 	const rutas = escribirReporte(rep, salida, onsets);
 	const r = rep.resumen;
-	console.log(`${basename(video)}: ${rep.eventos.length} eventos en ${rep.duracion_s} s (${r.por_clase.sticker} stickers, ${r.por_clase.tarjeta} tarjetas, ${r.por_clase.insert} inserts, ${r.por_clase.otro} otros).`);
-	console.log(`  por minuto: stickers ${r.stickers_por_min.valor} · tarjetas ${r.tarjetas_por_min.valor} · inserts ${r.inserts_por_min.valor}`);
-	console.log(`  con SFX ${r.pct_con_sfx.valor ?? 'N/A'} % (al azar ${r.pct_esperado_al_azar.valor ?? 'N/A'} %) · confiable ${r.pct_con_sfx_confiable.valor ?? 'N/A'} % (al azar ${r.pct_esperado_al_azar_confiable.valor ?? 'N/A'} %)`);
+	console.log(`${basename(video)}: событий ${rep.eventos.length} за ${rep.duracion_s} с (стикеров ${r.por_clase.sticker}, карточек ${r.por_clase.tarjeta}, вставок ${r.por_clase.insert}, прочего ${r.por_clase.otro}).`);
+	console.log(`  в минуту: стикеры ${r.stickers_por_min.valor} · карточки ${r.tarjetas_por_min.valor} · вставки ${r.inserts_por_min.valor}`);
+	console.log(`  с SFX ${r.pct_con_sfx.valor ?? 'N/A'} % (случайно ${r.pct_esperado_al_azar.valor ?? 'N/A'} %) · надёжно ${r.pct_con_sfx_confiable.valor ?? 'N/A'} % (случайно ${r.pct_esperado_al_azar_confiable.valor ?? 'N/A'} %)`);
 	console.log(`Tiempo: ${rep.segundos.total} s. Detalle: ${relative(RAIZ, rutas.overlays)}`);
 }
 

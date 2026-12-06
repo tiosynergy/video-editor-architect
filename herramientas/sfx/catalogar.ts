@@ -165,10 +165,10 @@ export function leerSeleccionPropia(ruta = RUTA_SELECCION): SeleccionPropia | nu
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer la selección de SFX propios', `${relative(RAIZ, ruta)} no es JSON válido`, 'corrígelo', 2);
+		throw fallo('прочитать подборку своих SFX', `${relative(RAIZ, ruta)} — некорректный JSON`, 'исправьте его', 2);
 	}
 	const r = SeleccionPropiaEsquema.safeParse(datos);
-	if (!r.success) throw fallo('leer la selección de SFX propios', `${relative(RAIZ, ruta)} no cumple {fuente, carpeta, licencia, archivos}`, 'corrígelo', 2, r.error.issues);
+	if (!r.success) throw fallo('прочитать подборку своих SFX', `${relative(RAIZ, ruta)} не соответствует {fuente, carpeta, licencia, archivos}`, 'исправьте его', 2, r.error.issues);
 	return r.data;
 }
 
@@ -308,13 +308,13 @@ export function interpretarAprobacion(texto: string, candidatos: string[]): {apr
 		if (/^\d+$/.test(parte)) {
 			const n = Number(parte);
 			if (n < 1 || n > candidatos.length) {
-				throw fallo('registrar tu aprobación', `el número ${n} no está en la hoja (van del 1 al ${candidatos.length})`, 'revisa out/f3-sfx/hoja-pop.json y vuelve a correr con los números de la hoja', 2);
+				throw fallo('записать ваше одобрение', `номера ${n} нет на листе (номера от 1 до ${candidatos.length})`, 'посмотрите out/f3-sfx/hoja-pop.json и запустите снова с номерами с листа', 2);
 			}
 			aprobados.add(candidatos[n - 1]);
 		} else if (candidatos.includes(parte)) {
 			aprobados.add(parte);
 		} else {
-			throw fallo('registrar tu aprobación', `"${parte}" no es un número ni un id de la hoja`, 'usa los números de out/f3-sfx/hoja-pop.json, p. ej. --aprobar-pop=1,4,7', 2);
+			throw fallo('записать ваше одобрение', `"${parte}" — не номер и не id с листа`, 'используйте номера из out/f3-sfx/hoja-pop.json, например --aprobar-pop=1,4,7', 2);
 		}
 	}
 	return {aprobados: candidatos.filter((c) => aprobados.has(c)), rechazados: candidatos.filter((c) => !aprobados.has(c))};
@@ -345,17 +345,17 @@ type Inventario = Record<string, unknown>;
 
 function reunirPixabay(dir: string): {originales: Original[]; inventario: Inventario; descartados: {origen: string; motivo: string}[]} {
 	if (!existsSync(dir)) {
-		throw fallo('leer los SFX de Pixabay', `no existe ${dir}`, 'revisa la ruta o pásala con --pixabay <carpeta>', 2);
+		throw fallo('прочитать SFX из Pixabay', `нет папки ${dir}`, 'проверьте путь или передайте его через --pixabay <папка>', 2);
 	}
 	const creditos = join(dir, 'CREDITS.md');
 	const manifest = join(dir, 'manifest.json');
 	if (!existsSync(creditos) || !readFileSync(creditos, 'utf8').includes('Pixabay Content License')) {
-		throw fallo('leer los SFX de Pixabay', 'falta CREDITS.md o no dice "Pixabay Content License"', 'sin licencia clara no se copian: revisa la carpeta de origen', 2);
+		throw fallo('прочитать SFX из Pixabay', 'нет CREDITS.md, или в нём нет "Pixabay Content License"', 'без понятной лицензии не копируются: проверьте исходную папку', 2);
 	}
 	const lista = existsSync(manifest) ? Object.values(JSON.parse(readFileSync(manifest, 'utf8')) as Record<string, {file: string}>).map((x) => x.file) : [];
 	const mp3 = readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.mp3')).sort();
 	const faltan = lista.filter((f) => !mp3.includes(f));
-	if (faltan.length > 0) throw fallo('leer los SFX de Pixabay', `manifest.json lista ${faltan.join(', ')} y no están`, 'revisa la carpeta de origen', 2);
+	if (faltan.length > 0) throw fallo('прочитать SFX из Pixabay', `в manifest.json указаны ${faltan.join(', ')}, а их нет`, 'проверьте исходную папку', 2);
 
 	// Pares idénticos: mismo sha256 del audio decodificado → una sola fuente (se queda el primer nombre).
 	const porAudio = new Map<string, string[]>();
@@ -463,7 +463,7 @@ function zipKenney(paquete: PaqueteKenney, cache: string, sinRed: boolean): {rut
 	const ruta = join(cache, 'kenney', `kenney_${paquete}.zip`);
 	const avisos: string[] = [];
 	if (!existsSync(ruta)) {
-		if (sinRed) throw fallo(`usar el paquete ${paquete} de Kenney`, `no está en la caché (${ruta}) y pediste --sin-red`, 'corre sin --sin-red para bajarlo de kenney.nl', 2);
+		if (sinRed) throw fallo(`использовать пакет ${paquete} от Kenney`, `его нет в кэше (${ruta}), а вы указали --sin-red`, 'запустите без --sin-red, чтобы скачать его с kenney.nl', 2);
 		const tmp = `${ruta}.parcial`;
 		let r = descargar(p.zip, tmp);
 		if (!r.ok) {
@@ -472,11 +472,11 @@ function zipKenney(paquete: PaqueteKenney, cache: string, sinRed: boolean): {rut
 			const rp = descargar(p.pagina, pagina);
 			const enlace = rp.ok ? /https:\/\/kenney\.nl\/media\/[^"']+\.zip/.exec(readFileSync(pagina, 'utf8'))?.[0] : undefined;
 			if (!enlace) {
-				throw fallo(`bajar el paquete ${paquete} de Kenney`, `kenney.nl no respondió (${r.error ?? rp.error})`, 'revisa la red (kenney.nl debe estar permitido en el sandbox) y vuelve a correr', 3, {r, rp});
+				throw fallo(`скачать пакет ${paquete} от Kenney`, `kenney.nl не ответил (${r.error ?? rp.error})`, 'проверьте сеть (kenney.nl должен быть разрешён в песочнице) и запустите снова', 3, {r, rp});
 			}
 			avisos.push(`la URL fijada de ${paquete} ya no responde; usé la de su página: ${enlace}`);
 			r = descargar(enlace, tmp);
-			if (!r.ok) throw fallo(`bajar el paquete ${paquete} de Kenney`, `kenney.nl no respondió (${r.error})`, 'revisa la red y vuelve a correr', 3, r);
+			if (!r.ok) throw fallo(`скачать пакет ${paquete} от Kenney`, `kenney.nl не ответил (${r.error})`, 'проверьте сеть и запустите снова', 3, r);
 		}
 		writeFileSync(ruta, readFileSync(tmp));
 		rmSync(tmp, {force: true});
@@ -489,7 +489,7 @@ function zipKenney(paquete: PaqueteKenney, cache: string, sinRed: boolean): {rut
 function extraerDeZip(zip: string, interno: string, destino: string): void {
 	const r = spawnSync('unzip', ['-p', zip, interno], {maxBuffer: 1 << 28});
 	if (r.error || r.status !== 0 || !r.stdout || r.stdout.length === 0) {
-		throw fallo('extraer un SFX de Kenney', `no encontré ${interno} en ${basename(zip)}`, 'borra el zip de out/f3-sfx/cache/kenney y vuelve a correr', 1, {status: r.status, stderr: r.stderr?.toString()});
+		throw fallo('извлечь SFX из Kenney', `не нашёл ${interno} в ${basename(zip)}`, 'удалите zip из out/f3-sfx/cache/kenney и запустите снова', 1, {status: r.status, stderr: r.stderr?.toString()});
 	}
 	writeFileSync(destino, r.stdout);
 }
@@ -507,7 +507,7 @@ function reunirKenney(cache: string, sinRed: boolean, tmp: string): {originales:
 		extraerDeZip(z.ruta, 'License.txt', lic);
 		const texto = readFileSync(lic, 'utf8');
 		if (!/CC0|Creative Commons Zero/i.test(texto)) {
-			throw fallo(`usar el paquete ${paquete} de Kenney`, 'su License.txt no dice CC0', 'no se usa sin licencia clara: revisa el zip', 2);
+			throw fallo(`использовать пакет ${paquete} от Kenney`, 'в его License.txt не указан CC0', 'без понятной лицензии не используется: проверьте zip', 2);
 		}
 		licencias[paquete] = sha256DeArchivo(lic);
 	}
@@ -610,7 +610,7 @@ export function normalizarYEscribir(audio: Audio, ruta: string): {audio: Audio; 
 		}
 		ganancia -= exceso;
 	}
-	throw fallo('normalizar un SFX', `${basename(ruta)} quedó en ${redondear(ultimo, 2)} dBTP tras 4 pasadas`, 'revisa el archivo de origen y avísame', 1);
+	throw fallo('нормализовать SFX', `${basename(ruta)} остался на ${redondear(ultimo, 2)} dBTP после 4 проходов`, 'проверьте исходный файл и напишите мне', 1);
 }
 
 function procesarAudio(audio: Audio, o: Original, id: string, categoria: string, semitonos: number, varianteDe: string | null): Procesado {
@@ -687,7 +687,7 @@ function escribirHojaPop(candidatos: ArchivoSfx[], dirSalida: string): {wav: str
 		const desde = Math.round(tiempos[k] * tasa);
 		const a = audios[k];
 		if (desde + muestrasDe(a) > n) {
-			throw fallo('armar la hoja de pops', `los ${candidatos.length} candidatos no caben en ${HOJA_POP.duracion_s} s`, 'reduce la lista de candidatos en catalogar.ts', 1);
+			throw fallo('собрать лист pop-звуков', `${candidatos.length} кандидатов не помещаются в ${HOJA_POP.duracion_s} с`, 'сократите список кандидатов в catalogar.ts', 1);
 		}
 		for (let ch = 0; ch < 2; ch++) for (let i = 0; i < muestrasDe(a); i++) canales[ch][desde + i] += a.canales[ch][i] * g;
 		colocados.push({n: k + 1, id: c.id, t_s: tiempos[k], ganancia_db: redondear(ganancia, 1), duracion_s: c.duracion_s});
@@ -770,7 +770,7 @@ function leerOpciones(argv: string[]): Opciones {
 	const conocidas = ['--pixabay', '--propios', '--cache', '--sin-red', '--aprobar-pop', '--solo-revisar'];
 	for (const a of argv) {
 		if (a.startsWith('--') && !conocidas.includes(a.split('=')[0])) {
-			throw fallo('catalogar los SFX', `no conozco la opción ${a}`, `usa: ${conocidas.join(', ')}`, 2);
+			throw fallo('каталогизировать SFX', `неизвестная опция ${a}`, `используйте: ${conocidas.join(', ')}`, 2);
 		}
 	}
 	return {
@@ -786,7 +786,7 @@ function leerOpciones(argv: string[]): Opciones {
 function leerAprobaciones(): Aprobaciones {
 	if (!existsSync(RUTA_APROBACIONES)) return JSON.parse(JSON.stringify(APROBACIONES_INICIALES));
 	const r = AprobacionesEsquema.safeParse(JSON.parse(readFileSync(RUTA_APROBACIONES, 'utf8')));
-	if (!r.success) throw fallo('leer tus aprobaciones de SFX', 'biblioteca/sfx/aprobaciones.json no cumple el esquema', 'revísalo o bórralo para volver a empezar', 2, r.error.issues);
+	if (!r.success) throw fallo('прочитать ваши одобрения SFX', 'biblioteca/sfx/aprobaciones.json не соответствует схеме', 'проверьте его или удалите, чтобы начать заново', 2, r.error.issues);
 	return r.data;
 }
 
@@ -806,8 +806,8 @@ async function main(): Promise<void> {
 	if (op.soloRevisar) {
 		const cat = CatalogoEsquema.parse(JSON.parse(readFileSync(RUTA_CATALOGO, 'utf8')));
 		const problemas = [...problemasDelCatalogo(cat), ...revisarArchivos(cat)];
-		if (problemas.length > 0) throw fallo('revisar la biblioteca de SFX', `${problemas.length} problemas, el primero: ${problemas[0]}`, 'vuelve a correr npx tsx herramientas/sfx/catalogar.ts', 2, problemas);
-		console.log(`Biblioteca de SFX en orden: ${cat.archivos.length} archivos con su sha256; mapeo ${JSON.stringify(cat.eventos)}.`);
+		if (problemas.length > 0) throw fallo('проверить библиотеку SFX', `проблем: ${problemas.length}, первая: ${problemas[0]}`, 'снова запустите npx tsx herramientas/sfx/catalogar.ts', 2, problemas);
+		console.log(`Библиотека SFX в порядке: ${cat.archivos.length} файлов с sha256; сопоставление ${JSON.stringify(cat.eventos)}.`);
 		return;
 	}
 
@@ -815,17 +815,17 @@ async function main(): Promise<void> {
 	const tmp = mkdtempSync(join(tmpdir(), 'sfx-catalogar-'));
 	const avisos: string[] = [];
 	try {
-		console.log('1/6 Pixabay: leo y comparo el audio decodificado…');
+		console.log('1/6 Pixabay: читаю и сравниваю декодированный звук…');
 		const pix = reunirPixabay(op.pixabay);
-		console.log(`    ${pix.inventario.archivos_mp3} mp3, ${pix.inventario.distintos_por_audio} distintos; idénticos: ${(pix.inventario.identicos as string[][]).map((g) => g.join(' = ')).join('; ')}`);
-		console.log('2/6 Kenney: zips en caché o de kenney.nl…');
+		console.log(`    mp3: ${pix.inventario.archivos_mp3}, различных: ${pix.inventario.distintos_por_audio}; одинаковые: ${(pix.inventario.identicos as string[][]).map((g) => g.join(' = ')).join('; ')}`);
+		console.log('2/6 Kenney: zip из кэша или с kenney.nl…');
 		const ken = reunirKenney(op.cache, op.sinRed, tmp);
 		avisos.push(...ken.avisos);
-		console.log('3/6 Síntesis propia…');
+		console.log('3/6 Собственный синтез…');
 		const sin = reunirSintesis(tmp);
 		const sel = leerSeleccionPropia();
 		const enr = reunirPropios(sel, op.propios ?? (sel ? resolve(RAIZ, sel.carpeta) : join(RAIZ, 'biblioteca', 'sfx', '_originales')));
-		console.log(`    Tuyos: ${enr.originales.length} de ${enr.inventario.archivos} en ${enr.inventario.carpeta}`);
+		console.log(`    Ваши: ${enr.originales.length} из ${enr.inventario.archivos} в ${enr.inventario.carpeta}`);
 		const originales = [...pix.originales, ...ken.originales, ...sin, ...enr.originales];
 
 		// Aprobaciones de pop.
@@ -848,7 +848,7 @@ async function main(): Promise<void> {
 		// Catálogo viejo: para borrar solo lo que esta herramienta creó.
 		const viejo = existsSync(RUTA_CATALOGO) ? CatalogoEsquema.safeParse(JSON.parse(readFileSync(RUTA_CATALOGO, 'utf8'))) : null;
 
-		console.log(`4/6 Normalizo ${originales.length} originales a −1 dBTP y hago sus variantes de ±1 semitono…`);
+		console.log(`4/6 Нормализую оригиналы (${originales.length}) до −1 dBTP и делаю варианты ±1 полутон…`);
 		const procesados: {o: Original; original: Procesado; variantes: Procesado[]}[] = [];
 		for (const [i, o] of originales.entries()) {
 			const r = procesarOriginal(o, o.categoria, tmp);
@@ -912,7 +912,7 @@ async function main(): Promise<void> {
 			categorias[c] = {descripcion: CATEGORIAS_SFX[c] ?? c, ...conteo, en_eventos: enEventos, nota};
 		}
 
-		console.log('6/6 Hoja de pops, catálogo y licencias…');
+		console.log('6/6 Лист pop-звуков, каталог и лицензии…');
 		const candidatos = archivos.filter((a) => a.variante_de === null && candidatosPop.includes(a.id)).sort((a, b) => candidatosPop.indexOf(a.id) - candidatosPop.indexOf(b.id));
 		const hoja = escribirHojaPop(candidatos, DIR_SALIDA_PRUEBAS);
 		const pendientes =
@@ -965,7 +965,7 @@ async function main(): Promise<void> {
 			archivos,
 		};
 		const problemas = problemasDelCatalogo(catalogo);
-		if (problemas.length > 0) throw fallo('armar el catálogo de SFX', problemas[0], 'avísame: es un error interno del catalogador', 1, problemas);
+		if (problemas.length > 0) throw fallo('собрать каталог SFX', problemas[0], 'напишите мне: это внутренняя ошибка каталогизатора', 1, problemas);
 
 		// Borra solo los WAV que esta herramienta creó antes y ya no están.
 		const nuevos = new Set(archivos.map((a) => a.archivo));
@@ -984,13 +984,13 @@ async function main(): Promise<void> {
 
 		// Resumen.
 		const s = Math.round((performance.now() - t0) / 100) / 10;
-		console.log(`\nListo en ${s} s: ${archivos.length} WAV (${procesados.length} originales + ${archivos.length - procesados.length} variantes)${borrados ? `, ${borrados} viejos borrados` : ''}.`);
+		console.log(`\nГотово за ${s} с: WAV ${archivos.length} (оригиналов ${procesados.length} + вариантов ${archivos.length - procesados.length})${borrados ? `, удалено старых: ${borrados}` : ''}.`);
 		for (const [c, k] of Object.entries(categorias)) {
-			console.log(`  ${k.cumple ? '✓' : '✗'} ${c.padEnd(8)} ${String(k.cuentan).padStart(2)} fuentes que cuentan (${k.reales} reales de ${k.familias} familias + ${k.sintesis} síntesis${k.pendientes ? `, ${k.pendientes} pendientes` : ''}) → ${k.en_eventos.join(', ') || 'sin mapeo'}`);
+			console.log(`  ${k.cumple ? '✓' : '✗'} ${c.padEnd(8)} ${String(k.cuentan).padStart(2)} засчитанных источников (настоящих ${k.reales} из ${k.familias} семейств + синтез ${k.sintesis}${k.pendientes ? `, ожидают ${k.pendientes}` : ''}) → ${k.en_eventos.join(', ') || 'без сопоставления'}`);
 		}
 		console.log(`  Mapeo: ${TIPOS_EVENTO.map((t) => `${t}: [${eventos[t].join(', ')}]`).join(' · ')}`);
 		console.log(`  Casi iguales (≥ ${REGLAS_SFX.umbral_casi_igual}): ${casiIguales.length} pares${casiIguales.length ? `, p. ej. ${casiIguales.slice(0, 3).map((p) => `${p.a} ≈ ${p.b} (${p.similitud})`).join('; ')}` : ''}.`);
-		if (pendientes.length > 0) console.log(`  Pendiente: escucha ${relative(RAIZ, hoja.wav)} (${hoja.colocados.length} candidatos) y aprueba con --aprobar-pop=…`);
+		if (pendientes.length > 0) console.log(`  Осталось: прослушайте ${relative(RAIZ, hoja.wav)} (кандидатов: ${hoja.colocados.length}) и одобрите через --aprobar-pop=…`);
 		for (const a of avisos) console.log(`  Aviso: ${a}`);
 	} finally {
 		rmSync(tmp, {recursive: true, force: true});

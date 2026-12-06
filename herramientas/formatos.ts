@@ -64,15 +64,15 @@ export function capasFuera(edicion: {titular?: ConCaja | null; tarjetas?: ConCaj
 
 export function leerFormatos(x: string | undefined): Formato[] {
 	const lista = (x ?? '4x5,1x1,16x9').split(',').map((s) => s.trim()).filter(Boolean);
-	for (const f of lista) if (!(f in FORMATOS)) throw fallo('exportar formatos', `no conozco el formato "${f}"`, `usa ${Object.keys(FORMATOS).join(', ')}`, 2);
+	for (const f of lista) if (!(f in FORMATOS)) throw fallo('экспортировать форматы', `неизвестный формат "${f}"`, `используйте ${Object.keys(FORMATOS).join(', ')}`, 2);
 	return [...new Set(lista)] as Formato[];
 }
 
 export async function exportarFormatos(o: {slug: string; version: number; formatos: Formato[]; proyectos?: string}): Promise<Array<{formato: Formato; ruta: string; avisos: string[]}>> {
-	if (!esSlugValido(o.slug)) throw fallo('exportar formatos', `"${o.slug}" no es un slug válido`, REGLA_SLUG, 2);
+	if (!esSlugValido(o.slug)) throw fallo('экспортировать форматы', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const dir = join(o.proyectos ?? DIR_PROYECTOS, o.slug);
 	const video = join(dir, 'salida', `final-v${o.version}.mp4`);
-	if (!existsSync(video)) throw fallo('exportar formatos', `no existe salida/final-v${o.version}.mp4`, `renderiza el final: npx tsx herramientas/render.ts ${o.slug} --version ${o.version}`, 2);
+	if (!existsSync(video)) throw fallo('экспортировать форматы', `нет salida/final-v${o.version}.mp4`, `отрендерьте финал: npx tsx herramientas/render.ts ${o.slug} --version ${o.version}`, 2);
 	const rutaEd = join(dir, `edicion-v${o.version}.json`);
 	const edicion = existsSync(rutaEd) ? (JSON.parse(readFileSync(rutaEd, 'utf8')) as Parameters<typeof capasFuera>[0]) : {};
 	const salida: Array<{formato: Formato; ruta: string; avisos: string[]}> = [];
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {version: {type: 'string'}, formatos: {type: 'string'}}});
 	const slug = positionals[0];
 	const version = Number(values.version);
-	if (!slug || !Number.isInteger(version) || version < 1) throw fallo('exportar formatos', 'faltan el slug o --version', `usa ${USO}`, 2);
+	if (!slug || !Number.isInteger(version) || version < 1) throw fallo('экспортировать форматы', 'не указан slug или --version', `используйте ${USO}`, 2);
 	const r = await exportarFormatos({slug, version, formatos: leerFormatos(values.formatos)});
 	for (const x of r) {
 		console.log(`${x.formato}: ${relative(RAIZ, x.ruta)}`);

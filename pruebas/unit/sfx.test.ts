@@ -810,7 +810,7 @@ describe.runIf(hayCatalogo)('CLI de elegir.ts', () => {
 		writeFileSync(invalida, JSON.stringify({version: 1}));
 		const r = correrCli('elegir.ts', ['--edicion', invalida, '--salida', join(dir, 'x.json'), '--voz-lufs', '-18']);
 		expect(r.status).toBe(2);
-		expect(r.stderr).toMatch(/Siguiente paso/);
+		expect(r.stderr).toMatch(/Следующий шаг/);
 	});
 
 	it.runIf(existsSync(join(RAIZ, 'public', 'fx', 'clip-6s.mp4')))('sin --voz-lufs mide tu voz en la base de la EDL', () => {

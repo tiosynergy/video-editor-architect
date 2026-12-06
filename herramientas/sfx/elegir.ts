@@ -126,11 +126,11 @@ export function rangoSilencios(n: number, p10: number, p90: number): {min: numbe
 function validarEventos(eventos: EventoSfx[]): void {
 	const ids = new Set<string>();
 	for (const e of eventos) {
-		if (!e || typeof e.id !== 'string' || e.id.length === 0) throw fallo('elegir los SFX', 'hay un evento sin id', 'cada evento lleva {id, tipo, t}', 2);
-		if (ids.has(e.id)) throw fallo('elegir los SFX', `el id "${e.id}" está repetido`, 'usa ids únicos (los de la EDL)', 2);
+		if (!e || typeof e.id !== 'string' || e.id.length === 0) throw fallo('выбрать SFX', 'есть событие без id', 'у каждого события должны быть {id, tipo, t}', 2);
+		if (ids.has(e.id)) throw fallo('выбрать SFX', `id "${e.id}" повторяется`, 'используйте уникальные id (как в EDL)', 2);
 		ids.add(e.id);
-		if (!(TIPOS_EVENTO as readonly string[]).includes(e.tipo)) throw fallo('elegir los SFX', `el evento ${e.id} tiene tipo "${e.tipo}"`, `usa uno de: ${TIPOS_EVENTO.join(', ')}`, 2);
-		if (!Number.isFinite(e.t) || e.t < 0) throw fallo('elegir los SFX', `el evento ${e.id} tiene t = ${e.t}`, 't va en segundos (≥ 0) sobre la base cortada', 2);
+		if (!(TIPOS_EVENTO as readonly string[]).includes(e.tipo)) throw fallo('выбрать SFX', `у события ${e.id} тип "${e.tipo}"`, `используйте один из: ${TIPOS_EVENTO.join(', ')}`, 2);
+		if (!Number.isFinite(e.t) || e.t < 0) throw fallo('выбрать SFX', `у события ${e.id} t = ${e.t}`, 't задаётся в секундах (≥ 0) по нарезанной базе', 2);
 	}
 }
 
@@ -138,7 +138,7 @@ function validarEventos(eventos: EventoSfx[]): void {
 export function elegirSfx(eventos: EventoSfx[], op: OpcionesElegir): Eleccion[] {
 	validarEventos(eventos);
 	const problemas = problemasDelCatalogo(op.catalogo);
-	if (problemas.length > 0) throw fallo('elegir los SFX', problemas[0], 'vuelve a generar el catálogo con npx tsx herramientas/sfx/catalogar.ts', 2, problemas);
+	if (problemas.length > 0) throw fallo('выбрать SFX', problemas[0], 'создайте каталог заново через npx tsx herramientas/sfx/catalogar.ts', 2, problemas);
 	const estilo = op.estilo ?? ESTILO_SFX_SUPUESTO;
 	const vozLufs = op.vozLufs ?? VOZ_LUFS_REFERENCIA.valor;
 	const rnd = crearAleatorio(String(op.semilla));
@@ -497,9 +497,9 @@ export function aplicarAEdicion(e: Edicion, elecciones: Eleccion[]): Edicion {
 /** Sonoridad integrada de la voz en la base de la EDL (ruta relativa a public/). */
 export function medirVozLufs(base: string): {lufs: number; ruta: string} {
 	const ruta = join(RAIZ, 'public', base);
-	if (!existsSync(ruta)) throw fallo('medir tu voz', `no existe la base ${base} (public/${base})`, 'revisa el campo "base" de la EDL', 2);
+	if (!existsSync(ruta)) throw fallo('измерить ваш голос', `нет базы ${base} (public/${base})`, 'проверьте поле "base" в EDL', 2);
 	const s = medirSonoridad(ruta, 0);
-	if (s.i_lufs === null) throw fallo('medir tu voz', `la base ${base} no tiene voz que medir (sonoridad integrada vacía)`, 'revisa que la base traiga tu audio', 2);
+	if (s.i_lufs === null) throw fallo('измерить ваш голос', `в базе ${base} нет голоса для измерения (интегральная громкость пустая)`, 'проверьте, что в базе есть ваш звук', 2);
 	return {lufs: redondear(s.i_lufs, 1), ruta};
 }
 
@@ -527,11 +527,11 @@ export function leerOpcionesCli(argv: string[]): OpcionesCli {
 		const i = argv.findIndex((a) => a === nombre || a.startsWith(`${nombre}=`));
 		if (i < 0) return null;
 		const v = argv[i].includes('=') ? argv[i].split('=').slice(1).join('=') : argv[i + 1];
-		if (v === undefined || v.startsWith('--')) throw fallo('elegir los SFX', `a ${nombre} le falta su valor`, `escribe ${nombre} <valor>`, 2);
+		if (v === undefined || v.startsWith('--')) throw fallo('выбрать SFX', `у ${nombre} нет значения`, `escribe ${nombre} <valor>`, 2);
 		return v;
 	};
 	for (const a of argv) {
-		if (a.startsWith('--') && !conocidas.includes(a.split('=')[0])) throw fallo('elegir los SFX', `no conozco la opción ${a}`, `usa: ${conocidas.join(', ')}`, 2);
+		if (a.startsWith('--') && !conocidas.includes(a.split('=')[0])) throw fallo('выбрать SFX', `неизвестная опция ${a}`, `используйте: ${conocidas.join(', ')}`, 2);
 	}
 	const voz = valor('--voz-lufs');
 	const sim = valor('--simular');
@@ -551,26 +551,26 @@ export function leerOpcionesCli(argv: string[]): OpcionesCli {
 		soloFuentes: argv.includes('--todas-las-fuentes') ? null : (valor('--solo-fuente')?.split(',').map((x) => x.trim()).filter(Boolean) ?? leerFuentesPermitidas()),
 	};
 	const modos = [op.edicion, op.eventos, op.simular].filter((x) => x !== null).length;
-	if (modos !== 1) throw fallo('elegir los SFX', 'usa uno (y solo uno) de --edicion, --eventos o --simular', 'p. ej.: --edicion proyectos/<slug>/edicion-v1.json --salida proyectos/<slug>/edicion-v2.json', 2);
-	if (op.vozLufs !== null && !(Number.isFinite(op.vozLufs) && op.vozLufs < 0)) throw fallo('elegir los SFX', `--voz-lufs ${voz} no es una sonoridad válida`, 'usa un número negativo en LUFS, p. ej. --voz-lufs -18.3', 2);
-	if (op.simular !== null && !(Number.isInteger(op.simular) && op.simular > 0)) throw fallo('elegir los SFX', `--simular ${sim} no es un número de videos`, 'usa un entero positivo, p. ej. --simular 1000', 2);
-	if (op.edicion && !op.salida) throw fallo('elegir los SFX', 'falta --salida para la EDL con los SFX', 'la EDL de entrada no se toca: escribe --salida proyectos/<slug>/edicion-v<N+1>.json', 2);
-	if (op.edicion && op.salida && resolve(op.edicion) === resolve(op.salida)) throw fallo('elegir los SFX', 'la salida es la misma EDL de entrada', 'las ediciones se versionan: usa otra --salida (edicion-v<N+1>.json)', 2);
+	if (modos !== 1) throw fallo('выбрать SFX', 'используйте одно (и только одно) из --edicion, --eventos или --simular', 'например: --edicion proyectos/<slug>/edicion-v1.json --salida proyectos/<slug>/edicion-v2.json', 2);
+	if (op.vozLufs !== null && !(Number.isFinite(op.vozLufs) && op.vozLufs < 0)) throw fallo('выбрать SFX', `--voz-lufs ${voz} — некорректная громкость`, 'используйте отрицательное число в LUFS, например --voz-lufs -18.3', 2);
+	if (op.simular !== null && !(Number.isInteger(op.simular) && op.simular > 0)) throw fallo('выбрать SFX', `--simular ${sim} — не число видео`, 'используйте положительное целое, например --simular 1000', 2);
+	if (op.edicion && !op.salida) throw fallo('выбрать SFX', 'не указан --salida для EDL с SFX', 'входная EDL не меняется: укажите --salida proyectos/<slug>/edicion-v<N+1>.json', 2);
+	if (op.edicion && op.salida && resolve(op.edicion) === resolve(op.salida)) throw fallo('выбрать SFX', 'выход совпадает с входной EDL', 'монтажи версионируются: укажите другой --salida (edicion-v<N+1>.json)', 2);
 	return op;
 }
 
 function leerJson(ruta: string, que: string): unknown {
-	if (!existsSync(ruta)) throw fallo(que, `no existe ${ruta}`, 'revisa la ruta', 2);
+	if (!existsSync(ruta)) throw fallo(que, `нет файла ${ruta}`, 'проверьте путь', 2);
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${basename(ruta)} no es un JSON válido`, 'revisa el archivo', 2, error);
+		throw fallo(que, `${basename(ruta)} — некорректный JSON`, 'проверьте файл', 2, error);
 	}
 }
 
 function escribirSalida(ruta: string, datos: unknown, reemplazar: boolean): void {
-	if (existsSync(ruta) && !reemplazar) throw fallo('guardar las elecciones de SFX', `${ruta} ya existe`, 'usa otra --salida (las EDL se versionan) o agrega --reemplazar si es un archivo de pruebas', 2);
-	if (!existsSync(dirname(resolve(ruta)))) throw fallo('guardar las elecciones de SFX', `no existe la carpeta de ${ruta}`, 'revisa la ruta de --salida', 2);
+	if (existsSync(ruta) && !reemplazar) throw fallo('сохранить выбор SFX', `${ruta} уже существует`, 'укажите другой --salida (EDL версионируются) или добавьте --reemplazar, если это тестовый файл', 2);
+	if (!existsSync(dirname(resolve(ruta)))) throw fallo('сохранить выбор SFX', `нет папки для ${ruta}`, 'проверьте путь в --salida', 2);
 	writeFileSync(ruta, `${JSON.stringify(datos, null, '\t')}\n`);
 }
 
@@ -604,32 +604,32 @@ async function main(): Promise<void> {
 		if (op.salida) escribirSalida(op.salida, r, op.reemplazar);
 		console.log(texto);
 		if (r.violaciones > 0 || r.silencio.fuera_de_rango > 0) {
-			throw fallo('simular los SFX', `${r.violaciones} violaciones y ${r.silencio.fuera_de_rango} videos con el silencio fuera de rango`, 'revisa ejemplos_violacion y avísame', 1, r.ejemplos_violacion);
+			throw fallo('смоделировать SFX', `нарушений: ${r.violaciones}, видео с тишиной вне диапазона: ${r.silencio.fuera_de_rango}`, 'посмотрите ejemplos_violacion и напишите мне', 1, r.ejemplos_violacion);
 		}
 		return;
 	}
 
 	const historial = op.sinHistorial ? null : leerHistorial(resolve(op.historial));
 	if (op.eventos) {
-		const crudo = leerJson(resolve(op.eventos), 'leer los eventos');
-		if (!Array.isArray(crudo)) throw fallo('leer los eventos', 'el JSON no es una lista', 'escribe una lista [{id, tipo, t}]', 2);
+		const crudo = leerJson(resolve(op.eventos), 'прочитать события');
+		if (!Array.isArray(crudo)) throw fallo('прочитать события', 'JSON — не список', 'напишите список [{id, tipo, t}]', 2);
 		const semilla = op.semilla ?? basename(op.eventos);
 		const vozLufs = op.vozLufs ?? VOZ_LUFS_REFERENCIA.valor;
-		if (op.vozLufs === null) aviso(`Voz: uso la referencia ${VOZ_LUFS_REFERENCIA.valor} LUFS (${VOZ_LUFS_REFERENCIA.fuente}); pásala con --voz-lufs si la mides.`);
+		if (op.vozLufs === null) aviso(`Голос: беру эталон ${VOZ_LUFS_REFERENCIA.valor} LUFS (${VOZ_LUFS_REFERENCIA.fuente}); передайте --voz-lufs, если измерите его.`);
 		const el = elegirSfx(crudo as EventoSfx[], {catalogo, estilo, historial, slug: null, semilla, vozLufs});
 		const salida = {semilla, voz_lufs: vozLufs, elecciones: el};
 		if (op.salida) escribirSalida(op.salida, salida, op.reemplazar);
 		else console.log(JSON.stringify(salida, null, '\t'));
-		aviso(`Listo: ${resumen(el)}. Semilla "${semilla}".`);
+		aviso(`Готово: ${resumen(el)}. Seed "${semilla}".`);
 		return;
 	}
 
 	// --edicion
 	const rutaEdicion = resolve(op.edicion!);
-	const r = EdicionBase.safeParse(leerJson(rutaEdicion, 'leer la EDL'));
+	const r = EdicionBase.safeParse(leerJson(rutaEdicion, 'прочитать EDL'));
 	if (!r.success) {
 		const i = r.error.issues[0];
-		throw fallo('leer la EDL', `no cumple el contrato (${i?.path.join('.')}: ${i?.message})`, 'corre npx tsx herramientas/validar.ts sobre ella y corrígela', 2, r.error.issues);
+		throw fallo('прочитать EDL', `не соответствует контракту (${i?.path.join('.')}: ${i?.message})`, 'запустите на ней npx tsx herramientas/validar.ts и исправьте', 2, r.error.issues);
 	}
 	const edicion = r.data;
 	const slug = slugDeRuta(rutaEdicion);
@@ -638,7 +638,7 @@ async function main(): Promise<void> {
 	const el = elegirSfx(eventosDeEdicion(edicion), {catalogo, estilo, historial, slug, semilla, vozLufs: voz.lufs, preferirFuente: op.preferirFuente, soloFuentes: op.soloFuentes});
 	const nueva = aplicarAEdicion(edicion, el);
 	const revision = EdicionBase.safeParse(nueva);
-	if (!revision.success) throw fallo('escribir los SFX en la EDL', 'la EDL resultante no cumple el contrato', 'avísame: es un error interno del selector', 1, revision.error.issues);
+	if (!revision.success) throw fallo('записать SFX в EDL', 'получившаяся EDL не соответствует контракту', 'напишите мне: это внутренняя ошибка выбора', 1, revision.error.issues);
 	escribirSalida(resolve(op.salida!), nueva, op.reemplazar);
 	if (op.guardarHistorial) {
 		const h = historial ?? leerHistorial(resolve(op.historial));
@@ -650,9 +650,9 @@ async function main(): Promise<void> {
 	}
 	for (const e of [...el].sort((a, b) => a.t - b.t)) {
 		const que = e.sfx ? `${e.categoria} · ${e.archivo_id} · ${e.sfx.ganancia_db} dB · ${e.sfx.offset_frames} cuadros${e.respaldo ? ' · respaldo' : ''}` : e.motivo;
-		console.log(`  ${e.t.toFixed(2).padStart(7)} s  ${e.tipo.padEnd(8)} ${e.id.padEnd(10)} ${que}`);
+		console.log(`  ${e.t.toFixed(2).padStart(7)} с  ${e.tipo.padEnd(8)} ${e.id.padEnd(10)} ${que}`);
 	}
-	console.log(`Listo: ${resumen(el)}. Voz ${voz.lufs} LUFS (${voz.ruta === '--voz-lufs' ? 'dada' : 'medida en la base'}), semilla "${semilla}". EDL: ${op.salida}${op.guardarHistorial ? '; historial actualizado' : ''}.`);
+	console.log(`Готово: ${resumen(el)}. Голос ${voz.lufs} LUFS (${voz.ruta === '--voz-lufs' ? 'задан' : 'измерен по базе'}), seed "${semilla}". EDL: ${op.salida}${op.guardarHistorial ? '; история обновлена' : ''}.`);
 }
 
 if (esPrincipal(import.meta.url)) await correr(main);

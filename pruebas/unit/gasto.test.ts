@@ -14,7 +14,7 @@ import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} fr
 import {FalloEditor} from '../../herramientas/lib/fallo.ts';
 import {exigirSiGasto, montoParaAprobar, parsearSiGasto} from '../../herramientas/lib/gasto.ts';
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 const GEMINI = {servicio: 'Gemini', estimadoUsd: 1.9};
 
 /** Corre `fn` y devuelve el FalloEditor que lanzó; si no lanza uno, la prueba falla. */
@@ -82,7 +82,7 @@ describe('parsearSiGasto', () => {
 		const repetida = capturar(() => parsearSiGasto(['--si-gasto=0.01', '--si-gasto=5']));
 		expect(repetida.codigo).toBe(2);
 		expect(repetida.message).toBe(
-			'No pude leer --si-gasto: viene 2 veces y no sé cuál vale. Siguiente paso: déjalo una sola vez, como --si-gasto=0.05.',
+			'Не получилось прочитать --si-gasto: указан 2 раз(а), и непонятно, какой действует. Следующий шаг: оставьте один раз, например --si-gasto=0.05.',
 		);
 	});
 });
@@ -113,8 +113,8 @@ describe('exigirSiGasto', () => {
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(3);
 		expect((error as FalloEditor).message).toBe(
-			'No pude usar Gemini: el gasto estimado es US$1.90 y no tengo tu sí (falta --si-gasto). ' +
-				'Siguiente paso: dime sí a US$1.90 y lo corro con --si-gasto=1.90.',
+			'Не получилось использовать Gemini: ожидаемый расход US$1.90, а вашего «да» нет (нет --si-gasto). ' +
+				'Следующий шаг: скажите «да» на US$1.90, и я запущу с --si-gasto=1.90.',
 		);
 		expect(fetchFalso).not.toHaveBeenCalled();
 	});
@@ -131,8 +131,8 @@ describe('exigirSiGasto', () => {
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(3);
 		expect((error as FalloEditor).message).toBe(
-			'No pude usar Gemini: el gasto estimado es US$1.90 y solo aprobaste US$1.00. ' +
-				'Siguiente paso: dime sí a US$1.90 y lo corro con --si-gasto=1.90.',
+			'Не получилось использовать Gemini: ожидаемый расход US$1.90, а вы одобрили только US$1.00. ' +
+				'Следующий шаг: скажите «да» на US$1.90, и я запущу с --si-gasto=1.90.',
 		);
 		expect(fetchFalso).not.toHaveBeenCalled();
 	});
@@ -152,8 +152,8 @@ describe('exigirSiGasto', () => {
 		const error = capturar(() => exigirSiGasto([], {servicio: 'Apify', estimadoUsd: 0.0026}));
 		expect(error.codigo).toBe(3);
 		expect(error.message).toBe(
-			'No pude usar Apify: el gasto estimado es US$0.0026 y no tengo tu sí (falta --si-gasto). ' +
-				'Siguiente paso: dime sí a US$0.01 y lo corro con --si-gasto=0.01.',
+			'Не получилось использовать Apify: ожидаемый расход US$0.0026, а вашего «да» нет (нет --si-gasto). ' +
+				'Следующий шаг: скажите «да» на US$0.01, и я запущу с --si-gasto=0.01.',
 		);
 		expect(exigirSiGasto(['--si-gasto=0.01'], {servicio: 'Apify', estimadoUsd: 0.0026})).toBe(0.01);
 	});
@@ -256,8 +256,8 @@ describe('de punta a punta: una herramienta real con correr() (npx tsx)', () => 
 		const r = correrHerramienta([]);
 		expect(r.codigo).toBe(3);
 		expect(r.stderr).toBe(
-			'No pude usar Gemini: el gasto estimado es US$1.90 y no tengo tu sí (falta --si-gasto). ' +
-				'Siguiente paso: dime sí a US$1.90 y lo corro con --si-gasto=1.90.\n',
+			'Не получилось использовать Gemini: ожидаемый расход US$1.90, а вашего «да» нет (нет --si-gasto). ' +
+				'Следующий шаг: скажите «да» на US$1.90, и я запущу с --si-gasto=1.90.\n',
 		);
 		expect(r.tocoLaRed).toBe(false);
 	});

@@ -146,7 +146,7 @@ function falloDePython(stderr: string, codigo: number | null): Error {
 	const m = /^No pude alinear: (.*)\. Siguiente paso: (.*?)\.?$/su.exec(ultima);
 	const cod: CodigoFallo = codigo === 2 || codigo === 3 ? codigo : 1;
 	if (m) return fallo('alinear', m[1], m[2], cod, {stderr: stderr.slice(-4000)});
-	return fallo('alinear', `alinear.py salió con código ${codigo ?? 'desconocido'}`, 'revisa proyectos/_logs/fallos.log y avísame', cod, {stderr: stderr.slice(-4000)});
+	return fallo('alinear', `alinear.py завершился с кодом ${codigo ?? 'неизвестно'}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', cod, {stderr: stderr.slice(-4000)});
 }
 
 /** Lee y valida el JSON de alinear.py contra las palabras que se le mandaron. */
@@ -155,13 +155,13 @@ function leerSalida(rutaJson: string, esperadas: number): SalidaAlineador {
 	try {
 		datos = JSON.parse(readFileSync(rutaJson, 'utf8')) as SalidaAlineador;
 	} catch {
-		throw fallo('alinear', `alinear.py no dejó un JSON legible en ${rutaJson}`, 'vuelve a correr; si se repite, avísame', 1);
+		throw fallo('alinear', `alinear.py не оставил читаемый JSON в ${rutaJson}`, 'запустите снова; если повторится, напишите мне', 1);
 	}
 	if (!Array.isArray(datos.palabras) || datos.palabras.length !== esperadas) {
-		throw fallo('alinear', `alinear.py devolvió ${datos.palabras?.length ?? 0} palabras y se mandaron ${esperadas}`, 'avísame: el texto y la salida no cuadran', 1);
+		throw fallo('alinear', `alinear.py вернул слов: ${datos.palabras?.length ?? 0}, а отправлено: ${esperadas}`, 'напишите мне: текст и результат не совпадают', 1);
 	}
 	datos.palabras.forEach((p, j) => {
-		if (p.i !== j) throw fallo('alinear', `la palabra ${j} de alinear.py trae i = ${p.i}`, 'avísame: el orden de la salida no cuadra', 1);
+		if (p.i !== j) throw fallo('alinear', `у слова ${j} от alinear.py i = ${p.i}`, 'напишите мне: порядок результата не совпадает', 1);
 	});
 	return datos;
 }
@@ -227,19 +227,19 @@ export function combinar(
  * Lanza un FalloEditor con una frase en español si algo falla (2: entrada/instalación, 3: descarga).
  */
 export function alinear(wav: string, palabras: PalabraEntrada[], opciones: OpcionesAlineacion = {}): ResultadoAlineacion {
-	if (!existsSync(wav)) throw fallo('alinear', `no existe el audio ${wav}`, 'corre primero la ingesta del proyecto', 2);
-	if (palabras.length === 0) throw fallo('alinear', 'la transcripción no trae palabras', 'corre primero transcribir.ts', 2);
+	if (!existsSync(wav)) throw fallo('alinear', `нет аудио ${wav}`, 'сначала запустите ингест проекта', 2);
+	if (palabras.length === 0) throw fallo('alinear', 'в транскрипции нет слов', 'сначала запустите transcribir.ts', 2);
 	palabras.forEach((p, j) => {
 		if (!Number.isFinite(p.d) || !Number.isFinite(p.h)) {
-			throw fallo('alinear', `la palabra ${j} ("${p.t}") no trae tiempos de Whisper`, 'vuelve a correr transcribir.ts', 2);
+			throw fallo('alinear', `у слова ${j} ("${p.t}") нет таймингов Whisper`, 'снова запустите transcribir.ts', 2);
 		}
 	});
 	const python = opciones.python ?? rutaPython();
 	if (!existsSync(python)) {
 		throw fallo(
 			'alinear',
-			`no existe ${python}`,
-			`crea el .venv (uv venv .venv --python 3.12) e instala ctc-forced-aligner==1.0.2 unidecode==1.4.0 (y torch==2.14.1 transformers==5.18.0 para modelos que no son MMS) con uv pip install --python ${python}`,
+			`нет ${python}`,
+			`создайте .venv (uv venv .venv --python 3.12) и установите ctc-forced-aligner==1.0.2 unidecode==1.4.0 (и torch==2.14.1 transformers==5.18.0 для моделей не MMS) через uv pip install --python ${python}`,
 			2,
 		);
 	}
@@ -259,16 +259,16 @@ export function alinear(wav: string, palabras: PalabraEntrada[], opciones: Opcio
 		if (opciones.dispositivo) args.push('--dispositivo', opciones.dispositivo);
 		if (opciones.normalizar) args.push('--normalizar', opciones.normalizar);
 		if (opciones.lote !== undefined) args.push('--lote', String(opciones.lote));
-		opciones.avisar?.(`Alineando ${palabras.length} palabras con ${modelo}…`);
+		opciones.avisar?.(`Выравниваю слов: ${palabras.length} моделью ${modelo}…`);
 		const inicio = performance.now();
 		const r = spawnSync(python, args, {encoding: 'utf8', env: {...process.env, ...ENV_PYTHON_UTF8}, windowsHide: true, timeout: opciones.timeoutMs ?? 30 * 60 * 1000, maxBuffer: 16 * 1024 * 1024});
 		const tiempoS = (performance.now() - inicio) / 1000;
 		if (r.error) {
 			const codigo = (r.error as NodeJS.ErrnoException).code;
 			if (codigo === 'ETIMEDOUT') {
-				throw fallo('alinear', `alinear.py tardó más de ${Math.round((opciones.timeoutMs ?? 1_800_000) / 60_000)} min`, 'prueba con --dispositivo mps o un audio más corto', 1);
+				throw fallo('alinear', `alinear.py работал дольше ${Math.round((opciones.timeoutMs ?? 1_800_000) / 60_000)} мин`, 'попробуйте --dispositivo mps или аудио короче', 1);
 			}
-			throw fallo('alinear', `no pude ejecutar ${python} (${codigo ?? r.error.message})`, 'revisa que el .venv exista y funcione', 2);
+			throw fallo('alinear', `не удалось запустить ${python} (${codigo ?? r.error.message})`, 'проверьте, что .venv существует и работает', 2);
 		}
 		if (r.status !== 0) throw falloDePython(r.stderr ?? '', r.status);
 		const crudo = leerSalida(rutaJson, palabras.length);
@@ -302,10 +302,10 @@ export function leerCalibracionAlineacion(ruta = join(RAIZ, 'estilo', 'calibraci
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer la calibración de alineación', 'estilo/calibracion-alineacion.json no es un JSON válido', 'déjalo con la forma {"modelo": texto, "k_ms": número} (el de la plantilla trae los valores por defecto) y revísalo con npx tsx herramientas/doctor.ts', 2);
+		throw fallo('прочитать калибровку выравнивания', 'estilo/calibracion-alineacion.json — некорректный JSON', 'приведите его к виду {"modelo": текст, "k_ms": число} (в шаблоне значения по умолчанию) и проверьте через npx tsx herramientas/doctor.ts', 2);
 	}
 	if (typeof datos.modelo !== 'string' || typeof datos.k_ms !== 'number' || !Number.isFinite(datos.k_ms)) {
-		throw fallo('leer la calibración de alineación', 'estilo/calibracion-alineacion.json no trae modelo y k_ms', 'déjalo con la forma {"modelo": texto, "k_ms": número} (el de la plantilla trae los valores por defecto) y revísalo con npx tsx herramientas/doctor.ts', 2);
+		throw fallo('прочитать калибровку выравнивания', 'в estilo/calibracion-alineacion.json нет modelo и k_ms', 'приведите его к виду {"modelo": текст, "k_ms": число} (в шаблоне значения по умолчанию) и проверьте через npx tsx herramientas/doctor.ts', 2);
 	}
 	return {
 		modelo: datos.modelo,

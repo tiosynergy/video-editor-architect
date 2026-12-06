@@ -35,7 +35,7 @@ export function prepararPublic(raiz = RAIZ, plataforma: NodeJS.Platform = proces
 		const enlace = join(publico, nombre);
 		if (existsSync(enlace) || esEnlace(enlace)) {
 			if (esEnlace(enlace) && resolve(publico, readlinkSync(enlace)) === resolve(absoluto)) return {nombre, estado: 'ya-estaba'};
-			throw fallo(`preparar public/${nombre}`, 'ya existe algo ahí que no apunta a ' + destino, `revisa public/${nombre} y bórralo si es un acceso viejo`, 2);
+			throw fallo(`подготовить public/${nombre}`, 'там уже есть что-то, что не указывает на' + destino, `проверьте public/${nombre} и удалите, если это старая ссылка`, 2);
 		}
 		// Windows: junction con ruta absoluta (sin admin). Mac/Linux: symlink relativo, como en git.
 		if (plataforma === 'win32') symlinkSync(absoluto, enlace, 'junction');
@@ -54,6 +54,6 @@ function esEnlace(ruta: string): boolean {
 
 if (esPrincipal(import.meta.url)) {
 	void correr(() => {
-		for (const r of prepararPublic()) console.log(`public/${r.nombre}: ${r.estado === 'creado' ? 'creado' : 'ya estaba'}`);
+		for (const r of prepararPublic()) console.log(`public/${r.nombre}: ${r.estado === 'creado' ? 'создано' : 'уже было'}`);
 	});
 }

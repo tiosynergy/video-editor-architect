@@ -553,9 +553,9 @@ export type Audio = {fs: number; central: Float32Array; lateral: Float32Array | 
  */
 export function leerAudio(ruta: string, fs = FS_ONSETS): Promise<Audio> {
 	const nombre = basename(ruta);
-	const que = `leer el audio de ${nombre}`;
+	const que = `прочитать звук ${nombre}`;
 	if (!existsSync(ruta)) {
-		return Promise.reject(fallo(que, `no existe ${ruta}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2));
+		return Promise.reject(fallo(que, `нет файла ${ruta}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2));
 	}
 	return new Promise<Audio>((resolver, rechazar) => {
 		// Se pide estéreo siempre: un mono sale con L = R y el lateral queda en cero (se detecta abajo).
@@ -570,8 +570,8 @@ export function leerAudio(ruta: string, fs = FS_ONSETS): Promise<Audio> {
 		hijo.on('error', (e: NodeJS.ErrnoException) =>
 			rechazar(
 				e.code === 'ENOENT'
-					? fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú)', 2, e)
-					: fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e),
+					? fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts)', 2, e)
+					: fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e),
 			),
 		);
 		hijo.on('close', (codigo) => {
@@ -579,8 +579,8 @@ export function leerAudio(ruta: string, fs = FS_ONSETS): Promise<Audio> {
 				const sinAudio = /matches no streams|does not contain any stream|Stream map '0:a:0'/i.test(errores);
 				rechazar(
 					sinAudio
-						? fallo(que, 'no trae pista de audio', 'usa el video con su audio', 2, {args, stderr: errores})
-						: fallo(que, `ffmpeg terminó con error (${errores.trim().split('\n').pop() ?? codigo})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: errores}),
+						? fallo(que, 'нет звуковой дорожки', 'используйте видео со звуком', 2, {args, stderr: errores})
+						: fallo(que, `ffmpeg завершился с ошибкой (${errores.trim().split('\n').pop() ?? codigo})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: errores}),
 				);
 				return;
 			}

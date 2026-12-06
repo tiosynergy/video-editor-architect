@@ -532,7 +532,7 @@ describe('flujo del CLI: encuadre de un proyecto y --aplicar (sin Vision: cara.j
 		expect(aplicada.encuadre?.recorte).toEqual({x: 36, y: 116, w: 288, h: 512});
 		expect(recorteDeLaBase(leerManifest(slug, proyectos)!)).toEqual({x: 36, y: 116, w: 288, h: 512});
 		// La cara medida era de la base anterior: el encuadre pide volver a medirla.
-		expect((await falloAsync(encuadreDeProyecto(slug, {objetivo, proyectos}))).message).toMatch(/otra base/);
+		expect((await falloAsync(encuadreDeProyecto(slug, {objetivo, proyectos}))).message).toMatch(/другой базе/);
 	}, 120_000);
 
 	it('--aplicar no toca nada si los tramos no salen iguales a los de la base anterior (código 2)', async () => {

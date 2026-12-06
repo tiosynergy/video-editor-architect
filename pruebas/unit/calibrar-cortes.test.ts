@@ -579,7 +579,7 @@ describe('cortes.ts: estilo/calibracion-cortes.json', () => {
 				leerCalibracionCortes(roto);
 			} catch (e) {
 				expect((e as FalloEditor).codigo).toBe(2);
-				expect((e as FalloEditor).message).toMatch(/Siguiente paso:/);
+				expect((e as FalloEditor).message).toMatch(/Следующий шаг:/);
 			}
 		}
 	});

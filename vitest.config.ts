@@ -10,5 +10,7 @@ export default defineConfig({
 		include: ['pruebas/unit/**/*.test.ts'],
 		environment: 'node',
 		testTimeout: 60_000,
+		// Las pruebas no leen el creador.json de tu máquina: el idioma de los mensajes queda fijo.
+		env: {EDITOR_IDIOMA: 'ru'},
 	},
 });

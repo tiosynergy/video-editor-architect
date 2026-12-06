@@ -58,7 +58,7 @@ import {
 import {HAY_FUENTES} from './requisitos.ts';
 import {TSX_CLI} from '../../herramientas/lib/tsx.ts';
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 /** Quita los avisos que npm/npx imprime según la configuración de la máquina (no son del editor). */
 const sinAvisosNpm = (texto: string) => texto.split('\n').filter((l) => !/^npm (warn|notice)/.test(l)).join('\n').trim();
 const RUTA_TIKTOK = join(RAIZ, CANDIDATAS['tiktok-sans'].archivos[600].ruta);

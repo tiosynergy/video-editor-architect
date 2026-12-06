@@ -369,7 +369,7 @@ describe.runIf(HAY_REGLAS)('validar.ts: reglas', () => {
 			expect(r.status).toBe(2);
 			expect(r.stdout).toMatch(/\[R2\] k1: cruza la franja de subtítulos/);
 			expect(r.stdout).toMatch(/cumple \d+ de \d+ reglas \(\d+ N\/A\)/);
-			expect(r.stderr.trim().split('\n').at(-1)).toMatch(/^No pude validar la edición: 1 regla\(s\) no se cumplen\. Siguiente paso: .+\.$/);
+			expect(r.stderr.trim().split('\n').at(-1)).toMatch(/^Не получилось validar la edición: 1 regla\(s\) no se cumplen\. Следующий шаг: .+\.$/);
 		}, 60_000);
 	});
 
@@ -427,8 +427,8 @@ describe('validar.ts: R14 · la fuente dibuja todas las letras (cirílico)', () 
 		);
 		const h = de(r, 'R14');
 		expect(h.map((x) => x.donde).sort()).toEqual(['s1', 't1', 'v1']);
-		expect(h.find((x) => x.donde === 's1')!.detalle).toMatch(/instrument-sans no lo trae: usa tiktok-sans o inter/);
-		expect(h.find((x) => x.donde === 'v1')!.detalle).toMatch(/voz impacto/);
+		expect(h.find((x) => x.donde === 's1')!.detalle).toMatch(/в шрифте instrument-sans её нет: используйте tiktok-sans или inter/);
+		expect(h.find((x) => x.donde === 'v1')!.detalle).toMatch(/голосе impacto/);
 		expect(estado(r, 'R14')).toBe('FALLA');
 	});
 });

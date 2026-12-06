@@ -24,9 +24,9 @@ export interface Wav {
 
 function invalido(ruta: string, porque: string): Error {
 	return fallo(
-		`leer el audio ${ruta}`,
+		`прочитать аудио ${ruta}`,
 		porque,
-		'genera el WAV con ffmpeg -vn -ac 1 -ar 16000 -c:a pcm_s16le (lo hace la ingesta) y vuelve a correr',
+		'создайте WAV через ffmpeg -vn -ac 1 -ar 16000 -c:a pcm_s16le (это делает ингест) и запустите снова',
 		2,
 	);
 }
@@ -81,7 +81,7 @@ export function leerWav(ruta: string, frecuenciaEsperada?: number): Wav {
 	try {
 		buffer = readFileSync(ruta);
 	} catch {
-		throw fallo(`leer el audio ${ruta}`, 'el archivo no existe o no se puede abrir', 'corre primero la ingesta del proyecto', 2);
+		throw fallo(`прочитать аудио ${ruta}`, 'файл не существует или не открывается', 'сначала запустите ингест проекта', 2);
 	}
 	const wav = parsearWav(buffer, ruta);
 	if (frecuenciaEsperada !== undefined && wav.frecuencia !== frecuenciaEsperada) {

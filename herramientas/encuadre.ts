@@ -95,40 +95,40 @@ export async function encuadreDeProyecto(slugCrudo: string, op: {objetivo?: stri
 	const slug = validarSlug(slugCrudo);
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const dir = dirProyecto(slug, proyectos);
-	const que = `calcular el encuadre de ${slug}`;
+	const que = `рассчитать кадрирование ${slug}`;
 	const escalaMax = op.escalaMax ?? LIMITES_ENCUADRE.escala_max;
 	if (!(escalaMax >= LIMITES_ENCUADRE.escala_min && escalaMax <= LIMITES_ENCUADRE.escala_max)) {
-		throw fallo(que, `--escala-max tiene que ir de ${LIMITES_ENCUADRE.escala_min} a ${LIMITES_ENCUADRE.escala_max} (llegó ${escalaMax})`, `usa ${USO}`, 2);
+		throw fallo(que, `--escala-max должен быть от ${LIMITES_ENCUADRE.escala_min} до ${LIMITES_ENCUADRE.escala_max} (получено ${escalaMax})`, `используйте ${USO}`, 2);
 	}
 	const limites = {escala_min: LIMITES_ENCUADRE.escala_min, escala_max: escalaMax};
 	const manifest = leerManifest(slug, proyectos);
 	if (!manifest?.original || manifest.etapas.ingesta?.estado !== 'terminada') {
-		throw fallo(que, 'ese proyecto todavía no pasa por la ingesta', `corre primero npx tsx herramientas/ingesta.ts <ruta-crudo> --slug ${slug}`, 2);
+		throw fallo(que, 'этот проект ещё не прошёл ингест', `сначала запустите npx tsx herramientas/ingesta.ts <путь-к-исходнику> --slug ${slug}`, 2);
 	}
 	const etapaBase = manifest.etapas.base;
 	const rutaBase = join(dir, 'base.mp4');
 	if (!etapaBase || etapaBase.estado !== 'terminada' || !existsSync(rutaBase)) {
-		throw fallo(que, 'ese proyecto todavía no tiene su base.mp4 terminada', `corre antes npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
+		throw fallo(que, 'у этого проекта ещё нет готового base.mp4', `сначала запустите npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
 	}
 	const etapaCara = manifest.etapas.cara;
 	const rutaCara = join(dir, 'cara.json');
 	if (!etapaCara || etapaCara.estado !== 'terminada' || !existsSync(rutaCara)) {
-		throw fallo(que, 'falta la cara de la base (cara.json)', `córrela con npx tsx herramientas/cara.ts ${slug} (va solo en su llamada de Bash)`, 2);
+		throw fallo(que, 'нет лица базы (cara.json)', `запустите npx tsx herramientas/cara.ts ${slug} (отдельным вызовом Bash)`, 2);
 	}
 	// La cara tiene que ser de la base que hay ahora (mismo sha256 y mismo tamaño en disco).
 	const salidaBase = etapaBase.salidas[0];
 	const caraDeEstaBase = salidaBase && etapaCara.entradas.some((e) => e.sha256 === salidaBase.sha256) && statSync(rutaBase).size === salidaBase.bytes;
 	if (!caraDeEstaBase) {
-		throw fallo(que, 'cara.json se midió sobre otra base (la base cambió después)', `vuelve a medirla con npx tsx herramientas/cara.ts ${slug} (va solo en su llamada de Bash)`, 2);
+		throw fallo(que, 'cara.json измерен по другой базе (база потом поменялась)', `измерьте его заново через npx tsx herramientas/cara.ts ${slug} (отдельным вызовом Bash)`, 2);
 	}
 	const original = manifest.original.ruta;
 	if (!existsSync(original)) {
-		throw fallo(que, `ya no encuentro el original en ${original}`, 'regrésalo a esa ruta o vuelve a correr la ingesta con la nueva', 2);
+		throw fallo(que, `оригинала больше нет по пути ${original}`, 'верните его на место или снова запустите ингест с новым путём', 2);
 	}
 
 	const cara = leerCara(rutaCara);
 	const medidas = medidasDeCara(cara);
-	if (!medidas) throw fallo(que, 'Vision no vio tu cara en ningún cuadro de la base', 'revisa la base; sin cara no hay encuadre (la base se queda como está)', 2);
+	if (!medidas) throw fallo(que, 'Vision не нашёл ваше лицо ни в одном кадре базы', 'проверьте базу; без лица кадрирования нет (база остаётся как есть)', 2);
 	const cobertura = cara.cuadros.length ? medidas.n / cara.cuadros.length : 0;
 
 	const rutaObjetivo = resolve(op.objetivo ?? RUTA_OBJETIVO);
@@ -196,10 +196,10 @@ export async function aplicarEncuadre(
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const manifest = leerManifest(slug, proyectos);
 	const etapaBase = manifest?.etapas.base;
-	if (!manifest || !etapaBase) throw fallo(`aplicar el encuadre de ${slug}`, 'ese proyecto no tiene base', `corre antes npx tsx herramientas/base.ts ${slug}`, 2);
+	if (!manifest || !etapaBase) throw fallo(`применить кадрирование ${slug}`, 'у этого проекта нет базы', `сначала запустите npx tsx herramientas/base.ts ${slug}`, 2);
 	const cortes = cortesDeLaBase(manifest);
 	if (cortes && !existsSync(cortes)) {
-		throw fallo(`aplicar el encuadre de ${slug}`, `la base se hizo con ${cortes} y ya no existe`, `corre tú npx tsx herramientas/base.ts ${slug} --cortes <cortes.json> --encuadre proyectos/${slug}/encuadre.json`, 2);
+		throw fallo(`применить кадрирование ${slug}`, `база сделана с ${cortes}, а его больше нет`, `сами запустите npx tsx herramientas/base.ts ${slug} --cortes <cortes.json> --encuadre proyectos/${slug}/encuadre.json`, 2);
 	}
 	const tramos = etapaBase.parametros.tramos_cuadros as Array<[number, number]> | undefined;
 	return generarBase({
@@ -259,30 +259,30 @@ async function main(): Promise<void> {
 	} catch (error) {
 		const mensaje = error instanceof Error ? error.message : String(error);
 		const desconocida = /Unknown option '([^']+)'/.exec(mensaje);
-		throw fallo('leer los argumentos', desconocida ? `no conozco la opción ${desconocida[1]}` : 'los argumentos no tienen la forma esperada', `usa ${USO}`, 2, mensaje);
+		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {
-		throw fallo('leer los argumentos', posicionales.length === 0 ? 'falta el slug del proyecto' : 'me pasaste más de un slug', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', posicionales.length === 0 ? 'не указан slug проекта' : 'указано больше одного slug', `используйте ${USO}`, 2);
 	}
 	const slug = posicionales[0];
 	const textoMax = valores['escala-max'];
 	const escalaMax = textoMax === undefined ? undefined : Number(textoMax);
 	if (textoMax !== undefined && (textoMax.trim() === '' || !Number.isFinite(escalaMax))) {
-		throw fallo('leer los argumentos', `--escala-max tiene que ser un número de ${LIMITES_ENCUADRE.escala_min} a ${LIMITES_ENCUADRE.escala_max} (llegó "${textoMax}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--escala-max должен быть числом от ${LIMITES_ENCUADRE.escala_min} до ${LIMITES_ENCUADRE.escala_max} (получено "${textoMax}")`, `используйте ${USO}`, 2);
 	}
 	const r = await encuadreDeProyecto(slug, {objetivo: valores.objetivo, escalaMax});
 	console.log(resumenEncuadre(r));
 	if (!valores.aplicar) {
-		console.log(`Siguiente paso: npx tsx herramientas/encuadre.ts ${slug} --aplicar (o base.ts ${slug} …, que ya lo toma solo) y luego npx tsx herramientas/cara.ts ${slug}.`);
+		console.log(`Следующий шаг: npx tsx herramientas/encuadre.ts ${slug} --aplicar (или base.ts ${slug} …, он подхватит его сам), затем npx tsx herramientas/cara.ts ${slug}.`);
 		return;
 	}
 	let siguiente = 0.2;
 	const base = await aplicarEncuadre(slug, {
-		alEmpezar: (tramos) => console.log(`Regenerando la base de ${slug} con el encuadre: ${tramos.length} tramos, ${(totalCuadros(tramos) / FPS).toFixed(2)} s…`),
+		alEmpezar: (tramos) => console.log(`Пересобираю базу ${slug} с кадрированием: отрезков ${tramos.length}, ${(totalCuadros(tramos) / FPS).toFixed(2)} с…`),
 		alProgreso: (fraccion) => {
 			while (fraccion >= siguiente - 1e-9 && siguiente < 1 - 1e-9) {
 				console.log(`  … ${Math.round(siguiente * 100)} %`);
@@ -292,9 +292,9 @@ async function main(): Promise<void> {
 	});
 	console.log(resumenBase(base));
 	if (base.reutilizada) {
-		console.log(`La base ya tenía este encuadre (${formatoDuracion(base.segundos)}); la cara de antes sigue valiendo.`);
+		console.log(`У базы уже было это кадрирование (${formatoDuracion(base.segundos)}); прежнее измерение лица в силе.`);
 	} else {
-		console.log(`Siguiente paso: mide la cara en la base nueva con npx tsx herramientas/cara.ts ${slug} (va solo en su llamada de Bash).`);
+		console.log(`Следующий шаг: измерьте лицо на новой базе через npx tsx herramientas/cara.ts ${slug} (отдельным вызовом Bash).`);
 	}
 }
 

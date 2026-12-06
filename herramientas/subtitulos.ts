@@ -596,9 +596,9 @@ export function calcularTiempos(grupos: readonly (readonly PalabraBase[])[], tra
 		const ini = Math.max(Math.round(g[0].d * FPS) - p.adelantoCuadros, tramo.ini, iniAnterior + 1);
 		if (ini > tramo.fin - 1) {
 			throw fallo(
-				'calcular los tiempos de los subtítulos',
-				`el subtítulo que empieza con "${g[0].t}" (palabra ${g[0].i}) ya no cabe antes del final de su tramo (${(tramo.fin / FPS).toFixed(3)} s)`,
-				'revisa los tiempos de transcripcion-base.json cerca de ese corte',
+				'рассчитать время субтитров',
+				`субтитр, который начинается с "${g[0].t}" (слово ${g[0].i}), уже не помещается до конца своего отрезка (${(tramo.fin / FPS).toFixed(3)} с)`,
+				'проверьте тайминги в transcripcion-base.json возле этой склейки',
 				1,
 			);
 		}
@@ -645,7 +645,7 @@ export function agruparSubtitulos(
 ): ResultadoAgrupador {
 	const avisos: string[] = [];
 	if (!(parametros.maxPalabras >= 1 && parametros.maxPalabras <= 3 && parametros.minPalabras >= 1 && parametros.minPalabras <= parametros.maxPalabras)) {
-		throw fallo('agrupar los subtítulos', `pediste de ${parametros.minPalabras} a ${parametros.maxPalabras} palabras por subtítulo`, 'usa un mínimo de 1 a 3 y un máximo de 1 a 3 (el mínimo no pasa del máximo)', 2);
+		throw fallo('сгруппировать субтитры', `вы запросили от ${parametros.minPalabras} до ${parametros.maxPalabras} слов на субтитр`, 'используйте минимум от 1 до 3 и максимум от 1 до 3 (минимум не больше максимума)', 2);
 	}
 	const frases = unirFrasesSueltas(unirFrasesDestello(partirEnFrases(palabras, parametros.pausaS)), parametros.minPalabras, parametros.pausaSueltaS);
 	const util = anchoUtil(estilo);
@@ -739,7 +739,7 @@ function revisarResultado(
 	const r = SubtituloEsquema.array().safeParse(subtitulos);
 	if (!r.success) problemas.push(`no cumple el contrato de la EDL (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`);
 	if (problemas.length > 0) {
-		throw fallo('agrupar los subtítulos', problemas.slice(0, 3).join('; '), 'revisa proyectos/_logs/fallos.log y avísame', 1, problemas);
+		throw fallo('сгруппировать субтитры', problemas.slice(0, 3).join('; '), 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, problemas);
 	}
 }
 
@@ -775,8 +775,8 @@ function leerJson(ruta: string, que: string, siguiente: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw fallo(que, `no existe ${rutaLegible(ruta)}`, siguiente, 2);
-		throw fallo(que, `${rutaLegible(ruta)} no es JSON válido`, `revisa ${rutaLegible(ruta)}`, 2, error);
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw fallo(que, `нет файла ${rutaLegible(ruta)}`, siguiente, 2);
+		throw fallo(que, `${rutaLegible(ruta)} — некорректный JSON`, `проверьте ${rutaLegible(ruta)}`, 2, error);
 	}
 }
 
@@ -786,13 +786,13 @@ function problemaZod(error: z.ZodError): string {
 }
 
 export function leerTranscripcionBase(ruta: string): TranscripcionBase {
-	const datos = leerJson(ruta, 'leer la transcripción de la base', 'genera transcripcion-base.json con la etapa de cortes (remapeo del texto aprobado)');
+	const datos = leerJson(ruta, 'прочитать транскрипцию базы', 'genera transcripcion-base.json con la etapa de cortes (remapeo del texto aprobado)');
 	const r = TranscripcionBaseEsquema.safeParse(datos);
 	if (!r.success) {
 		throw fallo(
-			'leer la transcripción de la base',
-			`no trae "palabras": [{i, t, d, h, tramo}] (${problemaZod(r.error)})`,
-			`revisa ${ruta}`,
+			'прочитать транскрипцию базы',
+			`нет "palabras": [{i, t, d, h, tramo}] (${problemaZod(r.error)})`,
+			`проверьте ${ruta}`,
 			2,
 			r.error.issues,
 		);
@@ -816,7 +816,7 @@ export function tramosEnBase(keep: readonly Tramo[], velocidad = 1): TramoBase[]
 		validarKeep(cuantizados);
 	} catch (error) {
 		const motivo = error instanceof Error ? error.message : String(error);
-		throw fallo('leer los cortes', `keep[] no sirve para la base (${motivo})`, 'revisa cortes.json: tramos en orden, sin encimarse y con al menos un cuadro entre uno y otro', 2, error);
+		throw fallo('прочитать нарезку', `keep[] не подходит для базы (${motivo})`, 'проверьте cortes.json: отрезки по порядку, без пересечений и хотя бы с одним кадром между ними', 2, error);
 	}
 	// Los bordes se le piden a remapear.ts (cuadros enteros), no se suman segundos.
 	return cuantizados.map((_, k) => ({desde: k === 0 ? 0 : duracionBase(cuantizados.slice(0, k), velocidad), hasta: duracionBase(cuantizados.slice(0, k + 1), velocidad)}));
@@ -827,25 +827,25 @@ export function tramosEnBase(keep: readonly Tramo[], velocidad = 1): TramoBase[]
  * Entrada inválida → código 2.
  */
 export function normalizarPalabras(entrada: readonly z.infer<typeof PalabraEntrada>[], tramos: readonly TramoBase[]): PalabraBase[] {
-	const que = 'revisar las palabras de transcripcion-base.json';
+	const que = 'проверить слова в transcripcion-base.json';
 	const siguiente = 'vuelve a generar transcripcion-base.json con la etapa de cortes';
 	const tolerancia = 0.5 / FPS;
 	const palabras: PalabraBase[] = [];
 	entrada.forEach((p, k) => {
 		const anterior = palabras[k - 1];
-		if (anterior && p.i <= anterior.i) throw fallo(que, `la palabra ${k} ("${p.t}") trae i=${p.i}, que no es mayor que la anterior (${anterior.i})`, siguiente, 2);
-		if (anterior && p.d < anterior.d - 1e-6) throw fallo(que, `"${p.t}" (i=${p.i}) empieza en ${p.d} s, antes que la palabra anterior (${anterior.d} s)`, siguiente, 2);
+		if (anterior && p.i <= anterior.i) throw fallo(que, `у слова ${k} ("${p.t}") i=${p.i}, что не больше предыдущего (${anterior.i})`, siguiente, 2);
+		if (anterior && p.d < anterior.d - 1e-6) throw fallo(que, `"${p.t}" (i=${p.i}) начинается в ${p.d} с, раньше предыдущего слова (${anterior.d} с)`, siguiente, 2);
 		let tramo = p.tramo;
 		if (tramo === undefined) {
 			tramo = tramos.findIndex((t) => p.d >= t.desde - tolerancia && p.d < t.hasta);
-			if (tramo < 0) throw fallo(que, `"${p.t}" (i=${p.i}, ${p.d} s) no cae en ningún tramo de keep`, siguiente, 2);
+			if (tramo < 0) throw fallo(que, `"${p.t}" (i=${p.i}, ${p.d} с) не попадает ни в один отрезок keep`, siguiente, 2);
 		}
 		const t = tramos[tramo];
-		if (!t) throw fallo(que, `"${p.t}" (i=${p.i}) dice tramo ${tramo}, pero keep[] solo tiene ${tramos.length}`, siguiente, 2);
+		if (!t) throw fallo(que, `"${p.t}" (i=${p.i}) указывает отрезок ${tramo}, а в keep[] их только ${tramos.length}`, siguiente, 2);
 		if (p.d < t.desde - tolerancia || p.d > t.hasta + tolerancia) {
-			throw fallo(que, `"${p.t}" (i=${p.i}) empieza en ${p.d} s, fuera de su tramo ${tramo} (${t.desde.toFixed(3)}–${t.hasta.toFixed(3)} s de la base)`, siguiente, 2);
+			throw fallo(que, `"${p.t}" (i=${p.i}) начинается в ${p.d} с, вне своего отрезка ${tramo} (${t.desde.toFixed(3)}–${t.hasta.toFixed(3)} с базы)`, siguiente, 2);
 		}
-		if (anterior && tramo < anterior.tramo) throw fallo(que, `"${p.t}" (i=${p.i}) va en el tramo ${tramo}, antes que la palabra anterior (tramo ${anterior.tramo})`, siguiente, 2);
+		if (anterior && tramo < anterior.tramo) throw fallo(que, `"${p.t}" (i=${p.i}) в отрезке ${tramo}, раньше предыдущего слова (отрезок ${anterior.tramo})`, siguiente, 2);
 		palabras.push({i: p.i, t: p.t, d: p.d, h: Math.max(p.h, p.d), tramo});
 	});
 	return palabras;
@@ -924,8 +924,8 @@ const esNA = (v: unknown): boolean => v === 'N/A' || v === null;
  * ignoran. Un valor fuera de rango → código 2.
  */
 export function leerMiniEstilo(ruta: string): MiniEstilo {
-	const datos = leerJson(ruta, 'leer el mini-estilo', `revisa la ruta de --estilo (${USO})`);
-	if (typeof datos !== 'object' || datos === null) throw fallo('leer el mini-estilo', `${ruta} no es un objeto JSON`, 'revisa el archivo', 2);
+	const datos = leerJson(ruta, 'прочитать мини-стиль', `проверьте путь в --estilo (${USO})`);
+	if (typeof datos !== 'object' || datos === null) throw fallo('прочитать мини-стиль', `${ruta} — не JSON-объект`, 'проверьте файл', 2);
 	const raizJson = datos as Record<string, unknown>;
 	const llaveSeccion = ['subtitulos', 'resumen'].find((k) => typeof raizJson[k] === 'object' && raizJson[k] !== null);
 	const seccion = llaveSeccion ? raizJson[llaveSeccion] : datos;
@@ -936,7 +936,7 @@ export function leerMiniEstilo(ruta: string): MiniEstilo {
 	const donde = (rutaCampo: string): string => `${nombre}: ${enJson(rutaCampo)}`;
 	const r: MiniEstilo = {estilo: {}, parametros: {}, origen: {}, na: []};
 	const fuera = (campo: string, ruta: string, valor: unknown, rango: string) =>
-		fallo('leer el mini-estilo', `${nombre} trae ${enJson(ruta)} = ${JSON.stringify(valor)} para ${campo}, fuera de ${rango}`, 'corrige el mini-estilo o vuelve a correr medir.ts', 2);
+		fallo('прочитать мини-стиль', `в ${nombre} ${enJson(ruta)} = ${JSON.stringify(valor)} для ${campo}, вне ${rango}`, 'исправьте мини-стиль или снова запустите medir.ts', 2);
 
 	for (const n of NUMEROS) {
 		for (const rutaCampo of n.rutas) {
@@ -1092,9 +1092,9 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	let origenKeep = keep ? `${NOMBRE_ENTRADA}: keep` : '';
 	const rutaCortes = join(dir, 'cortes.json');
 	if (!keep && existsSync(rutaCortes)) {
-		const cortes = leerJson(rutaCortes, 'leer los cortes', 'revisa cortes.json') as {keep?: unknown};
+		const cortes = leerJson(rutaCortes, 'прочитать нарезку', 'проверьте cortes.json') as {keep?: unknown};
 		const r = z.array(TramoEntrada).min(1).safeParse(cortes?.keep);
-		if (!r.success) throw fallo('leer los cortes', `cortes.json no trae "keep": [{desde, hasta}] (${problemaZod(r.error)})`, `revisa ${rutaCortes}`, 2);
+		if (!r.success) throw fallo('прочитать нарезку', `в cortes.json нет "keep": [{desde, hasta}] (${problemaZod(r.error)})`, `проверьте ${rutaCortes}`, 2);
 		keep = r.data.map(({desde, hasta}) => ({desde, hasta}));
 		origenKeep = 'cortes.json';
 		entradas.push(await hashearArchivo(rutaCortes));
@@ -1107,9 +1107,9 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	const velocidadBase = etapaBase?.parametros?.velocidad ?? 1;
 	if (etapaBase && (!esVelocidadValida(velocidadBase) || Math.abs(velocidadBase - velocidad) > 1e-9)) {
 		throw fallo(
-			'agrupar los subtítulos',
-			`la base del manifest se hizo a ×${String(velocidadBase)} y ${NOMBRE_ENTRADA} va a ×${velocidad}: los subtítulos no caerían con la voz`,
-			`vuelve a correr npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json (toma la velocidad de cortes.json)`,
+			'сгруппировать субтитры',
+			`база в manifest сделана на ×${String(velocidadBase)}, а ${NOMBRE_ENTRADA} — на ×${velocidad}: субтитры разойдутся с голосом`,
+			`снова запустите npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json (скорость берётся из cortes.json)`,
 			2,
 		);
 	}
@@ -1137,7 +1137,7 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	const parcial: EstiloSubtituloParcial = {...(mini?.estilo ?? {})};
 	const origen: Record<string, string> = {...(mini?.origen ?? {})};
 	if (opciones.fuente !== undefined) {
-		if (!esIdFuente(opciones.fuente)) throw fallo('leer los argumentos', `no conozco la fuente "${opciones.fuente}"`, `usa una de: ${IDS_FUENTE.join(', ')}`, 2);
+		if (!esIdFuente(opciones.fuente)) throw fallo('прочитать аргументы', `неизвестный шрифт "${opciones.fuente}"`, `используйте один из: ${IDS_FUENTE.join(', ')}`, 2);
 		parcial.fuente = opciones.fuente;
 		origen.fuente = '--fuente';
 	}
@@ -1279,7 +1279,7 @@ export function resumenTexto(r: ResultadoSubtitulos): string {
 function enteroDeArgumento(nombre: string, valor: string | undefined): number | undefined {
 	if (valor === undefined) return undefined;
 	const n = Number(valor);
-	if (valor.trim() === '' || !Number.isInteger(n)) throw fallo('leer los argumentos', `${nombre} tiene que ser un número entero (llegó "${valor}")`, `usa ${USO}`, 2);
+	if (valor.trim() === '' || !Number.isInteger(n)) throw fallo('прочитать аргументы', `${nombre} должен быть целым числом (получено "${valor}")`, `используйте ${USO}`, 2);
 	return n;
 }
 
@@ -1303,33 +1303,33 @@ async function main(): Promise<void> {
 	} catch (error) {
 		const mensaje = error instanceof Error ? error.message : String(error);
 		const desconocida = /Unknown option '([^']+)'/.exec(mensaje);
-		throw fallo('leer los argumentos', desconocida ? `no conozco la opción ${desconocida[1]}` : 'los argumentos no tienen la forma esperada', `usa ${USO}`, 2, mensaje);
+		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {
-		throw fallo('armar los subtítulos', posicionales.length === 0 ? 'falta el slug del proyecto' : 'me pasaste más de un slug', `usa ${USO}`, 2);
+		throw fallo('собрать субтитры', posicionales.length === 0 ? 'не указан slug проекта' : 'указано больше одного slug', `используйте ${USO}`, 2);
 	}
 	const resaltar = valores.resaltar
 		? valores.resaltar.split(',').map((x) => {
 				const n = Number(x.trim());
-				if (x.trim() === '' || !Number.isInteger(n) || n < 0) throw fallo('leer los argumentos', `--resaltar lleva índices de palabra separados por coma (llegó "${x}")`, `usa ${USO}`, 2);
+				if (x.trim() === '' || !Number.isInteger(n) || n < 0) throw fallo('прочитать аргументы', `--resaltar принимает индексы слов через запятую (получено "${x}")`, `используйте ${USO}`, 2);
 				return n;
 			})
 		: [];
 	const adelanto = enteroDeArgumento('--adelanto-cuadros', valores['adelanto-cuadros']);
-	if (adelanto !== undefined && (adelanto < 0 || adelanto > 6)) throw fallo('leer los argumentos', '--adelanto-cuadros va de 0 a 6', `usa ${USO}`, 2);
+	if (adelanto !== undefined && (adelanto < 0 || adelanto > 6)) throw fallo('прочитать аргументы', '--adelanto-cuadros — от 0 до 6', `используйте ${USO}`, 2);
 	const minPalabras = enteroDeArgumento('--min-palabras', valores['min-palabras']);
 	const maxPalabras = enteroDeArgumento('--max-palabras', valores['max-palabras']);
 	for (const [nombre, n] of [['--min-palabras', minPalabras], ['--max-palabras', maxPalabras]] as const) {
-		if (n !== undefined && (n < 1 || n > 3)) throw fallo('leer los argumentos', `${nombre} va de 1 a 3`, `usa ${USO}`, 2);
+		if (n !== undefined && (n < 1 || n > 3)) throw fallo('прочитать аргументы', `${nombre} — от 1 до 3`, `используйте ${USO}`, 2);
 	}
 	let escalaMin: number | undefined;
 	if (valores['escala-min'] !== undefined) {
 		escalaMin = Number(valores['escala-min']);
-		if (valores['escala-min'].trim() === '' || !(escalaMin >= 0.5 && escalaMin <= 1)) throw fallo('leer los argumentos', `--escala-min va de 0.5 a 1 (llegó "${valores['escala-min']}")`, `usa ${USO}`, 2);
+		if (valores['escala-min'].trim() === '' || !(escalaMin >= 0.5 && escalaMin <= 1)) throw fallo('прочитать аргументы', `--escala-min — от 0.5 до 1 (получено "${valores['escala-min']}")`, `используйте ${USO}`, 2);
 	}
 	const r = await generarSubtitulos({slug: posicionales[0], estilo: valores.estilo, fuente: valores.fuente, resaltar, adelantoCuadros: adelanto, minPalabras, maxPalabras, escalaMin});
 	console.log(resumenTexto(r));

@@ -31,10 +31,10 @@ const datos: DatosReporte = {
 };
 
 describe('i18n', () => {
-	it('sin creador.json habla en español', () => {
+	it('sin creador.json habla ruso (idioma por defecto)', () => {
 		const dir = mkdtempSync(join(tmpdir(), 'i18n-'));
 		try {
-			expect(idioma(dir)).toBe('es');
+			expect(idioma(dir)).toBe('ru');
 		} finally {
 			rmSync(dir, {recursive: true, force: true});
 		}
@@ -76,7 +76,8 @@ describe('i18n', () => {
 		}
 	});
 
-	it('español por defecto: mismas frases de siempre', () => {
+	it('en español: mismas frases de siempre', () => {
+		fijarIdioma('es');
 		expect(fraseReglas(reglas)).toBe('cumple 1 de 2 reglas (1 N/A)');
 		expect(fraseConteo(contarChecks(checks))).toBe('cumple 1 de 1 checks (1 N/A)');
 		expect(fallo('leer x', 'no existe', 'revisa la ruta', 2).message).toBe('No pude leer x: no existe. Siguiente paso: revisa la ruta.');

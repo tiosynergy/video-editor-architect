@@ -654,7 +654,7 @@ describe('cortes.ts: etapa completa sobre un proyecto de prueba', () => {
 		const ruta = join(raiz, 'agregada.txt');
 		writeFileSync(ruta, 'Primero abre Claude. Vas a hacer un nuevo folder bonito.');
 		await expect(ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta})).rejects.toSatisfy(
-			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('«bonito.»') && /Siguiente paso:/.test(e.message),
+			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('«bonito.»') && /Следующий шаг:/.test(e.message),
 		);
 	});
 

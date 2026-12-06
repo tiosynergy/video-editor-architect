@@ -69,12 +69,12 @@ async function main(): Promise<void> {
 		},
 	});
 	const [slugCrudo, ...entradas] = positionals;
-	if (!slugCrudo) throw fallo('procesar los inserts', 'falta el slug del proyecto', `usa ${USO}`, 2);
+	if (!slugCrudo) throw fallo('обработать вставки', 'не указан slug проекта', `используйте ${USO}`, 2);
 	const slug = validarSlug(slugCrudo);
 	const dir = dirInserts(slug);
 
 	if (values.aprobar !== undefined) {
-		console.log('Ojo: --aprobar es tuyo (del creador); Claude no lo corre por su cuenta.');
+		console.log('Внимание: --aprobar — ваш флаг (автора); Claude не запускает его сам.');
 		const meta = aprobarInsert(dir, values.aprobar);
 		console.log(`${meta.id}: ${meta.revision.estado} — ${meta.revision.motivo}.`);
 		return;
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
 
 	if (values.escanear) {
 		const metas = await escanearPendientes({slug, todas: values.todas});
-		if (metas.length === 0) console.log('No hay capturas pendientes de escanear.');
+		if (metas.length === 0) console.log('Нет скриншотов, ожидающих сканирования.');
 		for (const m of metas) {
 			console.log(lineaDeInsert(m, estadoInsert(dir, m)));
 			for (const l of avisosDe(m)) console.log(l);
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
 	if (entradas.length === 0) {
 		const metas = listarMetas(dir);
 		if (metas.length === 0) {
-			console.log(`proyectos/${slug}/inserts/ no tiene inserts todavía. Usa ${USO}`);
+			console.log(`в proyectos/${slug}/inserts/ пока нет вставок. Используйте ${USO}`);
 			return;
 		}
 		for (const m of metas) {
@@ -115,9 +115,9 @@ async function main(): Promise<void> {
 	}
 	const nuevos = resultados.filter((r) => !r.reutilizado).length;
 	console.log(
-		`Listo: ${resultados.length} insert(s) en ${relative(RAIZ, dir)}/ (${nuevos} nuevo(s), ${resultados.length - nuevos} ya estaban).` +
-			(bloqueadas ? ` ${bloqueadas} captura(s) BLOQUEADA(s) hasta que las revises.` : '') +
-			(sinEscanear ? ` ${sinEscanear} captura(s) sin escanear (no entran a la edición hasta pasar por el OCR).` : ''),
+		`Готово: вставок ${resultados.length} в ${relative(RAIZ, dir)}/ (новых ${nuevos}, уже были ${resultados.length - nuevos}).` +
+			(bloqueadas ? ` Скриншотов ЗАБЛОКИРОВАНО до вашей проверки: ${bloqueadas}.` : '') +
+			(sinEscanear ? ` Скриншотов без сканирования: ${sinEscanear} (в монтаж не попадут, пока не пройдут OCR).` : ''),
 	);
 }
 

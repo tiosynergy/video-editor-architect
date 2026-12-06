@@ -97,11 +97,11 @@ type Corpus = {dueno: {username: string; id: string}; ranking: {mediana_puntaje:
 type Muestra = {reels: Array<{grupo: 'top' | 'recientes' | 'resto'; shortCode: string; mp4: string | null}>; excluidos_pares?: string[]};
 
 function leerJson<T>(ruta: string, que: string, siguiente: string): T {
-	if (!existsSync(ruta)) throw fallo(que, `no existe ${relative(RAIZ, ruta)}`, siguiente, 2);
+	if (!existsSync(ruta)) throw fallo(que, `нет файла ${relative(RAIZ, ruta)}`, siguiente, 2);
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8')) as T;
 	} catch (error) {
-		throw fallo(que, `${relative(RAIZ, ruta)} no es JSON válido`, siguiente, 2, error);
+		throw fallo(que, `${relative(RAIZ, ruta)} — некорректный JSON`, siguiente, 2, error);
 	}
 }
 
@@ -188,8 +188,8 @@ export function medidosAntes(dir = DIR_REFERENCIAS, rutaMini = RUTA_MINI_ESTILO)
 }
 
 export function leerConjunto(op: {reels?: string[]} = {}): {reels: ReelConjunto[]; avisos: string[]; corpus: Corpus; muestra: Muestra} {
-	const corpus = leerJson<Corpus>(RUTA_CORPUS, 'leer el corpus', 'corre herramientas/estilo/corpus.ts');
-	const muestra = leerJson<Muestra>(RUTA_MUESTRA, 'leer la muestra', 'corre herramientas/estilo/corpus.ts --muestra');
+	const corpus = leerJson<Corpus>(RUTA_CORPUS, 'прочитать корпус', 'запустите herramientas/estilo/corpus.ts');
+	const muestra = leerJson<Muestra>(RUTA_MUESTRA, 'прочитать выборку', 'запустите herramientas/estilo/corpus.ts --muestra');
 	const pares = paresDePrueba(RUTA_PARES, muestra);
 	const {reels, avisos} = armarConjunto(corpus, muestra, medidosAntes(), pares);
 	if (!op.reels?.length) return {reels, avisos, corpus, muestra};
@@ -611,7 +611,7 @@ function cuantilSimple(v: number[], p: number): number | null {
 
 function decodificarMono(mp4: string, fs: number): Float32Array {
 	const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', mp4, '-vn', '-ac', '1', '-ar', String(fs), '-f', 'f32le', '-'], {maxBuffer: 1 << 30});
-	if (r.status !== 0 || !r.stdout) throw fallo(`leer el audio de ${basename(mp4)}`, `ffmpeg terminó con ${r.status}`, 'revisa que el reel traiga audio', 1, String(r.stderr));
+	if (r.status !== 0 || !r.stdout) throw fallo(`прочитать аудио ${basename(mp4)}`, `ffmpeg завершился с ${r.status}`, 'проверьте, что в рилсе есть звук', 1, String(r.stderr));
 	const b = r.stdout as Buffer;
 	return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 }
@@ -624,7 +624,7 @@ export async function medirNivelSfx(r: ReelConjunto): Promise<unknown> {
 	const ov = leerSiExiste<{eventos: EventoOverlay[]}>(join(d, 'overlays.json'));
 	const on = leerSiExiste<{onsets: Array<{t: number}>; lateral?: {usado: boolean; nota: string}; canales?: number}>(join(d, 'onsets.json'));
 	const tr = leerSiExiste<{palabras: PalabraT[]}>(join(d, 'transcripcion.json'));
-	if (!ov || !on) throw fallo(`medir el nivel de los SFX de ${r.shortCode}`, 'faltan overlays.json u onsets.json', 'corre antes la etapa overlays', 2);
+	if (!ov || !on) throw fallo(`измерить громкость SFX в ${r.shortCode}`, 'нет overlays.json или onsets.json', 'сначала запустите этап overlays', 2);
 	const {medirSonoridad} = await import('../lib/sfx.ts');
 	const son = medirSonoridad(r.mp4, 0);
 	const bloques = son.m as BloqueM[];
@@ -793,7 +793,7 @@ async function medirReel(r: ReelConjunto, op: OpcionesCorrida): Promise<ResumenR
 	const resumen: ResumenReel = {shortCode: r.shortCode, etapas: {}, segundos: 0, fallos: []};
 	if (!r.mp4 || !existsSync(r.mp4)) {
 		resumen.fallos.push(`no existe el mp4 (${r.mp4 || 'sin ruta en el corpus'})`);
-		op.avisar(`  ✗ ${r.shortCode}: no existe el mp4 (${r.mp4 || 'sin ruta'})`);
+		op.avisar(`  ✗ ${r.shortCode}: mp4 не существует (${r.mp4 || 'нет пути'})`);
 		return resumen;
 	}
 	const man = leerManifestReel(r.shortCode, firmaMp4(r.mp4));
@@ -852,30 +852,30 @@ async function main(): Promise<void> {
 			},
 		}).values;
 	} catch (error) {
-		throw fallo('leer los argumentos', error instanceof Error ? error.message.split('\n')[0] : 'no tienen la forma esperada', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', error instanceof Error ? error.message.split('\n')[0] : 'они не в ожидаемом виде', `используйте ${USO}`, 2);
 	}
 	const reelsPedidos = typeof v.reels === 'string' ? v.reels.split(',').map((s) => s.trim()).filter(Boolean) : [];
-	if (!v.muestra && !reelsPedidos.length && !v['solo-agregar']) throw fallo('saber qué medir', 'no pediste --muestra, --reels ni --solo-agregar', `usa ${USO}`, 2);
+	if (!v.muestra && !reelsPedidos.length && !v['solo-agregar']) throw fallo('понять, что измерять', 'вы не указали --muestra, --reels или --solo-agregar', `используйте ${USO}`, 2);
 	const paralelo = Number(v.paralelo);
-	if (!Number.isInteger(paralelo) || paralelo < 1 || paralelo > 6) throw fallo('leer --paralelo', `"${v.paralelo}" no es un entero de 1 a 6`, 'usa --paralelo 2', 2);
+	if (!Number.isInteger(paralelo) || paralelo < 1 || paralelo > 6) throw fallo('прочитать --paralelo', `"${v.paralelo}" — не целое число от 1 до 6`, 'используйте --paralelo 2', 2);
 	let rehacer: OpcionesCorrida['rehacer'] = v.rehacer ? 'todo' : null;
 	if (typeof v['rehacer-etapas'] === 'string') {
 		const pedidas = v['rehacer-etapas'].split(',').map((s) => s.trim());
 		const malas = pedidas.filter((p) => !(ETAPAS as readonly string[]).includes(p));
-		if (malas.length) throw fallo('leer --rehacer-etapas', `no conozco ${malas.join(', ')}`, `usa algunas de: ${ETAPAS.join(', ')}`, 2);
+		if (malas.length) throw fallo('прочитать --rehacer-etapas', `неизвестно: ${malas.join(', ')}`, `используйте что-то из: ${ETAPAS.join(', ')}`, 2);
 		rehacer = new Set(pedidas as Etapa[]);
 	}
 	const {reels, avisos} = leerConjunto({reels: reelsPedidos});
 	for (const a of avisos) console.log(`Aviso: ${a}`);
-	if (!reels.length) throw fallo('armar el conjunto de reels', 'ninguno de los pedidos está en el corpus', 'revisa los shortCodes de --reels', 2);
+	if (!reels.length) throw fallo('собрать набор рилсов', 'ни одного из запрошенных рилсов нет в корпусе', 'проверьте shortCode в --reels', 2);
 	const t0 = performance.now();
 	let resumenes: ResumenReel[] = [];
 	if (!v['solo-agregar']) {
 		const nMuestra = reels.filter((r) => r.en_muestra).length;
-		console.log(`Midiendo ${reels.length} reels (${nMuestra} de la muestra y ${reels.length - nMuestra} medidos antes), ${paralelo} a la vez. Caché: ${relative(RAIZ, DIR_REFERENCIAS)}/<sc>/.`);
+		console.log(`Измеряю рилсов: ${reels.length} (${nMuestra} из выборки и ${reels.length - nMuestra} измеренных раньше), по ${paralelo} одновременно. Кэш: ${relative(RAIZ, DIR_REFERENCIAS)}/<sc>/.`);
 		resumenes = await enParalelo(reels, paralelo, (r) => medirReel(r, {rehacer, avisar: (m) => console.log(m)}));
 		const fallidos = resumenes.filter((x) => x.fallos.length);
-		console.log(`Medición: ${reels.length - fallidos.length} de ${reels.length} reels completos en ${((performance.now() - t0) / 60000).toFixed(1)} min.`);
+		console.log(`Измерение: ${reels.length - fallidos.length} из ${reels.length} рилсов готово за ${((performance.now() - t0) / 60000).toFixed(1)} мин.`);
 		for (const f of fallidos) console.log(`  ${f.shortCode}: ${f.fallos.join(' · ')}`);
 		escribirJsonAtomico(join(DIR_TRABAJO, 'ultima-corrida.json'), {fecha: new Date().toISOString(), reels: resumenes});
 	}
@@ -890,13 +890,13 @@ async function main(): Promise<void> {
 export async function cerrarAprendizaje(reels: ReelConjunto[], op: {hojas: boolean}): Promise<void> {
 	const t0 = performance.now();
 	const tipografia = await asegurarTipografia(reels, (m) => console.log(m));
-	console.log(`Tipografía: ${Object.entries(tipografia.capas).map(([k, v]) => {
+	console.log(`Шрифты: ${Object.entries(tipografia.capas).map(([k, v]) => {
 		const e = v?.elegida ?? v?.ranking[0];
 		return `${k} → ${e ? `${e.id} ${e.peso} (IoU ${e.parecido_p50}, n=${v?.n_muestras})` : 'N/A'}`;
 	}).join(' · ')}`);
 	const ag = await import('./agregar.ts');
 	const r = ag.agregarYEscribir();
-	console.log(`Estilo: ${r.stats.length} reels → ${r.conteo.medidas} métricas medidas, ${r.conteo.supuestos} supuestos y ${r.conteo.na} N/A. Momentos: ${r.momentos.length}.`);
+	console.log(`Стиль: рилсов ${r.stats.length} → измеренных метрик ${r.conteo.medidas}, допущений ${r.conteo.supuestos}, N/A ${r.conteo.na}. Моментов: ${r.momentos.length}.`);
 	if (op.hojas) {
 		const hojas = await armarHojas(r.stats, r.estilo, reels, (m) => console.log(m));
 		console.log(`Hojas: ${hojas.map((h) => `${h.archivo} (${Math.round(h.bytes / 1024)} KB)`).join(', ')}`);
@@ -904,7 +904,7 @@ export async function cerrarAprendizaje(reels: ReelConjunto[], op: {hojas: boole
 	}
 	const informe = ag.informeMarkdown(r.estilo, r.stats, ag.datosInforme(r.estilo, r.stats, reels));
 	escribirTexto(ag.RUTA_INFORME, informe);
-	console.log(`Listo en ${((performance.now() - t0) / 1000).toFixed(0)} s: estilo/estilo.json, estilo/momentos.jsonl, estilo/informe.md${op.hojas ? ' y estilo/informe/*.jpg' : ''}.`);
+	console.log(`Готово за ${((performance.now() - t0) / 1000).toFixed(0)} с: estilo/estilo.json, estilo/momentos.jsonl, estilo/informe.md${op.hojas ? ' и estilo/informe/*.jpg' : ''}.`);
 }
 
 function escribirTexto(ruta: string, texto: string): void {
@@ -1157,7 +1157,7 @@ export async function asegurarTipografia(reels: readonly ReelConjunto[], avisar:
 	const huella = entradas.digest('hex');
 	const previa = leerSiExiste<import('./agregar.ts').Tipografia & {entradas?: string}>(RUTA_TIPOGRAFIA);
 	if (previa?.entradas === huella) return previa;
-	avisar(`Comparando tipografías en ${elegidos.length} reels recientes…`);
+	avisar(`Сравниваю шрифты в ${elegidos.length} недавних рилсах…`);
 	const {extraerCuadros} = await import('./medir-capas.ts');
 	const {sondear} = await import('../lib/ffprobe.ts');
 	const {CANDIDATAS} = await import('../../src/estilo/fuentes.ts');
@@ -1305,7 +1305,7 @@ async function componerHoja(ruta: string, titulo: string, celdas: Celda[], colum
 	let bytes = Infinity;
 	for (const q of [5, 7, 9, 12, 16, 20, 25, 31]) {
 		const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-q:v', String(q), ruta]);
-		if (r.status !== 0) throw fallo(`armar la hoja ${basename(ruta)}`, 'ffmpeg no pudo escribir el JPG', 'revisa proyectos/_logs/fallos.log', 1, String(r.stderr));
+		if (r.status !== 0) throw fallo(`собрать лист ${basename(ruta)}`, 'ffmpeg не смог записать JPG', 'посмотрите proyectos/_logs/fallos.log', 1, String(r.stderr));
 		bytes = statSync(ruta).size;
 		if (bytes <= MAX_BYTES_HOJA) break;
 	}
@@ -1326,7 +1326,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 	const hojas: Array<{archivo: string; titulo: string; que_muestra: string; bytes: number}> = [];
 	const hacer = async (nombre: string, titulo: string, que: string, celdas: Celda[], columnas: number) => {
 		if (!celdas.length) {
-			avisar(`  hoja ${nombre}: sin ejemplos, no se arma`);
+			avisar(`  лист ${nombre}: нет примеров, пропускаю`);
 			return;
 		}
 		const ruta = join(DIR_INFORME, nombre);
@@ -1489,7 +1489,7 @@ export async function hojasVirales(reels: readonly ReelConjunto[], avisar: (m: s
 		await componerHoja(ruta, `#${r.rank} ${r.shortCode} (puntaje ${r.puntaje})`, celdas, 6);
 		rutas.push(ruta);
 	}
-	if (rutas.length) avisar(`Hojas de los virales para revisar a ojo: ${rutas.map((x) => relative(RAIZ, x)).join(', ')}`);
+	if (rutas.length) avisar(`Листы вирусных рилсов для проверки глазами: ${rutas.map((x) => relative(RAIZ, x)).join(', ')}`);
 	return rutas;
 }
 

@@ -38,7 +38,7 @@ async function capturarAsync(p: Promise<unknown>): Promise<FalloEditor> {
 	throw new Error('se esperaba un FalloEditor y no se lanzó nada');
 }
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 
 const lectura = (extra: Partial<Paso> = {}): Paso => ({accion: 'esperar', ms: 10, riesgo: 'lectura', ...extra}) as Paso;
 const guion = (pasos: Paso[], aprobado = false): Guion => validarGuion({version: 1, aprobado, pasos});
@@ -109,7 +109,7 @@ describe('candado de riesgo (criterio del plan)', () => {
 		const e = capturar(() => revisarRiesgo(paso, 4, {aprobado: false}, ['--si-gasto=100']));
 		expect(e.codigo).toBe(3);
 		expect(e.message).toMatch(FORMATO);
-		expect(e.message).toContain('paso 5');
+		expect(e.message).toContain('шаг 5');
 	});
 
 	it('con tu sí, escritura y publica pasan', () => {

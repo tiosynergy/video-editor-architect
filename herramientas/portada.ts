@@ -53,10 +53,10 @@ export function titularFueraDeCuadricula(titular: TitularMin): boolean | null {
 
 export async function hacerPortada(o: {slug: string; version: number; t?: number | null; proyectos?: string}): Promise<{portada: string; cuadricula: string; t: number; motivo: string; avisos: string[]}> {
 	const {slug, version} = o;
-	if (!esSlugValido(slug)) throw fallo('hacer la portada', `"${slug}" no es un slug válido`, REGLA_SLUG, 2);
+	if (!esSlugValido(slug)) throw fallo('сделать обложку', `"${slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const dir = join(o.proyectos ?? DIR_PROYECTOS, slug);
 	const video = [join(dir, 'salida', `final-v${version}.mp4`), join(dir, 'salida', `borrador-v${version}.mp4`)].find((r) => existsSync(r));
-	if (!video) throw fallo('hacer la portada', `no hay salida/final-v${version}.mp4 ni borrador-v${version}.mp4`, `renderiza primero: npx tsx herramientas/render.ts ${slug} --version ${version}`, 2);
+	if (!video) throw fallo('сделать обложку', `нет ни salida/final-v${version}.mp4, ни borrador-v${version}.mp4`, `сначала отрендерьте: npx tsx herramientas/render.ts ${slug} --version ${version}`, 2);
 	const rutaEd = join(dir, `edicion-v${version}.json`);
 	let titular: TitularMin = null;
 	let duracion = Infinity;
@@ -66,7 +66,7 @@ export async function hacerPortada(o: {slug: string; version: number; t?: number
 			titular = ed.titular ?? null;
 			duracion = ed.duracion_s ?? ed.base?.duracion_s ?? Infinity;
 		} catch {
-			throw fallo('hacer la portada', `edicion-v${version}.json no es JSON válido`, 'corrígela', 2);
+			throw fallo('сделать обложку', `edicion-v${version}.json — некорректный JSON`, 'исправьте его', 2);
 		}
 	}
 	const rutaCara = join(dir, 'cara.json');
@@ -75,7 +75,7 @@ export async function hacerPortada(o: {slug: string; version: number; t?: number
 	const {t, motivo} = elegirMomento({titular, cara, duracion: Number.isFinite(duracion) ? duracion : 3600, t: o.t});
 	const portada = join(dir, 'salida', `portada-v${version}.jpg`);
 	const cuadricula = join(dir, 'salida', `portada-v${version}-cuadricula.jpg`);
-	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t), '-i', video, '-frames:v', '1', '-vf', 'scale=1080:1920:flags=lanczos', '-q:v', '2', portada], {que: 'sacar la portada'});
+	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t), '-i', video, '-frames:v', '1', '-vf', 'scale=1080:1920:flags=lanczos', '-q:v', '2', portada], {que: 'сделать обложку'});
 	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', portada, '-vf', `crop=1080:1440:0:${CUADRICULA.y0}`, '-q:v', '2', cuadricula], {que: 'recortar la vista de cuadrícula'});
 	const avisos: string[] = [];
 	if (titularFueraDeCuadricula(titular)) avisos.push(`el titular se sale del recorte 3:4 de la cuadrícula (y ${CUADRICULA.y0}–${CUADRICULA.y1}): en tu perfil se verá cortado; súbelo o bájalo hacia el centro o elige otro cuadro con --t`);
@@ -86,11 +86,11 @@ async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {version: {type: 'string'}, t: {type: 'string'}}});
 	const slug = positionals[0];
 	const version = Number(values.version);
-	if (!slug || !Number.isInteger(version) || version < 1) throw fallo('hacer la portada', 'faltan el slug o --version', `usa ${USO}`, 2);
+	if (!slug || !Number.isInteger(version) || version < 1) throw fallo('сделать обложку', 'не указан slug или --version', `используйте ${USO}`, 2);
 	const t = values.t === undefined ? null : Number(values.t);
-	if (t !== null && !Number.isFinite(t)) throw fallo('hacer la portada', '--t no es un número', `usa ${USO}`, 2);
+	if (t !== null && !Number.isFinite(t)) throw fallo('сделать обложку', '--t — не число', `используйте ${USO}`, 2);
 	const r = await hacerPortada({slug, version, t});
-	console.log(`Portada en ${r.t} s (${r.motivo}): ${relative(RAIZ, r.portada)} · cuadrícula 3:4: ${relative(RAIZ, r.cuadricula)}`);
+	console.log(`Обложка на ${r.t} с (${r.motivo}): ${relative(RAIZ, r.portada)} · сетка 3:4: ${relative(RAIZ, r.cuadricula)}`);
 	for (const a of r.avisos) console.log(`  aviso: ${a}`);
 }
 

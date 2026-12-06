@@ -110,7 +110,7 @@ function leerJson(ruta: string, que: string, siguiente: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${relative(RAIZ, ruta)} no es JSON válido`, siguiente, 2, error);
+		throw fallo(que, `${relative(RAIZ, ruta)} — некорректный JSON`, siguiente, 2, error);
 	}
 }
 
@@ -206,24 +206,24 @@ export type ResultadoDirector = {plan: Plan; direccion: Record<string, unknown>;
 export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: boolean; forzar?: boolean; proyectos?: string; escribir?: boolean}): Promise<ResultadoDirector> {
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const slug = op.slug;
-	if (!esSlugValido(slug)) throw fallo('dirigir', `"${slug}" no es un slug válido`, `usa ${REGLA_SLUG}`, 2);
+	if (!esSlugValido(slug)) throw fallo('dirigir', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 	const dir = join(proyectos, slug);
-	if (!existsSync(dir)) throw fallo('dirigir', `no existe proyectos/${slug}`, 'revisa el slug', 2);
+	if (!existsSync(dir)) throw fallo('dirigir', `нет папки proyectos/${slug}`, 'проверьте slug', 2);
 	const semilla = op.semilla ?? slug;
 	const avisos: string[] = [];
 
 	// Transcript sobre la base cortada.
 	const rutaTb = join(dir, 'transcripcion-base.json');
-	if (!existsSync(rutaTb)) throw fallo('dirigir', `falta proyectos/${slug}/transcripcion-base.json`, `corre primero npx tsx herramientas/cortes.ts ${slug} (y aprueba el texto)`, 2);
-	const tb = leerJson(rutaTb, 'leer la transcripción', `vuelve a correr cortes.ts ${slug}`) as {palabras?: Palabra[]; duracion_base_s?: number};
+	if (!existsSync(rutaTb)) throw fallo('dirigir', `нет proyectos/${slug}/transcripcion-base.json`, `сначала запустите npx tsx herramientas/cortes.ts ${slug} (и утвердите текст)`, 2);
+	const tb = leerJson(rutaTb, 'прочитать транскрипцию', `vuelve a correr cortes.ts ${slug}`) as {palabras?: Palabra[]; duracion_base_s?: number};
 	const palabras = (tb.palabras ?? []).filter((p) => typeof p.t === 'string' && Number.isFinite(p.d) && Number.isFinite(p.h));
-	if (palabras.length === 0) throw fallo('dirigir', 'la transcripción no trae palabras', `vuelve a correr cortes.ts ${slug}`, 2);
+	if (palabras.length === 0) throw fallo('dirigir', 'в транскрипции нет слов', `снова запустите cortes.ts ${slug}`, 2);
 
 	// Duración: la de la base verificada (como armar-edl) o la de la transcripción.
 	let duracion = typeof tb.duracion_base_s === 'number' ? tb.duracion_base_s : palabras.at(-1)!.h;
 	const rutaManifest = join(dir, 'manifest.json');
 	if (existsSync(rutaManifest)) {
-		const m = leerJson(rutaManifest, 'leer el manifest', `vuelve a correr base.ts ${slug}`) as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
+		const m = leerJson(rutaManifest, 'прочитать manifest', `vuelve a correr base.ts ${slug}`) as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
 		const cuadros = m.etapas?.base?.verificacion?.cuadros;
 		if (typeof cuadros === 'number' && cuadros > 0) duracion = Math.round((cuadros / 30) * 1e6) / 1e6;
 	}
@@ -240,7 +240,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	const rutaSubs = join(dir, 'subtitulos.json');
 	let franja = franjaDeEstilo(estilo);
 	if (existsSync(rutaSubs)) {
-		const subs = leerJson(rutaSubs, 'leer los subtítulos', `vuelve a correr subtitulos.ts ${slug}`) as {subtitulos?: Array<{id: string; desde: number; hasta: number; palabras: Array<{i: number; t: string; d: number; h: number}>; caja?: {x: number; y: number}}>; estilo?: Record<string, unknown>};
+		const subs = leerJson(rutaSubs, 'прочитать субтитры', `vuelve a correr subtitulos.ts ${slug}`) as {subtitulos?: Array<{id: string; desde: number; hasta: number; palabras: Array<{i: number; t: string; d: number; h: number}>; caja?: {x: number; y: number}}>; estilo?: Record<string, unknown>};
 		franja = franjaDeEdicion((subs.subtitulos ?? []) as never, {subtitulos: subs.estilo} as never, estilo.franja.margen.valor) ?? franja;
 	} else avisos.push(`no hay subtitulos.json: uso la franja de subtítulos del estilo (${franja.y0}–${franja.y1})`);
 	// Estilos medidos de cada capa (estilo/estilo.json → config): el layout mide las cajas con las MISMAS fuentes y
@@ -251,13 +251,13 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	const catalogos = leerCatalogosStickers();
 	avisos.push(...catalogos.avisos);
 	const rutaVoc = join(RAIZ, 'biblioteca', 'vocabulario.json');
-	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'leer el vocabulario', 'revisa biblioteca/vocabulario.json') as {terminos?: unknown}).terminos as string[] | undefined) ?? []).filter((x) => typeof x === 'string') : [];
+	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'прочитать словарь', 'проверьте biblioteca/vocabulario.json') as {terminos?: unknown}).terminos as string[] | undefined) ?? []).filter((x) => typeof x === 'string') : [];
 
 	let notas: Notas | null = null;
 	const rutaNotas = join(dir, 'notas-director.json');
 	if (existsSync(rutaNotas)) {
-		const l = leerNotas(leerJson(rutaNotas, 'leer notas-director.json', 'corrige el JSON de las notas'));
-		if (!l.notas) throw fallo('leer notas-director.json', l.problemas.join('; '), 'corrige las notas (ver la forma en herramientas/lib/director/plan.ts → NotasEsquema)', 2, l.problemas);
+		const l = leerNotas(leerJson(rutaNotas, 'прочитать notas-director.json', 'corrige el JSON de las notas'));
+		if (!l.notas) throw fallo('прочитать notas-director.json', l.problemas.join('; '), 'исправьте заметки (форма описана в herramientas/lib/director/plan.ts → NotasEsquema)', 2, l.problemas);
 		notas = l.notas;
 		avisos.push(...l.avisos);
 	}
@@ -359,7 +359,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	let validacion: ResultadoValidacion | null = null;
 	if (op.escribir !== false) {
 		if (editadaAMano(rutaJson) && !op.forzar) {
-			throw fallo('escribir direccion.json', `proyectos/${slug}/direccion.json se editó a mano (su huella no cuadra)`, 'pasa esas decisiones a notas-director.json (mandan sobre el borrador) o corre con --forzar para pisarlo', 2);
+			throw fallo('записать direccion.json', `proyectos/${slug}/direccion.json отредактирован вручную (его отпечаток не совпадает)`, 'перенесите эти решения в notas-director.json (они главнее черновика) или запустите с --forzar, чтобы перезаписать его', 2);
 		}
 		writeFileSync(rutaJson, `${JSON.stringify(direccion, null, '\t')}\n`);
 		// La edición que armaría armar-edl.ts, validada (sin escribir ninguna edicion-vN.json).
@@ -400,29 +400,29 @@ async function main(): Promise<void> {
 		}));
 	} catch (error) {
 		const m = error instanceof Error ? /Unknown option '([^']+)'/.exec(error.message) : null;
-		throw fallo('leer los argumentos', m ? `no conozco la opción ${m[1]}` : 'los argumentos no tienen la forma esperada', `usa ${USO}`, 2, error);
+		throw fallo('прочитать аргументы', m ? `неизвестная опция ${m[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, error);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	const slug = posicionales[0];
-	if (!slug) throw fallo('dirigir', 'falta el slug', `usa ${USO}`, 2);
+	if (!slug) throw fallo('dirigir', 'не указан slug', `используйте ${USO}`, 2);
 	const r = await dirigir({slug, semilla: valores.semilla, sinSfx: valores['sin-sfx'], forzar: valores.forzar});
 	if (valores.json) {
 		console.log(JSON.stringify({direccion: r.direccion, validacion: r.validacion && {reglas: r.validacion.reglas, hallazgos: r.validacion.hallazgos}}, null, '\t'));
 	} else {
 		const p = r.plan;
-		console.log(`Dirección de ${slug}: ${p.ritmo.tarjetas} tarjetas (${p.ritmo.tarjetas_por_min}/min) · ${p.ritmo.stickers} stickers (${p.ritmo.stickers_por_min}/min) · ${p.ritmo.inserts} inserts · titular ${p.titular ? `«${p.titular.texto.replace('\n', ' / ')}»${p.titularInfo.borrador ? ' (borrador)' : ''}` : 'ninguno'}.`);
-		if (p.cerca.activo) console.log(`  Modo de cerca: tu cara mide ${p.cerca.alto_cara_p50} px (p90 de tus reels: ${p.cerca.umbral}) · ${p.cerca.demos.length} demo(s) propuesta(s) en momentos de acción.`);
-		console.log(`  ${relative(RAIZ, r.rutaJson)} y ${relative(RAIZ, r.rutaMd)}`);
+		console.log(`Режиссура ${slug}: карточек ${p.ritmo.tarjetas} (${p.ritmo.tarjetas_por_min}/мин) · стикеров ${p.ritmo.stickers} (${p.ritmo.stickers_por_min}/мин) · вставок ${p.ritmo.inserts} · заголовок ${p.titular ? `«${p.titular.texto.replace('\n', ' / ')}»${p.titularInfo.borrador ? ' (черновик)' : ''}` : 'нет'}.`);
+		if (p.cerca.activo) console.log(`  Крупный план: ваше лицо ${p.cerca.alto_cara_p50} px (p90 ваших рилсов: ${p.cerca.umbral}) · предложено демо: ${p.cerca.demos.length} в моменты действия.`);
+		console.log(`  ${relative(RAIZ, r.rutaJson)} и ${relative(RAIZ, r.rutaMd)}`);
 		if (r.validacion) {
 			console.log(`  validar.ts: ${fraseReglas(r.validacion.reglas)}`);
 			for (const h of r.validacion.hallazgos) console.log(`  - [${h.numero ?? h.regla}] ${h.donde}: ${h.detalle}`);
 		}
 	}
 	if (r.validacion && r.validacion.hallazgos.length > 0) {
-		throw fallo('dejar lista la dirección', `la edición que armaría armar-edl.ts no pasa validar.ts (${r.validacion.hallazgos.length} FAIL)`, `revisa proyectos/${slug}/direccion.md y corrige notas-director.json`, 2);
+		throw fallo('подготовить режиссуру', `монтаж, который собрал бы armar-edl.ts, не проходит validar.ts (FAIL: ${r.validacion.hallazgos.length})`, `посмотрите proyectos/${slug}/direccion.md и исправьте notas-director.json`, 2);
 	}
 }
 

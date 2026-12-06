@@ -205,7 +205,7 @@ export function asegurarOcr(): void {
 	const c = comandoOcr();
 	const falta = faltaParaVision(c, existsSync);
 	if (falta) {
-		throw fallo('leer texto con el OCR', `no existe ${falta === c.programa && c.motor === 'python' ? 'el Python del .venv' : c.nombre}`, c.comoInstalar, 2);
+		throw fallo('прочитать текст через OCR', `нет ${falta === c.programa && c.motor === 'python' ? 'Python из .venv' : c.nombre}`, c.comoInstalar, 2);
 	}
 }
 
@@ -216,7 +216,7 @@ export function asegurarOcr(): void {
 export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 	asegurarOcr();
 	if (!existsSync(op.video)) {
-		throw fallo(`leer ${basename(op.video)}`, `no existe ${op.video}`, 'revisa la ruta', 2);
+		throw fallo(`прочитать ${basename(op.video)}`, `нет файла ${op.video}`, 'проверьте путь', 2);
 	}
 	const recorte = recortePar(op.recorte ?? {x: 0, y: 0, w: op.ancho, h: op.alto}, op.ancho, op.alto);
 	const lista = cuadrosDeSeleccion(op.seleccion, op.totalCuadros);
@@ -245,7 +245,7 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 	if (op.cpu) argsOcr.push('--cpu');
 
 	const bytesCuadro = recorte.w * recorte.h * 4;
-	const que = `leer el texto de ${basename(op.video)}`;
+	const que = `прочитать текст в ${basename(op.video)}`;
 	// Qué cuadro nativo es el k-ésimo que entrega ffmpeg y si va a Vision.
 	const quiero = new Set(lista);
 	const nDeSalida = (k: number) => (op.seleccion.tipo === 'paso' ? lista[k] : lista[0] + k);
@@ -281,12 +281,12 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 		ff.on('error', (e: NodeJS.ErrnoException) =>
 			abortar(
 				e.code === 'ENOENT'
-					? fallo(que, 'no encuentro ffmpeg en el PATH', `instala ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)
-					: fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e),
+					? fallo(que, 'ffmpeg не найден в PATH', `установите ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)
+					: fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e),
 			),
 		);
 		oc.on('error', (e: NodeJS.ErrnoException) =>
-			abortar(fallo(que, `no pude arrancar ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)),
+			abortar(fallo(que, `не удалось запустить ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)),
 		);
 		// Si ocr muere antes de tiempo, escribir en su stdin da EPIPE: lo reporta su propio cierre.
 		oc.stdin.on('error', () => {});
@@ -324,7 +324,7 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 			try {
 				lineas.push(parsearLineaOcr(linea));
 			} catch (error) {
-				abortar(fallo(que, `${motor.nombre} devolvió una línea que no es JSON válido`, motor.comoInstalar, 1, {error: String(error), linea: linea.slice(0, 500)}));
+				abortar(fallo(que, `${motor.nombre} вернул строку, которая не является корректным JSON`, motor.comoInstalar, 1, {error: String(error), linea: linea.slice(0, 500)}));
 			}
 		});
 
@@ -337,17 +337,17 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 				const desde = errOc.lastIndexOf('No pude ');
 				const frase = desde >= 0 ? errOc.slice(desde).split('\n')[0].trim() : undefined;
 				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `ocr salió con ${codigoOc}`;
-				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'revisa proyectos/_logs/fallos.log y avísame';
+				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите proyectos/_logs/fallos.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoOc === 2 ? 2 : 1, {argsOcr, stderr: errOc}));
 				return;
 			}
 			if (codigoFf !== 0) {
 				const ultima = errFf.trim().split('\n').pop() || `código ${codigoFf}`;
-				rechazar(fallo(que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {argsFf, stderr: errFf}));
+				rechazar(fallo(que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {argsFf, stderr: errFf}));
 				return;
 			}
 			if (lineas.length !== enviados.length) {
-				rechazar(fallo(que, `el OCR devolvió ${lineas.length} lecturas para ${enviados.length} cuadros`, `${motor.comoInstalar} y avísame`, 1, {argsFf, argsOcr, motor: motor.motor}));
+				rechazar(fallo(que, `OCR вернул ${lineas.length} чтений на ${enviados.length} кадров`, `${motor.comoInstalar} и напишите мне`, 1, {argsFf, argsOcr, motor: motor.motor}));
 				return;
 			}
 			const cuadros: CuadroOcr[] = lineas.map((l, k) => {

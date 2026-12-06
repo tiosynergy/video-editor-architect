@@ -1903,7 +1903,7 @@ export function agregarYEscribir(op: {informe?: (estilo: Record<string, unknown>
 	const c = corpus as unknown as Extra['corpus'];
 	const datos = cargarDatos(reels, c.ranking.mediana_puntaje);
 	const medidos = datos.filter((d) => d.subtitulos || d.capas || d.overlays);
-	if (medidos.length === 0) throw fallo('agregar tu estilo', 'no hay ningún reel medido en referencias/reels/', 'corre primero npx tsx herramientas/estilo/aprender.ts --muestra', 2);
+	if (medidos.length === 0) throw fallo('собрать ваш стиль', 'в referencias/reels/ нет ни одного измеренного рилса', 'сначала запустите npx tsx herramientas/estilo/aprender.ts --muestra', 2);
 	const stats = medidos.map(estadisticasDeReel);
 	const leer = <T>(ruta: string): T | null => (existsSync(ruta) ? (JSON.parse(readFileSync(ruta, 'utf8')) as T) : null);
 	const extra: Extra = {
@@ -1986,8 +1986,8 @@ async function main(): Promise<void> {
 	const {values} = parseArgs({options: {'sin-informe': {type: 'boolean', default: false}}});
 	const {reels} = leerConjunto();
 	const r = agregarYEscribir({informe: values['sin-informe'] ? undefined : (estilo, stats) => informeMarkdown(estilo, stats, datosInforme(estilo, stats, reels))});
-	console.log(`Estilo: ${r.stats.length} reels, ${r.conteo.medidas} métricas medidas, ${r.conteo.supuestos} supuestos y ${r.conteo.na} N/A. Momentos: ${r.momentos.length}.`);
-	console.log(`Escribí: ${r.rutas.map((x) => relative(RAIZ, x)).join(', ')}`);
+	console.log(`Стиль: рилсов ${r.stats.length}, измеренных метрик ${r.conteo.medidas}, допущений ${r.conteo.supuestos}, N/A ${r.conteo.na}. Моментов: ${r.momentos.length}.`);
+	console.log(`Записано: ${r.rutas.map((x) => relative(RAIZ, x)).join(', ')}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

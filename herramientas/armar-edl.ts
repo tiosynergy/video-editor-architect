@@ -39,7 +39,7 @@ function leerJson(ruta: string, que: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${ruta} no es JSON válido`, 'vuelve a correr la etapa que lo genera', 2, error);
+		throw fallo(que, `${ruta} — некорректный JSON`, 'снова запустите этап, который его создаёт', 2, error);
 	}
 }
 
@@ -47,12 +47,12 @@ function leerJson(ruta: string, que: string): unknown {
 export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 	const rutaManifest = join(dirProyecto, 'manifest.json');
 	if (!existsSync(join(dirProyecto, 'base.mp4')) || !existsSync(rutaManifest)) {
-		throw fallo('armar la edición', `falta proyectos/${slug}/base.mp4`, 'corre primero cortes.ts y base.ts', 2);
+		throw fallo('собрать монтаж', `нет proyectos/${slug}/base.mp4`, 'сначала запустите cortes.ts и base.ts', 2);
 	}
-	const manifest = leerJson(rutaManifest, 'leer el manifest') as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
+	const manifest = leerJson(rutaManifest, 'прочитать manifest') as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
 	const cuadros = manifest.etapas?.base?.verificacion?.cuadros;
 	if (typeof cuadros !== 'number' || cuadros <= 0) {
-		throw fallo('armar la edición', 'el manifest no trae los cuadros verificados de la base', `vuelve a correr base.ts ${slug}`, 2);
+		throw fallo('собрать монтаж', 'в manifest нет проверенных кадров базы', `снова запустите base.ts ${slug}`, 2);
 	}
 	const edicion: Record<string, unknown> = {
 		...edicionVacia,
@@ -63,13 +63,13 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 	};
 	const rutaSubs = join(dirProyecto, 'subtitulos.json');
 	if (existsSync(rutaSubs)) {
-		const subs = leerJson(rutaSubs, 'leer los subtítulos') as {subtitulos?: unknown; estilo?: Record<string, unknown>};
+		const subs = leerJson(rutaSubs, 'прочитать субтитры') as {subtitulos?: unknown; estilo?: Record<string, unknown>};
 		edicion.subtitulos = subs.subtitulos ?? [];
 		if (subs.estilo) edicion.estilos = {subtitulos: subs.estilo};
 	}
 	const rutaDireccion = join(dirProyecto, 'direccion.json');
 	if (existsSync(rutaDireccion)) {
-		const direccion = leerJson(rutaDireccion, 'leer la dirección') as Record<string, unknown>;
+		const direccion = leerJson(rutaDireccion, 'прочитать режиссуру') as Record<string, unknown>;
 		for (const campo of CAMPOS_DIRECCION) if (direccion[campo] !== undefined) edicion[campo] = direccion[campo];
 		if (typeof direccion.estilo_version === 'string') edicion.estilo_version = direccion.estilo_version;
 		if (typeof direccion.estilo_hash === 'string') edicion.estilo_hash = direccion.estilo_hash;
@@ -80,27 +80,27 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 	const r = EdicionBase.safeParse(edicion);
 	if (!r.success) {
 		const detalle = r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'}: ${i.message}`).join('; ');
-		throw fallo('armar la edición', `lo que juntaron las etapas no cumple el contrato (${detalle})`, 'revisa subtitulos.json y direccion.json', 2);
+		throw fallo('собрать монтаж', `то, что собрали этапы, не соответствует контракту (${detalle})`, 'проверьте subtitulos.json и direccion.json', 2);
 	}
 	return r.data;
 }
 
 async function main(): Promise<void> {
 	const slug = process.argv.slice(2).find((a) => !a.startsWith('--'));
-	if (!slug) throw fallo('armar la edición', 'falta el slug', `corre ${USO}`, 2);
-	if (!esSlugValido(slug)) throw fallo('armar la edición', `"${slug}" no es un slug válido`, `usa ${REGLA_SLUG}`, 2);
+	if (!slug) throw fallo('собрать монтаж', 'не указан slug', `запустите ${USO}`, 2);
+	if (!esSlugValido(slug)) throw fallo('собрать монтаж', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 	const dir = join(RAIZ, 'proyectos', slug);
 	const edicion = armarEdicion(slug, dir);
 	const {hallazgos} = validarEdicion(edicion);
 	if (hallazgos.length > 0) {
 		for (const h of hallazgos) console.log(`  - [${h.regla}] ${h.donde}: ${h.detalle}`);
-		throw fallo('armar la edición', `${hallazgos.length} regla(s) no se cumplen`, 'corrige lo de arriba y vuelve a armar', 2);
+		throw fallo('собрать монтаж', `не выполнено правил: ${hallazgos.length}`, 'исправьте пункты выше и соберите снова', 2);
 	}
 	const version = (versionesExistentes(dir).at(-1) ?? 0) + 1;
 	const ruta = join(dir, `edicion-v${version}.json`);
 	writeFileSync(ruta, `${JSON.stringify(edicion, null, '\t')}\n`, {flag: 'wx'});
 	console.log(
-		`Edición lista: proyectos/${slug}/edicion-v${version}.json · ${edicion.duracion_s.toFixed(2)} s · ${edicion.subtitulos.length} subtítulos · ${edicion.tarjetas.length} tarjetas · ${edicion.stickers.length} stickers · ${edicion.inserts.length} inserts`,
+		`Монтаж готов: proyectos/${slug}/edicion-v${version}.json · ${edicion.duracion_s.toFixed(2)} с · субтитров: ${edicion.subtitulos.length} · карточек: ${edicion.tarjetas.length} · стикеров: ${edicion.stickers.length} · вставок: ${edicion.inserts.length}`,
 	);
 }
 
