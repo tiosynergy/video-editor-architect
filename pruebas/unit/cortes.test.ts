@@ -16,6 +16,7 @@ import {afterAll, describe, expect, it} from 'vitest';
 import {leerCortes} from '../../herramientas/base.ts';
 import {
 	alinearTexto,
+	esCorreccion,
 	analizarEnergia,
 	armarTranscripcionBase,
 	construirKeep,
@@ -574,6 +575,16 @@ describe('cortes.ts: alinear el texto aprobado', () => {
 		]);
 	});
 
+	it('corrige cómo whisper escribió una palabra dicha («цілі» por «тілі») sin cambiar el corte', () => {
+		const audio: Palabra[] = ['старі', 'тілі', 'не', 'надихають'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		const a = alinearTexto(tok('старі цілі не надихають'), audio, [true, true, true, true]);
+		expect(a.faltantes).toEqual([]);
+		expect(a.pares.map((p) => p.w0)).toEqual([0, 1, 2, 3]);
+		expect(esCorreccion('цілі', 'тілі')).toBe(true);
+		expect(esCorreccion('не', 'на')).toBe(false);
+		expect(esCorreccion('folder', 'súper')).toBe(false);
+	});
+
 	it('las palabras que no están en el audio quedan como faltantes', () => {
 		const a = alinearTexto(tok('Vas a hacer un súper folder'), palabras, propuesta);
 		expect(a.faltantes).toEqual([4]);
@@ -662,7 +673,7 @@ describe('cortes.ts: etapa completa sobre un proyecto de prueba', () => {
 		const ruta = join(raiz, 'reordenada.txt');
 		writeFileSync(ruta, 'Vas a hacer un nuevo folder. Primero abre Claude.');
 		await expect(ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta})).rejects.toSatisfy(
-			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('no en ese lugar'),
+			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('не в этом месте'),
 		);
 	});
 

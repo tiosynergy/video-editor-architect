@@ -56,9 +56,30 @@ export function replaceScript(raw: string, script: string): string {
 /** Words of a text, for the "only delete, never add" check (US-3.2). */
 export const words = (s: string): string[] =>
 	strip(s)
-		.replace(/[^\p{L}\p{N}'’\s-]/gu, ' ')
 		.split(/\s+/)
+		// Same as cortes.ts normalizarPalabra: punctuation inside a word (' ’ -) is dropped, so «м'ята» = «м’ята».
+		.map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
 		.filter(Boolean);
+
+function letterDistance(a: string, b: string): number {
+	const x = [...a];
+	const y = [...b];
+	let row = Array.from({length: y.length + 1}, (_, j) => j);
+	for (let i = 1; i <= x.length; i++) {
+		const next = [i];
+		for (let j = 1; j <= y.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+		row = next;
+	}
+	return row[y.length];
+}
+
+/** Same rule as cortes.ts esCorreccion: fixing how whisper spelled a spoken word («тілі» → «цілі») is allowed. */
+export function isSpellingFix(mine: string, spoken: string): boolean {
+	const a = [...mine].length;
+	const b = [...spoken].length;
+	if (mine === spoken || Math.min(a, b) < 3) return false;
+	return letterDistance(mine, spoken) <= (Math.max(a, b) > 5 ? 2 : 1);
+}
 
 /**
  * True when every word of `edited` appears in `original` in the same order (a subsequence):
@@ -69,7 +90,7 @@ export function onlyDeletions(original: string, edited: string): boolean {
 	const b = words(edited);
 	let i = 0;
 	for (const w of b) {
-		while (i < a.length && a[i] !== w) i++;
+		while (i < a.length && a[i] !== w && !isSpellingFix(w, a[i])) i++;
 		if (i === a.length) return false;
 		i++;
 	}

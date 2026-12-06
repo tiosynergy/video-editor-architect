@@ -71,8 +71,8 @@ async function paso1(crudo: string, slugPedido: string | undefined): Promise<Reg
 	const r = leerRegistro(ing.slug);
 	r.crudo = crudo;
 	guardarRegistro(r);
-	etapa(r, 'transcribir', 'herramientas/transcribir.ts', [ing.slug]);
-	etapa(r, 'cortes (propuesta)', 'herramientas/cortes.ts', [ing.slug]);
+	etapa(r, 'транскрипция', 'herramientas/transcribir.ts', [ing.slug]);
+	etapa(r, 'нарезка (предложение)', 'herramientas/cortes.ts', [ing.slug]);
 	r.punto_de_control = 'texto';
 	guardarRegistro(r);
 	return r;
@@ -81,21 +81,21 @@ async function paso1(crudo: string, slugPedido: string | undefined): Promise<Reg
 /** Paso 2: texto aprobado → base → cara → encuadre → base reencuadrada → cara → subtítulos → dirección. */
 function paso2(r: Registro, textoAprobado: string | null): void {
 	const s = r.slug;
-	if (textoAprobado) etapa(r, 'cortes (texto aprobado)', 'herramientas/cortes.ts', [s, '--aplicar-texto', textoAprobado]);
+	if (textoAprobado) etapa(r, 'нарезка (утверждённый текст)', 'herramientas/cortes.ts', [s, '--aplicar-texto', textoAprobado]);
 	const cortes = `proyectos/${s}/cortes.json`;
-	etapa(r, 'base', 'herramientas/base.ts', [s, '--cortes', cortes]);
-	etapa(r, 'cara', 'herramientas/cara.ts', [s]);
+	etapa(r, 'база', 'herramientas/base.ts', [s, '--cortes', cortes]);
+	etapa(r, 'лицо', 'herramientas/cara.ts', [s]);
 	if (existe('herramientas/encuadre.ts') && !existe('estilo/encuadre.json')) {
 		console.error('Предупреждение: нет estilo/encuadre.json (цель кадрирования): продолжаю без перекадрирования. Обучите его через /learn-style.');
 	} else if (existe('herramientas/encuadre.ts')) {
 		// Calcula el recorte para que tu cara quede como en tus reels y, con --aplicar, rehace la base desde el original.
-		etapa(r, 'encuadre', 'herramientas/encuadre.ts', [s, '--aplicar']);
+		etapa(r, 'кадрирование', 'herramientas/encuadre.ts', [s, '--aplicar']);
 		const rutaEncuadre = join(dirDe(s), 'encuadre.json');
 		const identidad = existsSync(rutaEncuadre) ? (JSON.parse(readFileSync(rutaEncuadre, 'utf8')) as {identidad?: boolean}).identidad !== false : true;
-		if (!identidad) etapa(r, 'cara (base reencuadrada)', 'herramientas/cara.ts', [s]);
+		if (!identidad) etapa(r, 'лицо (перекадрированная база)', 'herramientas/cara.ts', [s]);
 	}
-	etapa(r, 'subtítulos', 'herramientas/subtitulos.ts', [s]);
-	if (existe('herramientas/director.ts')) etapa(r, 'dirección (borrador)', 'herramientas/director.ts', [s]);
+	etapa(r, 'субтитры', 'herramientas/subtitulos.ts', [s]);
+	if (existe('herramientas/director.ts')) etapa(r, 'режиссура (черновик)', 'herramientas/director.ts', [s]);
 	r.punto_de_control = 'direccion';
 	guardarRegistro(r);
 }
@@ -114,9 +114,9 @@ function paso3(r: Registro): number {
 	const s = r.slug;
 	etapa(r, 'собрать монтаж', 'herramientas/armar-edl.ts', [s]);
 	const v = versionMasAlta(s);
-	etapa(r, 'validar', 'herramientas/validar.ts', [`proyectos/${s}/edicion-v${v}.json`]);
-	etapa(r, 'borrador', 'herramientas/render.ts', [s, '--version', String(v), '--borrador']);
-	etapa(r, 'QA del borrador', 'herramientas/qa.ts', [s, '--version', String(v), '--borrador']);
+	etapa(r, 'проверка', 'herramientas/validar.ts', [`proyectos/${s}/edicion-v${v}.json`]);
+	etapa(r, 'черновик', 'herramientas/render.ts', [s, '--version', String(v), '--borrador']);
+	etapa(r, 'QA черновика', 'herramientas/qa.ts', [s, '--version', String(v), '--borrador']);
 	r.punto_de_control = 'revision';
 	guardarRegistro(r);
 	return v;
@@ -125,8 +125,8 @@ function paso3(r: Registro): number {
 /** Paso 4: render final con loudness y QA final. */
 function paso4(r: Registro, version: number): void {
 	const s = r.slug;
-	etapa(r, 'render final', 'herramientas/render.ts', [s, '--version', String(version)]);
-	etapa(r, 'QA final', 'herramientas/qa.ts', [s, '--version', String(version)]);
+	etapa(r, 'финальный рендер', 'herramientas/render.ts', [s, '--version', String(version)]);
+	etapa(r, 'финальный QA', 'herramientas/qa.ts', [s, '--version', String(version)]);
 	r.punto_de_control = 'listo';
 	guardarRegistro(r);
 }

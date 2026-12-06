@@ -4,6 +4,7 @@ import {Button, InlineLoading, InlineNotification, Modal, Tag} from '@carbon/rea
 import {useEffect, useRef, useState} from 'react';
 import type {JobStatus, JobView} from '@/lib/shared/types';
 import {useJobs} from './JobsProvider';
+import {stageName} from '@/lib/shared/stages';
 
 const STATUS: Record<JobStatus, {text: string; type: 'gray' | 'blue' | 'green' | 'red' | 'warm-gray'}> = {
 	queued: {text: 'в очереди', type: 'gray'},
@@ -57,7 +58,7 @@ export function JobsList() {
 						</strong>
 						<JobStatusTag status={job.status} />
 					</div>
-					{job.status === 'running' ? <InlineLoading description={job.stage ?? 'выполняется…'} /> : null}
+					{job.status === 'running' ? <InlineLoading description={job.stage ? stageName(job.stage) : 'выполняется…'} /> : null}
 					<span className="rf-muted" style={{fontSize: '0.8rem'}}>
 						{time(job.createdAt)} {duration(job) ? `· ${duration(job)}` : ''} {job.exitCode !== null ? `· код ${job.exitCode}` : ''}
 					</span>

@@ -15,6 +15,7 @@ import {WordEditPanel} from '@/components/reel/WordEditPanel';
 import {STEPS, stageTag, stepIndex} from '@/components/stage';
 import type {JobView, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
+import {stageName} from '@/lib/shared/stages';
 
 export default function ReelPage() {
 	const {slug} = useParams<{slug: string}>();
@@ -166,7 +167,7 @@ export default function ReelPage() {
 
 			{active ? (
 				<div className="rf-row rf-panel" style={{justifyContent: 'space-between'}}>
-					<InlineLoading description={`${active.label}: ${active.status === 'queued' ? 'в очереди' : (active.stage ?? 'выполняется…')}`} />
+					<InlineLoading description={`${active.label}: ${active.status === 'queued' ? 'в очереди' : (active.stage ? stageName(active.stage) : 'выполняется…')}`} />
 					<Button kind="ghost" size="sm" onClick={() => setOpenLog(active.id)}>
 						Лог
 					</Button>
@@ -177,7 +178,7 @@ export default function ReelPage() {
 					inline
 					kind="error"
 					hideCloseButton
-					title={`Этап «${project.failedStage}» не прошёл`}
+					title={`Этап «${stageName(project.failedStage)}» не прошёл`}
 					subtitle="Открой лог последней задачи: CLI пишет, что случилось и какой следующий шаг."
 					actionButtonLabel={myJobs[0] ? 'Лог' : ''}
 					onActionButtonClick={() => (myJobs[0] ? setOpenLog(myJobs[0].id) : undefined)}

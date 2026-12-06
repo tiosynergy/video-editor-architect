@@ -1064,7 +1064,30 @@ export interface Alineacion {
 }
 
 /** Costos enteros (exactos en punto flotante): usar una palabra fuera de la propuesta, saltar, no encontrar. */
-const COSTO = {fueraDePropuesta: 1000, salto: 300, union: 10, faltante: 1_000_000} as const;
+const COSTO = {fueraDePropuesta: 1000, salto: 300, union: 10, correccion: 2000, faltante: 1_000_000} as const;
+
+/** Distancia de edición por letras (Levenshtein). */
+export function distanciaLetras(a: string, b: string): number {
+	const x = [...a];
+	const y = [...b];
+	let fila = Array.from({length: y.length + 1}, (_, j) => j);
+	for (let i = 1; i <= x.length; i++) {
+		const nueva = [i];
+		for (let j = 1; j <= y.length; j++) nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+		fila = nueva;
+	}
+	return fila[y.length];
+}
+
+/**
+ * Tu palabra corrige cómo whisper escribió una palabra que sí dijiste («цілі» en vez de «тілі»): ambas de ≥ 3 letras y
+ * a 1 letra de distancia (2 si la palabra tiene más de 5). El corte sigue siendo el de esa palabra; el texto es el tuyo.
+ */
+export function esCorreccion(tuya: string, audio: string): boolean {
+	const largo = Math.max([...tuya].length, [...audio].length);
+	if (tuya === audio || Math.min([...tuya].length, [...audio].length) < 3) return false;
+	return distanciaLetras(tuya, audio) <= (largo > 5 ? 2 : 1);
+}
 
 /**
  * Correcciones de biblioteca/vocabulario.json ({"cloud": "Claude"}) como equivalencias para alinear tu texto: así
@@ -1162,6 +1185,7 @@ export function alinearTexto(
 			}
 			if (base === Infinity) continue;
 			if (claves[k].has(tk)) relajar(i + 1, k + 1, base + costo(k), desde, 1);
+			else if (listas[k].some((c) => esCorreccion(tk, c))) relajar(i + 1, k + 1, base + costo(k) + COSTO.correccion, desde, 1);
 			if (parejas[k].has(tk)) relajar(i + 1, k + 2, base + costo(k) + costo(k + 1) + COSTO.union, desde, 3);
 			if (tk2 !== null && claves[k].has(tk2)) relajar(i + 2, k + 1, base + costo(k) + COSTO.union, desde, 2);
 		}
@@ -1207,13 +1231,13 @@ export function explicarFaltantes(
 		const tok = tokens[ti];
 		const antes = [...alineacion.pares].reverse().find((p) => p.t1 < ti);
 		const despues = alineacion.pares.find((p) => p.t0 > ti);
-		const etiqueta = `«${tok.texto}» (renglón ${tok.linea})`;
-		if (todas.has(tok.norm)) return `${etiqueta} sí está en el audio, pero no en ese lugar (¿la repetiste o cambiaste el orden?)`;
+		const etiqueta = `«${tok.texto}» (строка ${tok.linea})`;
+		if (todas.has(tok.norm)) return `${etiqueta} есть в аудио, но не в этом месте (повтор или другой порядок?)`;
 		if (antes && despues && despues.w0 - antes.w1 - 1 >= 1 && despues.w0 - antes.w1 - 1 <= 3) {
 			const dice = palabras.slice(antes.w1 + 1, despues.w0).map((p) => p.t).join(' ');
-			return `${etiqueta} no está en el audio: ahí dijiste «${dice}»`;
+			return `${etiqueta} нет в аудио: там сказано «${dice}»`;
 		}
-		return `${etiqueta} no está en el audio`;
+		return `${etiqueta} нет в аудио`;
 	});
 }
 
