@@ -1,6 +1,6 @@
 'use client';
 
-import {ActionableNotification, Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
+import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
 import {useParams} from 'next/navigation';
 import {useCallback, useEffect, useMemo, useState} from 'react';
@@ -8,6 +8,7 @@ import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
 import {LayersTab} from '@/components/reel/LayersTab';
 import {Minimap} from '@/components/reel/Minimap';
+import {RecoveryBanner} from '@/components/reel/RecoveryBanner';
 import {PreviewPanel, type PreviewMode, type SeekRequest} from '@/components/reel/PreviewPanel';
 import {TranscriptPanel} from '@/components/reel/TranscriptPanel';
 import {VersionsTab} from '@/components/reel/VersionsTab';
@@ -85,8 +86,11 @@ export default function ReelPage() {
 	if (!project) return <SkeletonText paragraph lineCount={6} />;
 
 	const cp = project.checkpoint;
-	const tag = stageTag(cp, project.failedStage);
+	const tag = stageTag(cp, project.failedStage, project.stalled && !busy);
 	const removed = project.notes?.quitar ?? [];
+	const hasDraft = latest !== undefined && project.media.some((m) => m.kind === 'draft' && m.version === latest);
+	const rawSource = project.rawSource;
+	const retryPreparation = rawSource ? () => void act(() => run('edit', [rawSource, '--slug', slug])) : null;
 
 	const approveText = (script: string | null) =>
 		act(async () => {
@@ -118,6 +122,18 @@ export default function ReelPage() {
 					</>
 				);
 			case 'revision':
+				// The final render is a decision on what you have seen: without a draft of this version there is nothing to judge.
+				if (latest !== undefined && !hasDraft)
+					return (
+						<>
+							<Button disabled={busy} onClick={() => void act(() => run('render', [slug, '--version', String(latest), '--draft']))}>
+								Собрать черновик v{latest}
+							</Button>
+							<Button kind="secondary" disabled>
+								Финальный рендер v{latest}
+							</Button>
+						</>
+					);
 				return (
 					<>
 						<Button disabled={busy || latest === undefined || (validation !== null && !validation.ok && !validation.error)} onClick={() => void act(() => run('edit', ['--slug', slug, '--final', '--version', String(latest)]))}>
@@ -173,16 +189,13 @@ export default function ReelPage() {
 					</Button>
 				</div>
 			) : null}
-			{project.failedStage && !active ? (
-				<ActionableNotification
-					inline
-					kind="error"
-					hideCloseButton
-					title={`Этап «${stageName(project.failedStage)}» не прошёл`}
-					subtitle="Открой лог последней задачи: CLI пишет, что случилось и какой следующий шаг."
-					actionButtonLabel={myJobs[0] ? 'Лог' : ''}
-					onActionButtonClick={() => (myJobs[0] ? setOpenLog(myJobs[0].id) : undefined)}
-				/>
+			{!active ? (
+				<RecoveryBanner checkpoint={cp} failedStage={project.failedStage} stalled={project.stalled} messages={project.failureMessages} lastJob={myJobs[0]} onRetry={retryPreparation} onOpenLog={setOpenLog} />
+			) : null}
+			{cp === 'revision' && latest !== undefined && !hasDraft && !active ? (
+				<p className="rf-muted" style={{margin: 0}}>
+					Черновика v{latest} ещё нет: последний mp4 собран из более ранней версии. Соберите черновик v{latest}, посмотрите его, и финальный рендер станет доступен.
+				</p>
 			) : null}
 			{actionError ? <InlineNotification kind="warning" title="Внимание" subtitle={actionError} onClose={() => setActionError(null)} /> : null}
 
