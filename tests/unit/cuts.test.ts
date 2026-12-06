@@ -542,6 +542,11 @@ describe('cuts.ts: leer el texto aprobado', () => {
 		expect(tokens.map((t) => t.linea)).toEqual([7, 7, 11]);
 	});
 
+	it('lee también la sección "## Текст" (los títulos en ruso de ahora)', () => {
+		const md = ['# Предлагаемый текст', '', '## Текст', '', 'Hola mundo.', '', '## Отброшенные фразы', '1. «otra cosa»'].join('\n');
+		expect(leerTextoAprobado(md).map((t) => t.norm)).toEqual(['hola', 'mundo']);
+	});
+
 	it('un .txt sin secciones se lee completo', () => {
 		expect(leerTextoAprobado('uno dos\ntres').map((t) => t.norm)).toEqual(['uno', 'dos', 'tres']);
 	});
@@ -626,13 +631,13 @@ describe('cuts.ts: etapa completa sobre un proyecto de prueba', () => {
 		expect(keep).toEqual(r.keep);
 		expect(() => validarKeep(keep)).not.toThrow();
 		const cortes = JSON.parse(readFileSync(join(dir, 'cuts.json'), 'utf8'));
-		expect(cortes.metodo).toMatch(/propuesta automática/);
+		expect(cortes.metodo).toMatch(/автоматическое предложение/);
 		expect(cortes.parametros.huecoMinimoS).toBe(0.3);
 		expect(cortes.verificacion.dentro_de_palabra).toBe(0);
 
 		const md = readFileSync(join(dir, 'proposed-text.md'), 'utf8');
-		expect(md).toContain('## Guion');
-		expect(md).toContain('## Frases descartadas');
+		expect(md).toContain('## Текст');
+		expect(md).toContain('## Отброшенные фразы');
 		expect(md).toMatch(/1\. «Vas a hacer un nuevo\.» .* — фальстарт|1\. «Vas a hacer un nuevo\.» .* — повторный дубль/);
 
 		const base = JSON.parse(readFileSync(join(dir, 'transcript-base.json'), 'utf8'));

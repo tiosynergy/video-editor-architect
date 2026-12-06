@@ -323,18 +323,18 @@ export function resolverVelocidadCortes(
 		if (!esVelocidadValida(pedida)) {
 			throw fallo('прочитать аргументы', `--velocidad должен быть числом от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX} (получено ${String(pedida)})`, `используйте ${USO}`, 2);
 		}
-		return {factor: pedida, fuente: pedida === 1 ? '--velocidad 1 (sin acelerar)' : '--velocidad'};
+		return {factor: pedida, fuente: pedida === 1 ? '--velocidad 1 (без ускорения)' : '--velocidad'};
 	}
 	if (preferida) return {factor: preferida.factor, fuente: `${relativa(preferida.archivo)} (${preferida.decision})`};
-	if (!calibracion) return {factor: 1, fuente: 'sin calibración de tus reels (o --sin-calibracion): ×1'};
+	if (!calibracion) return {factor: 1, fuente: 'нет калибровки по вашим рилсам (или --sin-calibracion): ×1'};
 	const v = calibracion.velocidad;
 	const archivo = relativa(calibracion.archivo);
-	if (!v) return {factor: 1, fuente: `${archivo} no trae la velocidad medida: ×1`};
-	if (!v.consistente) return {factor: 1, fuente: `${archivo}: la velocidad no está marcada consistente en tus pares: ×1`};
-	if (!esVelocidadValida(v.mediana)) return {factor: 1, fuente: `${archivo}: la mediana de la velocidad (${String(v.mediana)}) no sirve (fuera de ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}): ×1`};
-	const n = [v.n_tramos !== undefined ? `n = ${v.n_tramos} tramos de habla` : null, v.n_pares !== undefined ? `${v.n_pares} pares` : null].filter(Boolean).join(' en ');
-	const rango = typeof v.min === 'number' && typeof v.max === 'number' ? `, de ×${v.min} a ×${v.max}` : '';
-	return {factor: v.mediana, fuente: `${archivo} → velocidad.mediana (mediana de tus reels publicados${n ? `, ${n}` : ''}${rango})`};
+	if (!v) return {factor: 1, fuente: `в ${archivo} нет измеренной скорости: ×1`};
+	if (!v.consistente) return {factor: 1, fuente: `${archivo}: скорость не отмечена как устойчивая в ваших парах: ×1`};
+	if (!esVelocidadValida(v.mediana)) return {factor: 1, fuente: `${archivo}: медиана скорости (${String(v.mediana)}) не годится (вне ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}): ×1`};
+	const n = [v.n_tramos !== undefined ? `n = ${v.n_tramos} отрезков речи` : null, v.n_pares !== undefined ? `${v.n_pares} пар` : null].filter(Boolean).join(' в ');
+	const rango = typeof v.min === 'number' && typeof v.max === 'number' ? `, от ×${v.min} до ×${v.max}` : '';
+	return {factor: v.mediana, fuente: `${archivo} → velocidad.mediana (медиана ваших опубликованных рилсов${n ? `, ${n}` : ''}${rango})`};
 }
 
 /** Dónde se busca la calibración para una carpeta de proyectos: <carpeta de proyectos>/../style/calibration-cuts.json. */
@@ -1025,7 +1025,7 @@ export function leerTextoAprobado(contenido: string): Token[] {
 	const lineas = sinComentarios.split(/\r?\n/);
 	let desde = 0;
 	let hasta = lineas.length;
-	const guion = lineas.findIndex((l) => /^\s*##\s+guion\s*$/i.test(l.normalize('NFD').replace(/\p{M}/gu, '')));
+	const guion = lineas.findIndex((l) => /^\s*##\s+(guion|текст)\s*$/iu.test(l.normalize('NFD').replace(/\p{M}/gu, '')));
 	if (guion >= 0) {
 		desde = guion + 1;
 		const fin = lineas.findIndex((l, k) => k > guion && /^\s*#{1,6}\s/.test(l));
@@ -1370,20 +1370,20 @@ export function textoPropuestoMd(d: DatosTexto): string {
 	const r = resumenCortes(d);
 	const cambio = d.duracionOriginalS > 0 ? (d.duracionBaseS - d.duracionOriginalS) / d.duracionOriginalS : 0;
 	const lineas: string[] = [
-		`# Texto propuesto · ${d.slug}`,
+		`# Предлагаемый текст · ${d.slug}`,
 		'',
 		'<!--',
-		'Esto es lo que quedaría en el video. Para quitar algo, bórralo del guion (solo de la sección "Guion").',
-		'Para recuperar una frase descartada, pégala donde iba. Luego corre:',
+		'Это то, что останется в видео. Чтобы что-то убрать, удалите это из текста (только из раздела «Текст»).',
+		'Чтобы вернуть отброшенную фразу, вставьте её на место. Затем запустите:',
 		`  npx tsx tools/cuts.ts ${d.slug} --aplicar-texto projects/${d.slug}/proposed-text.md`,
-		'Solo puedo quitar o recuperar lo que dijiste en el audio: no puedo agregar palabras ni cambiar el orden.',
+		'Я могу только убирать или возвращать сказанное в аудио: добавлять слова или менять порядок нельзя.',
 		'-->',
 		'',
-		`- Crudo: ${seg(d.duracionOriginalS)} → base: ${seg(d.duracionBaseS)}${d.velocidad !== undefined && d.velocidad !== 1 ? ` a ×${d.velocidad} (${seg(d.duracionBaseS * d.velocidad)} sin acelerar)` : ''} (${pct(cambio)}), ${d.keep.length} tramo${d.keep.length === 1 ? '' : 's'}.`,
-		`- Cortes: ${r.silencios} silencio${r.silencios === 1 ? '' : 's'} de más de ${d.huecoMinimoS} s (${seg(r.silenciosS, 1)}), ` +
-			`${r.descartadas} con frases descartadas (${seg(r.descartadasS, 1)}) y ${seg(r.orillasS, 1)} de silencio al inicio y al final.`,
+		`- Исходник: ${seg(d.duracionOriginalS)} → база: ${seg(d.duracionBaseS)}${d.velocidad !== undefined && d.velocidad !== 1 ? ` на ×${d.velocidad} (${seg(d.duracionBaseS * d.velocidad)} без ускорения)` : ''} (${pct(cambio)}), отрезков: ${d.keep.length}.`,
+		`- Вырезано: пауз длиннее ${d.huecoMinimoS} с — ${r.silencios} (${seg(r.silenciosS, 1)}), ` +
+			`с отброшенными фразами — ${r.descartadas} (${seg(r.descartadasS, 1)}) и ${seg(r.orillasS, 1)} тишины в начале и в конце.`,
 		'',
-		'## Guion',
+		'## Текст',
 		'',
 	];
 	for (const frase of d.frases) {
@@ -1396,8 +1396,8 @@ export function textoPropuestoMd(d: DatosTexto): string {
 		if (texto) lineas.push(texto, '');
 	}
 	const descartadas = d.frases.filter((f) => f.descartada);
-	lineas.push('## Frases descartadas', '');
-	if (descartadas.length === 0) lineas.push('Ninguna: no encontré tomas repetidas ni arranques en falso.', '');
+	lineas.push('## Отброшенные фразы', '');
+	if (descartadas.length === 0) lineas.push('Нет: повторных дублей и фальстартов не нашёл.', '');
 	descartadas.forEach((f, k) => {
 		lineas.push(`${k + 1}. «${f.texto}» (${seg(f.d)}–${seg(f.h)}) — ${f.motivo}.`);
 	});
@@ -1406,25 +1406,25 @@ export function textoPropuestoMd(d: DatosTexto): string {
 	const revisar: string[] = [];
 	const mudas = d.palabras.filter((_, j) => d.sinVoz[j] && d.seleccion[j]);
 	if (mudas.length > 0) {
-		revisar.push(`- Palabras que casi no se oyen (¿de verdad las dijiste?): ${mudas.map((p) => `«${p.t}» (${seg(p.d)})`).join(', ')}.`);
+		revisar.push(`- Слова, которые почти не слышно (вы их точно сказали?): ${mudas.map((p) => `«${p.t}» (${seg(p.d)})`).join(', ')}.`);
 	}
 	const cortadas = d.frases.filter((f) => f.cortada && !f.descartada);
 	if (cortadas.length > 0) {
-		revisar.push(`- Frases que terminan cortadas: ${cortadas.map((f) => `«${f.texto}» (${seg(f.d)})`).join(', ')}.`);
+		revisar.push(`- Фразы, которые обрываются: ${cortadas.map((f) => `«${f.texto}» (${seg(f.d)})`).join(', ')}.`);
 	}
 	const conVoz = d.cortes.filter((c) => c.vozSinPalabrasS >= VOZ_A_REVISAR_S);
 	if (conVoz.length > 0) {
 		revisar.push(
-			`- ${conVoz.length === 1 ? 'Un corte quita' : `${conVoz.length} cortes quitan`} sonido que whisper no transcribió (¿una respiración o algo que no entendió?; escúchalo en el borrador): ` +
+			`- ${conVoz.length === 1 ? 'Один разрез убирает' : `Разрезов: ${conVoz.length}, они убирают`} звук, который whisper не распознал (вдох или что-то непонятое?; послушайте в черновике): ` +
 				`${conVoz.map((c) => `${seg(c.desde)}–${seg(c.hasta)} (${seg(c.vozSinPalabrasS)})`).join(', ')}.`,
 		);
 	}
 	if (d.junturas.length > 0) {
 		const max = Math.max(...d.junturas.map((j) => j.desplazamientoMs));
-		revisar.push(`- ${d.junturas.length} corte${d.junturas.length === 1 ? '' : 's'} entre palabras pegadas (sin silencio en medio); el borde se movió hasta ${max} ms. Escúchalos en el borrador.`);
+		revisar.push(`- Разрезов между слитными словами (без паузы): ${d.junturas.length}; граница сдвинута до ${max} мс. Послушайте их в черновике.`);
 	}
-	lineas.push('## Para revisar', '');
-	lineas.push(...(revisar.length > 0 ? revisar : ['Nada en especial.']), '');
+	lineas.push('## Что проверить', '');
+	lineas.push(...(revisar.length > 0 ? revisar : ['Ничего особенного.']), '');
 	return conHuella(lineas.join('\n'));
 }
 
@@ -1554,7 +1554,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 					huecoMinimoS: opciones.huecoMinimo,
 					umbralSobrePisoDb: airesArchivo?.umbralSobrePisoDb,
 					quitarSueltosS: airesArchivo?.quitarSueltosS,
-					fuente: airesArchivo ? `--hueco-minimo; umbral y sueltos de ${airesArchivo.fuente}` : '--hueco-minimo',
+					fuente: airesArchivo ? `--hueco-minimo; порог и остальное из ${airesArchivo.fuente}` : '--hueco-minimo',
 				}
 			: airesArchivo;
 	const p: ParametrosCortes = aires
@@ -1614,7 +1614,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 		const alineacion = alinearTexto(tokens, palabras, propuesta, equivalencias);
 		if (alineacion.faltantes.length > 0) {
 			const explicaciones = explicarFaltantes(alineacion, tokens, palabras, equivalencias);
-			const lista = explicaciones.slice(0, 5).join('; ') + (explicaciones.length > 5 ? `; y ${explicaciones.length - 5} más` : '');
+			const lista = explicaciones.slice(0, 5).join('; ') + (explicaciones.length > 5 ? `; и ещё ${explicaciones.length - 5}` : '');
 			throw fallo(
 				'применить утверждённый текст',
 				`${explicaciones.length === 1 ? '1 слова из вашего текста нет' : `${explicaciones.length} слов из вашего текста нет`} в аудио в таком порядке: ${lista}`,
@@ -1686,12 +1686,12 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 				velocidad_fuente: velocidad.fuente,
 				...(aires ? {aires: {hueco_minimo_s: aires.huecoMinimoS, umbral_sobre_piso_db: aires.umbralSobrePisoDb ?? null, fuente: aires.fuente}} : {}),
 				metodo: textoAprobado
-					? `texto aprobado (${relativa(textoAprobado.ruta)}) + silencios de más de ${p.huecoMinimoS} s`
-					: `propuesta automática: silencios de más de ${p.huecoMinimoS} s y tomas repetidas`,
+					? `утверждённый текст (${relativa(textoAprobado.ruta)}) + паузы длиннее ${p.huecoMinimoS} с`
+					: `автоматическое предложение: паузы длиннее ${p.huecoMinimoS} с и повторные дубли`,
 				parametros: p,
 				calibracion: calibracion
 					? {archivo: relativa(calibracion.archivo), sha256: calibracion.sha256, cambios: calibracion.cambios}
-					: {archivo: null, nota: opciones.parametros !== undefined ? 'parámetros explícitos' : 'valores por defecto (sin calibration-cuts.json)'},
+					: {archivo: null, nota: opciones.parametros !== undefined ? 'явные параметры' : 'значения по умолчанию (нет calibration-cuts.json)'},
 				texto: textoAprobado
 					? {modo, archivo: relativa(textoAprobado.ruta), sha256: sha256Texto(textoAprobado.contenido)}
 					: {modo, archivo: ARCHIVOS.textoPropuesto},
@@ -1836,24 +1836,24 @@ export function resumenResultado(r: ResultadoCortes): string {
 	const cambio = r.duracionOriginalS > 0 ? (r.duracionBaseS - r.duracionOriginalS) / r.duracionOriginalS : 0;
 	const descartadas = r.frases.filter((f) => f.descartada).length;
 	const lineas = [
-		`Cortes listos (${r.modo === 'aprobado' ? 'texto aprobado' : 'propuesta'}): ${seg(r.duracionOriginalS)} → ${seg(r.duracionBaseS)} (${pct(cambio)}), ${r.keep.length} tramo${r.keep.length === 1 ? '' : 's'}.`,
+		`Вырезки готовы (${r.modo === 'aprobado' ? 'утверждённый текст' : 'предложение'}): ${seg(r.duracionOriginalS)} → ${seg(r.duracionBaseS)} (${pct(cambio)}), отрезков: ${r.keep.length}.`,
 		r.velocidad.factor === 1
-			? `  Velocidad: ×1, la base no se acelera (${r.velocidad.fuente}).`
-			: `  Velocidad: ×${r.velocidad.factor} (${r.velocidad.fuente}): ${seg(r.duracionSinAcelerarS)} sin acelerar → ${seg(r.duracionBaseS)}; los tiempos de ${ARCHIVOS.transcripcionBase} ya van en la base acelerada.`,
-		`  Cortes: ${c.silencios} silencios (${seg(c.silenciosS, 1)}), ${c.descartadas} con palabras quitadas (${seg(c.descartadasS, 1)}), inicio y final (${seg(c.orillasS, 1)}).`,
-		`  Frases: ${r.frases.length}, descartadas por la propuesta: ${descartadas}. Palabras que quedan: ${r.palabrasBase.length} (se quitan ${r.palabrasQuitadas}).`,
-		`  Verificación: ${r.verificacion.dentroDePalabra.length} bordes dentro de una palabra (de ${r.verificacion.bordes}), ${r.junturas.length} junturas entre palabras pegadas.`,
+			? `  Скорость: ×1, база не ускоряется (${r.velocidad.fuente}).`
+			: `  Скорость: ×${r.velocidad.factor} (${r.velocidad.fuente}): ${seg(r.duracionSinAcelerarS)} без ускорения → ${seg(r.duracionBaseS)}; время в ${ARCHIVOS.transcripcionBase} уже по ускоренной базе.`,
+		`  Вырезано: пауз ${c.silencios} (${seg(c.silenciosS, 1)}), с убранными словами ${c.descartadas} (${seg(c.descartadasS, 1)}), начало и конец (${seg(c.orillasS, 1)}).`,
+		`  Фраз: ${r.frases.length}, отброшено предложением: ${descartadas}. Осталось слов: ${r.palabrasBase.length} (убрано ${r.palabrasQuitadas}).`,
+		`  Проверка: границ внутри слова ${r.verificacion.dentroDePalabra.length} (из ${r.verificacion.bordes}), стыков между слитными словами ${r.junturas.length}.`,
 		r.calibracion
-			? `  Parámetros calibrados con tus reels (${relativa(r.calibracion.archivo)}): ${r.calibracion.cambios.length > 0 ? r.calibracion.cambios.join(', ') : 'iguales a los de por defecto'}.`
-			: '  Parámetros: los de por defecto (no hay style/calibration-cuts.json o pediste --sin-calibracion).',
+			? `  Параметры откалиброваны по вашим рилсам (${relativa(r.calibracion.archivo)}): ${r.calibracion.cambios.length > 0 ? r.calibracion.cambios.join(', ') : 'совпадают со значениями по умолчанию'}.`
+			: '  Параметры: по умолчанию (нет style/calibration-cuts.json или задан --sin-calibracion).',
 		...(r.aires
-			? [`  Aires: se corta toda pausa de más de ${r.aires.huecoMinimoS} s${r.aires.umbralSobrePisoDb !== undefined ? ` y la voz empieza a ${r.aires.umbralSobrePisoDb} dB sobre el piso` : ''} (${r.aires.fuente}).`]
+			? [`  Паузы: вырезается любая пауза длиннее ${r.aires.huecoMinimoS} с${r.aires.umbralSobrePisoDb !== undefined ? `, голос начинается на ${r.aires.umbralSobrePisoDb} dB выше фона` : ''} (${r.aires.fuente}).`]
 			: []),
-		`  Archivos: ${relativa(r.archivos.cortes)}, ${relativa(r.archivos.transcripcionBase)}, ${relativa(r.archivos.texto)} (${r.segundos.toFixed(2)} s).`,
+		`  Файлы: ${relativa(r.archivos.cortes)}, ${relativa(r.archivos.transcripcionBase)}, ${relativa(r.archivos.texto)} (${r.segundos.toFixed(2)} s).`,
 	];
-	if (r.respaldo) lineas.push(`  Tu ${ARCHIVOS.textoPropuesto} tenía cambios a mano: los guardé en ${relativa(r.respaldo)} antes de reescribirlo.`);
+	if (r.respaldo) lineas.push(`  В вашем ${ARCHIVOS.textoPropuesto} были ручные правки: сохранил их в ${relativa(r.respaldo)} перед перезаписью.`);
 	if (r.modo === 'propuesta') {
-		lineas.push(`  Siguiente paso: revisa ${relativa(r.archivos.texto)}; si quitas o recuperas algo, corre npx tsx tools/cuts.ts ${r.slug} --aplicar-texto ${relativa(r.archivos.texto)}.`);
+		lineas.push(`  Следующий шаг: проверьте ${relativa(r.archivos.texto)}; если что-то убираете или возвращаете, запустите npx tsx tools/cuts.ts ${r.slug} --aplicar-texto ${relativa(r.archivos.texto)}.`);
 	}
 	return lineas.join('\n');
 }
@@ -1878,12 +1878,12 @@ async function main(): Promise<void> {
 		const sinValor = /argument missing/.test(mensaje);
 		const opcion = /'(--[a-z-]+)/.exec(mensaje)?.[1];
 		const porque = desconocida
-			? `no conozco la opción ${desconocida[1]}`
+			? `неизвестная опция ${desconocida[1]}`
 			: sinValor
 				? opcion === '--velocidad' || opcion === '--hueco-minimo'
-					? `a ${opcion} le falta el número`
-					: 'a --aplicar-texto le falta la ruta del archivo'
-				: 'los argumentos no tienen la forma esperada';
+					? `у ${opcion} не хватает числа`
+					: 'у --aplicar-texto не хватает пути к файлу'
+				: 'аргументы не в ожидаемом виде';
 		throw fallo('прочитать аргументы', porque, `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {

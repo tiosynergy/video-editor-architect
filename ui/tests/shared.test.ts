@@ -38,6 +38,14 @@ describe('proposed-text.md', () => {
 		expect(t.discarded[0]).toMatchObject({n: 1, text: 'Привіт, сьогодні покажу', from: '0.50 s', to: '1.80 s', reason: 'toma repetida'});
 	});
 
+	it('reads the Russian titles that cuts.ts writes now', () => {
+		const ru = PROPUESTO.replace('## Guion', '## Текст').replace('## Frases descartadas', '## Отброшенные фразы').replace('toma repetida', 'повторный дубль');
+		const t = parseProposedText(ru);
+		expect(t.script).toBe('Привіт, сьогодні покажу три інструменти.\n\nПерший це Claude.');
+		expect(t.discarded[0]).toMatchObject({n: 1, reason: 'повторный дубль'});
+		expect(parseProposedText(replaceScript(ru, 'Перший це Claude.')).script).toBe('Перший це Claude.');
+	});
+
 	it('replaces only the Guion section', () => {
 		const out = replaceScript(PROPUESTO, 'Перший це Claude.');
 		const t = parseProposedText(out);

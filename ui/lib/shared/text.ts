@@ -2,13 +2,18 @@ import type {DiscardedPhrase, ProposedText} from './types';
 
 const strip = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** Finds the line index of a "## <title>" heading (accents and case ignored). */
-function headingIndex(lines: string[], title: string): number {
+/** Finds the line index of a "## <title>" heading (accents and case ignored); any of the titles matches. */
+function headingIndex(lines: string[], titles: readonly string[]): number {
+	const wanted = titles.map(strip);
 	return lines.findIndex((l) => {
 		const m = /^\s*##\s+(.+?)\s*$/.exec(l);
-		return m !== null && strip(m[1]) === strip(title);
+		return m !== null && wanted.includes(strip(m[1]));
 	});
 }
+
+/** Section titles: Russian (written now) and Spanish (proposed-text.md written before the translation). */
+const SCRIPT = ['Текст', 'Guion'];
+const DISCARDED_TITLES = ['Отброшенные фразы', 'Frases descartadas'];
 
 function sectionBody(lines: string[], start: number): string[] {
 	if (start < 0) return [];
@@ -23,12 +28,12 @@ function sectionBody(lines: string[], start: number): string[] {
 /** Discarded phrase line: `1. «text» (12.3–13.0) — reason.` */
 const DISCARDED = /^\s*(\d+)\.\s*«(.+)»\s*\(([^–)]+)–([^)]+)\)\s*[—-]\s*(.+?)\.?\s*$/;
 
-/** Reads proposed-text.md, written by tools/cuts.ts: "## Guion" and "## Frases descartadas". */
+/** Reads proposed-text.md, written by tools/cuts.ts: "## Текст" and "## Отброшенные фразы" (or the old Spanish titles). */
 export function parseProposedText(raw: string): ProposedText {
 	const lines = raw.replace(/\r\n/g, '\n').split('\n');
-	const script = sectionBody(lines, headingIndex(lines, 'Guion')).join('\n').trim();
+	const script = sectionBody(lines, headingIndex(lines, SCRIPT)).join('\n').trim();
 	const discarded: DiscardedPhrase[] = [];
-	for (const line of sectionBody(lines, headingIndex(lines, 'Frases descartadas'))) {
+	for (const line of sectionBody(lines, headingIndex(lines, DISCARDED_TITLES))) {
 		const m = DISCARDED.exec(line);
 		if (m) discarded.push({n: Number(m[1]), text: m[2], from: m[3].trim(), to: m[4].trim(), reason: m[5]});
 	}
@@ -36,13 +41,13 @@ export function parseProposedText(raw: string): ProposedText {
 }
 
 /**
- * Builds the approved text file: the original markdown with only the "## Guion" section replaced.
+ * Builds the approved text file: the original markdown with only the "## Текст" section replaced.
  * cuts.ts --aplicar-texto reads only that section, so the rest is kept as context.
  */
 export function replaceScript(raw: string, script: string): string {
 	const lines = raw.replace(/\r\n/g, '\n').split('\n');
-	const start = headingIndex(lines, 'Guion');
-	if (start < 0) return `## Guion\n\n${script.trim()}\n`;
+	const start = headingIndex(lines, SCRIPT);
+	if (start < 0) return `## Текст\n\n${script.trim()}\n`;
 	let end = lines.length;
 	for (let i = start + 1; i < lines.length; i++) {
 		if (/^\s*##\s+/.test(lines[i])) {
