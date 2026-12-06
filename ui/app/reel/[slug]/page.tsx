@@ -3,10 +3,14 @@
 import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, OverflowMenu, OverflowMenuItem, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
 import {useParams, useRouter} from 'next/navigation';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
 import {LayersTab, layerKey} from '@/components/reel/LayersTab';
+import {LayerEditor} from '@/components/reel/LayerEditor';
+import {PendingChanges} from '@/components/reel/PendingChanges';
+import {PhrasePicker} from '@/components/reel/PhrasePicker';
+import {applyPending, mergePending, newChangeId, parsePending, undoPending, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
 import {StagePanel} from '@/components/reel/StagePanel';
 import {Minimap} from '@/components/reel/Minimap';
 import {RecoveryBanner} from '@/components/reel/RecoveryBanner';
@@ -36,7 +40,36 @@ export default function ReelPage() {
 	// Tabs follow the stage until the creator picks one: the tab that holds the stage's evidence opens first.
 	const [tab, setTab] = useState<number | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	// Hand edits of the director's work wait here until «Применить и пересобрать» (kept per reel across reloads).
+	const pendingKey = `mg-studio-direction-${slug}`;
+	const [pending, setPending] = useState<PendingChange[]>([]);
+	const [applying, setApplying] = useState(false);
+	const applyingRef = useRef(false);
+	const [rebuildNeeded, setRebuildNeeded] = useState(false);
+	const [newCard, setNewCard] = useState<CardDraft | null>(null);
+	/** What the director warned about the saved notes (it may still drop a forced card that does not fit). */
+	const [notesWarning, setNotesWarning] = useState<string | null>(null);
 	const router = useRouter();
+
+	useEffect(() => {
+		try {
+			setPending(parsePending(sessionStorage.getItem(pendingKey)));
+		} catch {
+			setPending([]);
+		}
+	}, [pendingKey]);
+	const savePending = useCallback(
+		(next: PendingChange[]) => {
+			setPending(next);
+			try {
+				if (next.length) sessionStorage.setItem(pendingKey, JSON.stringify(next));
+				else sessionStorage.removeItem(pendingKey);
+			} catch {
+				// private mode: the list still lives until the page is closed
+			}
+		},
+		[pendingKey],
+	);
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -105,6 +138,48 @@ export default function ReelPage() {
 			if (r.warning) setActionError(r.warning);
 		});
 	const rerunDirector = () => act(() => run('direct', [slug]));
+	// After the review checkpoint a change of the notes needs a new draft (a new edit-vN.json); before it the director is enough.
+	const rebuild = async () => {
+		await run('direct', [slug]);
+		if (cp === 'revision' || cp === 'listo') await run('edit', ['--slug', slug, '--draft']);
+	};
+	const addChange = (c: PendingChange) => {
+		savePending(mergePending(pending, c));
+		if (c.kind === 'card' && c.oldText === null) setNewCard(null);
+		if (c.kind === 'remove') setPicked(null);
+	};
+	const applyChanges = async () => {
+		if (applyingRef.current || pending.length === 0) return;
+		applyingRef.current = true;
+		setApplying(true);
+		setActionError(null);
+		setNotesWarning(null);
+		let warnings: string[] = [];
+		try {
+			// The changes go on top of the notes as they are now; the hash makes the server refuse if they change meanwhile.
+			const cur = await api<{notes: Notes; hash: string}>(`/api/projects/${slug}/director-notes`);
+			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, pending), baseHash: cur.hash})}));
+		} catch (e) {
+			// Nothing was written: the list stays as it is.
+			setActionError(`Изменения не сохранены: ${(e as Error).message}`);
+			applyingRef.current = false;
+			setApplying(false);
+			return;
+		}
+		savePending([]);
+		setPicked(null);
+		if (warnings.length > 0) setNotesWarning(warnings.join(' · '));
+		try {
+			await rebuild();
+			setRebuildNeeded(false);
+		} catch (e) {
+			setRebuildNeeded(true);
+			setActionError(`Заметки режиссёра сохранены, но пересборка не запустилась: ${(e as Error).message}`);
+		} finally {
+			applyingRef.current = false;
+			setApplying(false);
+		}
+	};
 	const changeNotes = (body: {remove?: string; restore?: string}) =>
 		act(async () => {
 			await api(`/api/projects/${slug}/notes`, {method: 'POST', body: JSON.stringify(body)});
@@ -115,6 +190,7 @@ export default function ReelPage() {
 
 	const hasFinal = latest !== undefined && project.media.some((m) => m.kind === 'final' && m.version === latest);
 	const pick = (l: Layer) => {
+		setNewCard(null);
 		setPicked(l);
 		seek(l.from);
 	};
@@ -181,9 +257,25 @@ export default function ReelPage() {
 				<RecoveryBanner checkpoint={cp} failedStage={project.failedStage} stalled={project.stalled} messages={project.failureMessages} lastJob={myJobs[0]} onRetry={retryPreparation} onOpenLog={setOpenLog} />
 			) : null}
 			{actionError ? <InlineNotification kind="warning" title="Внимание" subtitle={actionError} onClose={() => setActionError(null)} /> : null}
+			{notesWarning ? <InlineNotification kind="info" title="Сохранено. Режиссёр предупреждает:" subtitle={notesWarning} onClose={() => setNotesWarning(null)} /> : null}
 
 			<div className="rf-workspace">
-				<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
+				<div className="rf-stack" style={{gap: '1rem'}}>
+					<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
+					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
+						<PhrasePicker
+							words={project.words}
+							duration={project.duration}
+							busy={busy}
+							onSeek={seek}
+							onCard={(c) => {
+								setPicked(null);
+								setNewCard(c);
+								seek(c.from);
+							}}
+						/>
+					) : null}
+				</div>
 
 				<div className="rf-stack" style={{gap: '0.5rem'}}>
 					<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
@@ -209,7 +301,36 @@ export default function ReelPage() {
 						onWatchDraft={() => watch('draft')}
 						onShowChecks={() => setTab(1)}
 					/>
-					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
+					<PendingChanges
+						changes={pending}
+						busy={busy}
+						applying={applying}
+						rebuildNeeded={rebuildNeeded}
+						onUndo={(id) => savePending(undoPending(pending, id))}
+						onApply={() => void applyChanges()}
+						onRebuild={() =>
+							void act(async () => {
+								await rebuild();
+								setRebuildNeeded(false);
+							})
+						}
+					/>
+					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
+						<LayerEditor
+							layer={newCard ? null : pickedLayer}
+							draft={newCard}
+							notes={(project.notes?.raw ?? {}) as Notes}
+							duration={project.duration}
+							playhead={playhead}
+							busy={applying}
+							onAdd={addChange}
+							onClose={() => {
+								setNewCard(null);
+								setPicked(null);
+							}}
+						/>
+					) : null}
+					{latest !== undefined || cp === 'direccion' ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
 					<section className="rf-panel">
 						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>
@@ -221,7 +342,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(k) => void changeNotes({remove: k})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />

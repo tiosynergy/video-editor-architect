@@ -1,0 +1,191 @@
+'use client';
+
+import {Button, InlineNotification, TextArea, TextInput} from '@carbon/react';
+import {Close, Save, TrashCan} from '@carbon/icons-react';
+import {useEffect, useState} from 'react';
+import {isForcedCard, isForcedSticker, MAX_CARD, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
+import type {Layer} from '@/lib/shared/types';
+import {KIND} from './Minimap';
+import {layerKey} from './LayersTab';
+
+type Props = {
+	/** The picked layer, or null with `draft` set for a new card (from a phrase). */
+	layer: Layer | null;
+	draft: CardDraft | null;
+	notes: Notes;
+	duration: number | null;
+	/** The player's current time, in seconds. */
+	playhead: number;
+	busy: boolean;
+	onAdd: (change: PendingChange) => void;
+	onClose: () => void;
+};
+
+/** Milliseconds: ±0.1 moves by exactly 0.1 s, it does not snap to a 0.1 grid. */
+const r1 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Seconds with −0.1 / +0.1 and «на текущий кадр». */
+function TimeField({id, label, value, playhead, onChange}: {id: string; label: string; value: number; playhead: number; onChange: (v: number) => void}) {
+	return (
+		<div className="rf-stack" style={{gap: '0.25rem'}}>
+			<div className="rf-row" style={{gap: '0.25rem', flexWrap: 'nowrap', alignItems: 'flex-end'}}>
+				<Button kind="ghost" size="sm" onClick={() => onChange(r1(value - 0.1))} aria-label={`${label}: −0,1 с`}>
+					−0,1
+				</Button>
+				<TextInput id={id} labelText={label} size="sm" type="number" step={0.1} min={0} value={Number.isFinite(value) ? String(value) : ''} onChange={(e) => onChange(Number(e.target.value))} style={{width: '6rem'}} />
+				<Button kind="ghost" size="sm" onClick={() => onChange(r1(value + 0.1))} aria-label={`${label}: +0,1 с`}>
+					+0,1
+				</Button>
+			</div>
+			<Button kind="ghost" size="sm" style={{alignSelf: 'flex-start'}} onClick={() => onChange(Math.round(playhead * 1000) / 1000)}>
+				Поставить на текущий кадр ({playhead.toFixed(1)} с)
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * Editing one layer by hand. Nothing is rendered here: «Сохранить в режиссуру» adds a pending change, and the list
+ * «Изменения режиссуры» writes them all to director-notes.json and runs the director once.
+ */
+export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAdd, onClose}: Props) {
+	const key = layer ? layerKey(layer) : draft ? `new-${draft.from}` : 'none';
+	const startText = layer?.text ?? draft?.text ?? '';
+	const [text, setText] = useState(startText);
+	const [from, setFrom] = useState(layer?.from ?? draft?.from ?? 0);
+	const [to, setTo] = useState(layer?.to ?? draft?.to ?? 0);
+	// A new card is added once: a second click must not add it twice.
+	const [added, setAdded] = useState(false);
+
+	// Another layer (or a rebuilt one) starts the form again.
+	useEffect(() => {
+		setText(layer?.text ?? draft?.text ?? '');
+		setFrom(layer?.from ?? draft?.from ?? 0);
+		setTo(layer?.to ?? draft?.to ?? 0);
+		setAdded(false);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [key, layer?.text, layer?.from, layer?.to]);
+
+	if (!layer && !draft) return null;
+
+	const title = layer ? `${KIND[layer.kind].text} «${layer.label}»` : 'Новая карточка из фразы';
+	const close = (
+		<Button kind="ghost" size="sm" hasIconOnly renderIcon={Close} iconDescription="Закрыть" tooltipPosition="left" onClick={onClose} />
+	);
+	const header = (
+		<div className="rf-row" style={{justifyContent: 'space-between', flexWrap: 'nowrap'}}>
+			<h3 style={{margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{title}</h3>
+			{close}
+		</div>
+	);
+	const removeButton = (what: string, change: PendingChange | null) =>
+		change ? (
+			<Button kind="danger--ghost" size="sm" renderIcon={TrashCan} disabled={busy} onClick={() => onAdd(change)}>
+				{what}
+			</Button>
+		) : null;
+
+	const isCard = !layer || layer.kind === 'tarjeta';
+	if (isCard) {
+		const variante = layer?.variante;
+		const prompt = variante === 'prompt';
+		const textError = validateCardText(text, variante);
+		const timeError = validateTimes(from, to, duration);
+		const changed = !layer || text.trim() !== (layer.text ?? '').trim() || Math.abs(from - layer.from) > 1e-3 || Math.abs(to - layer.to) > 1e-3;
+		const forced = layer ? isForcedCard(notes, layer.text ?? layer.label) : false;
+		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey} : null;
+		if (layer?.inList) {
+			return (
+				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+					{header}
+					<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>Это пункт списка: его место зависит от соседних пунктов, поэтому здесь его можно только убрать.</p>
+					{removeButton('Убрать карточку', removal)}
+				</section>
+			);
+		}
+		return (
+			<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+				{header}
+				{layer ? (
+					<span className="rf-muted" style={{fontSize: '0.8rem'}}>
+						{forced ? 'Карточка из ваших заметок: поменяю её на месте.' : 'Карточка режиссёра: уберу её и поставлю вашу вместо неё.'}
+					</span>
+				) : null}
+				{prompt ? (
+					<TextArea id="layer-text" labelText="Текст промпта" rows={4} value={text} onChange={(e) => setText(e.target.value)} invalid={!!textError} invalidText={textError ?? undefined} />
+				) : (
+					<TextInput id="layer-text" labelText="Текст карточки" value={text} enableCounter maxCount={MAX_CARD} onChange={(e) => setText(e.target.value)} invalid={!!textError} invalidText={textError ?? undefined} />
+				)}
+				<div className="rf-row" style={{gap: '1rem', alignItems: 'flex-start'}}>
+					<TimeField id="layer-from" label="С, с" value={from} playhead={playhead} onChange={setFrom} />
+					<TimeField id="layer-to" label="До, с" value={to} playhead={playhead} onChange={setTo} />
+				</div>
+				{timeError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Время" subtitle={timeError} /> : null}
+				<div className="rf-row">
+					<Button
+						size="sm"
+						renderIcon={Save}
+						disabled={busy || added || !changed || !!textError || !!timeError}
+						onClick={() => {
+							if (!layer) setAdded(true);
+							onAdd({id: newChangeId(), kind: 'card', key: layer ? layerKey(layer) : `new-${newChangeId()}`, label: text.trim(), oldText: layer ? (layer.text ?? layer.label) : null, variante, card: {text: text.trim(), from, to}});
+						}}
+					>
+						Сохранить в режиссуру
+					</Button>
+					{removeButton('Убрать карточку', removal)}
+				</div>
+			</section>
+		);
+	}
+
+	if (layer!.kind === 'titular') {
+		const l = layer!;
+		const empty = !text.trim();
+		return (
+			<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+				{header}
+				<TextArea id="titular-text" labelText="Текст заголовка" rows={2} value={text} onChange={(e) => setText(e.target.value)} invalid={empty} invalidText="заголовок не может быть пустым" />
+				<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || empty || text.trim() === (l.text ?? '').trim()} onClick={() => onAdd({id: newChangeId(), kind: 'titular', key: layerKey(l), label: text.trim(), text: text.trim()})}>
+					Сохранить в режиссуру
+				</Button>
+			</section>
+		);
+	}
+
+	const l = layer!;
+	if (l.kind === 'sticker') {
+		const forced = l.asset ? isForcedSticker(notes, l.asset) : false;
+		const timeError = validateTimes(from, to, duration);
+		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset} : null;
+		return (
+			<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+				{header}
+				{forced && l.asset ? (
+					<>
+						<div className="rf-row" style={{gap: '1rem', alignItems: 'flex-start'}}>
+							<TimeField id="sticker-from" label="С, с" value={from} playhead={playhead} onChange={setFrom} />
+							<TimeField id="sticker-to" label="До, с" value={to} playhead={playhead} onChange={setTo} />
+						</div>
+						{timeError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Время" subtitle={timeError} /> : null}
+						<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || !!timeError || (Math.abs(from - l.from) < 1e-3 && Math.abs(to - l.to) < 1e-3)} onClick={() => onAdd({id: newChangeId(), kind: 'sticker-time', key: layerKey(l), label: l.label, asset: l.asset!, from, to})}>
+							Сохранить в режиссуру
+						</Button>
+					</>
+				) : (
+					<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>Этот стикер выбрал режиссёр: его можно убрать. Время меняется у стикеров, добавленных в заметки вручную.</p>
+				)}
+				{removeButton('Убрать стикер', removal)}
+			</section>
+		);
+	}
+
+	const removal: PendingChange | null = l.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'other', removeKey: l.removeKey} : null;
+	return (
+		<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+			{header}
+			<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>{removal ? 'Этот слой можно убрать; остальное — через «Правку словами».' : 'Этот слой меняется через «Правку словами».'}</p>
+			{removeButton('Убрать', removal)}
+		</section>
+	);
+}

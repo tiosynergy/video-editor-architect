@@ -1,7 +1,7 @@
 import 'server-only';
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
-import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, StageRecord} from '@/lib/shared/types';
+import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, SpokenWord, StageRecord} from '@/lib/shared/types';
 import {parseProposedText} from '@/lib/shared/text';
 import {projectFailureMessages} from './failures';
 import {previewSources} from './preview';
@@ -96,7 +96,7 @@ type Timed = {id?: string; desde: number; hasta: number};
 type EdlLike = {
 	duracion_s?: number;
 	titular?: (Timed & {texto: string}) | null;
-	tarjetas?: (Timed & {texto: string; grupo?: string | null; variante?: string})[];
+	tarjetas?: (Timed & {texto: string; grupo?: string | null; variante?: 'normal' | 'grande' | 'prompt'})[];
 	stickers?: (Timed & {asset: string})[];
 	inserts?: (Timed & {asset: string; tipo: string; layout?: string})[];
 	zooms?: (Timed & {escala: number})[];
@@ -110,17 +110,24 @@ const assetName = (a: string) => a.split('/').pop() ?? a;
 /** Flattens an EDL (edit-vN.json or direction.json) into one list of layers, by start time. */
 export function layersOf(edl: EdlLike): Layer[] {
 	const out: Layer[] = [];
-	if (edl.titular) out.push({kind: 'titular', id: 'titular', label: edl.titular.texto.replace(/\n/g, ' '), removeKey: null, from: edl.titular.desde, to: edl.titular.hasta, detail: 'заголовок'});
+	if (edl.titular) out.push({kind: 'titular', id: 'titular', label: edl.titular.texto.replace(/\n/g, ' '), removeKey: null, from: edl.titular.desde, to: edl.titular.hasta, detail: 'заголовок', text: edl.titular.texto});
 	for (const t of edl.tarjetas ?? []) {
 		const text = t.texto.replace(/\n/g, ' ');
-		out.push({kind: 'tarjeta', id: t.id ?? text, label: short(text), removeKey: text, from: t.desde, to: t.hasta, detail: [t.variante && t.variante !== 'normal' ? t.variante : null, t.grupo ? `список ${t.grupo}` : null].filter(Boolean).join(' · ')});
+		out.push({kind: 'tarjeta', id: t.id ?? text, label: short(text), removeKey: text, from: t.desde, to: t.hasta, detail: [t.variante && t.variante !== 'normal' ? t.variante : null, t.grupo ? `список ${t.grupo}` : null].filter(Boolean).join(' · '), text, inList: Boolean(t.grupo), variante: t.variante});
 	}
-	for (const s of edl.stickers ?? []) out.push({kind: 'sticker', id: s.id ?? s.asset, label: assetName(s.asset), removeKey: s.id ?? null, from: s.desde, to: s.hasta, detail: s.asset});
-	for (const i of edl.inserts ?? []) out.push({kind: 'insert', id: i.id ?? i.asset, label: assetName(i.asset), removeKey: i.id ?? null, from: i.desde, to: i.hasta, detail: [i.tipo, i.layout].filter(Boolean).join(' · ')});
+	for (const s of edl.stickers ?? []) out.push({kind: 'sticker', id: s.id ?? s.asset, label: assetName(s.asset), removeKey: s.id ?? null, from: s.desde, to: s.hasta, detail: s.asset, asset: s.asset});
+	for (const i of edl.inserts ?? []) out.push({kind: 'insert', id: i.id ?? i.asset, label: assetName(i.asset), removeKey: i.id ?? null, from: i.desde, to: i.hasta, detail: [i.tipo, i.layout].filter(Boolean).join(' · '), asset: i.asset});
 	for (const z of edl.zooms ?? []) out.push({kind: 'zoom', id: z.id ?? `zoom-${z.desde}`, label: `×${z.escala}`, removeKey: null, from: z.desde, to: z.hasta, detail: 'зум'});
 	for (const e of edl.efectos ?? []) out.push({kind: 'efecto', id: e.id ?? `fx-${e.desde}`, label: e.tipo, removeKey: null, from: e.desde, to: e.hasta, detail: 'эффект'});
 	for (const s of edl.sfx_extra ?? []) out.push({kind: 'sfx', id: `sfx-${s.en}`, label: assetName(s.sfx.asset), removeKey: null, from: s.en, to: s.en + 0.5, detail: 'звук'});
 	return out.sort((a, b) => a.from - b.from);
+}
+
+/** Words of subtitles.json on the base timeline, by time. */
+export function wordsOf(subs: {subtitulos?: {palabras?: SpokenWord[]}[]} | null): SpokenWord[] {
+	const out: SpokenWord[] = [];
+	for (const s of subs?.subtitulos ?? []) for (const w of s.palabras ?? []) if (typeof w.t === 'string' && Number.isFinite(w.d) && Number.isFinite(w.h)) out.push({i: w.i, t: w.t, d: w.d, h: w.h});
+	return out.sort((a, b) => a.d - b.d);
 }
 
 function qaReports(dir: string): ProjectDetail['qaReports'] {
@@ -173,6 +180,7 @@ export function getProject(slug: string): ProjectDetail | null {
 		layers: edl ? layersOf(edl) : [],
 		layersSource,
 		duration: edl?.duracion_s ?? null,
+		words: wordsOf(readJson(join(dir, 'subtitles.json'))),
 		qaReports: qaReports(dir),
 		previewSources: previewSources(slug, versions),
 		failureMessages: lastStage && !lastStage.ok ? projectFailureMessages(slug, lastStage) : [],

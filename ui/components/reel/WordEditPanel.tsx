@@ -51,6 +51,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
 
 	async function send() {
+		if (sending) return;
 		setSending(true);
 		setError(null);
 		try {
@@ -79,22 +80,24 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 			) : null}
 			<TextArea
 				id="word-edit"
-				labelText={latest !== undefined ? `Что поменять в v${latest}` : 'Что поменять'}
+				labelText={latest !== undefined ? `Что поменять в v${latest}` : 'Что поменять в режиссуре'}
 				helperText={`Например: ${EXAMPLES.join(' · ')}`}
 				placeholder="Опиши правку своими словами"
 				rows={3}
 				maxCount={maxText}
 				enableCounter
 				value={text}
-				disabled={latest === undefined || !!running}
+				disabled={!!running}
 				onChange={(e) => setText(e.target.value)}
 			/>
 			<div className="rf-row" style={{justifyContent: 'space-between'}}>
 				<span className="rf-muted" style={{fontSize: '0.75rem'}}>
-					Claude Code сделает v{(latest ?? 0) + 1} из v{latest}, v{latest} останется как есть. Использует вашу подписку Claude.
+					{latest !== undefined
+						? `Claude Code сделает v${latest + 1} из v${latest}, v${latest} останется как есть. Использует вашу подписку Claude.`
+						: 'Claude Code поправит заметки режиссёра и перезапустит его. Использует вашу подписку Claude.'}
 				</span>
-				<Button size="sm" renderIcon={MagicWand} disabled={latest === undefined || busy || sending || text.trim().length < 3 || text.length > maxText || claude === null} onClick={() => void send()}>
-					Сделать v{(latest ?? 0) + 1}
+				<Button size="sm" renderIcon={MagicWand} disabled={busy || sending || text.trim().length < 3 || text.length > maxText || claude === null} onClick={() => void send()}>
+					{latest !== undefined ? `Сделать v${latest + 1}` : 'Поправить режиссуру'}
 				</Button>
 			</div>
 			{error ? <InlineNotification kind="error" lowContrast title="Не отправилось" subtitle={error} onClose={() => setError(null)} /> : null}

@@ -22,6 +22,14 @@ describe('word edits through the local Claude Code', () => {
 		expect(adjustPrompt('a', 1, 'b')).toMatch(/не задавай вопросов/);
 	});
 
+	it('before v1 a word edit goes to the director notes and runs the director', () => {
+		const job = claudeJob('demo', null, 'убери карточку «Минуты»');
+		expect(job).toMatchObject({command: 'claude-adjust', slug: 'demo', args: ['demo', 'direccion']});
+		expect(job.prompt).toContain('projects/demo/director-notes.json');
+		expect(job.prompt).toContain('npx tsx tools/director.ts demo');
+		expect(CLAUDE_ARGS).toContain('Bash(npx tsx tools/director.ts:*)');
+	});
+
 	it('quotes constant arguments for cmd.exe only on Windows', () => {
 		expect(shellArgs(['-p', 'Bash(ls:*)'], true)).toEqual(['-p', '"Bash(ls:*)"']);
 		expect(shellArgs(['-p', 'Bash(ls:*)'], false)).toEqual(['-p', 'Bash(ls:*)']);

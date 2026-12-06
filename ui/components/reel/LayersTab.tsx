@@ -16,8 +16,8 @@ type Props = {
 	selected: string | null;
 	/** Picks the layer for «Правка словами» and jumps to it. */
 	onPick: (layer: Layer) => void;
-	/** Adds the text to director-notes.json → quitar and re-runs the director. */
-	onRemove: (key: string) => void;
+	/** Adds «убрать» to the pending director changes (applied with «Применить и пересобрать»). */
+	onRemove: (layer: Layer) => void;
 	onRestore: (key: string) => void;
 };
 
@@ -60,9 +60,9 @@ export function LayersTab({layers, source, removed, busy, onShow, selected, onPi
 					</div>
 					<div className="rf-row" style={{flexWrap: 'nowrap', gap: 0}}>
 						<Button kind="ghost" size="sm" hasIconOnly renderIcon={View} iconDescription="Показать" tooltipPosition="left" onClick={() => onShow(l.from)} />
-						<Button kind="ghost" size="sm" hasIconOnly renderIcon={Edit} iconDescription="Править словами" tooltipPosition="left" onClick={() => onPick(l)} />
+						<Button kind="ghost" size="sm" hasIconOnly renderIcon={Edit} iconDescription="Править" tooltipPosition="left" onClick={() => onPick(l)} />
 						{l.removeKey ? (
-							<Button kind="danger--ghost" size="sm" disabled={busy} onClick={() => onRemove(l.removeKey!)}>
+							<Button kind="danger--ghost" size="sm" disabled={busy} onClick={() => onRemove(l)}>
 								Убрать
 							</Button>
 						) : null}

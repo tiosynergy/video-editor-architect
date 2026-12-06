@@ -36,7 +36,17 @@ export type Layer = {
 	from: number;
 	to: number;
 	detail: string;
+	/** Full text of a card or the headline (the editor shows and changes it). */
+	text?: string;
+	/** Asset of a sticker or an insert (a forced sticker is found by it). */
+	asset?: string;
+	/** A card of a list (grupo): its place depends on the others, so the editor only removes it. */
+	inList?: boolean;
+	variante?: 'normal' | 'grande' | 'prompt';
 };
+
+/** A spoken word on the base timeline (subtitles.json): what a card «from a phrase» is made of. */
+export type SpokenWord = {i: number; t: string; d: number; h: number};
 
 /** What the live preview plays: the director's current work (not rendered yet) or a saved edit-vN.json. */
 export type PreviewSource = 'direccion' | `v${number}`;
@@ -52,6 +62,8 @@ export type ProjectDetail = ProjectSummary & {
 	layers: Layer[];
 	layersSource: string | null;
 	duration: number | null;
+	/** Words of subtitles.json, by time (empty before the subtitles stage). */
+	words: SpokenWord[];
 	qaReports: {version: number; path: string; sheets: string[]}[];
 	/** Newest first: 'direccion' (when base.mp4 and direction.json exist), then v<latest> … v1. */
 	previewSources: PreviewSource[];
