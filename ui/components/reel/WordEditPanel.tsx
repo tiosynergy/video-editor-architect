@@ -1,17 +1,38 @@
 'use client';
 
-import {Button, InlineLoading, InlineNotification, TextArea} from '@carbon/react';
+import {Button, DismissibleTag, InlineLoading, InlineNotification, TextArea} from '@carbon/react';
 import {MagicWand} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
-import type {JobView} from '@/lib/shared/types';
+import type {JobView, Layer} from '@/lib/shared/types';
+import {formatTime} from '../stage';
+import {KIND} from './Minimap';
 
 const EXAMPLES = ['опусти стикер на 100 px', 'убери звук у карточки «Claude»', 'заголовок короче: «3 інструменти»'];
 
-type Props = {slug: string; latest: number | undefined; busy: boolean};
+type Props = {
+	slug: string;
+	latest: number | undefined;
+	busy: boolean;
+	/** The layer picked in the list, on the strip or by a check: the request is about it. */
+	context: Layer | null;
+	onClearContext: () => void;
+};
+
+/** The server's limit for the whole request (MAX_REQUEST in lib/server/claude.ts, which is server-only). */
+const MAX_REQUEST = 1000;
+const MAX_LABEL = 60;
+
+const shortLabel = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
+
+/** The picked layer goes in front of the request, so Claude Code knows what "it" is without guessing. */
+export const contextLine = (l: Layer) => `[${KIND[l.kind].text} «${shortLabel(l.label)}», ${formatTime(l.from)}–${formatTime(l.to)}]`;
+
+/** Room left for the creator's words once the context line and its space are in front: the request is never cut. */
+export const maxTextFor = (l: Layer | null) => MAX_REQUEST - (l ? contextLine(l).length + 1 : 0);
 
 /** «Правка словами»: the request goes to the local Claude Code (/adjust), which writes a new version and renders it. */
-export function WordEditPanel({slug, latest, busy}: Props) {
+export function WordEditPanel({slug, latest, busy, context, onClearContext}: Props) {
 	const {jobs, setOpenLog} = useJobs();
 	const [text, setText] = useState('');
 	const [claude, setClaude] = useState<string | null | undefined>(undefined);
@@ -24,6 +45,7 @@ export function WordEditPanel({slug, latest, busy}: Props) {
 			.catch(() => setClaude(null));
 	}, []);
 
+	const maxText = maxTextFor(context);
 	const last: JobView | undefined = jobs.find((j) => j.slug === slug && j.command === 'claude-adjust');
 	const running = last && (last.status === 'running' || last.status === 'queued');
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
@@ -32,7 +54,7 @@ export function WordEditPanel({slug, latest, busy}: Props) {
 		setSending(true);
 		setError(null);
 		try {
-			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text})});
+			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: context ? `${contextLine(context)} ${text}` : text})});
 			setText('');
 		} catch (e) {
 			setError((e as Error).message);
@@ -44,6 +66,14 @@ export function WordEditPanel({slug, latest, busy}: Props) {
 	return (
 		<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 			<h3 style={{margin: 0}}>Правка словами</h3>
+			{context ? (
+				<div className="rf-row" style={{gap: '0.25rem'}}>
+					<span className="rf-muted" style={{fontSize: '0.8rem'}}>Про:</span>
+					<DismissibleTag type="high-contrast" size="sm" text={`${KIND[context.kind].text} «${context.label}» · ${formatTime(context.from)}`} title="Снять привязку" onClose={onClearContext} />
+				</div>
+			) : (
+				<span className="rf-muted" style={{fontSize: '0.8rem'}}>Выберите слой в списке или на дорожке, чтобы правка была про него.</span>
+			)}
 			{claude === null ? (
 				<InlineNotification kind="warning" lowContrast hideCloseButton title="Claude Code не найден" subtitle="Установи Claude Code и проверь, что команда claude работает в терминале (или задай CLAUDE_BIN)." />
 			) : null}
@@ -53,7 +83,7 @@ export function WordEditPanel({slug, latest, busy}: Props) {
 				helperText={`Например: ${EXAMPLES.join(' · ')}`}
 				placeholder="Опиши правку своими словами"
 				rows={3}
-				maxCount={1000}
+				maxCount={maxText}
 				enableCounter
 				value={text}
 				disabled={latest === undefined || !!running}
@@ -61,10 +91,10 @@ export function WordEditPanel({slug, latest, busy}: Props) {
 			/>
 			<div className="rf-row" style={{justifyContent: 'space-between'}}>
 				<span className="rf-muted" style={{fontSize: '0.75rem'}}>
-					Claude Code сделает v{(latest ?? 0) + 1} и отрендерит её. Использует твою подписку Claude.
+					Claude Code сделает v{(latest ?? 0) + 1} из v{latest}, v{latest} останется как есть. Использует вашу подписку Claude.
 				</span>
-				<Button size="sm" renderIcon={MagicWand} disabled={latest === undefined || busy || sending || text.trim().length < 3 || claude === null} onClick={() => void send()}>
-					Отправить
+				<Button size="sm" renderIcon={MagicWand} disabled={latest === undefined || busy || sending || text.trim().length < 3 || text.length > maxText || claude === null} onClick={() => void send()}>
+					Сделать v{(latest ?? 0) + 1}
 				</Button>
 			</div>
 			{error ? <InlineNotification kind="error" lowContrast title="Не отправилось" subtitle={error} onClose={() => setError(null)} /> : null}

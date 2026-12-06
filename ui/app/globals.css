@@ -65,7 +65,7 @@ body {
 /* Reel workspace: transcript | preview | tabs, minimap underneath. */
 .rf-workspace {
 	display: grid;
-	grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 20rem) minmax(26rem, 1.3fr);
+	grid-template-columns: minmax(14rem, 0.8fr) minmax(18rem, 24rem) minmax(26rem, 1.4fr);
 	gap: 1rem;
 	align-items: start;
 }
@@ -128,7 +128,6 @@ body {
 	position: relative;
 	height: 3.5rem;
 	background: var(--cds-layer-01);
-	margin-top: 1rem;
 	cursor: pointer;
 	user-select: none;
 }
@@ -226,4 +225,21 @@ body {
 
 .rf-summary dd {
 	margin: 0;
+}
+
+/* Approved text folded to a few lines (TranscriptPanel). */
+.rf-folded {
+	display: -webkit-box;
+	-webkit-line-clamp: 6;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+/* The stage's decision panel: the one place with the stage's main button. */
+.rf-decision {
+	border-top: 3px solid var(--cds-interactive);
+}
+
+.rf-minimap-mark {
+	cursor: pointer;
 }

@@ -6,7 +6,8 @@ import {useParams} from 'next/navigation';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
-import {LayersTab} from '@/components/reel/LayersTab';
+import {LayersTab, layerKey} from '@/components/reel/LayersTab';
+import {StagePanel} from '@/components/reel/StagePanel';
 import {Minimap} from '@/components/reel/Minimap';
 import {RecoveryBanner} from '@/components/reel/RecoveryBanner';
 import {PreviewPanel, type PreviewMode, type SeekRequest} from '@/components/reel/PreviewPanel';
@@ -14,7 +15,7 @@ import {TranscriptPanel} from '@/components/reel/TranscriptPanel';
 import {VersionsTab} from '@/components/reel/VersionsTab';
 import {WordEditPanel} from '@/components/reel/WordEditPanel';
 import {STEPS, stageTag, stepIndex} from '@/components/stage';
-import type {JobView, ProjectDetail, ValidationResult} from '@/lib/shared/types';
+import type {JobView, Layer, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
 import {stageName} from '@/lib/shared/stages';
 
@@ -30,6 +31,9 @@ export default function ReelPage() {
 	const [validating, setValidating] = useState(false);
 	const [mode, setMode] = useState<PreviewMode | null>(null);
 	const [seekReq, setSeekReq] = useState<SeekRequest>(null);
+	const [picked, setPicked] = useState<Layer | null>(null);
+	// Tabs follow the stage until the creator picks one: the tab that holds the stage's evidence opens first.
+	const [tab, setTab] = useState<number | null>(null);
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -106,54 +110,24 @@ export default function ReelPage() {
 			if (cp === 'revision' || cp === 'listo') await run('edit', ['--slug', slug, '--draft']);
 		});
 
-	const primary = (() => {
-		switch (cp) {
-			case 'texto':
-				return null; // the transcript panel carries "Утвердить текст"
-			case 'direccion':
-				return (
-					<>
-						<Button disabled={busy} onClick={() => void act(() => run('edit', ['--slug', slug, '--draft']))}>
-							Утвердить режиссуру и собрать черновик
-						</Button>
-						<Button kind="secondary" disabled={busy} onClick={() => void rerunDirector()}>
-							Перезапустить режиссёра
-						</Button>
-					</>
-				);
-			case 'revision':
-				// The final render is a decision on what you have seen: without a draft of this version there is nothing to judge.
-				if (latest !== undefined && !hasDraft)
-					return (
-						<>
-							<Button disabled={busy} onClick={() => void act(() => run('render', [slug, '--version', String(latest), '--draft']))}>
-								Собрать черновик v{latest}
-							</Button>
-							<Button kind="secondary" disabled>
-								Финальный рендер v{latest}
-							</Button>
-						</>
-					);
-				return (
-					<>
-						<Button disabled={busy || latest === undefined || (validation !== null && !validation.ok && !validation.error)} onClick={() => void act(() => run('edit', ['--slug', slug, '--final', '--version', String(latest)]))}>
-							Финальный рендер v{latest}
-						</Button>
-						<Button kind="secondary" disabled={busy} onClick={() => void act(() => run('edit', ['--slug', slug, '--draft']))}>
-							Пересобрать черновик
-						</Button>
-					</>
-				);
-			case 'listo':
-				return (
-					<Button kind="secondary" disabled={busy || latest === undefined} onClick={() => void act(() => run('render', [slug, '--version', String(latest), '--4k']))}>
-						Рендер 4K (если исходник 4K)
-					</Button>
-				);
-			default:
-				return null;
+	const hasFinal = latest !== undefined && project.media.some((m) => m.kind === 'final' && m.version === latest);
+	const pick = (l: Layer) => {
+		setPicked(l);
+		seek(l.from);
+	};
+	const watch = (kind: 'draft' | 'final') => {
+		const m = project.media.find((x) => x.kind === kind && x.version === latest);
+		if (m) {
+			setVideo(m.path);
+			setMode('video');
 		}
-	})();
+	};
+	const findings = validation && !validation.error ? validation.findings.length : 0;
+	const stageTab = cp === 'revision' && findings > 0 ? 1 : cp === 'listo' ? 2 : 0;
+	const currentTab = tab ?? stageTab;
+	// The pick is kept by key and read again from the current layers: after a new version the text or the timing may differ.
+	const pickedLayer = picked ? (project.layers.find((l) => layerKey(l) === layerKey(picked)) ?? null) : null;
+	const pickedKey = pickedLayer ? layerKey(pickedLayer) : null;
 
 	return (
 		<div className="rf-stack">
@@ -172,7 +146,6 @@ export default function ReelPage() {
 					<Tag type={tag.type}>{tag.text}</Tag>
 					{latest !== undefined ? <Tag type="outline">v{latest}</Tag> : null}
 				</div>
-				<div className="rf-row">{primary}</div>
 			</div>
 
 			<ProgressIndicator currentIndex={stepIndex(cp)} spaceEqually>
@@ -192,51 +165,72 @@ export default function ReelPage() {
 			{!active ? (
 				<RecoveryBanner checkpoint={cp} failedStage={project.failedStage} stalled={project.stalled} messages={project.failureMessages} lastJob={myJobs[0]} onRetry={retryPreparation} onOpenLog={setOpenLog} />
 			) : null}
-			{cp === 'revision' && latest !== undefined && !hasDraft && !active ? (
-				<p className="rf-muted" style={{margin: 0}}>
-					Черновика v{latest} ещё нет: последний mp4 собран из более ранней версии. Соберите черновик v{latest}, посмотрите его, и финальный рендер станет доступен.
-				</p>
-			) : null}
 			{actionError ? <InlineNotification kind="warning" title="Внимание" subtitle={actionError} onClose={() => setActionError(null)} /> : null}
 
 			<div className="rf-workspace">
 				<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
 
-				<div className="rf-stack" style={{gap: '1rem'}}>
+				<div className="rf-stack" style={{gap: '0.5rem'}}>
 					<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
-					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} /> : null}
+					<Minimap duration={project.duration ?? 0} layers={project.layers} errors={errorTimes} playhead={playhead} onSeek={seek} selected={pickedKey} onPick={pick} />
 				</div>
 
-				<section className="rf-panel">
-					<Tabs>
-						<TabList aria-label="Панели рилса">
-							<Tab>Слои ({project.layers.length})</Tab>
-							<Tab>Проверка{validation && validation.findings.length ? ` (${validation.findings.length})` : ''}</Tab>
-							<Tab>Версии</Tab>
-							<Tab>Режиссёр</Tab>
-						</TabList>
-						<TabPanels>
-							<TabPanel>
-								<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} onRemove={(k) => void changeNotes({remove: k})} onRestore={(k) => void changeNotes({restore: k})} />
-							</TabPanel>
-							<TabPanel>
-								<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />
-							</TabPanel>
-							<TabPanel>
-								<VersionsTab project={project} selected={video} busy={busy} onSelect={(m) => {
-										setVideo(m.path);
-										setMode('video');
-									}} onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))} />
-							</TabPanel>
-							<TabPanel>
-								{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direction.md появится после этапа режиссуры.</p>}
-							</TabPanel>
-						</TabPanels>
-					</Tabs>
-				</section>
-			</div>
+				<div className="rf-stack" style={{gap: '1rem'}}>
+					<StagePanel
+						checkpoint={cp}
+						latest={latest}
+						hasDraft={hasDraft}
+						hasFinal={hasFinal}
+						layersCount={project.layers.length}
+						validation={validation}
+						validating={validating}
+						busy={busy}
+						onApproveDirection={() => void act(() => run('edit', ['--slug', slug, '--draft']))}
+						onRerunDirector={() => void rerunDirector()}
+						onBuildDraft={(v) => void act(() => run('render', [slug, '--version', String(v), '--draft']))}
+						onNewDraft={() => void act(() => run('edit', ['--slug', slug, '--draft']))}
+						onFinal={(v) => void act(() => run('edit', ['--slug', slug, '--final', '--version', String(v)]))}
+						on4k={(v) => void act(() => run('render', [slug, '--version', String(v), '--4k']))}
+						onWatchDraft={() => watch('draft')}
+						onShowChecks={() => setTab(1)}
+					/>
+					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
-			<Minimap duration={project.duration ?? 0} layers={project.layers} errors={errorTimes} playhead={playhead} onSeek={seek} />
+					<section className="rf-panel">
+						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>
+							<TabList aria-label="Панели рилса">
+								<Tab>Слои ({project.layers.length})</Tab>
+								<Tab>Проверка{findings ? ` (${findings})` : ''}</Tab>
+								<Tab>Версии</Tab>
+								<Tab>Режиссёр</Tab>
+							</TabList>
+							<TabPanels>
+								<TabPanel>
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(k) => void changeNotes({remove: k})} onRestore={(k) => void changeNotes({restore: k})} />
+								</TabPanel>
+								<TabPanel>
+									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />
+								</TabPanel>
+								<TabPanel>
+									<VersionsTab
+										project={project}
+										selected={video}
+										busy={busy}
+										onSelect={(m) => {
+											setVideo(m.path);
+											setMode('video');
+										}}
+										onNewVersion={(from) => void act(() => run('adjust', [slug, '--from', String(from)]))}
+									/>
+								</TabPanel>
+								<TabPanel>
+									{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direction.md появится после этапа режиссуры.</p>}
+								</TabPanel>
+							</TabPanels>
+						</Tabs>
+					</section>
+				</div>
+			</div>
 		</div>
 	);
 }

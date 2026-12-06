@@ -20,13 +20,15 @@ type Props = {
 	errors: number[];
 	playhead: number;
 	onSeek: (t: number) => void;
+	selected?: string | null;
+	onPick?: (layer: Layer) => void;
 };
 
 /**
  * A thin time strip instead of a multitrack timeline (UX research: solo creators found Descript's timeline confusing):
  * layer marks, validation errors in red, the playhead. Click to jump; nothing is dragged.
  */
-export function Minimap({duration, layers, errors, playhead, onSeek}: Props) {
+export function Minimap({duration, layers, errors, playhead, onSeek, selected = null, onPick}: Props) {
 	if (!duration || duration <= 0) return null;
 	const pct = (t: number) => `${Math.max(0, Math.min(100, (t / duration) * 100))}%`;
 	return (
@@ -53,7 +55,12 @@ export function Minimap({duration, layers, errors, playhead, onSeek}: Props) {
 					key={`${l.kind}-${l.id}`}
 					className="rf-minimap-mark"
 					title={`${KIND[l.kind].text}: ${l.label} (${formatTime(l.from)}–${formatTime(l.to)})`}
-					style={{left: pct(l.from), width: `max(3px, calc(${pct(l.to)} - ${pct(l.from)}))`, top: `${0.35 + KIND[l.kind].lane * 0.6}rem`, background: KIND[l.kind].color}}
+					onClick={(e) => {
+						if (!onPick) return;
+						e.stopPropagation();
+						onPick(l);
+					}}
+					style={{left: pct(l.from), width: `max(3px, calc(${pct(l.to)} - ${pct(l.from)}))`, top: `${0.35 + KIND[l.kind].lane * 0.6}rem`, background: KIND[l.kind].color, outline: selected === `${l.kind}-${l.id}` ? '2px solid var(--cds-text-primary)' : undefined, opacity: selected === `${l.kind}-${l.id}` ? 1 : undefined}}
 				/>
 			))}
 			{errors.map((t, i) => (
