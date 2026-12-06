@@ -99,10 +99,10 @@ export const ZONA_NEUTRA: DecisionZona = {
 	tarjeta_relleno: 1,
 	prompt_letra: 1,
 	ancho_max: GUIA_REELS.cian.x1 - GUIA_REELS.cian.x0,
-	nota: 'motor neutro: lo medido del estilo, dentro de la zona segura de Reels',
+	nota: 'нейтральный движок: измеренное в стиле, внутри безопасной зоны Reels',
 	puede_tapar_cara: false,
 	margen_boca_px: null,
-	nota_cara: 'motor neutro: las capas no tapan la boca',
+	nota_cara: 'нейтральный движок: слои не закрывают рот',
 };
 
 /**
@@ -112,8 +112,8 @@ export const ZONA_NEUTRA: DecisionZona = {
  */
 export const MOTOR_NEUTRO: PerfilMotor = Object.freeze({
 	version: 1 as const,
-	velocidad: {factor: 1, decision: 'motor neutro: sin acelerar'},
-	aires: {hueco_minimo_s: 0.3, umbral_sobre_piso_db: 12, quitar_sueltos_s: 0, decision: 'motor neutro: valores por defecto de cuts.ts sin calibración'},
+	velocidad: {factor: 1, decision: 'нейтральный движок: без ускорения'},
+	aires: {hueco_minimo_s: 0.3, umbral_sobre_piso_db: 12, quitar_sueltos_s: 0, decision: 'нейтральный движок: значения cuts.ts по умолчанию, без калибровки'},
 	zona: ZONA_NEUTRA,
 	ritmo: null,
 	zooms: null,

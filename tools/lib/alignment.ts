@@ -192,7 +192,7 @@ export function combinar(
 			dAlineador: a?.d ?? null,
 			dWhisper: w.d,
 		});
-		if (!a || !a.alineada || a.d === null || a.h === null) return respaldo('sin letras alineables');
+		if (!a || !a.alineada || a.d === null || a.h === null) return respaldo('нет букв для выравнивания');
 		const d = a.d - k;
 		const desvio = d - w.d;
 		if ((a.score ?? 0) < scoreMinimo && Math.abs(desvio) > maxDesvioS) {

@@ -166,7 +166,7 @@ export function problemasConfigPlaywright(config: unknown): string[] {
 
 /** Revisa los archivos de config de playwright-cli que existan. Solo reporta nombres de clave, nunca valores. */
 export function revisarConfigsPlaywright(rutas: string[], home = homedir()): Chequeo {
-	const item = 'Config de playwright-cli';
+	const item = 'Конфиг playwright-cli';
 	const hallazgos: string[] = [];
 	let revisados = 0;
 	for (const ruta of rutas) {
@@ -196,7 +196,7 @@ export function revisarConfigsPlaywright(rutas: string[], home = homedir()): Che
 		obligatorio: true,
 		detalle:
 			revisados === 0
-				? 'sin config (perfil en memoria por defecto)'
+				? 'без конфига (по умолчанию профиль в памяти)'
 				: `конфигов без userDataDir, isolated:false и cdpEndpoint: ${revisados}`,
 	};
 }
@@ -274,13 +274,13 @@ export function chequeosLlaves({home, env}: {home: string; env: Entorno}): {
 	}
 	const enAmbos = revisadas.filter((l) => l.enEntorno && l.enArchivo).map((l) => l.nombre);
 	if (enAmbos.length) {
-		notas.push(`${enAmbos.join(' y ')} también ${enAmbos.length === 1 ? 'sigue exportada' : 'siguen exportadas'} en tu shell: quita el export.`);
+		notas.push(`${enAmbos.join(' и ')} ещё и экспортирован${enAmbos.length === 1 ? 'а' : 'ы'} в вашей оболочке: уберите export.`);
 	}
 	const ruta = rutaArchivoLlaves(home);
 	if (existsSync(ruta)) {
 		const permisos = statSync(ruta).mode & 0o777;
 		if (permisos & 0o077) {
-			notas.push(`${corta(ruta, home)} tiene permisos ${permisos.toString(8)}: déjalo en 600 con chmod 600.`);
+			notas.push(`у ${corta(ruta, home)} права ${permisos.toString(8)}: поставьте 600 через chmod 600.`);
 		}
 	}
 	return {chequeos, notas};
@@ -321,7 +321,7 @@ function chequeoFfmpeg(s: Sistema): Chequeo {
 function chequeoFfprobe(s: Sistema): Chequeo {
 	const v = ejecutar('ffprobe', ['-hide_banner', '-version']);
 	if (!v.ok) return {item: 'ffprobe', ok: false, obligatorio: true, detalle: `нет в PATH → идёт вместе с ffmpeg (${comoInstalar('ffmpeg', s)})`};
-	return {item: 'ffprobe', ok: true, obligatorio: true, detalle: /ffprobe version (\S+)/.exec(v.salida)?.[1] ?? 'versión desconocida'};
+	return {item: 'ffprobe', ok: true, obligatorio: true, detalle: /ffprobe version (\S+)/.exec(v.salida)?.[1] ?? 'версия неизвестна'};
 }
 
 /** whisper-cli no tiene --version: la versión sale de la ruta real de Homebrew (Cellar/whisper-cpp/<v>/), si la hay. */
@@ -339,7 +339,7 @@ function chequeoBinarioWhisper(nombre: BinarioWhisper, s: Sistema): Chequeo {
 		return {item: nombre, ok: false, obligatorio: true, detalle: `нет в PATH → идёт вместе с whisper.cpp: ${comoInstalar('whisper-cpp', s)}`};
 	}
 	const ayuda = ejecutar(ruta, ['-h'], 20_000);
-	if (!ayuda.ok) return {item: nombre, ok: false, obligatorio: true, detalle: `${corta(ruta)} no arranca (falló \`-h\`)`};
+	if (!ayuda.ok) return {item: nombre, ok: false, obligatorio: true, detalle: `${corta(ruta)} не запускается (\`-h\` упал)`};
 	const version = versionWhisper(ruta);
 	const nota = version && version !== WHISPER_FIJO ? ` (тайминги калибровались на ${WHISPER_FIJO})` : '';
 	return {item: nombre, ok: true, obligatorio: true, detalle: `${version ?? corta(ruta)}${nota}`};
@@ -351,7 +351,7 @@ function chequeoArchivo(item: string, ruta: string, minimoBytes: number, comoCon
 	}
 	const tamano = statSync(ruta).size;
 	if (tamano < minimoBytes) {
-		return {item, ok: false, obligatorio: true, detalle: `${corta(ruta)} pesa ${tamano} bytes y parece incompleto → ${comoConseguirlo}`};
+		return {item, ok: false, obligatorio: true, detalle: `${corta(ruta)} весит ${tamano} байт и, похоже, недокачан → ${comoConseguirlo}`};
 	}
 	return {item, ok: true, obligatorio: true, detalle: `${corta(ruta)} (${tamano >= 1e8 ? gb(tamano) : `${Math.round(tamano / 1024)} KB`})`};
 }
@@ -367,13 +367,13 @@ function chequeoSwift(): Chequeo {
 function chequeoUv(s: Sistema): Chequeo {
 	const v = ejecutar('uv', ['--version']);
 	if (!v.ok) return {item: 'uv', ok: false, obligatorio: true, detalle: `нет в PATH → ${comoInstalar('uv', s)}`};
-	return {item: 'uv', ok: true, obligatorio: true, detalle: /uv (\S+)/.exec(v.salida)?.[1] ?? 'versión desconocida'};
+	return {item: 'uv', ok: true, obligatorio: true, detalle: /uv (\S+)/.exec(v.salida)?.[1] ?? 'версия неизвестна'};
 }
 
 function chequeoYtDlp(s: Sistema): Chequeo {
 	const v = ejecutar('yt-dlp', ['--version']);
 	if (!v.ok) return {item: 'yt-dlp', ok: false, obligatorio: false, detalle: `нет в PATH (нужен, чтобы скачивать рилсы-образцы) → ${comoInstalar('yt-dlp', s)}`};
-	return {item: 'yt-dlp', ok: true, obligatorio: false, detalle: v.salida.trim().split(/\s+/)[0] || 'versión desconocida'};
+	return {item: 'yt-dlp', ok: true, obligatorio: false, detalle: v.salida.trim().split(/\s+/)[0] || 'версия неизвестна'};
 }
 
 const INSTALAR_VENV = 'uv venv .venv --python 3.12 и uv pip install --python <python из .venv> -r tools/py/requirements.txt';
@@ -397,11 +397,11 @@ function chequeoVenv(raiz: string, s: Sistema): Chequeo {
 
 /** Motor de visión (OCR, cara, silueta): binarios de Apple Vision en macOS o paquetes de Python. */
 function chequeoVision(raiz: string, s: Sistema): Chequeo {
-	const item = 'Visión (OCR, cara, silueta)';
+	const item = 'Vision (OCR, лицо, силуэт)';
 	const herramientas = ['ocr', 'face', 'mask'] as const;
 	const motores = herramientas.map((h) => motorVision(h, {sistema: s, raiz}));
 	if (motores.every((m) => m === 'vision')) {
-		return {item, ok: true, obligatorio: true, detalle: 'Apple Vision (tools/bin/ocr, cara y mascara compilados)'};
+		return {item, ok: true, obligatorio: true, detalle: 'Apple Vision (tools/bin/ocr, cara и mascara собраны)'};
 	}
 	const python = pythonVenv({raiz, sistema: s});
 	const instalar = `запустите ${INSTALAR_VENV}`;
@@ -409,8 +409,8 @@ function chequeoVision(raiz: string, s: Sistema): Chequeo {
 	const r = ejecutar(python, ['-c', 'import rapidocr, mediapipe, numpy; print(mediapipe.__version__)'], 60_000);
 	if (!r.ok) return {item, ok: false, obligatorio: true, detalle: `движок Python: не импортируются rapidocr или mediapipe → ${instalar}`};
 	const faltanBin = s === 'mac' ? herramientas.filter((h) => !existsSync(binarioVision(h, raiz))) : [];
-	const nota = faltanBin.length ? ` (en macOS puedes compilar Apple Vision: sh tools/vision/build.sh y build-face.sh)` : '';
-	return {item, ok: true, obligatorio: true, detalle: `RapidOCR + MediaPipe ${r.salida.trim().split(/\s+/).pop()} · modelos en ${corta(rutaModelos())}${nota}`};
+	const nota = faltanBin.length ? ` (на macOS можно собрать Apple Vision: sh tools/vision/build.sh и build-face.sh)` : '';
+	return {item, ok: true, obligatorio: true, detalle: `RapidOCR + MediaPipe ${r.salida.trim().split(/\s+/).pop()} · модели в ${corta(rutaModelos())}${nota}`};
 }
 
 /** Alineación forzada (tools/align.py): opcional, se baja su modelo de Hugging Face la primera vez. */
@@ -419,7 +419,7 @@ function chequeoAlinear(raiz: string, s: Sistema): Chequeo {
 	const python = pythonVenv({raiz, sistema: s});
 	const r = existsSync(python) ? ejecutar(python, ['-c', 'import ctc_forced_aligner, onnxruntime']) : {ok: false, salida: '', noExiste: true};
 	return r.ok
-		? {item, ok: true, obligatorio: false, detalle: 'ctc-forced-aligner + onnxruntime (el modelo se baja la primera vez a ~/.cache/huggingface)'}
+		? {item, ok: true, obligatorio: false, detalle: 'ctc-forced-aligner + onnxruntime (модель скачается при первом запуске в ~/.cache/huggingface)'}
 		: {item, ok: false, obligatorio: false, detalle: 'в .venv нет ctc-forced-aligner (нужен только для выравнивания текста по аудио) → uv pip install --python <python из .venv> ctc-forced-aligner==1.0.2'};
 }
 
@@ -453,7 +453,7 @@ export function cachePlaywright(s: Sistema, home: string, env: Entorno): string 
 
 /** La revisión de Chromium que pide el playwright fijado del proyecto, leída de su browsers.json. */
 function chequeoChromiumPlaywright(raiz: string, home: string, s: Sistema, env: Entorno): Chequeo {
-	const item = 'Chromium de Playwright';
+	const item = 'Chromium для Playwright';
 	const requerir = createRequire(join(raiz, 'package.json'));
 	const pkgPlaywright = requerir.resolve('playwright/package.json');
 	const versionPlaywright = JSON.parse(readFileSync(pkgPlaywright, 'utf8')).version as string;
@@ -462,7 +462,7 @@ function chequeoChromiumPlaywright(raiz: string, home: string, s: Sistema, env: 
 		browsers: {name: string; revision: string; browserVersion?: string}[];
 	};
 	const chromium = navegadores.browsers.find((b) => b.name === 'chromium');
-	if (!chromium) return {item, ok: false, obligatorio: true, detalle: `playwright ${versionPlaywright} no declara Chromium`};
+	if (!chromium) return {item, ok: false, obligatorio: true, detalle: `playwright ${versionPlaywright} не объявляет Chromium`};
 	const variable = env.PLAYWRIGHT_BROWSERS_PATH;
 	const cache = variable === '0' ? join(dirname(pkgCore), '.local-browsers') : variable ? variable : cachePlaywright(s, home, env);
 	const carpeta = join(cache, `chromium-${chromium.revision}`);
@@ -511,10 +511,10 @@ export const DEPENDENCIAS: readonly Dependencia[] = [
 	{item: 'ffprobe', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoFfprobe(c.s)},
 	{item: 'whisper-cli', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoBinarioWhisper('whisper-cli', c.s)},
 	{
-		item: 'Modelo large-v3',
+		item: 'Модель large-v3',
 		obligatorio: true,
 		sistemas: TODOS,
-		revisar: (c) => chequeoArchivo('Modelo large-v3', rutaModeloWhisper('whisper', {env: c.env, home: c.home}), 2_900_000_000, `${comoInstalar('modelo-whisper', c.s)} (${MODELO_WHISPER})`),
+		revisar: (c) => chequeoArchivo('Модель large-v3', rutaModeloWhisper('whisper', {env: c.env, home: c.home}), 2_900_000_000, `${comoInstalar('modelo-whisper', c.s)} (${MODELO_WHISPER})`),
 	},
 	{
 		item: 'VAD silero',
@@ -525,14 +525,14 @@ export const DEPENDENCIAS: readonly Dependencia[] = [
 	{item: 'whisper-vad-speech-segments', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoBinarioWhisper('whisper-vad-speech-segments', c.s)},
 	{item: 'uv', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoUv(c.s)},
 	{item: '.venv (fonttools + pathops)', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoVenv(c.raiz, c.s)},
-	{item: 'Visión (OCR, cara, silueta)', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoVision(c.raiz, c.s)},
+	{item: 'Vision (OCR, лицо, силуэт)', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoVision(c.raiz, c.s)},
 	{item: 'swiftc', obligatorio: false, sistemas: ['mac'], revisar: () => chequeoSwift()},
 	{item: 'yt-dlp', obligatorio: false, sistemas: TODOS, revisar: (c) => chequeoYtDlp(c.s)},
 	{item: 'Alineación (align.py)', obligatorio: false, sistemas: TODOS, revisar: (c) => chequeoAlinear(c.raiz, c.s)},
 	{item: 'Google Chrome', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoChrome(c.home, c.s, c.env)},
-	{item: 'Chromium de Playwright', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoChromiumPlaywright(c.raiz, c.home, c.s, c.env)},
+	{item: 'Chromium для Playwright', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoChromiumPlaywright(c.raiz, c.home, c.s, c.env)},
 	{
-		item: 'Config de playwright-cli',
+		item: 'Конфиг playwright-cli',
 		obligatorio: true,
 		sistemas: TODOS,
 		revisar: (c) => revisarConfigsPlaywright([join(c.raiz, '.playwright', 'cli.config.json'), join(c.home, '.playwright', 'cli.config.json')], c.home),

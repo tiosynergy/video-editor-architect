@@ -225,7 +225,7 @@ export type Dependencia = 'node' | 'ffmpeg' | 'uv' | 'yt-dlp' | 'whisper-cpp' | 
 /** Comando o instrucción para instalar cada dependencia en cada sistema (null = no aplica en ese sistema). */
 export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = {
 	node: {mac: 'brew install node', windows: 'winget install OpenJS.NodeJS', linux: 'установите Node 24 менеджером пакетов или с https://nodejs.org'},
-	ffmpeg: {mac: 'brew install ffmpeg', windows: 'winget install Gyan.FFmpeg', linux: 'sudo apt install ffmpeg (o el paquete de tu distribución)'},
+	ffmpeg: {mac: 'brew install ffmpeg', windows: 'winget install Gyan.FFmpeg', linux: 'sudo apt install ffmpeg (или пакет вашего дистрибутива)'},
 	uv: {mac: 'brew install uv', windows: 'winget install astral-sh.uv', linux: 'curl -LsSf https://astral.sh/uv/install.sh | sh'},
 	'yt-dlp': {mac: 'brew install yt-dlp', windows: 'winget install yt-dlp.yt-dlp', linux: 'uv tool install yt-dlp'},
 	'whisper-cpp': {
@@ -233,7 +233,7 @@ export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = 
 		windows: 'скачайте whisper-bin-x64.zip с https://github.com/ggml-org/whisper.cpp/releases, распакуйте и добавьте папку в PATH (или укажите путь в EDITOR_WHISPER_CLI); проще: npx tsx tools/install.ts --solo whisper-cpp --si',
 		linux: 'соберите whisper.cpp (https://github.com/ggml-org/whisper.cpp, cmake -B build && cmake --build build) и добавьте build/bin в PATH',
 	},
-	chrome: {mac: 'instálalo desde https://www.google.com/chrome', windows: 'winget install Google.Chrome', linux: 'установите Google Chrome с https://www.google.com/chrome'},
+	chrome: {mac: 'установите с https://www.google.com/chrome', windows: 'winget install Google.Chrome', linux: 'установите Google Chrome с https://www.google.com/chrome'},
 	swift: {mac: 'xcode-select --install', windows: null, linux: null},
 	'modelo-whisper': {
 		mac: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',

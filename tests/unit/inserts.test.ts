@@ -467,12 +467,12 @@ describe('color: perfiles y conversión a sRGB', () => {
 		expect(decidirColor({fuente: 'cICP', icc: null, cicp: {primarios: 1, transferencia: 13, matriz: 0, rangoCompleto: true}, srgb: false}).convertido).toBe(false);
 		expect(decidirColor({fuente: 'cICP', icc: null, cicp: {primarios: 12, transferencia: 13, matriz: 0, rangoCompleto: true}, srgb: false}).perfil_origen).toMatch(/Display P3/);
 		const nada = decidirColor({fuente: 'ninguna', icc: null, cicp: null, srgb: false});
-		expect(nada.nota).toMatch(/se asume sRGB/);
+		expect(nada.nota).toMatch(/считаю, что это sRGB/);
 		// HEIC de sips: nclx "sin especificar" (2/2) junto a un perfil Display P3 → manda el perfil.
 		const sips = decidirColor({fuente: 'colr-nclx', icc: readFileSync(ICC_P3), cicp: {primarios: 2, transferencia: 2, matriz: 2, rangoCompleto: true}, srgb: false});
 		expect([sips.fuente, sips.perfil_origen, sips.convertido]).toEqual(['colr-prof', 'Display P3', true]);
-		expect(decidirColor({fuente: 'colr-nclx', icc: null, cicp: {primarios: 2, transferencia: 2, matriz: 2, rangoCompleto: true}, srgb: false}).nota).toMatch(/sin especificar/);
-		expect(decidirColor({fuente: 'iCCP', icc: Buffer.from('basura'), cicp: null, srgb: false}).nota).toMatch(/no se pudo leer/);
+		expect(decidirColor({fuente: 'colr-nclx', icc: null, cicp: {primarios: 2, transferencia: 2, matriz: 2, rangoCompleto: true}, srgb: false}).nota).toMatch(/не указаны/);
+		expect(decidirColor({fuente: 'iCCP', icc: Buffer.from('basura'), cicp: null, srgb: false}).nota).toMatch(/не читается/);
 		const hdr = capturarFallo(() => decidirColor({fuente: 'cICP', icc: null, cicp: {primarios: 9, transferencia: 16, matriz: 0, rangoCompleto: false}, srgb: false}));
 		expect(hdr.codigo).toBe(2);
 	});
@@ -782,7 +782,7 @@ describe('OCR de secretos en capturas', () => {
 		const actual = leerMetaInsert(dir, 'llave') as MetaInsert;
 		expect(estadoInsert(dir, actual)).toMatchObject({estado: 'BLOQUEADA', usable: false});
 		expect(capturarFallo(() => aprobarInsert(dir, 'llave')).codigo).toBe(2);
-		expect(problemasDeInserts(edl, proyectos)[0].detalle).toMatch(/cambió/);
+		expect(problemasDeInserts(edl, proyectos)[0].detalle).toMatch(/изменился/);
 	});
 
 	it('si Vision no puede correr (sandbox) queda SIN_ESCANEAR, no entra y no se puede aprobar; --escanear la limpia después', async () => {

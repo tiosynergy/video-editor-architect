@@ -60,7 +60,7 @@ export function parsearSiGasto(argv: readonly string[]): number | null {
 	// Number() de un número enorme da Infinity: también se rechaza, sería un sí sin tope.
 	const monto = MONTO_VALIDO.test(texto) ? Number(texto) : Number.NaN;
 	if (!Number.isFinite(monto)) {
-		const porque = texto === '' ? 'viene sin monto' : `«${mostrar(texto)}» no es un monto en dólares`;
+		const porque = texto === '' ? 'сумма не указана' : `«${mostrar(texto)}» — не сумма в долларах`;
 		throw fallo(`прочитать ${BANDERA}`, porque, `пишите только цифрами с точкой, например ${EJEMPLO}`, 2);
 	}
 	return monto;

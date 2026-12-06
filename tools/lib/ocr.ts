@@ -80,7 +80,7 @@ export function parsearLineaOcr(linea: string): LineaOcr {
 	const l = JSON.parse(linea) as LineaOcr;
 	if (!l || typeof l.i !== 'number' || !Array.isArray(l.cajas)) throw new Error('forma inesperada');
 	for (const c of l.cajas) {
-		if (typeof c.texto !== 'string' || ![c.confianza, c.x, c.y, c.w, c.h].every((n) => typeof n === 'number')) throw new Error('caja con forma inesperada');
+		if (typeof c.texto !== 'string' || ![c.confianza, c.x, c.y, c.w, c.h].every((n) => typeof n === 'number')) throw new Error('рамка неожиданной формы');
 	}
 	return l;
 }
@@ -336,7 +336,7 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 				// (macOS a veces imprime su propio aviso pegado antes, sin salto de línea: se busca la frase donde esté.)
 				const desde = errOc.lastIndexOf('No pude ');
 				const frase = desde >= 0 ? errOc.slice(desde).split('\n')[0].trim() : undefined;
-				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `ocr salió con ${codigoOc}`;
+				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `ocr завершился с кодом ${codigoOc}`;
 				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoOc === 2 ? 2 : 1, {argsOcr, stderr: errOc}));
 				return;

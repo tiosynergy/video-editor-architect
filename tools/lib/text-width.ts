@@ -234,14 +234,14 @@ function revisarNumero(valor: number, etiqueta: string): void {
 
 /** Mide varias corridas puestas una tras otra en la misma línea (como los <span> de un subtítulo). */
 export function medirCorridas(corridas: readonly CorridaTexto[], bordePx = 0): MedidaTexto {
-	revisarNumero(bordePx, 'el borde');
+	revisarNumero(bordePx, 'обводка');
 	let pluma = 0;
 	let tintaIzq = Infinity;
 	let tintaDer = -Infinity;
 	let trazoIzq = Infinity;
 	let trazoDer = -Infinity;
 	for (const corrida of corridas) {
-		revisarNumero(corrida.tamanoPx, 'el tamaño de letra');
+		revisarNumero(corrida.tamanoPx, 'размер шрифта');
 		const espaciado = corrida.espaciadoPx ?? 0;
 		if (!Number.isFinite(espaciado)) {
 			throw fallo('измерить ширину текста', `межбуквенный интервал должен быть числом (получено ${espaciado})`, 'проверьте стиль субтитров', 1);

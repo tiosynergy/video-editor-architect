@@ -58,7 +58,7 @@ export function capasFuera(edicion: {titular?: ConCaja | null; tarjetas?: ConCaj
 	if (edicion.titular && fuera(edicion.titular)) salida.push(`titular «${(edicion.titular.texto ?? '').replace(/\n/g, ' / ')}»`);
 	for (const t of edicion.tarjetas ?? []) if (fuera(t)) salida.push(`tarjeta ${t.id ?? ''} «${t.texto ?? ''}»`.trim());
 	const subs = (edicion.subtitulos ?? []).filter(fuera);
-	if (subs.length) salida.push(`${subs.length} subtítulo(s)`);
+	if (subs.length) salida.push(`субтитров: ${subs.length}`);
 	return salida;
 }
 
@@ -81,7 +81,7 @@ export async function exportarFormatos(o: {slug: string; version: number; format
 		const video_ = FORMATOS[f].recorte ? ['-vf', filtro(f), '-map', '0:v:0'] : ['-filter_complex', `${filtro(f)}[v]`, '-map', '[v]'];
 		await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', video, ...video_, '-map', '0:a?', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', ruta], {que: `exportar ${f}`});
 		const fuera = capasFuera(edicion, f);
-		salida.push({formato: f, ruta, avisos: fuera.length ? [`en ${f} se cortan: ${fuera.join(', ')}`] : []});
+		salida.push({formato: f, ruta, avisos: fuera.length ? [`в ${f} обрезаются: ${fuera.join(', ')}`] : []});
 	}
 	return salida;
 }

@@ -90,20 +90,20 @@ const TODOS: readonly Sistema[] = ['mac', 'windows', 'linux'];
 
 /** Lo que el instalador sabe dejar listo, en el orden en que lo instala (lo pesado al final). */
 export const COMPONENTES: readonly Componente[] = [
-	{id: 'gestor', titulo: 'Gestor de paquetes', sistemas: ['mac', 'windows']},
+	{id: 'gestor', titulo: 'Менеджер пакетов', sistemas: ['mac', 'windows']},
 	{id: 'node', titulo: 'Node ≥ 24', sistemas: TODOS, items: ['Node ≥ 24']},
 	{id: 'ffmpeg', titulo: 'ffmpeg y ffprobe', sistemas: TODOS, items: ['ffmpeg', 'ffprobe']},
-	{id: 'uv', titulo: 'uv (gestor de Python)', sistemas: TODOS, items: ['uv']},
-	{id: 'venv', titulo: '.venv de Python 3.12 (fuentes, OCR y cara)', sistemas: TODOS, items: ['.venv (fonttools + pathops)', 'Visión (OCR, cara, silueta)']},
+	{id: 'uv', titulo: 'uv (менеджер Python)', sistemas: TODOS, items: ['uv']},
+	{id: 'venv', titulo: '.venv на Python 3.12 (шрифты, OCR и лицо)', sistemas: TODOS, items: ['.venv (fonttools + pathops)', 'Vision (OCR, лицо, силуэт)']},
 	{id: 'fuentes', titulo: 'Fuentes OFL (library/fonts)', sistemas: TODOS},
 	{id: 'whisper-cpp', titulo: 'whisper.cpp (whisper-cli y whisper-vad-speech-segments)', sistemas: TODOS, items: ['whisper-cli', 'whisper-vad-speech-segments']},
 	{id: 'modelo-vad', titulo: `Modelo VAD silero (${MODELO_VAD})`, sistemas: TODOS, items: ['VAD silero']},
-	{id: 'yt-dlp', titulo: 'yt-dlp (bajar reels de referencia)', sistemas: TODOS, items: ['yt-dlp']},
+	{id: 'yt-dlp', titulo: 'yt-dlp (скачивать рилсы-образцы)', sistemas: TODOS, items: ['yt-dlp']},
 	{id: 'chrome', titulo: 'Google Chrome', sistemas: TODOS, items: ['Google Chrome']},
-	{id: 'chromium-playwright', titulo: 'Chromium de Playwright', sistemas: TODOS, items: ['Chromium de Playwright']},
-	{id: 'swift', titulo: 'Swift (Command Line Tools de Xcode)', sistemas: ['mac'], items: ['swiftc']},
-	{id: 'vision-swift', titulo: 'Apple Vision (binarios Swift de OCR, cara, silueta y recorte)', sistemas: ['mac']},
-	{id: 'modelo-whisper', titulo: `Modelo de whisper large-v3 (${MODELO_WHISPER})`, sistemas: TODOS, items: ['Modelo large-v3']},
+	{id: 'chromium-playwright', titulo: 'Chromium для Playwright', sistemas: TODOS, items: ['Chromium для Playwright']},
+	{id: 'swift', titulo: 'Swift (Command Line Tools из Xcode)', sistemas: ['mac'], items: ['swiftc']},
+	{id: 'vision-swift', titulo: 'Apple Vision (Swift-бинарники OCR, лица, силуэта и обрезки)', sistemas: ['mac']},
+	{id: 'modelo-whisper', titulo: `Модель whisper large-v3 (${MODELO_WHISPER})`, sistemas: TODOS, items: ['Модель large-v3']},
 ];
 
 export const IDS_COMPONENTES: readonly IdComponente[] = COMPONENTES.map((c) => c.id);
@@ -113,7 +113,7 @@ export function componentesDe(s: Sistema): Componente[] {
 }
 
 export function tituloDe(id: IdComponente, s?: Sistema): string {
-	if (id === 'gestor' && s) return s === 'mac' ? 'Homebrew' : s === 'windows' ? 'winget' : 'Gestor de paquetes';
+	if (id === 'gestor' && s) return s === 'mac' ? 'Homebrew' : s === 'windows' ? 'winget' : 'Менеджер пакетов';
 	return COMPONENTES.find((c) => c.id === id)?.titulo ?? id;
 }
 
@@ -273,10 +273,10 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 		case 'venv': {
 			const req = join(e.raiz, 'tools', 'py', 'requirements.txt');
 			const argvs = [...(e.hayVenv ? [] : [['uv', 'venv', join(e.raiz, '.venv'), '--python', '3.12']]), ['uv', 'pip', 'install', '--python', e.python, '-r', req]];
-			return {...base, accion: {tipo: 'comandos', argvs}, dependeDe: ['uv'], bytesAprox: 250_000_000, nota: 'Python 3.12 (si no lo tienes, uv lo baja) + fonttools, skia-pathops, numpy, onnxruntime, RapidOCR y MediaPipe.'};
+			return {...base, accion: {tipo: 'comandos', argvs}, dependeDe: ['uv'], bytesAprox: 250_000_000, nota: 'Python 3.12 (если его нет, uv скачает) + fonttools, skia-pathops, numpy, onnxruntime, RapidOCR и MediaPipe.'};
 		}
 		case 'fuentes':
-			return {...base, accion: {tipo: 'fuentes'}, dependeDe: ['venv'], bytesAprox: 3_000_000, nota: 'OFL-1.1 de google/fonts en un commit fijo, con sha256.'};
+			return {...base, accion: {tipo: 'fuentes'}, dependeDe: ['venv'], bytesAprox: 3_000_000, nota: 'OFL-1.1 из google/fonts на фиксированном коммите, с sha256.'};
 		case 'modelo-whisper':
 			return {...base, accion: {tipo: 'modelo', cual: 'whisper', url: URL_MODELO_WHISPER, destino: e.modeloWhisper}, dependeDe: [], bytesAprox: BYTES_MODELO_WHISPER, nota: 'Можно прервать и продолжить: снова запустите установщик, он продолжит с места остановки.'};
 		case 'modelo-vad':
@@ -351,7 +351,7 @@ export function describirAccion(a: Accion, op: {node?: string; home?: string} = 
 		case 'modelo':
 			return `bajar ${a.url} → ${c(a.destino)}`;
 		case 'whisper-release':
-			return `bajar ${a.asset} (última release de ggml-org/whisper.cpp) → ${c(a.carpeta)}`;
+			return `скачать ${a.asset} (последний релиз ggml-org/whisper.cpp) → ${c(a.carpeta)}`;
 		case 'script-remoto':
 			return `скачать ${a.url} и запустить через ${a.interprete}`;
 		case 'fuentes':
@@ -381,7 +381,7 @@ export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s:
 		const peso = p.bytesAprox ? ` · baja ~${tamano(p.bytesAprox)}` : '';
 		const aMano = p.accion.tipo === 'manual' ? ' · ЗАПУСКАЕТЕ ВЫ' : '';
 		const pendientes = p.dependeDe.filter((d) => !plan.listos.includes(d));
-		const dep = pendientes.length ? ` · después de: ${pendientes.map((d) => tituloDe(d, op.s)).join(', ')}` : '';
+		const dep = pendientes.length ? ` · после: ${pendientes.map((d) => tituloDe(d, op.s)).join(', ')}` : '';
 		lineas.push(`  ${i + 1}. ${p.titulo}${peso}${aMano}${dep}`, `     ${describirAccion(p.accion, op)}`);
 		if (p.nota) lineas.push(`     ${p.nota}`);
 	});
@@ -389,8 +389,8 @@ export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s:
 	const automaticos = plan.pasos.filter((p) => p.accion.tipo !== 'manual').length;
 	const gestor = op.s === 'mac' ? 'Homebrew' : op.s === 'windows' ? 'winget' : null;
 	const usaGestor = gestor !== null && plan.pasos.some((p) => p.accion.tipo === 'comandos' && p.bytesAprox === undefined);
-	const descargas = total > 0 ? `Всего скачается ~${tamano(total)}${usaGestor ? ` плюс то, что скачает ${gestor}` : ''}` : usaGestor ? `Объём загрузки покажет ${gestor} при установке` : 'No baja nada';
-	lineas.push('', `${descargas} · ${automaticos} ${automaticos === 1 ? 'paso automático' : 'pasos automáticos'}, ${plan.pasos.length - automaticos} a mano.`);
+	const descargas = total > 0 ? `Всего скачается ~${tamano(total)}${usaGestor ? ` плюс то, что скачает ${gestor}` : ''}` : usaGestor ? `Объём загрузки покажет ${gestor} при установке` : 'Ничего не скачивается';
+	lineas.push('', `${descargas} · автоматических шагов: ${automaticos}, вручную: ${plan.pasos.length - automaticos}.`);
 	lineas.push('Пока ничего не установлено. Чтобы установить: npx tsx tools/install.ts --si');
 	return lineas.join('\n');
 }
@@ -401,8 +401,8 @@ export type Esperado = {bytes?: number; sha256?: string; minimo?: number};
 
 /** ¿La descarga cuadra? Tamaño exacto si se conoce (si no, el mínimo) y sha256 si se publicó. Pura. */
 export function verificarDescarga(real: {bytes: number; sha256?: string}, esperado: Esperado): {ok: boolean; motivo?: string} {
-	if (esperado.bytes !== undefined && real.bytes !== esperado.bytes) return {ok: false, motivo: `pesa ${real.bytes} bytes y debía pesar ${esperado.bytes}`};
-	if (esperado.minimo !== undefined && real.bytes < esperado.minimo) return {ok: false, motivo: `pesa ${real.bytes} bytes, menos de lo mínimo (${esperado.minimo})`};
+	if (esperado.bytes !== undefined && real.bytes !== esperado.bytes) return {ok: false, motivo: `весит ${real.bytes} байт, а должен ${esperado.bytes}`};
+	if (esperado.minimo !== undefined && real.bytes < esperado.minimo) return {ok: false, motivo: `весит ${real.bytes} байт, меньше минимума (${esperado.minimo})`};
 	if (esperado.sha256 && real.sha256 !== undefined && real.sha256.toLowerCase() !== esperado.sha256.toLowerCase()) {
 		return {ok: false, motivo: `его sha256 (${real.sha256.slice(0, 12)}…) не совпадает с опубликованным (${esperado.sha256.slice(0, 12)}…)`};
 	}
@@ -522,13 +522,13 @@ export function revisarComponente(id: IdComponente, ctx: Contexto): Revision {
 	}
 	if (id === 'fuentes') {
 		const faltan = fuentesFaltantes(ctx.raiz);
-		return {ok: faltan.length === 0, detalle: faltan.length ? `не хватает ${faltan.length}: ${faltan.join(', ')}` : 'todas en library/fonts'};
+		return {ok: faltan.length === 0, detalle: faltan.length ? `не хватает ${faltan.length}: ${faltan.join(', ')}` : 'все в library/fonts'};
 	}
 	if (id === 'vision-swift') {
 		const faltan = BINARIOS_VISION.filter((b) => !existsSync(binarioVision(b, ctx.raiz)));
-		return {ok: faltan.length === 0, detalle: faltan.length ? `не собрано: ${faltan.join(', ')}` : 'ocr, cara, mascara y recortar compilados'};
+		return {ok: faltan.length === 0, detalle: faltan.length ? `не собрано: ${faltan.join(', ')}` : 'ocr, cara, mascara и recortar собраны'};
 	}
-	return {ok: false, detalle: 'sin comprobación'};
+	return {ok: false, detalle: 'без проверки'};
 }
 
 /** PATH con las carpetas donde los instaladores dejan programas (para verlos sin abrir otra terminal). Pura. */
@@ -598,7 +598,7 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 	let releases: unknown;
 	try {
 		const r = await fetch(API_RELEASES_WHISPER, {headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'editor-instalador'}, signal: AbortSignal.timeout(30_000)});
-		if (!r.ok) throw new Error(`respondió ${r.status}`);
+		if (!r.ok) throw new Error(`ответил ${r.status}`);
 		releases = await r.json();
 	} catch (error) {
 		throw fallo('найти whisper.cpp', `API GitHub не ответил (${error instanceof Error ? error.message : String(error)})`, `попробуйте позже или ${INSTALACION['whisper-cpp'][s]}`, 3);
@@ -625,7 +625,7 @@ async function instalarWhisperRelease(asset: string, carpeta: string, s: Sistema
 			await correrArgv(['setx', 'EDITOR_VAD_CLI', vad]);
 			avisos.push('Задал EDITOR_WHISPER_CLI и EDITOR_VAD_CLI для вашего пользователя; инструменты редактора читают их из реестра, так что ничего перезапускать не нужно.');
 		} else {
-			avisos.push(`Agrega a tu perfil (~/.bashrc o ~/.zshrc): export EDITOR_WHISPER_CLI="${cli}" EDITOR_VAD_CLI="${vad}"`);
+			avisos.push(`Добавьте в профиль оболочки (~/.bashrc или ~/.zshrc): export EDITOR_WHISPER_CLI="${cli}" EDITOR_VAD_CLI="${vad}"`);
 		}
 		return avisos;
 	} finally {
@@ -656,7 +656,7 @@ async function ejecutarPaso(p: Paso, s: Sistema, raiz: string): Promise<string[]
 			const esperado: Esperado = {...publicado, minimo: a.cual === 'whisper' ? MINIMO_WHISPER : MINIMO_VAD};
 			if (!publicado.bytes) esperado.bytes = a.cual === 'whisper' ? BYTES_MODELO_WHISPER : BYTES_MODELO_VAD;
 			await descargar(a.url, a.destino, esperado, a.cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD);
-			return publicado.sha256 ? [] : [`${a.cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD}: revisé su tamaño (Hugging Face no dio el sha256).`];
+			return publicado.sha256 ? [] : [`${a.cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD}: проверил размер (Hugging Face не дал sha256).`];
 		}
 		case 'whisper-release':
 			return instalarWhisperRelease(a.asset, a.carpeta, s);
@@ -679,7 +679,7 @@ export function resumen(resultados: ResultadoPaso[]): string {
 	const listos = resultados.filter((r) => r.estado === 'listo').length;
 	const omitidos = resultados.filter((r) => r.estado === 'omitido' || r.estado === 'a-mano').length;
 	const fallos = resultados.filter((r) => r.estado === 'fallo').length;
-	return `listo ${listos} de ${resultados.length} (${omitidos} omitidos${fallos ? `, ${fallos} con fallo` : ''})`;
+	return `готово ${listos} из ${resultados.length} (пропущено ${omitidos}${fallos ? `, с ошибкой ${fallos}` : ''})`;
 }
 
 async function ejecutarPlan(pasos: Paso[], listosIniciales: IdComponente[], ctx: Contexto): Promise<{resultados: ResultadoPaso[]; avisos: string[]}> {

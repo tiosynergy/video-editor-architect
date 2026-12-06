@@ -125,9 +125,9 @@ export function resumirReel(
 	const conCara = m?.n ?? 0;
 	const cobertura = cuadros > 0 ? conCara / cuadros : 0;
 	let motivo: string | null = null;
-	if (!m) motivo = 'Vision no vio tu cara en ningún cuadro';
-	else if (cobertura < criterios.cobertura_min) motivo = `hay cara solo en el ${(cobertura * 100).toFixed(1)} % de los cuadros (mínimo ${criterios.cobertura_min * 100} %)`;
-	else if (conCara < criterios.cuadros_con_cara_min) motivo = `hay cara solo en ${conCara} cuadros (mínimo ${criterios.cuadros_con_cara_min})`;
+	if (!m) motivo = 'Vision не увидел ваше лицо ни в одном кадре';
+	else if (cobertura < criterios.cobertura_min) motivo = `лицо есть только в ${(cobertura * 100).toFixed(1)} % кадров (минимум ${criterios.cobertura_min * 100} %)`;
+	else if (conCara < criterios.cuadros_con_cara_min) motivo = `лицо есть только в ${conCara} кадрах (минимум ${criterios.cuadros_con_cara_min})`;
 	return {
 		...reel,
 		cuadros,
@@ -180,7 +180,7 @@ export type ObjetivoArchivo = z.infer<typeof ObjetivoEsquema>;
 /** Lee style/framing.json. Código 2 si falta, no es JSON o no trae barbilla, alto de cara y centro medidos. */
 export function leerObjetivo(ruta: string): ObjetivoArchivo & {objetivo: ObjetivoCara} {
 	const que = 'прочитать цель кадрирования';
-	const siguiente = 'apréndelo de tus reels con /learn-style (escribe style/framing.json) o usa el genérico de la plantilla';
+	const siguiente = 'выучите его по своим рилсам через /learn-style (он пишет style/framing.json) или возьмите общий из шаблона';
 	if (!existsSync(ruta)) throw fallo(que, `нет файла ${ruta}`, siguiente, 2);
 	let datos: unknown;
 	try {
@@ -256,11 +256,11 @@ export const filtroRecorte = (r: Recorte): string => `crop=${r.w}:${r.h}:${r.x}:
 export function problemasRecorte(r: Recorte, video: Pick<VideoOriginal, 'ancho_visible' | 'alto_visible'>): string[] {
 	if (esIdentidad(r, video)) return [];
 	const p: string[] = [];
-	if (![r.x, r.y, r.w, r.h].every((v) => Number.isInteger(v))) p.push('x, y, w y h tienen que ser enteros');
-	if ([r.x, r.y, r.w, r.h].some((v) => v % 2 !== 0)) p.push('x, y, w y h tienen que ser pares (video 4:2:0)');
-	if (!(r.w > 0) || !(r.h > 0)) p.push('w y h tienen que ser mayores que 0');
+	if (![r.x, r.y, r.w, r.h].every((v) => Number.isInteger(v))) p.push('x, y, w и h должны быть целыми');
+	if ([r.x, r.y, r.w, r.h].some((v) => v % 2 !== 0)) p.push('x, y, w и h должны быть чётными (видео 4:2:0)');
+	if (!(r.w > 0) || !(r.h > 0)) p.push('w и h должны быть больше 0');
 	if (r.x < 0 || r.y < 0 || r.x + r.w > video.ancho_visible || r.y + r.h > video.alto_visible) {
-		p.push(`se sale del cuadro de ${video.ancho_visible}×${video.alto_visible} (dejaría bordes negros)`);
+		p.push(`выходит за кадр ${video.ancho_visible}×${video.alto_visible} (остались бы чёрные поля)`);
 	}
 	return p;
 }
@@ -362,22 +362,22 @@ export function calcularEncuadre(op: {
 	const t1 = transformacionRecorte(recorte);
 	const avisos: string[] = [];
 	if (limiteEscala === 'min') {
-		avisos.push(`tu cara ya mide ${Math.round(antes.alto_cara)} px de alto y el objetivo es ${Math.round(objetivo.alto_cara)} px: haría falta alejar (×${escalaPedida.toFixed(2)}) y fuera del cuadro no hay pixeles, así que la escala se queda en ×${limites.escala_min}`);
+		avisos.push(`ваше лицо уже высотой ${Math.round(antes.alto_cara)} px, а цель ${Math.round(objetivo.alto_cara)} px: пришлось бы отдалить (×${escalaPedida.toFixed(2)}), а за кадром пикселей нет, поэтому масштаб остаётся ×${limites.escala_min}`);
 	}
 	if (limiteEscala === 'max') {
-		avisos.push(`tu cara mide ${Math.round(antes.alto_cara)} px y el objetivo es ${Math.round(objetivo.alto_cara)} px: haría falta ×${escalaPedida.toFixed(2)} y el máximo es ×${limites.escala_max}`);
+		avisos.push(`ваше лицо высотой ${Math.round(antes.alto_cara)} px, а цель ${Math.round(objetivo.alto_cara)} px: нужно было бы ×${escalaPedida.toFixed(2)}, а максимум ×${limites.escala_max}`);
 	}
 	// Solo se avisa lo que se nota: más de 10 px de barbilla o 30 px de centro fuera del objetivo.
 	if (acotadoY && Math.abs(despues.barbilla_y - objetivo.barbilla_y) > 10) {
 		avisos.push(
-			`la barbilla queda en ${Math.round(despues.barbilla_y)} px y no en ${Math.round(objetivo.barbilla_y)}: para llegar, la ventana se saldría por ${acotadoY === 'abajo' ? 'abajo' : 'arriba'} del cuadro (dejaría un borde negro)`,
+			`подбородок оказывается на ${Math.round(despues.barbilla_y)} px, а не на ${Math.round(objetivo.barbilla_y)}: чтобы дотянуть, окно вышло бы за кадр ${acotadoY === 'abajo' ? 'снизу' : 'сверху'} (осталось бы чёрное поле)`,
 		);
 	}
 	if (acotadoX && Math.abs(despues.centro_x - objetivo.centro_x) > 30) {
-		avisos.push(`la cara queda en x = ${Math.round(despues.centro_x)} y no en ${Math.round(objetivo.centro_x)}: la ventana chocó con la orilla ${acotadoX}`);
+		avisos.push(`лицо оказывается на x = ${Math.round(despues.centro_x)}, а не на ${Math.round(objetivo.centro_x)}: окно упёрлось в край ${acotadoX === 'izquierda' ? 'слева' : 'справа'}`);
 	}
 	if (despues.coronilla_y !== null && despues.coronilla_y < 0) {
-		avisos.push(`la coronilla queda fuera del cuadro (y = ${Math.round(despues.coronilla_y)} px): este encuadre corta la cabeza arriba`);
+		avisos.push(`макушка выходит за кадр (y = ${Math.round(despues.coronilla_y)} px): такое кадрирование срезает голову сверху`);
 	}
 
 	return {
@@ -494,7 +494,7 @@ export function archivoEncuadre(
 		diferencia: res.diferencia,
 		avisos: res.avisos,
 		coordenadas:
-			'recorte, recorte_almacenado y centro en px del original (recorte: cuadro visible ya rotado, que es lo que recorta ffmpeg; recorte_almacenado: cuadro guardado sin rotar); antes, despues, objetivo y barbilla_* en px de la base 1080×1920 (antes = base sin encuadre; despues = lo que se espera con este recorte, hay que medirlo con face.ts)',
+			'recorte, recorte_almacenado и centro — в px оригинала (recorte: видимый кадр уже с поворотом, его и режет ffmpeg; recorte_almacenado: сохранённый кадр без поворота); antes, despues, objetivo и barbilla_* — в px базы 1080×1920 (antes = база без кадрирования; despues = ожидаемое с этой обрезкой, измерить его нужно через face.ts)',
 		fuente: datos.fuente,
 	};
 }

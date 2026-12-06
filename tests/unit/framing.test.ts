@@ -110,8 +110,8 @@ describe('medidas de la cara y objetivo de tus reels', () => {
 		expect(poca.motivo).toMatch(/25\.0 %/);
 		const corta = resumirReel(reel, {cuadros: cuadrosCara(299, () => ({x: 440, y: 700, w: 200, h: 220, barbilla: 1050, coronilla: 560}))});
 		expect(corta.incluido).toBe(false);
-		expect(corta.motivo).toMatch(/299 cuadros/);
-		expect(resumirReel(reel, {cuadros: cuadrosCara(400, () => null)}).motivo).toMatch(/no vio/);
+		expect(corta.motivo).toMatch(/299 кадрах/);
+		expect(resumirReel(reel, {cuadros: cuadrosCara(400, () => null)}).motivo).toMatch(/не увидел/);
 		expect(CRITERIOS_REEL).toEqual({cobertura_min: 0.3, cuadros_con_cara_min: 300});
 	});
 
@@ -195,8 +195,8 @@ describe('geometría original ↔ base', () => {
 
 	it('problemasRecorte: fuera del cuadro, impares o vacíos', () => {
 		expect(problemasRecorte({x: 0, y: 0, w: 2160, h: 3840}, IPHONE)).toEqual([]);
-		expect(problemasRecorte({x: 2, y: 0, w: 2160, h: 3840}, IPHONE).join(' ')).toMatch(/bordes negros/);
-		expect(problemasRecorte({x: 1, y: 0, w: 1800, h: 3200}, IPHONE).join(' ')).toMatch(/pares/);
+		expect(problemasRecorte({x: 2, y: 0, w: 2160, h: 3840}, IPHONE).join(' ')).toMatch(/чёрные поля/);
+		expect(problemasRecorte({x: 1, y: 0, w: 1800, h: 3200}, IPHONE).join(' ')).toMatch(/чётными/);
 		expect(esIdentidad({x: 0, y: 0, w: 2160, h: 3840}, IPHONE)).toBe(true);
 		// El cuadro completo sirve aunque mida impar (no se recorta nada).
 		expect(problemasRecorte({x: 0, y: 0, w: 1081, h: 1921}, {ancho_visible: 1081, alto_visible: 1921})).toEqual([]);
@@ -232,7 +232,7 @@ describe('calcularEncuadre', () => {
 		expect(r.identidad).toBe(true);
 		expect(r.despues.barbilla_y).toBeCloseTo(1238, 1);
 		expect(r.acotado.y).toBe('abajo'); // para subir la barbilla, la ventana tendría que salirse por abajo
-		expect(r.avisos.join(' ')).toMatch(/alejar/);
+		expect(r.avisos.join(' ')).toMatch(/отдалить/);
 	});
 
 	it('tope ×1.35: una cara muy chica no se acerca más (y lo dice)', () => {
@@ -243,7 +243,7 @@ describe('calcularEncuadre', () => {
 		esRecorteSano(r.recorte, IPHONE);
 		expect(r.recorte.w).toBe(1600);
 		expect(r.despues.alto_cara).toBeCloseTo(270, 0);
-		expect(r.avisos.join(' ')).toMatch(/máximo/);
+		expect(r.avisos.join(' ')).toMatch(/максимум/);
 	});
 
 	it('acotado sin bordes negros: si la barbilla objetivo pide salirse del cuadro, la ventana se queda en la orilla', () => {
@@ -524,7 +524,7 @@ describe('flujo del CLI: encuadre de un proyecto y --aplicar (sin Vision: face.j
 		expect(r.archivo.original).toMatchObject({ancho: 640, alto: 360, rotacion: 90, ancho_visible: 360, alto_visible: 640});
 		expect(leerEncuadre(join(dir, 'framing.json')).recorte).toEqual({x: 36, y: 116, w: 288, h: 512});
 		expect(leerManifest(slug, proyectos)!.etapas.encuadre.estado).toBe('terminada');
-		expect(resumenEncuadre(r)).toMatch(/barbilla 1150 px → 100\d px/);
+		expect(resumenEncuadre(r)).toMatch(/подбородок 1150 px → 100\d px/);
 		expect(cortesDeLaBase(leerManifest(slug, proyectos)!)).toBeNull();
 
 		const aplicada = await aplicarEncuadre(slug, {proyectos});
@@ -553,13 +553,13 @@ describe('flujo del CLI: encuadre de un proyecto y --aplicar (sin Vision: face.j
 		expect(tope.resultado.escala).toBeCloseTo(1.1, 6);
 		expect(tope.resultado.limite_escala).toBe('max');
 		expect(tope.archivo.limites).toMatchObject({escala_min: 1, escala_max: 1.1});
-		expect(resumenEncuadre(tope)).toMatch(/el máximo es ×1\.1/);
+		expect(resumenEncuadre(tope)).toMatch(/максимум ×1\.1/);
 		for (const malo of [0.9, 1.5, Number.NaN]) expect((await falloAsync(encuadreDeProyecto(slug, {objetivo, proyectos, escalaMax: malo}))).codigo).toBe(2);
 		await encuadreDeProyecto(slug, {objetivo, proyectos});
 		const antes = leerManifest(slug, proyectos)!.etapas.base;
 		const e = await falloAsync(aplicarEncuadre(slug, {proyectos}));
 		expect(e.codigo).toBe(2);
-		expect(e.message).toMatch(/tramos/);
+		expect(e.message).toMatch(/отрезк/);
 		expect(leerManifest(slug, proyectos)!.etapas.base.parametros_sha256).toBe(antes.parametros_sha256);
 	}, 120_000);
 });

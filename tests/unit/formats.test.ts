@@ -29,7 +29,7 @@ describe('formatos (puro)', () => {
 	it('capas que se cortan', () => {
 		const ed = {titular: {texto: 'Монтаж\nза хвилину', caja: {y: 330, h: 160}}, tarjetas: [{id: 't1', texto: 'Ок', caja: {y: 1000, h: 100}}], subtitulos: [{caja: {y: 1550}}, {caja: {y: 900}}]};
 		expect(capasFuera(ed, '4x5')).toEqual(['titular «Монтаж / за хвилину»']);
-		expect(capasFuera(ed, '1x1')).toEqual(['titular «Монтаж / за хвилину»', '1 subtítulo(s)']);
+		expect(capasFuera(ed, '1x1')).toEqual(['titular «Монтаж / за хвилину»', 'субтитров: 1']);
 		expect(capasFuera(ed, '16x9')).toEqual([]);
 	});
 	it('lista de formatos', () => {

@@ -62,7 +62,7 @@ function gancho(f: Frase): {puntos: number; razones: string[]} {
 	}
 	if (palabras.length <= 12) {
 		puntos += 0.5;
-		razones.push('frase corta');
+		razones.push('короткая фраза');
 	}
 	return {puntos, razones};
 }
@@ -83,8 +83,8 @@ export function proponerTrozos(p: readonly P[], o: Partial<OpcionesTrozos> = {})
 			const cierre = b.pausaDespues >= op.pausa_s ? 0.5 : 0;
 			// Más cerca del centro del rango pesa un poco más (ni al límite corto ni al largo).
 			const centro = 0.3 * (1 - Math.abs(dur - (op.min_s + op.max_s) / 2) / ((op.max_s - op.min_s) / 2 || 1));
-			const razones = [...g.razones, ...(cierre ? ['cierra en una pausa'] : [])];
-			cands.push({desde: a.d, hasta: b.h, puntaje: Math.round((1 + g.puntos + cierre + centro) * 1000) / 1000, motivo: razones.join(', ') || 'frases completas', primera: a.texto});
+			const razones = [...g.razones, ...(cierre ? ['заканчивается на паузе'] : [])];
+			cands.push({desde: a.d, hasta: b.h, puntaje: Math.round((1 + g.puntos + cierre + centro) * 1000) / 1000, motivo: razones.join(', ') || 'целые фразы', primera: a.texto});
 		}
 	});
 	const elegidos: Cand[] = [];
@@ -119,7 +119,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 	const rutaJson = join(dir, 'chunks.json');
 	const rutaMd = join(dir, 'chunks.md');
 	writeFileSync(rutaJson, `${JSON.stringify({version: 1, generado_por: 'tools/split.ts', slug: o.slug, opciones: op, trozos}, null, '\t')}\n`);
-	const md = [`# Trozos de ${o.slug}`, '', `${trozos.length} trozo(s) de ${op.min_s}–${op.max_s} s (pediste hasta ${op.cantidad}).`, '', '| # | Desde | Hasta | Dura | Abre con | Por qué |', '|---|---|---|---|---|---|', ...trozos.map((t) => `| ${t.n} | ${t.desde.toFixed(2)} | ${t.hasta.toFixed(2)} | ${t.duracion.toFixed(1)} s | ${t.primera_frase.replace(/\|/g, '\\|').slice(0, 90)} | ${t.motivo} |`), ''].join('\n');
+	const md = [`# Куски ${o.slug}`, '', `Кусков: ${trozos.length}, по ${op.min_s}–${op.max_s} с (вы просили до ${op.cantidad}).`, '', '| # | С | До | Длится | Начинается с | Почему |', '|---|---|---|---|---|---|', ...trozos.map((t) => `| ${t.n} | ${t.desde.toFixed(2)} | ${t.hasta.toFixed(2)} | ${t.duracion.toFixed(1)} s | ${t.primera_frase.replace(/\|/g, '\\|').slice(0, 90)} | ${t.motivo} |`), ''].join('\n');
 	writeFileSync(rutaMd, md);
 	const cortados: string[] = [];
 	if (o.cortar && trozos.length) {
@@ -129,7 +129,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 		mkdirSync(dirTrozos, {recursive: true});
 		for (const t of trozos) {
 			const ruta = join(dirTrozos, nombreTrozo(t.n));
-			await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t.desde), '-i', original, '-t', String(t.duracion), '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-movflags', '+faststart', ruta], {que: `cortar el trozo ${t.n}`});
+			await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t.desde), '-i', original, '-t', String(t.duracion), '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-movflags', '+faststart', ruta], {que: `вырезать кусок ${t.n}`});
 			cortados.push(ruta);
 		}
 	}
