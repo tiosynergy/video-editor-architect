@@ -19,10 +19,17 @@ type Props = {
 	onClearContext: () => void;
 };
 
-const MAX_TEXT = 850;
+/** The server's limit for the whole request (MAX_REQUEST in lib/server/claude.ts, which is server-only). */
+const MAX_REQUEST = 1000;
+const MAX_LABEL = 60;
+
+const shortLabel = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);
 
 /** The picked layer goes in front of the request, so Claude Code knows what "it" is without guessing. */
-export const contextLine = (l: Layer) => `[${KIND[l.kind].text} «${l.label}», ${formatTime(l.from)}–${formatTime(l.to)}]`;
+export const contextLine = (l: Layer) => `[${KIND[l.kind].text} «${shortLabel(l.label)}», ${formatTime(l.from)}–${formatTime(l.to)}]`;
+
+/** Room left for the creator's words once the context line and its space are in front: the request is never cut. */
+export const maxTextFor = (l: Layer | null) => MAX_REQUEST - (l ? contextLine(l).length + 1 : 0);
 
 /** «Правка словами»: the request goes to the local Claude Code (/adjust), which writes a new version and renders it. */
 export function WordEditPanel({slug, latest, busy, context, onClearContext}: Props) {
@@ -38,6 +45,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 			.catch(() => setClaude(null));
 	}, []);
 
+	const maxText = maxTextFor(context);
 	const last: JobView | undefined = jobs.find((j) => j.slug === slug && j.command === 'claude-adjust');
 	const running = last && (last.status === 'running' || last.status === 'queued');
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
@@ -75,7 +83,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 				helperText={`Например: ${EXAMPLES.join(' · ')}`}
 				placeholder="Опиши правку своими словами"
 				rows={3}
-				maxCount={MAX_TEXT}
+				maxCount={maxText}
 				enableCounter
 				value={text}
 				disabled={latest === undefined || !!running}
@@ -85,7 +93,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 				<span className="rf-muted" style={{fontSize: '0.75rem'}}>
 					Claude Code сделает v{(latest ?? 0) + 1} из v{latest}, v{latest} останется как есть. Использует вашу подписку Claude.
 				</span>
-				<Button size="sm" renderIcon={MagicWand} disabled={latest === undefined || busy || sending || text.trim().length < 3 || claude === null} onClick={() => void send()}>
+				<Button size="sm" renderIcon={MagicWand} disabled={latest === undefined || busy || sending || text.trim().length < 3 || text.length > maxText || claude === null} onClick={() => void send()}>
 					Сделать v{(latest ?? 0) + 1}
 				</Button>
 			</div>

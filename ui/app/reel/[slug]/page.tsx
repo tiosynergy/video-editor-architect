@@ -125,7 +125,9 @@ export default function ReelPage() {
 	const findings = validation && !validation.error ? validation.findings.length : 0;
 	const stageTab = cp === 'revision' && findings > 0 ? 1 : cp === 'listo' ? 2 : 0;
 	const currentTab = tab ?? stageTab;
-	const pickedKey = picked && project.layers.some((l) => layerKey(l) === layerKey(picked)) ? layerKey(picked) : null;
+	// The pick is kept by key and read again from the current layers: after a new version the text or the timing may differ.
+	const pickedLayer = picked ? (project.layers.find((l) => layerKey(l) === layerKey(picked)) ?? null) : null;
+	const pickedKey = pickedLayer ? layerKey(pickedLayer) : null;
 
 	return (
 		<div className="rf-stack">
@@ -192,7 +194,7 @@ export default function ReelPage() {
 						onWatchDraft={() => watch('draft')}
 						onShowChecks={() => setTab(1)}
 					/>
-					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedKey ? picked : null} onClearContext={() => setPicked(null)} /> : null}
+					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
 					<section className="rf-panel">
 						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>
