@@ -1,4 +1,4 @@
-import {mkdtempSync, cpSync, readFileSync, existsSync, writeFileSync, mkdirSync} from 'node:fs';
+import {mkdtempSync, cpSync, readFileSync, existsSync, writeFileSync, mkdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
@@ -56,6 +56,8 @@ describe('lib/server/styles on a copy of style/styles', () => {
 		root = mkdtempSync(join(tmpdir(), 'rf-styles-'));
 		mkdirSync(join(root, 'style'), {recursive: true});
 		cpSync(join(REPO, 'style', 'styles'), join(root, 'style', 'styles'), {recursive: true});
+		// Only the shipped registry: the author's own styles on this machine must not leak into the test.
+		rmSync(join(root, 'style', 'styles', 'styles.local.json'), {force: true});
 		writeFileSync(join(root, 'creator.json'), '{"estilo_activo": "neutral-base"}\n');
 		process.env.REEL_ROOT = root;
 	});
@@ -69,7 +71,10 @@ describe('lib/server/styles on a copy of style/styles', () => {
 		const dir = join(root, 'style', 'styles', 'dinamico');
 		expect(existsSync(join(dir, 'profile.md'))).toBe(true);
 		expect(readFileSync(join(dir, 'profile.md'), 'utf8')).toContain('# Стиль Динамичный');
-		const reg = read(join(root, 'style', 'styles', 'styles.json')) as {estilos: {id: string; estado: string}[]};
+		const reg = read(join(root, 'style', 'styles', 'styles.local.json')) as {estilos: {id: string; estado: string}[]};
+		expect(reg.estilos.map((e) => e.id)).toEqual(['dinamico']);
+		const shared = read(join(root, 'style', 'styles', 'styles.json')) as {estilos: {id: string}[]};
+		expect(shared.estilos.map((e) => e.id)).toEqual(['neutral-base']);
 		expect(reg.estilos.find((e) => e.id === 'dinamico')?.estado).toBe('en-prueba');
 		expect(() => createStyle({...form})).toThrow(/уже есть/);
 

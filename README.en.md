@@ -172,7 +172,7 @@ Each style is a folder in `style/styles/<id>/`:
 - `learnings.md`: what worked and what didn't while training it.
 - `sources.json`: the reels and profiles it was learned from.
 
-The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`), your styles and `STATUS.md` are meant to be committed to **your** private repo. More in [style/styles/README.md](style/styles/README.md).
+The registry is `style/styles/styles.json` (shared) plus `style/styles/styles.local.json` (your styles). You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`) and your trained styles stay on your disk only: they are in `.gitignore` and never enter the repository. More in [style/styles/README.md](style/styles/README.md).
 
 Folders and files have English names (`tools/`, `projects/`, `style/`, `library/`); script flags and JSON keys are still Spanish. Claude talks to you in English all the same.
 
@@ -244,7 +244,7 @@ Transcription (whisper.cpp) and rendering (Remotion) run on your machine. What C
 Yes. Face tracking and OCR run with Python instead of Apple Vision, and native Windows has no sandbox (WSL2 does). The [Windows guide](docs/install-windows.md) covers the differences.
 
 **Can I have more than one style?**
-Yes. Each one lives in its own folder and is registered in `styles.json`. When editing, Claude asks which one to use if you don't name it.
+Yes. Each one lives in its own folder and is registered in `styles.local.json`. When editing, Claude asks which one to use if you don't name it.
 
 **Does it post for me?**
 No. It hands you the final MP4 (`output/final-vN.mp4`) and you decide where it goes.
