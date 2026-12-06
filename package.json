@@ -20,6 +20,8 @@
     "preparar": "tsx herramientas/preparar-public.ts",
     "postinstall": "tsx herramientas/preparar-public.ts",
     "ui:install": "npm --prefix ui install",
+    "ui:build": "npm --prefix ui run build",
+    "ui:start": "npm --prefix ui run start",
     "ui": "npm --prefix ui run dev"
   },
   "dependencies": {
