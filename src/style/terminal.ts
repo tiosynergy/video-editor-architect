@@ -167,11 +167,11 @@ export const SEGUNDOS_GIRO = 0.12;
 // ───────────────────────────── guion (contrato) ─────────────────────────────
 
 const sinControl = (s: string): boolean => !/[\u0000-\u001F\u007F]/.test(s);
-const MENSAJE_CONTROL = 'no puede traer saltos de línea ni tabuladores (usa una línea por elemento y espacios)';
+const MENSAJE_CONTROL = 'не может содержать переносы строк и табуляцию (одна строка на элемент, отступы пробелами)';
 
 const ColorGuion = z.union([
 	z.enum(NOMBRES),
-	z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'el color va como nombre (texto, tenue, verde, rojo, amarillo, azul, cian, magenta, naranja, blanco) o #RRGGBB'),
+	z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'цвет задаётся именем (texto, tenue, verde, rojo, amarillo, azul, cian, magenta, naranja, blanco) или #RRGGBB'),
 ]);
 
 /** Pedazo de una línea con su propio color o negrita. */
@@ -222,9 +222,9 @@ export type ModoTerminal = 'terminal' | 'claude-code';
 /** Textos fijos de la interfaz (modo claude-code). */
 export type TextosTerminal = {pensando: string; interrumpir: string | null; pista: string | null};
 export const TEXTOS_POR_DEFECTO: Readonly<TextosTerminal> = {
-	pensando: 'Pensando…',
-	interrumpir: '(esc para interrumpir)',
-	pista: '? para atajos',
+	pensando: 'Думаю…',
+	interrumpir: '(esc — прервать)',
+	pista: '? — горячие клавиши',
 };
 
 /**
@@ -270,7 +270,7 @@ export type DemoTerminal = z.infer<typeof DemoTerminalEsquema>;
 
 type IssueZod = {code: string; path: PropertyKey[]; message: string; [k: string]: unknown};
 
-const NOMBRE_TIPO: Record<string, string> = {string: 'texto', number: 'un número', boolean: 'true o false', array: 'una lista', object: 'un objeto'};
+const NOMBRE_TIPO: Record<string, string> = {string: 'текстом', number: 'числом', boolean: 'true или false', array: 'списком', object: 'объектом'};
 
 /** Pasa un problema de Zod a una frase en español (Zod trae sus mensajes en inglés; los nuestros ya vienen en español). */
 export function mensajeZod(i: IssueZod): string {
@@ -279,22 +279,22 @@ export function mensajeZod(i: IssueZod): string {
 	const incl = i.inclusive !== false;
 	switch (i.code) {
 		case 'too_small':
-			if (origen === 'string') return n <= 1 ? 'no puede ir vacío' : `debe tener al menos ${n} caracteres`;
-			if (origen === 'array') return `debe tener al menos ${n} elemento${n === 1 ? '' : 's'}`;
-			return `debe ser ${incl ? 'mayor o igual a' : 'mayor que'} ${n}`;
+			if (origen === 'string') return n <= 1 ? 'не может быть пустым' : `должно быть не короче ${n} символов`;
+			if (origen === 'array') return `должно содержать не меньше ${n} элемент(ов)`;
+			return `должно быть ${incl ? 'не меньше' : 'больше'} ${n}`;
 		case 'too_big':
-			if (origen === 'string') return `debe tener como máximo ${n} caracteres`;
-			if (origen === 'array') return `debe tener como máximo ${n} elementos`;
-			return `debe ser ${incl ? 'menor o igual a' : 'menor que'} ${n}`;
+			if (origen === 'string') return `должно быть не длиннее ${n} символов`;
+			if (origen === 'array') return `должно содержать не больше ${n} элемент(ов)`;
+			return `должно быть ${incl ? 'не больше' : 'меньше'} ${n}`;
 		case 'invalid_type':
-			return `debe ser ${NOMBRE_TIPO[String(i.expected)] ?? String(i.expected)}`;
+			return `должно быть ${NOMBRE_TIPO[String(i.expected)] ?? String(i.expected)}`;
 		case 'unrecognized_keys':
-			return `trae campos que no conozco (${(i.keys as string[] | undefined)?.join(', ') ?? '?'})`;
+			return `есть незнакомые поля (${(i.keys as string[] | undefined)?.join(', ') ?? '?'})`;
 		case 'invalid_union':
-			if (Array.isArray(i.options) && i.discriminator) return `"${String(i.discriminator)}" debe ser ${(i.options as string[]).map((o) => `"${o}"`).join(', ')}`;
-			return 'no tiene una forma válida';
+			if (Array.isArray(i.options) && i.discriminator) return `"${String(i.discriminator)}" должно быть одним из: ${(i.options as string[]).map((o) => `"${o}"`).join(', ')}`;
+			return 'неверная структура';
 		case 'invalid_value':
-			return `debe ser ${((i.values as unknown[] | undefined) ?? []).map((v) => JSON.stringify(v)).join(' o ')}`;
+			return `должно быть ${((i.values as unknown[] | undefined) ?? []).map((v) => JSON.stringify(v)).join(' или ')}`;
 		default:
 			return i.message;
 	}
@@ -728,13 +728,13 @@ function primeraTecla(fila: readonly Celda[]): number {
  */
 export function crearLineaDeTiempo(guion: readonly Paso[], entrada: OpcionesTerminalEntrada): LineaDeTiempo {
 	const errores = erroresGuion(guion);
-	if (errores.length > 0) throw new Error(`El guion de la terminal no es válido: ${errores.join('; ')}.`);
+	if (errores.length > 0) throw new Error(`Сценарий терминала некорректен: ${errores.join('; ')}.`);
 	const op = resolverOpciones(entrada);
 	const minimos = op.modo === 'claude-code' ? {columnas: 24, filas: 8} : {columnas: 12, filas: 2};
 	if (op.columnas < minimos.columnas || op.filasVisibles < minimos.filas) {
 		throw new Error(
-			`La ventana de la terminal es muy chica para el modo ${op.modo}: caben ${op.columnas} columnas y ${op.filasVisibles} filas ` +
-				`(mínimo ${minimos.columnas} y ${minimos.filas}). Agranda la ventana o baja el tamaño de letra.`,
+			`Окно терминала слишком маленькое для режима ${op.modo}: помещается ${op.columnas} колонок и ${op.filasVisibles} строк ` +
+				`(минимум ${minimos.columnas} и ${minimos.filas}). Увеличьте окно или уменьшите размер шрифта.`,
 		);
 	}
 	return op.modo === 'claude-code' ? lineaClaudeCode(guion, op) : lineaTerminal(guion, op);
@@ -1148,7 +1148,7 @@ export function estadoEn(lt: LineaDeTiempo, t: number): EstadoTerminal {
 /** Cuántos caracteres del k-ésimo comando se ven en el segundo t. */
 export function caracteresEscritos(lt: LineaDeTiempo, k: number, t: number): number {
 	const c = lt.comandos[k];
-	if (!c) throw new Error(`El guion no tiene el comando ${k} (tiene ${lt.comandos.length}).`);
+	if (!c) throw new Error(`В сценарии нет команды ${k} (всего команд ${lt.comandos.length}).`);
 	return contar(c.tiempos, t);
 }
 

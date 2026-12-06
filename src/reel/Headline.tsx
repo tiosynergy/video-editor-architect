@@ -48,7 +48,7 @@ export const Titular: React.FC<PropsTitular> = ({titular, estilo}) => {
 	const clave = JSON.stringify([titular.texto, e.fuente, peso, tamano, borde, e.ancho_max]);
 
 	const {delayRender, continueRender, cancelRender} = useDelayRender();
-	const [espera] = useState(() => delayRender('Titular: cargar la fuente y medir los renglones'));
+	const [espera] = useState(() => delayRender('Заголовок: загрузить шрифт и измерить строки'));
 	const [ajuste, setAjuste] = useState<Ajuste | null>(null);
 	const medidor = useRef<SVGTextElement>(null);
 

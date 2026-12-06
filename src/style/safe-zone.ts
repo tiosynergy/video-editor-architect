@@ -17,7 +17,7 @@
  * Puro: sin React, sin Remotion y sin Node.
  */
 
-export const FUENTE_ZONA_SEGURA = 'guía pública de zona segura de Instagram Reels 2025 (Instagram Reels Safe Zone Guide, 1080×1920)';
+export const FUENTE_ZONA_SEGURA = 'публичное руководство по безопасной зоне Instagram Reels 2025 (Instagram Reels Safe Zone Guide, 1080×1920)';
 
 /** Caja en px base: [x0, x1] × [y0, y1]. */
 export type CajaZona = {x0: number; y0: number; x1: number; y1: number};
@@ -63,13 +63,13 @@ export function fueraDeZona(caja: CajaZona, clase: ClaseZona): string[] {
 	const z = clase === 'capa' ? ZONA_SEGURA.capas : clase === 'subtitulo' ? ZONA_SEGURA.subtitulos : ZONA_SEGURA.amplias;
 	const tol = 0.5;
 	const fuera: string[] = [];
-	if (caja.y0 < z.y0 - tol) fuera.push(`sube a y=${r1(caja.y0)} (límite de arriba ${z.y0}: lo tapa la interfaz de arriba)`);
-	if (caja.y1 > z.y1 + tol) fuera.push(`baja a y=${r1(caja.y1)} (límite de abajo ${z.y1}: ${clase === 'subtitulo' ? 'aire sobre tu nombre de usuario' : 'lo tapan tu nombre, el caption y la música'})`);
-	if (caja.x0 < z.x0 - tol) fuera.push(`se sale a la izquierda hasta x=${r1(caja.x0)} (límite ${z.x0})`);
-	if (caja.x1 > z.x1 + tol) fuera.push(`se sale a la derecha hasta x=${r1(caja.x1)} (límite ${z.x1})`);
+	if (caja.y0 < z.y0 - tol) fuera.push(`поднимается до y=${r1(caja.y0)} (верхняя граница ${z.y0}: там верхний интерфейс)`);
+	if (caja.y1 > z.y1 + tol) fuera.push(`опускается до y=${r1(caja.y1)} (нижняя граница ${z.y1}: ${clase === 'subtitulo' ? 'запас над вашим именем' : 'там ваше имя, подпись и музыка'})`);
+	if (caja.x0 < z.x0 - tol) fuera.push(`выходит влево до x=${r1(caja.x0)} (граница ${z.x0})`);
+	if (caja.x1 > z.x1 + tol) fuera.push(`выходит вправо до x=${r1(caja.x1)} (граница ${z.x1})`);
 	const ic = ZONA_SEGURA.iconos;
 	if (clase === 'amplia' && caja.x1 > ic.x0 + tol && caja.y1 > ic.y0 + tol && caja.y0 < ic.y1 - tol) {
-		fuera.push(`toca la columna de íconos (x > ${ic.x0} entre y ${ic.y0}–${ic.y1}; ocupa x hasta ${r1(caja.x1)}, y ${r1(caja.y0)}–${r1(caja.y1)})`);
+		fuera.push(`задевает колонку иконок (x > ${ic.x0} при y ${ic.y0}–${ic.y1}; занимает x до ${r1(caja.x1)}, y ${r1(caja.y0)}–${r1(caja.y1)})`);
 	}
 	return fuera;
 }

@@ -85,7 +85,7 @@ export const SkillsInstaladas: React.FC<{m: SkillsResuelto}> = ({m}) => {
 					{/* Encabezado de la salida */}
 					<div style={{height: FILA, display: 'flex', alignItems: 'center', gap: 12, color: C.tenue, opacity: pEncabezado, transform: `translateY(${(1 - pEncabezado) * 8}px)`}}>
 						<span>
-							{m.skills.length} skills instaladas
+							установлено skills: {m.skills.length}
 						</span>
 					</div>
 					{/* Skills en cascada */}

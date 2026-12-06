@@ -93,7 +93,7 @@ export const Tarjeta = z.object({
 	escritura: z
 		.array(z.object({car: z.number().int().nonnegative(), t: segundos}))
 		.min(2)
-		.refine((h) => h.every((p, i) => i === 0 || (p.car >= h[i - 1].car && p.t >= h[i - 1].t - 1e-9)), {message: 'el horario de escritura va en orden: car y t nunca bajan'})
+		.refine((h) => h.every((p, i) => i === 0 || (p.car >= h[i - 1].car && p.t >= h[i - 1].t - 1e-9)), {message: 'расписание печати идёт по порядку: car и t не убывают'})
 		.optional(),
 	tapaCabeza: z.boolean().default(false),
 	sfx: Sfx.nullable().default(null),
@@ -271,40 +271,40 @@ type ConTiempo = {id?: string; desde: number; hasta: number};
 export const EdicionValidada = EdicionBase.superRefine((e, ctx) => {
 	const revisarTramo = (el: ConTiempo, ruta: (string | number)[]) => {
 		if (!(el.desde < el.hasta)) {
-			ctx.addIssue({code: 'custom', path: ruta, message: `desde (${el.desde}) debe ser menor que hasta (${el.hasta})`});
+			ctx.addIssue({code: 'custom', path: ruta, message: `desde (${el.desde}) должно быть меньше hasta (${el.hasta})`});
 		}
 		if (el.hasta > e.duracion_s + 1e-6) {
-			ctx.addIssue({code: 'custom', path: ruta, message: `termina en ${el.hasta} s, después de la duración (${e.duracion_s} s)`});
+			ctx.addIssue({code: 'custom', path: ruta, message: `заканчивается на ${el.hasta} с, после конца ролика (${e.duracion_s} с)`});
 		}
 	};
 	e.subtitulos.forEach((s, i) => revisarTramo(s, ['subtitulos', i]));
 	e.tarjetas.forEach((s, i) => revisarTramo(s, ['tarjetas', i]));
 	e.tarjetas.forEach((t, i) => {
 		if (t.variante !== 'prompt' && t.texto.length > 48) {
-			ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'texto'], message: `mide ${t.texto.length} caracteres; solo las tarjetas "prompt" pasan de 48 (tus prompts: 78–124)`});
+			ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'texto'], message: `длина ${t.texto.length} символов; длиннее 48 бывают только карточки "prompt" (ваши промпты: 78–124)`});
 		}
 		if (t.escritura) {
-			if (t.entrada !== 'escritura') ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'escritura'], message: `trae horario de escritura y entra con "${t.entrada}"; solo las de entrada "escritura" lo usan`});
+			if (t.entrada !== 'escritura') ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'escritura'], message: `есть расписание печати, а вход "${t.entrada}"; оно нужно только при входе "escritura"`});
 			const fuera = t.escritura.find((p) => p.t < t.desde - 1e-6 || p.t > t.hasta + 1e-6);
-			if (fuera) ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'escritura'], message: `el horario de escritura tiene un punto en ${fuera.t} s, fuera de la tarjeta (${t.desde}–${t.hasta} s)`});
+			if (fuera) ctx.addIssue({code: 'custom', path: ['tarjetas', i, 'escritura'], message: `в расписании печати есть точка на ${fuera.t} с, вне карточки (${t.desde}–${t.hasta} с)`});
 		}
 	});
 	e.stickers.forEach((s, i) => revisarTramo(s, ['stickers', i]));
 	e.inserts.forEach((s, i) => revisarTramo(s, ['inserts', i]));
 	e.inserts.forEach((s, i) => {
 		if (s.tipo === 'motion') {
-			if (!s.motion) ctx.addIssue({code: 'custom', path: ['inserts', i, 'motion'], message: 'un insert "motion" necesita `motion` (cuál y con qué textos: src/style/motion.ts)'});
-			else if (s.asset !== assetMotion(s.motion.nombre)) ctx.addIssue({code: 'custom', path: ['inserts', i, 'asset'], message: `el asset de un motion es "${assetMotion(s.motion.nombre)}" (trae "${s.asset}")`});
-			if (s.motion && esMotionLibre(s.motion.nombre) && s.layout !== 'flotante') ctx.addIssue({code: 'custom', path: ['inserts', i, 'layout'], message: `"${s.motion.nombre}" flota encima de ti anclado a tu cabeza: va con layout "flotante" (trae "${s.layout}")`});
-		} else if (s.motion) ctx.addIssue({code: 'custom', path: ['inserts', i, 'motion'], message: `trae \`motion\` y es de tipo "${s.tipo}"; solo los inserts "motion" lo usan`});
-		if (s.layout === 'flotante' && s.tipo !== 'motion') ctx.addIssue({code: 'custom', path: ['inserts', i, 'layout'], message: `el layout "flotante" es solo para motion graphics (tipo "motion"); este es "${s.tipo}"`});
+			if (!s.motion) ctx.addIssue({code: 'custom', path: ['inserts', i, 'motion'], message: 'вставке "motion" нужен `motion` (какой и с какими текстами: src/style/motion.ts)'});
+			else if (s.asset !== assetMotion(s.motion.nombre)) ctx.addIssue({code: 'custom', path: ['inserts', i, 'asset'], message: `asset у motion — "${assetMotion(s.motion.nombre)}" (указан "${s.asset}")`});
+			if (s.motion && esMotionLibre(s.motion.nombre) && s.layout !== 'flotante') ctx.addIssue({code: 'custom', path: ['inserts', i, 'layout'], message: `"${s.motion.nombre}" парит над вами с привязкой к голове: нужен layout "flotante" (указан "${s.layout}")`});
+		} else if (s.motion) ctx.addIssue({code: 'custom', path: ['inserts', i, 'motion'], message: `указан \`motion\`, а тип "${s.tipo}"; он нужен только вставкам "motion"`});
+		if (s.layout === 'flotante' && s.tipo !== 'motion') ctx.addIssue({code: 'custom', path: ['inserts', i, 'layout'], message: `layout "flotante" только для моушн-графики (тип "motion"); здесь "${s.tipo}"`});
 	});
 	e.zooms.forEach((s, i) => revisarTramo(s, ['zooms', i]));
 	e.efectos.forEach((s, i) => revisarTramo(s, ['efectos', i]));
 	if (e.titular) revisarTramo(e.titular, ['titular']);
 	e.texto_vivo?.elementos.forEach((s, i) => revisarTramo(s, ['texto_vivo', 'elementos', i]));
 	e.sfx_extra.forEach((s, i) => {
-		if (s.en > e.duracion_s) ctx.addIssue({code: 'custom', path: ['sfx_extra', i], message: `suena en ${s.en} s, después del final`});
+		if (s.en > e.duracion_s) ctx.addIssue({code: 'custom', path: ['sfx_extra', i], message: `звучит на ${s.en} с, после конца`});
 	});
 
 	const ids = [...e.subtitulos, ...e.tarjetas, ...e.stickers, ...e.inserts, ...e.zooms, ...e.efectos, ...(e.texto_vivo?.elementos ?? [])].map((x) => x.id);
@@ -316,7 +316,7 @@ export const EdicionValidada = EdicionBase.superRefine((e, ctx) => {
 	// Subtítulos: en orden y sin encimarse.
 	for (let i = 1; i < e.subtitulos.length; i++) {
 		if (e.subtitulos[i].desde < e.subtitulos[i - 1].hasta - 1e-6) {
-			ctx.addIssue({code: 'custom', path: ['subtitulos', i], message: 'se encima con el subtítulo anterior'});
+			ctx.addIssue({code: 'custom', path: ['subtitulos', i], message: 'перекрывается с предыдущим субтитром'});
 		}
 	}
 });

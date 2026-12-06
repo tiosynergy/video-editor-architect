@@ -58,12 +58,12 @@ const PaginaFea: React.FC = () => (
 	<div style={{position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #6D28D9 0%, #4F46E5 48%, #2563EB 100%)', overflow: 'hidden'}}>
 		<div style={{position: 'absolute', left: -60, top: -80, width: 300, height: 300, borderRadius: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.55), rgba(236,72,153,0) 70%)'}} />
 		<div style={{position: 'absolute', left: 0, right: 0, top: 28, textAlign: 'center', fontFamily: FAMILIA_TITULO, fontWeight: 800, fontSize: 42, lineHeight: 1.08, color: 'white', letterSpacing: -0.6, textShadow: '0 4px 18px rgba(0,0,0,0.25)'}}>
-			Bienvenido a tu
+			Добро пожаловать
 			<br />
-			nueva experiencia
+			в новый опыт
 		</div>
 		<div style={{position: 'absolute', left: 0, right: 0, top: 150, display: 'flex', justifyContent: 'center'}}>
-			<div style={{padding: '12px 30px', borderRadius: 999, background: 'linear-gradient(90deg, #EC4899, #A855F7)', color: 'white', fontFamily: FAMILIA_UI, fontWeight: 800, fontSize: 26, boxShadow: '0 0 30px rgba(236,72,153,0.7)'}}>Comenzar ahora →</div>
+			<div style={{padding: '12px 30px', borderRadius: 999, background: 'linear-gradient(90deg, #EC4899, #A855F7)', color: 'white', fontFamily: FAMILIA_UI, fontWeight: 800, fontSize: 26, boxShadow: '0 0 30px rgba(236,72,153,0.7)'}}>Начать сейчас →</div>
 		</div>
 		<Destello x={W - 72} y={150} r={16} />
 		<Destello x={W - 48} y={110} r={9} />
@@ -87,13 +87,13 @@ const PaginaBuena: React.FC<{q: (i: number) => number; scroll: number; curva: nu
 			<div style={{position: 'absolute', left: 0, top: 0, width: W, height: CUERPO * 2, transform: `translateY(${(-CUERPO * scroll).toFixed(2)}px)`}}>
 				{/* Sección 1: mismo lugar que la landing fea */}
 				<div style={{position: 'absolute', left: 0, right: 0, top: 28, textAlign: 'center', fontFamily: FAMILIA_TITULO, fontWeight: 800, fontSize: 50, lineHeight: 1.02, letterSpacing: -1.6, color: P.tinta, ...pieza(0, 16)}}>
-					Diseño que
+					Дизайн, который
 					<br />
-					se siente bien.
+					приятно ощущать.
 				</div>
 				<div style={{position: 'absolute', left: 0, right: 0, top: 150, display: 'flex', justifyContent: 'center', gap: 14, ...pieza(1, 14)}}>
-					<div style={{padding: '12px 28px', borderRadius: 12, background: P.tinta, color: P.papel, fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 26, boxShadow: '0 1px 0 rgba(255,255,255,0.15) inset, 0 4px 10px rgba(38,22,10,0.25)'}}>Empezar →</div>
-					<div style={{padding: '12px 22px', borderRadius: 12, boxShadow: 'inset 0 0 0 2px rgba(28,24,20,0.28)', color: P.tinta, fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 26}}>Ver demo</div>
+					<div style={{padding: '12px 28px', borderRadius: 12, background: P.tinta, color: P.papel, fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 26, boxShadow: '0 1px 0 rgba(255,255,255,0.15) inset, 0 4px 10px rgba(38,22,10,0.25)'}}>Начать →</div>
+					<div style={{padding: '12px 22px', borderRadius: 12, boxShadow: 'inset 0 0 0 2px rgba(28,24,20,0.28)', color: P.tinta, fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 26}}>Демо</div>
 				</div>
 				{/* Sección 2: la curva de la animación */}
 				<div style={{position: 'absolute', left: 0, top: CUERPO, width: W, height: CUERPO, borderTop: `1.5px solid ${P.linea}`}}>
