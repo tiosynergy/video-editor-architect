@@ -3,22 +3,20 @@ import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'no
 import {join} from 'node:path';
 import {formFromProfile, historyLine, profileFromForm, sourcesFromForm, STYLE_ID, validateStyleForm, type StyleForm} from '@/lib/shared/style';
 import {insideRepo} from './root';
+import {readRegistry, writeRegistry} from './style-registry';
 
 /**
  * style/styles/: one folder per style (profile.md, profile.json, learnings.md, sources.json) and the registry
- * styles.json. See style/styles/README.md. The wizard only creates styles "en-prueba" and edits their numbers;
+ * (styles.json shipped + styles.local.json of the author, see style-registry.ts). See style/styles/README.md. The wizard only creates styles "en-prueba" and edits their numbers;
  * the training itself (/learn-style, /train-style) stays in Claude Code.
  */
 
 type Json = Record<string, unknown>;
-type Entry = {id: string; nombre?: string; carpeta?: string; estado?: string; desde?: string | null; referencia?: unknown; resumen?: string | null; version?: number};
-type Registry = Json & {estilos: Entry[]};
 
 export const STATES = ['en-prueba', 'aprobado', 'descartado'] as const;
 export type StyleState = (typeof STATES)[number];
 
 const stylesDir = () => insideRepo('style', 'styles');
-const registryPath = () => join(stylesDir(), 'styles.json');
 
 function styleDir(id: string): string {
 	if (!STYLE_ID.test(id) && id !== '_template') throw new Error(`«${id}» не похоже на id стиля`);
@@ -34,12 +32,6 @@ function writeJson(path: string, data: unknown): void {
 	renameSync(tmp, path);
 }
 
-function readRegistry(): Registry {
-	const r = readJson(registryPath()) as Registry;
-	if (!Array.isArray(r.estilos)) r.estilos = [];
-	return r;
-}
-
 /** Local date of the creator's machine (UTC would put a late-evening change on the wrong day). */
 const today = () => {
 	const d = new Date();
@@ -48,7 +40,7 @@ const today = () => {
 
 export function readStyleForm(id: string): {form: StyleForm; estado: string; editable: boolean} {
 	const entry = readRegistry().estilos.find((e) => e.id === id);
-	if (!entry) throw new Error(`стиль «${id}» не найден в styles.json`);
+	if (!entry) throw new Error(`стиль «${id}» не найден в реестре стилей`);
 	const dir = styleDir(id);
 	const form = formFromProfile(id, entry, readJson(join(dir, 'profile.json')), readJson(join(dir, 'sources.json')));
 	const estado = entry.estado ?? 'en-prueba';
@@ -101,7 +93,7 @@ export function createStyle(form: StyleForm): {id: string} {
 		resumen: form.resumen.trim() || null,
 		version: 1,
 	});
-	writeJson(registryPath(), registry);
+	writeRegistry(registry);
 	return {id: form.id};
 }
 
@@ -121,7 +113,7 @@ export function updateStyle(id: string, form: StyleForm): {id: string} {
 	appendHistory(dir, historyLine(f, date, false, prev));
 	entry.nombre = f.nombre.trim();
 	entry.resumen = f.resumen.trim() || null;
-	writeJson(registryPath(), registry);
+	writeRegistry(registry);
 	return {id};
 }
 
@@ -133,7 +125,7 @@ export function setStyleState(id: string, estado: StyleState): void {
 	if (!entry) throw new Error(`стиль «${id}» не найден`);
 	if (entry.estado === 'base') throw new Error('у базового стиля статус не меняется');
 	entry.estado = estado;
-	writeJson(registryPath(), registry);
+	writeRegistry(registry);
 	const perfilPath = join(styleDir(id), 'profile.json');
 	if (existsSync(perfilPath)) writeJson(perfilPath, {...readJson(perfilPath), estado});
 	appendHistory(styleDir(id), `- ${today()}: статус → ${estado} (MG-Studio).`);

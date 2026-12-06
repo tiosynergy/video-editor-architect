@@ -170,7 +170,7 @@ Cada estilo es una carpeta en `style/styles/<id>/`:
 - `learnings.md`: qué funcionó y qué no al entrenarlo.
 - `sources.json`: los reels y perfiles de donde salió.
 
-El registro es `style/styles/styles.json`. Puedes tener varios estilos; si no nombras uno al editar, Claude te pregunta cuál. Tu perfil (`creator.json`) y tus estilos entrenados se quedan solo en tu disco: están en `.gitignore` y no entran al repositorio. Más en [style/styles/README.md](style/styles/README.md).
+El registro es `style/styles/styles.json` (común) más `style/styles/styles.local.json` (tus estilos). Puedes tener varios estilos; si no nombras uno al editar, Claude te pregunta cuál. Tu perfil (`creator.json`) y tus estilos entrenados se quedan solo en tu disco: están en `.gitignore` y no entran al repositorio. Más en [style/styles/README.md](style/styles/README.md).
 
 ## Lo que este repo NO trae
 
@@ -239,7 +239,7 @@ La transcripción (whisper.cpp) y el render (Remotion) corren en tu compu. Lo qu
 Sí. La cara y el OCR corren con Python en lugar de Apple Vision, y en Windows nativo no hay sandbox (en WSL2 sí). La [guía de Windows](docs/install-windows.es.md) explica las diferencias.
 
 **¿Puedo tener más de un estilo?**
-Sí. Cada uno vive en su carpeta y se registra en `styles.json`. Al editar, Claude te pregunta cuál usar si no lo nombras.
+Sí. Cada uno vive en su carpeta y se registra en `styles.local.json`. Al editar, Claude te pregunta cuál usar si no lo nombras.
 
 **¿Publica por mí?**
 No. Te entrega el MP4 final (`output/final-vN.mp4`) y tú decides dónde subirlo.

@@ -2,6 +2,7 @@ import 'server-only';
 import {copyFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
 import type {CreatorProfile, StyleEntry} from '@/lib/shared/types';
 import {insideRepo} from './root';
+import {readRegistry} from './style-registry';
 
 export const VOICE_LANGUAGES = ['uk', 'ru', 'es', 'en', 'auto'] as const;
 export const UI_LANGUAGES = ['es', 'en', 'ru'] as const;
@@ -60,19 +61,15 @@ export function updateCreator(patch: Partial<CreatorProfile>): CreatorProfile {
 	return readCreator();
 }
 
-type Registry = {estilos?: {id: string; nombre?: string; estado?: string; resumen?: string | null}[]};
-
 export function listStyles(): StyleEntry[] {
-	const path = insideRepo('style', 'styles', 'styles.json');
-	if (!existsSync(path)) return [];
-	const reg = JSON.parse(readFileSync(path, 'utf8')) as Registry;
+	const reg = readRegistry();
 	let active: string | null = null;
 	try {
 		active = readCreator().estilo_activo;
 	} catch {
 		active = null;
 	}
-	return (reg.estilos ?? []).map((e) => ({
+	return reg.estilos.map((e) => ({
 		id: e.id,
 		nombre: e.nombre ?? e.id,
 		estado: e.estado ?? 'en-prueba',
