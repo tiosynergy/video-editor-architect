@@ -145,6 +145,29 @@ describe('trash on disk', () => {
 		expect(existsSync(join(root, 'projects', 'r1', 'output', 'draft-v2.mp4'))).toBe(true);
 	});
 
+	it('a failed version restore takes back what already moved, so a retry restores everything', async () => {
+		const trash = await load();
+		const {id} = await trash.trashVersion('r1', 2, when);
+		const reel = join(root, 'projects', 'r1');
+		const {renameSync, rmSync} = await import('node:fs');
+		// output/ is a file now: the 2nd file (output/draft-v2.mp4) cannot go back.
+		renameSync(join(reel, 'output'), join(root, 'output-aside'));
+		writeFileSync(join(reel, 'output'), 'obstacle');
+
+		await expect(trash.restoreEntry(id)).rejects.toThrow();
+		expect(existsSync(join(reel, 'edit-v2.json'))).toBe(false);
+		expect(existsSync(join(root, 'projects', '_trash', id, 'edit-v2.json'))).toBe(true);
+		expect(existsSync(join(root, 'projects', '_trash', id, 'output', 'draft-v2.mp4'))).toBe(true);
+		expect(trash.listTrash()[0].files).toEqual(['edit-v2.json', 'output/draft-v2.mp4', 'qa/v2']);
+
+		rmSync(join(reel, 'output'));
+		await trash.restoreEntry(id);
+		expect(existsSync(join(reel, 'edit-v2.json'))).toBe(true);
+		expect(existsSync(join(reel, 'output', 'draft-v2.mp4'))).toBe(true);
+		expect(existsSync(join(reel, 'qa', 'v2', 'report.md'))).toBe(true);
+		expect(trash.listTrash()).toEqual([]);
+	});
+
 	it('never deletes the only version left', async () => {
 		const trash = await load();
 		await trash.trashVersion('r1', 2, when);

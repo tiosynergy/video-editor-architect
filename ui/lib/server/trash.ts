@@ -211,13 +211,34 @@ export async function restoreEntry(id: string): Promise<{slug: string}> {
 	if (!existsSync(target)) throw new Error(`рилса «${slug}» нет: сначала восстановите сам рилс`);
 	const files = record.files.filter((rel) => SAFE_VERSION_PATH.test(rel));
 	if (files.length !== record.files.length) throw new Error('в trash.json есть странные пути: восстановить автоматически нельзя');
-	const taken = files.filter((rel) => existsSync(join(target, rel)));
+	// Only what is still in the entry counts: a file already back in the reel is not a conflict.
+	const pending = files.filter((rel) => existsSync(join(entry, rel)));
+	const taken = pending.filter((rel) => existsSync(join(target, rel)));
 	if (taken.length > 0) throw new Error(`уже есть ${taken.join(', ')}: версия с этим номером собрана заново, восстановить поверх нельзя`);
-	for (const rel of files) {
-		const from = join(entry, rel);
-		if (!existsSync(from)) continue;
-		mkdirSync(dirname(join(target, rel)), {recursive: true});
-		await moveWithRetry(from, join(target, rel));
+	const restored: string[] = [];
+	try {
+		for (const rel of pending) {
+			mkdirSync(dirname(join(target, rel)), {recursive: true});
+			await moveWithRetry(join(entry, rel), join(target, rel));
+			restored.push(rel);
+		}
+	} catch (error) {
+		// Take back what already moved, so the entry stays whole and a retry can restore everything.
+		let rollbackFailed = false;
+		for (const rel of [...restored].reverse()) {
+			try {
+				mkdirSync(dirname(join(entry, rel)), {recursive: true});
+				await moveWithRetry(join(target, rel), join(entry, rel));
+			} catch {
+				rollbackFailed = true;
+			}
+		}
+		if (rollbackFailed) {
+			const left = record.files.filter((rel) => existsSync(join(entry, rel)));
+			writeFileSync(join(entry, TRASH_RECORD), `${JSON.stringify({...record, files: left} satisfies TrashRecord, null, '	')}
+`);
+		}
+		throw error;
 	}
 	rmSync(entry, {recursive: true, force: true});
 	return {slug};
