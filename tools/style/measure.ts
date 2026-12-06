@@ -1350,20 +1350,20 @@ export function grosorConfiable(grosor: number | null, ref: EstiloReferencia | n
  */
 export function motivoFueraDeEstilo(renglon: AnalisisColor | null, palabras: Array<AnalisisColor | null>, ref: EstiloReferencia | null): string | null {
 	if (!ref) return null;
-	if (!renglon) return 'no tiene relleno encerrado por un contorno';
+	if (!renglon) return 'нет заливки, окружённой обводкой';
 	if (renglon.confianza < 0.5) return `colores poco claros (confianza ${renglon.confianza.toFixed(2)})`;
-	if (renglon.fundido) return `contorno fundido con el fondo (${rgbAHex(renglon.borde)}): no se ve si es el tuyo`;
+	if (renglon.fundido) return `обводка сливается с фоном (${rgbAHex(renglon.borde)}): не видно, ваша ли она`;
 	const deBorde = deltaE2000(rgbALab(renglon.borde), ref.borde);
-	if (deBorde > 15) return `contorno de otro color (${rgbAHex(renglon.borde)}, ΔE ${deBorde.toFixed(1)})`;
+	if (deBorde > 15) return `обводка другого цвета (${rgbAHex(renglon.borde)}, ΔE ${deBorde.toFixed(1)})`;
 	const rellenoParecido = (a: AnalisisColor) => deltaE2000(rgbALab(a.relleno), ref.relleno) <= 15;
 	if (!rellenoParecido(renglon) && !palabras.some((a) => a && a.confianza >= 0.5 && rellenoParecido(a))) {
-		return `relleno de otro color (${rgbAHex(renglon.relleno)})`;
+		return `заливка другого цвета (${rgbAHex(renglon.relleno)})`;
 	}
 	// El grosor del contorno NO se usa para descartar: sobre un fondo oscuro el contorno negro se funde con el
 	// fondo y "engorda" aunque sea tu subtítulo (ahí el grosor se marca como no medible, ver grosorConfiable).
 	if (renglon.tallo !== null && ref.tallo !== null && ref.tallo > 0) {
 		const r = renglon.tallo / ref.tallo;
-		if (r < 0.5 || r > 2) return `trazo de otro grosor (×${r.toFixed(2)})`;
+		if (r < 0.5 || r > 2) return `штрих другой толщины (×${r.toFixed(2)})`;
 	}
 	return null;
 }
@@ -1532,7 +1532,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 		});
 		if (c.renglones.length === 0 && estilo) {
 			// Sin renglón en el cuadro de en medio no hay cómo revisar su estilo: no se cuenta.
-			descartados.push({texto: c.textoMuestreo, nDesde: c.e.nDesde, nHasta: c.e.nHasta, motivo: 'la lectura .accurate del cuadro de en medio no encontró el renglón'});
+			descartados.push({texto: c.textoMuestreo, nDesde: c.e.nDesde, nHasta: c.e.nHasta, motivo: 'чтение .accurate среднего кадра не нашло строку'});
 			continue;
 		}
 		const anotar = () => {
@@ -1566,7 +1566,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 			}
 			const quitadas = [...r.palabras.slice(0, inicio), ...r.palabras.slice(fin)].map((p) => p.texto).join(' ');
 			if (fin <= inicio) {
-				motivos.push(`"${r.linea.texto}": ninguna palabra trae el contorno del subtítulo`);
+				motivos.push(`"${r.linea.texto}": ни у одного слова нет обводки субтитра`);
 				continue;
 			}
 			const quedan = r.palabras.slice(inicio, fin);
@@ -1583,7 +1583,7 @@ export async function medirSubtitulos(mp4: string, op: OpcionesMedir = {}): Prom
 			const cajaPx = aPxRecorte(caja, rc, ancho, alto, margen);
 			let analisis = analizarColores(cuadro.pixeles, rc.w, rc.h, cajaPx);
 			if (motivoFueraDeEstilo(analisis, quedan.map((p) => p.analisis), estilo)) analisis = analizarGuiado(cuadro.pixeles, rc.w, rc.h, cajaPx, guia ?? estilo) ?? r.analisis;
-			motivos.push(`"${quitadas}": se quitó del renglón "${r.linea.texto}" (sin el contorno del subtítulo)`);
+			motivos.push(`"${quitadas}": убрано из строки "${r.linea.texto}" (без обводки субтитра)`);
 			recortados.push({linea, analisis, palabras: quedan});
 		}
 		anotar();

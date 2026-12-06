@@ -38,7 +38,7 @@ export type ReporteOnsets = {
 };
 
 export const METODO_ONSETS =
-	'banco de detectores con umbral adaptable a la voz en ±1.5 s (sin el propio evento): clic impulsivo 4–16 kHz (sube en 2 ms y se apaga en 4–12 ms), flujo espectral de 4 bandas entre 4 y 16 kHz sobre el p90 local, parciales estables nuevos de 2–14 kHz, golpes graves 30–90 y 90–600 Hz sobre el p95 local, y canal lateral (L−R) si la voz va al centro; fusión a 60 ms (queda el más temprano)';
+	'набор детекторов с порогом, подстроенным под голос в ±1.5 с (без самого события): импульсный клик 4–16 кГц (нарастает за 2 мс, гаснет за 4–12 мс), спектральный поток 4 полос между 4 и 16 кГц выше локального p90, новые устойчивые обертоны 2–14 кГц, низкие удары 30–90 и 90–600 Гц выше локального p95, и боковой канал (L−R), если голос в центре; слияние в 60 мс (остаётся самый ранний)';
 
 /** Analiza un archivo y arma el reporte (sin escribirlo). */
 export async function analizarOnsets(ruta: string, p: ParametrosOnsets = PARAMETROS_ONSETS): Promise<ReporteOnsets> {
@@ -52,9 +52,9 @@ export async function analizarOnsets(ruta: string, p: ParametrosOnsets = PARAMET
 	for (const o of r.onsets) for (const f of o.fuentes) porFuente[f] = (porFuente[f] ?? 0) + 1;
 	const nota = audio.lateral
 		? r.lateral.usado
-			? `el lateral va ${r.lateral.diferenciaDb} dB bajo el central cuando hablas: la voz va al centro y se usó`
-			: `el lateral va solo ${r.lateral.diferenciaDb} dB bajo el central: trae voz o música y no se usó`
-		: 'audio mono (L = R): sin canal lateral';
+			? `боковой канал на ${r.lateral.diferenciaDb} дБ тише центрального, когда вы говорите: голос в центре, канал использован`
+			: `боковой канал тише центрального всего на ${r.lateral.diferenciaDb} дБ: в нём голос или музыка, не использован`
+		: 'моно-аудио (L = R): бокового канала нет';
 	return {
 		version: 1,
 		generado_por: 'tools/style/onsets.ts',

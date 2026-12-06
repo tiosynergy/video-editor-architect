@@ -202,7 +202,7 @@ export function resumirReel(eventos: EventoCapa[], duracionS: number, onsets: On
 	const sinOnsets = onsets === null;
 	const conSfx = capas.filter((e) => e.sfx?.con_sfx);
 	const conConf = capas.filter((e) => e.sfx?.confiable);
-	const notaSfx = sinOnsets ? 'N/A: no se corrieron los onsets' : undefined;
+	const notaSfx = sinOnsets ? 'N/A: онсеты не запускались' : undefined;
 	const sonados = capas.filter((e) => e.sfx?.con_sfx).sort((a, b) => a.desde - b.desde);
 	const huecos: number[] = [];
 	for (let i = 1; i < sonados.length; i++) huecos.push(sonados[i].desde - sonados[i - 1].desde);
@@ -214,11 +214,11 @@ export function resumirReel(eventos: EventoCapa[], duracionS: number, onsets: On
 		tarjetas_por_min: tasa(porClase.tarjeta),
 		inserts_por_min: tasa(porClase.insert),
 		secuencias_de_insert_por_min: tasa(secuenciasDeInsert(eventos)),
-		duracion_stickers_s: cuantiles(stickers.map((e) => e.duracion_s), 2, 'N/A: no hay stickers'),
-		duracion_tarjetas_s: cuantiles(de('tarjeta').map((e) => e.duracion_s), 2, 'N/A: no hay tarjetas'),
-		ancho_sticker_px: cuantiles(stickers.map((e) => e.caja.w), 0, 'N/A: no hay stickers'),
-		centro_y_sticker_px: {valor: r2(cuantil(stickers.map((e) => e.centro.y), 0.5), 0), n: stickers.length, ...(stickers.length ? {} : {nota: 'N/A: no hay stickers'})},
-		pop_cuadros_sticker: {valor: r2(cuantil(conPop.map((e) => e.entrada!.cuadros), 0.5), 1), n: conPop.length, ...(conPop.length ? {} : {nota: 'N/A: ningún sticker con entrada medible'})},
+		duracion_stickers_s: cuantiles(stickers.map((e) => e.duracion_s), 2, 'N/A: стикеров нет'),
+		duracion_tarjetas_s: cuantiles(de('tarjeta').map((e) => e.duracion_s), 2, 'N/A: карточек нет'),
+		ancho_sticker_px: cuantiles(stickers.map((e) => e.caja.w), 0, 'N/A: стикеров нет'),
+		centro_y_sticker_px: {valor: r2(cuantil(stickers.map((e) => e.centro.y), 0.5), 0), n: stickers.length, ...(stickers.length ? {} : {nota: 'N/A: стикеров нет'})},
+		pop_cuadros_sticker: {valor: r2(cuantil(conPop.map((e) => e.entrada!.cuadros), 0.5), 1), n: conPop.length, ...(conPop.length ? {} : {nota: 'N/A: ни у одного стикера нет измеримого появления'})},
 		pop_escala_inicial_sticker: {valor: r2(cuantil(conPop.map((e) => e.entrada!.escala_inicial), 0.5)), n: conPop.length},
 		pop_sobrepaso_sticker: {valor: r2(cuantil(conPop.map((e) => e.entrada!.sobrepaso), 0.5)), n: conPop.length},
 		pct_con_sfx: {valor: sinOnsets ? null : pct(conSfx.length, capas.length), n: capas.length, ...(notaSfx ? {nota: notaSfx} : {})},
@@ -227,7 +227,7 @@ export function resumirReel(eventos: EventoCapa[], duracionS: number, onsets: On
 		pct_esperado_al_azar: {valor: sinOnsets ? null : r2(100 * coberturaAlAzar(onsets, duracionS, fps), 1), n: onsets?.length ?? 0, ...(notaSfx ? {nota: notaSfx} : {})},
 		pct_esperado_al_azar_confiable: {valor: sinOnsets ? null : r2(100 * coberturaAlAzar(confiables, duracionS, fps), 1), n: confiables.length, ...(notaSfx ? {nota: notaSfx} : {})},
 		desfase_sfx_cuadros_p50: {valor: r2(cuantil(conSfx.map((e) => e.sfx!.desfase_cuadros!), 0.5), 1), n: conSfx.length},
-		huecos_entre_eventos_con_sonido_s: cuantiles(huecos, 2, sinOnsets ? 'N/A: no se corrieron los onsets' : 'N/A: menos de 2 eventos con sonido'),
+		huecos_entre_eventos_con_sonido_s: cuantiles(huecos, 2, sinOnsets ? 'N/A: онсеты не запускались' : 'N/A: меньше 2 событий со звуком'),
 	};
 }
 
@@ -252,7 +252,7 @@ export async function analizarReel(video: string, op: OpcionesReel = {}): Promis
 		try {
 			onsets = await analizarOnsets(video);
 		} catch (error) {
-			notaOnsets = `N/A: no pude leer el audio (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`;
+			notaOnsets = `N/A: не смог прочитать аудио (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`;
 		}
 	}
 	const t2 = performance.now();
@@ -291,10 +291,10 @@ export async function analizarReel(video: string, op: OpcionesReel = {}): Promis
 		// Si una capa ya cubre casi todo el cuadro en ese tramo, es la misma cosa: queda una sola.
 		const yaEsta = eventos.find((e) => e.clase === 'insert' && e.caja.w * e.caja.h >= 0.6 * BASE_W * BASE_H && Math.min(e.hasta_cuadro, t.hasta) - Math.max(e.desde_cuadro, t.desde) >= 0.5 * (t.hasta - t.desde));
 		if (yaEsta) continue;
-		eventos.push(evento({clase: 'insert', subtipo: 'pantalla-completa', desde_cuadro: t.desde, hasta_cuadro: t.hasta, caja: completo, entrada: null, apariencia: null, nota: `toma distinta a la principal (parecido ${t.similitud})`}));
+		eventos.push(evento({clase: 'insert', subtipo: 'pantalla-completa', desde_cuadro: t.desde, hasta_cuadro: t.hasta, caja: completo, entrada: null, apariencia: null, nota: `дубль отличается от основного (сходство ${t.similitud})`}));
 	}
 	for (const [a, b] of desenfoques) {
-		eventos.push(evento({clase: 'otro', subtipo: 'desenfoque', desde_cuadro: a, hasta_cuadro: b, caja: completo, entrada: null, apariencia: null, nota: 'la toma se desenfoca (nitidez < 50 % de su mediana)'}));
+		eventos.push(evento({clase: 'otro', subtipo: 'desenfoque', desde_cuadro: a, hasta_cuadro: b, caja: completo, entrada: null, apariencia: null, nota: 'дубль размывается (резкость < 50 % от его медианы)'}));
 	}
 	eventos.sort((a, b) => a.desde_cuadro - b.desde_cuadro || a.caja.y - b.caja.y);
 	const conId: EventoCapa[] = eventos.map((e, i) => ({id: `e${String(i + 1).padStart(3, '0')}`, ...e}));
@@ -308,17 +308,17 @@ export async function analizarReel(video: string, op: OpcionesReel = {}): Promis
 		duracion_s: Number(duracionS.toFixed(3)),
 		resolucion: `${s.video.anchoVisible}×${s.video.altoVisible}`,
 		metodo: {
-			capas: 'rachas de color quieto por píxel (270×480 = ¼ de la base, tolerancia 12 por canal, ≥ 0.25 s); una capa = rachas que mueren juntas (±1 cuadro) y nacen juntas (moda −0.4 s…+2 cuadros), vecinas; se quita el fondo (color natural que se repite ≥ 3 s fuera del evento), la franja de subtítulos y el titular; se juntan fragmentos (texto que se escribe); se exige relleno ≥ 0.5 y ≥ 250 px de análisis (4000 px base)',
-			clase: 'tarjeta = blanco ≥ 45 %, ≥ 85 % sin color (blanco, gris o negro), ≤ 5 % de color vivo, más ancha que alta, llena y con texto (o con emoji: ≤ 12 % vivo y aspecto ≥ 1.5); lo blanco sin forma de tarjeta se descarta; sticker = gráfica (blanco + color vivo ≥ 25 %) o imagen colorida; insert = caja > 25 % del cuadro o toma distinta a la principal; otro = rectángulo lleno sin blanco ni color, o desenfoque',
-			bordes_y_pop: 'pasada 2 a fps nativos: plantilla = la capa asentada; hacia atrás, mejor escala 0.2–1.4 (pasos de 0.02) por cuadro; visible si su error queda bajo la mitad del camino entre asentado y ausente; pop = cuadros hasta escala 1 ± 0.02, escala inicial y sobrepaso',
-			tomas: 'cortes por salto de miniatura de luma 27×48; la toma principal = grupo de tomas parecidas (≥ 55 % de bloques, tolerando zoom 1–1.6) con más duración',
-			sfx: `onset a ±${VENTANA_SFX_CUADROS} cuadros (fps nativos) de la aparición; "confiable" = visto por clic, tono, golpe o lateral; % esperado al azar = fracción del video a ±${VENTANA_SFX_CUADROS} cuadros de algún onset`,
+			capas: 'серии неподвижного цвета по пикселям (270×480 = ¼ базы, допуск 12 на канал, ≥ 0.25 с); слой = соседние серии, которые вместе исчезают (±1 кадр) и вместе появляются (мода −0.4 с…+2 кадра); убираются фон (естественный цвет, повторяющийся ≥ 3 с вне события), полоса субтитров и заголовок; фрагменты склеиваются (печатаемый текст); нужна заполненность ≥ 0.5 и ≥ 250 px анализа (4000 px базы)',
+			clase: 'карточка = белого ≥ 45 %, ≥ 85 % без цвета (белый, серый или чёрный), ≤ 5 % яркого цвета, шире, чем выше, заполненная и с текстом (или с эмодзи: ≤ 12 % яркого и пропорция ≥ 1.5); белое не в форме карточки отбрасывается; стикер = графика (белый + яркий цвет ≥ 25 %) или цветное изображение; вставка = рамка > 25 % кадра или дубль, отличный от основного; другое = заполненный прямоугольник без белого и цвета, или размытие',
+			bordes_y_pop: 'проход 2 на родных fps: шаблон = установившийся слой; назад по кадрам лучший масштаб 0.2–1.4 (шаг 0.02); виден, если ошибка меньше половины пути между установившимся и отсутствующим; pop = кадры до масштаба 1 ± 0.02, начальный масштаб и перелёт',
+			tomas: 'склейки по скачку миниатюры яркости 27×48; основной дубль = группа похожих дублей (≥ 55 % блоков, с допуском зума 1–1.6) с наибольшей длительностью',
+			sfx: `онсет в пределах ±${VENTANA_SFX_CUADROS} кадров (родные fps) от появления; "надёжный" = найден по клику, тону, удару или боковому каналу; % случайного совпадения = доля видео в пределах ±${VENTANA_SFX_CUADROS} кадров от какого-либо онсета`,
 		},
 		franja_subtitulos: franja,
 		titular: r.titular,
 		tomas: {cortes: cortes.length, principales: tomas.filter((t) => t.principal).length, inserts: tomas.filter((t) => !t.principal).length, capas_descartadas_dentro_de_insert: dentroDeInsert},
 		eventos: conId,
-		onsets: {archivo: null, n: onsets?.n_onsets ?? 0, lateral: onsets?.lateral.nota ?? 'N/A', nota: notaOnsets ?? (op.sinOnsets ? 'N/A: corrida con --sin-onsets' : null)},
+		onsets: {archivo: null, n: onsets?.n_onsets ?? 0, lateral: onsets?.lateral.nota ?? 'N/A', nota: notaOnsets ?? (op.sinOnsets ? 'N/A: запуск с --sin-onsets' : null)},
 		resumen: resumirReel(conId, duracionS, listaOnsets, fps),
 		segundos: {
 			pasada1: Number(r.segundos.pasada1.toFixed(1)),

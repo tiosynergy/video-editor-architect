@@ -235,11 +235,11 @@ export function decidir(
 		const conReel = reelTomado.get(it.shortCode);
 		const conCrudo = crudoTomado.get(it.crudo);
 		if (conReel) {
-			decisiones[i].motivo = `el texto coincide, pero el reel ya quedó con ${conReel}, que se parece más`;
+			decisiones[i].motivo = `текст совпадает, но рилс уже сопоставлен с ${conReel}, который похож больше`;
 			continue;
 		}
 		if (conCrudo) {
-			decisiones[i].motivo = `el texto coincide, pero el crudo ya quedó con ${conCrudo}, que se parece más`;
+			decisiones[i].motivo = `текст совпадает, но исходник уже сопоставлен с ${conCrudo}, который похож больше`;
 			continue;
 		}
 		reelTomado.set(it.shortCode, it.crudo);
@@ -248,15 +248,15 @@ export function decidir(
 		decisiones[i] = {
 			aceptado: true,
 			motivo: porTramo
-				? `fecha y texto coinciden (por tramo: ${(it.similitud_tramo ?? 0).toFixed(2)} en ${it.palabras_tramo ?? 0} palabras)`
-				: 'fecha y texto coinciden',
+				? `дата и текст совпадают (по отрезку: ${(it.similitud_tramo ?? 0).toFixed(2)} на ${it.palabras_tramo ?? 0} словах)`
+				: 'дата и текст совпадают',
 			probable: false,
 		};
 	}
 	items.forEach((it, i) => {
 		if (decisiones[i].aceptado || decisiones[i].motivo) return;
 		if (it.similitud === null) {
-			decisiones[i].motivo = 'sin texto para comparar';
+			decisiones[i].motivo = 'нет текста для сравнения';
 			return;
 		}
 		const tramo = it.similitud_tramo ?? null;
@@ -265,11 +265,11 @@ export function decidir(
 		if (tramo !== null && tramo >= umbral && palabras >= PALABRAS_MINIMAS_TRAMO && libre) {
 			decisiones[i].probable = true;
 			decisiones[i].motivo =
-				`no pasa con 60 s fijos (${it.similitud.toFixed(2)} < ${umbral}), pero los primeros 60 s del crudo calcan ` +
-				`el inicio del reel (${tramo.toFixed(2)} en ${palabras} palabras): probable par, revísalo`;
+				`не проходит по фиксированным 60 с (${it.similitud.toFixed(2)} < ${umbral}), но первые 60 с исходника повторяют ` +
+				`начало рилса (${tramo.toFixed(2)} на ${palabras} словах): вероятная пара, проверьте`;
 			return;
 		}
-		decisiones[i].motivo = `el texto no coincide (${it.similitud.toFixed(2)} < ${umbral})`;
+		decisiones[i].motivo = `текст не совпадает (${it.similitud.toFixed(2)} < ${umbral})`;
 	});
 	return decisiones;
 }
@@ -374,7 +374,7 @@ function leerJson(ruta: string): unknown[] {
 async function main(): Promise<void> {
 	const rehacer = process.argv.includes('--rehacer');
 	console.log('Emparejar · crudo ↔ reel publicado\n');
-	requerirHandle(CREADOR, 'emparejar crudos con reels');
+	requerirHandle(CREADOR, 'сопоставить исходники с рилсами');
 	if (!existsSync(CARPETA_CRUDOS)) {
 		throw fallo('найти ваши исходники', `нет папки ${corta(CARPETA_CRUDOS)}`, 'скажите, в какой папке ваши IMG_*.MOV', 2);
 	}
@@ -450,13 +450,13 @@ async function main(): Promise<void> {
 		const posible = join(CARPETA_VIDEOS, `${c.reel.shortCode}.mp4`);
 		const mp4 = existsSync(posible) ? posible : null;
 		if (!mp4) {
-			medidos.push({...c, mp4, ...sinTexto, motivo: `el reel publicado no está en local (falta ${corta(posible)})`});
+			medidos.push({...c, mp4, ...sinTexto, motivo: `опубликованного рилса нет локально (нет ${corta(posible)})`});
 			continue;
 		}
 		try {
 			const referencia = await palabrasDe(mp4, `reel-${c.reel.shortCode}`);
 			const hipotesis = await palabrasDe(c.crudo.ruta, `crudo-${c.crudo.nombre}`);
-			const motivo = referencia.length === 0 ? 'el reel no tiene voz en sus primeros 60 s' : undefined;
+			const motivo = referencia.length === 0 ? 'в первых 60 с рилса нет голоса' : undefined;
 			medidos.push({
 				...c,
 				mp4,
@@ -469,7 +469,7 @@ async function main(): Promise<void> {
 			});
 		} catch (error) {
 			const causa = error instanceof Error ? error.message.split('\n')[0] : String(error);
-			medidos.push({...c, mp4, ...sinTexto, motivo: `no pude transcribir (${causa})`});
+			medidos.push({...c, mp4, ...sinTexto, motivo: `не получилось расшифровать (${causa})`});
 		}
 	}
 

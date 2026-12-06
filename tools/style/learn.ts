@@ -140,11 +140,11 @@ export function armarConjunto(corpus: Corpus, muestra: Muestra, medidosAntes: st
 		if (salida.some((r) => r.shortCode === sc)) return;
 		const c = porSc.get(sc);
 		if (!c) {
-			avisos.push(`${sc} no está en style/corpus.json (no es tuyo o no se capturó): no entra`);
+			avisos.push(`${sc} нет в style/corpus.json (не ваш или не попал в снимок): не входит`);
 			return;
 		}
 		if (pares.has(sc)) {
-			avisos.push(`${sc} es un par de prueba (tests/pairs.json): no entra al estilo`);
+			avisos.push(`${sc} — тестовая пара (tests/pairs.json): в стиль не входит`);
 			return;
 		}
 		const mp4 = mp4Muestra ?? c.mp4;
@@ -487,13 +487,13 @@ export function correrTsx(script: string, args: string[], rutaLog: string, timeo
 		hijo.stdout.on('data', guardar);
 		hijo.stderr.on('data', guardar);
 		const reloj = setTimeout(() => {
-			cola += `\n[aprender] se pasó de ${Math.round(timeoutMs / 60000)} min: lo detengo`;
+			cola += `\n[aprender] превышено ${Math.round(timeoutMs / 60000)} мин: останавливаю`;
 			hijo.kill('SIGKILL');
 		}, timeoutMs);
 		hijo.on('error', (e) => {
 			clearTimeout(reloj);
 			log.end();
-			resolver({codigo: 1, segundos: 0, cola: `no pude arrancar ${cmd}: ${e.message}`});
+			resolver({codigo: 1, segundos: 0, cola: `не смог запустить ${cmd}: ${e.message}`});
 		});
 		hijo.on('close', (codigo) => {
 			clearTimeout(reloj);
@@ -505,7 +505,7 @@ export function correrTsx(script: string, args: string[], rutaLog: string, timeo
 
 const ultimaFrase = (cola: string): string => {
 	const lineas = cola.trim().split('\n').filter((l) => l.trim());
-	return (lineas.findLast((l) => /^(No pude|Не получилось)/.test(l)) ?? lineas.at(-1) ?? 'sin salida').slice(0, 400);
+	return (lineas.findLast((l) => /^(No pude|Не получилось)/.test(l)) ?? lineas.at(-1) ?? 'нет вывода').slice(0, 400);
 };
 
 // ───────────────────────────── Nivel de los SFX contra tu voz ─────────────────────────────
@@ -661,11 +661,11 @@ export async function medirNivelSfx(r: ReelConjunto): Promise<unknown> {
 		generado_por: 'tools/style/learn.ts (etapa nivel_sfx)',
 		fuente: r.mp4,
 		metodo: {
-			voz_lufs: 'bloques M de ebur128 (400 ms, cada 100 ms) con el centro dentro de una palabra de transcript.json y sin onsets de SFX en la ventana ± 0.1 s; media de potencia con compuertas EBU R128 (−70 LUFS y −10 LU)',
-			m_sfx: 'M máximo de los bloques que terminan 0.1–0.5 s después del onset, menos (en potencia) el M del último bloque que termina antes del onset; sin dato si sube < 1 dB',
-			lu_vs_voz: 'm_sfx − LUFS integrado de tu voz (lo mismo que usa el selector: sonoridad momentánea máx. del SFX − LUFS integrado de la voz)',
-			rms: 'RMS de 100 ms (mono 16 kHz): pico en [onset − 0.02, onset + 0.3] s contra la mediana de tus ventanas de voz (centro dentro de una palabra, sin onsets a ± 0.4 s)',
-			eventos: 'capas de overlays.json con un onset a ±3 cuadros de su aparición (con_sfx)',
+			voz_lufs: 'блоки M из ebur128 (400 мс, каждые 100 мс) с центром внутри слова из transcript.json и без онсетов SFX в окне ± 0.1 с; среднее по мощности с гейтами EBU R128 (−70 LUFS и −10 LU)',
+			m_sfx: 'максимальный M блоков, кончающихся через 0.1–0.5 с после онсета, минус (по мощности) M последнего блока до онсета; нет данных, если рост < 1 дБ',
+			lu_vs_voz: 'm_sfx − интегральный LUFS вашего голоса (то же, что у подборщика: макс. кратковременная громкость SFX − интегральный LUFS голоса)',
+			rms: 'RMS 100 мс (моно 16 кГц): пик в [онсет − 0.02, онсет + 0.3] с против медианы ваших окон голоса (центр внутри слова, без онсетов в ± 0.4 с)',
+			eventos: 'слои из overlays.json с онсетом в ±3 кадрах от появления (con_sfx)',
 		},
 		lateral: on.lateral ?? null,
 		voz: {lufs_integrado: voz.lufs === null ? null : Math.round(voz.lufs * 10) / 10, n_bloques: voz.n, i_total_lufs: son.i_lufs, rms_mediana_dbfs: vozDb, n_ventanas_rms: vozRms.length, palabras: palabras.length},
@@ -711,12 +711,12 @@ async function correrEtapa(e: Etapa, r: ReelConjunto, man: ManifestReel, op: Opc
 			let res = await correrTsx(script, args, rutaLog);
 			// Un reel sin tu voz (solo música): el titular y las tarjetas se miden igual, sin alinear con lo dicho.
 			if (e === 'capas' && res.codigo !== 0 && /no encontr[óo] voz/i.test(res.cola)) {
-				nota = 'sin voz que transcribir (el VAD no encontró habla): medido con --sin-habla';
+				nota = 'нечего расшифровывать (VAD не нашёл речи): измерено с --sin-habla';
 				const otra = await correrTsx(script, [...args, '--sin-habla'], rutaLog.replace(/\.log$/, '-sin-habla.log'));
 				res = {...otra, segundos: res.segundos + otra.segundos};
 			}
 			segundos = res.segundos;
-			if (res.codigo !== 0) error = `${script} salió con ${res.codigo}: ${ultimaFrase(res.cola)}`;
+			if (res.codigo !== 0) error = `${script} завершился с кодом ${res.codigo}: ${ultimaFrase(res.cola)}`;
 		} else if (e === 'cara') {
 			const {caraDeVideo} = await import('../face.ts');
 			await caraDeVideo(r.mp4, salida, {fpsMuestreo: 30, silueta: true});
@@ -735,7 +735,7 @@ async function correrEtapa(e: Etapa, r: ReelConjunto, man: ManifestReel, op: Opc
 				fps_muestreo: cara.fps_muestreo,
 				duracion_s: cara.duracion_s,
 				cobertura: cara.resumen.cobertura,
-				metodo: 'salto de tamaño de cara > 7 % entre dos cuadros seguidos (puntos de Vision, la caja acompaña, se sostiene, origen creíble); luego el fondo decide: "zoom" = el fondo también crece o se encoge (zoom de edición), "sin-zoom" = corte entre tomas donde tú te moviste',
+				metodo: 'скачок размера лица > 7 % между соседними кадрами (точки Vision, рамка следует, держится, правдоподобное начало); затем решает фон: "zoom" = фон тоже растёт или сжимается (монтажный зум), "sin-zoom" = склейка дублей, где вы сами сдвинулись',
 				candidatos: zooms.length,
 				descartados: todos.filter((z) => z.descarte !== null).length,
 				por_veredicto: veredictos,
@@ -750,7 +750,7 @@ async function correrEtapa(e: Etapa, r: ReelConjunto, man: ManifestReel, op: Opc
 		writeFileSync(rutaLog, `${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`);
 	}
 	if (segundos === null) segundos = Number(((performance.now() - t0) / 1000).toFixed(1));
-	if (!error && !existsSync(salida)) error = `no se escribió ${relative(RAIZ, salida)}`;
+	if (!error && !existsSync(salida)) error = `не записан ${relative(RAIZ, salida)}`;
 	man.etapas[e] = {
 		estado: error ? 'fallo' : 'ok',
 		salida: relative(RAIZ, salida),
@@ -793,7 +793,7 @@ async function medirReel(r: ReelConjunto, op: OpcionesCorrida): Promise<ResumenR
 	const t0 = performance.now();
 	const resumen: ResumenReel = {shortCode: r.shortCode, etapas: {}, segundos: 0, fallos: []};
 	if (!r.mp4 || !existsSync(r.mp4)) {
-		resumen.fallos.push(`no existe el mp4 (${r.mp4 || 'sin ruta en el corpus'})`);
+		resumen.fallos.push(`mp4 не существует (${r.mp4 || 'нет пути в корпусе'})`);
 		op.avisar(`  ✗ ${r.shortCode}: mp4 не существует (${r.mp4 || 'нет пути'})`);
 		return resumen;
 	}
@@ -805,7 +805,7 @@ async function medirReel(r: ReelConjunto, op: OpcionesCorrida): Promise<ResumenR
 		const rotas = (necesita[e] ?? []).filter((x) => resumen.etapas[x] === 'fallo');
 		if (rotas.length) {
 			resumen.etapas[e] = 'fallo';
-			resumen.fallos.push(`${e}: no se intentó porque falló ${rotas.join(', ')}`);
+			resumen.fallos.push(`${e}: не запускалось, потому что упало ${rotas.join(', ')}`);
 			continue;
 		}
 		const estado = await correrEtapa(e, r, man, op);
@@ -814,7 +814,7 @@ async function medirReel(r: ReelConjunto, op: OpcionesCorrida): Promise<ResumenR
 	}
 	resumen.segundos = Number(((performance.now() - t0) / 1000).toFixed(1));
 	const cuenta = (x: string) => Object.values(resumen.etapas).filter((v) => v === x).length;
-	op.avisar(`· ${r.shortCode} (${r.grupo}${r.en_muestra ? '' : ', medido antes'}): ${cuenta('medida')} medidas, ${cuenta('adoptada')} adoptadas, ${cuenta('vigente')} vigentes, ${cuenta('fallo')} fallos · ${resumen.segundos} s`);
+	op.avisar(`· ${r.shortCode} (${r.grupo}${r.en_muestra ? '' : ', измерен раньше'}): ${cuenta('medida')} medidas, ${cuenta('adoptada')} adoptadas, ${cuenta('vigente')} vigentes, ${cuenta('fallo')} fallos · ${resumen.segundos} s`);
 	return resumen;
 }
 
@@ -1229,10 +1229,10 @@ export async function asegurarTipografia(reels: readonly ReelConjunto[], avisar:
 		const mejor = ranking[0];
 		const elegida = mejor ? ranking.filter((r) => mejor.parecido_p50 - r.parecido_p50 < 0.02).sort((a, b) => Math.abs(a.tinta_rel_p50 - 1) - Math.abs(b.tinta_rel_p50 - 1))[0] : undefined;
 		const notas: string[] = [];
-		if (rs.length === 0) notas.push('ningún recorte limpio de esta capa en tus reels recientes');
-		if (mejor && elegida && (mejor.id !== elegida.id || mejor.peso !== elegida.peso)) notas.push(`${mejor.id} ${mejor.peso} y ${elegida.id} ${elegida.peso} quedan a < 0.02 de IoU (${mejor.parecido_p50} y ${elegida.parecido_p50}); se elige ${elegida.id} ${elegida.peso} porque su tinta se parece más a la tuya (${elegida.tinta_rel_p50} contra ${mejor.tinta_rel_p50})`);
-		else if (ranking.length > 1 && ranking[0].parecido_p50 - ranking[1].parecido_p50 < 0.02) notas.push(`las dos primeras quedan a menos de 0.02 de IoU (${ranking[0].id} ${ranking[0].peso} y ${ranking[1].id} ${ranking[1].peso}): revísalo a ojo en la hoja de tipografía`);
-		if (familia && elegida && elegida.id !== familia) notas.push(`con todas tus capas juntas gana ${familia}; en esta capa gana ${elegida.id}`);
+		if (rs.length === 0) notas.push('нет ни одной чистой вырезки этого слоя в ваших недавних рилсах');
+		if (mejor && elegida && (mejor.id !== elegida.id || mejor.peso !== elegida.peso)) notas.push(`${mejor.id} ${mejor.peso} и ${elegida.id} ${elegida.peso} отличаются < 0.02 по IoU (${mejor.parecido_p50} и ${elegida.parecido_p50}); выбран ${elegida.id} ${elegida.peso}, потому что его краска ближе к вашей (${elegida.tinta_rel_p50} против ${mejor.tinta_rel_p50})`);
+		else if (ranking.length > 1 && ranking[0].parecido_p50 - ranking[1].parecido_p50 < 0.02) notas.push(`первые две отличаются меньше чем на 0.02 по IoU (${ranking[0].id} ${ranking[0].peso} и ${ranking[1].id} ${ranking[1].peso}): проверьте глазами на листе типографики`);
+		if (familia && elegida && elegida.id !== familia) notas.push(`по всем вашим слоям вместе выигрывает ${familia}; в этом слое — ${elegida.id}`);
 		capas[capa] = {n_muestras: rs.length, reels: [...new Set(rs.map((x) => x.espec.reel))], ranking, ...(elegida ? {elegida} : {}), ...(notas.length ? {nota: notas.join('; ')} : {})};
 	}
 	const salida = {
@@ -1240,7 +1240,7 @@ export async function asegurarTipografia(reels: readonly ReelConjunto[], avisar:
 		generado_en: new Date().toISOString(),
 		entradas: huella,
 		metodo:
-			'recortes reales de tus reels recientes (subtítulos de 2–3 palabras en 1 línea, cada renglón del titular y tarjetas de 1 renglón sin emoji que dijiste tal cual) contra cada candidata dibujada con fontkit + resvg con el mismo texto (el que leyó Vision) y el mismo alto de tinta. Tinta real: en subtítulos y titular, el relleno blanco encerrado por el contorno (el contorno va por fuera de la letra, como se midió en el titular); en tarjetas, lo oscuro dentro de la caja blanca. parecido = IoU de las máscaras centradas (±3 px); ancho_rel y tinta_rel = candidata ÷ real (1 = igual)',
+			'настоящие вырезки из ваших недавних рилсов (субтитры по 2–3 слова в 1 строку, каждая строка заголовка и карточки в 1 строку без эмодзи, которые вы произнесли дословно) против каждого кандидата, нарисованного fontkit + resvg тем же текстом (прочитанным Vision) и той же высотой краски. Настоящая краска: в субтитрах и заголовке — белая заливка внутри обводки (обводка снаружи буквы, как измерено в заголовке); в карточках — тёмное внутри белой рамки. parecido = IoU центрированных масок (±3 px); ancho_rel и tinta_rel = кандидат ÷ настоящее (1 = равно)',
 		familias,
 		familia,
 		capas,
@@ -1349,7 +1349,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		const jpeg = cuadroJpeg(mp4De.get(s.sc)!, t, {ancho: 270, cajas});
 		if (jpeg) celdas1.push({jpeg, ancho: 270, alto: 480, etiqueta: `${s.sc} · t=${t.toFixed(1)} s`});
 	}
-	await hacer('subtitulos-titular.jpg', 'Subtítulos (franja medida, cian) y titular (amarillo)', `Cuatro de tus reels recientes con la franja medida de los subtítulos (centro ${y10 ?? 'N/A'}–${y90 ?? 'N/A'} px ± una mayúscula) y la caja del titular medida.`, celdas1, 4);
+	await hacer('subtitulos-titular.jpg', 'Субтитры (измеренная полоса, голубой) и заголовок (жёлтый)', `Четыре ваших недавних рилса с измеренной полосой субтитров (центр ${y10 ?? 'N/A'}–${y90 ?? 'N/A'} px ± одна заглавная) и измеренной рамкой заголовка.`, celdas1, 4);
 
 	// 2) Tarjetas: recortes de tarjetas de varios reels (una de lista si hay).
 	const celdas2: Celda[] = [];
@@ -1370,7 +1370,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 	};
 	elegir((x) => x.c.lista !== null, 2);
 	elegir((x) => x.c.lista === null && (x.c.texto?.length ?? 0) > 3, 8);
-	await hacer('tarjetas.jpg', 'Tarjetas de palabra clave', `Tarjetas medidas en ${new Set(tarjetas.map((x) => x.s.sc)).size} reels: caja blanca, texto negro, a la altura del pecho (centro p50 ${num('tarjetas.centro_y.p50') ?? 'N/A'} px).`, celdas2, 4);
+	await hacer('tarjetas.jpg', 'Карточки с ключевыми словами', `Карточки, измеренные в ${new Set(tarjetas.map((x) => x.s.sc)).size} рилсах: белая рамка, чёрный текст, на уровне груди (центр p50 ${num('tarjetas.centro_y.p50') ?? 'N/A'} px).`, celdas2, 4);
 
 	// 3) Stickers: recortes con su caja.
 	const celdas3: Celda[] = [];
@@ -1388,7 +1388,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		const jpeg = cuadroJpeg(mp4, Math.min(x.c.hasta - 0.05, x.c.desde + 0.4), {ancho: 200, recorte: {x: Math.max(0, cx - lado / 2), y: Math.max(0, cy - lado / 2), w: lado, h: lado}});
 		if (!jpeg) continue;
 		porReel.set(x.s.sc, (porReel.get(x.s.sc) ?? 0) + 1);
-		celdas3.push({jpeg, ancho: 200, alto: 200, etiqueta: `${x.s.sc} · ${Math.round(w)} px${x.c.sfx?.con_sfx ? ' · con SFX' : ''}`});
+		celdas3.push({jpeg, ancho: 200, alto: 200, etiqueta: `${x.s.sc} · ${Math.round(w)} px${x.c.sfx?.con_sfx ? ' · с SFX' : ''}`});
 	}
 	await hacer('stickers.jpg', 'Stickers', `Stickers detectados (ancho p50 ${num('stickers.ancho_px.p50') ?? 'N/A'} px, centro Y ${num('stickers.centro_y') ?? 'N/A'} px).`, celdas3, 4);
 
@@ -1404,9 +1404,9 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		const jpeg = cuadroJpeg(mp4, (x.c.desde + x.c.hasta) / 2, {ancho: 216, cajas});
 		if (!jpeg) continue;
 		porReelI.set(x.s.sc, 1);
-		celdas4.push({jpeg, ancho: 216, alto: 384, etiqueta: `${x.s.sc} · ${x.c.subtipo === 'capa' ? 'en tarjeta' : 'pantalla completa'}`});
+		celdas4.push({jpeg, ancho: 216, alto: 384, etiqueta: `${x.s.sc} · ${x.c.subtipo === 'capa' ? 'в рамке' : 'на весь экран'}`});
 	}
-	await hacer('inserts.jpg', 'Inserts', `Inserts (${num('inserts.pct_pantalla_completa') ?? 'N/A'} % a pantalla completa; en tarjeta con su caja en magenta).`, celdas4, 4);
+	await hacer('inserts.jpg', 'Вставки', `Вставки (${num('inserts.pct_pantalla_completa') ?? 'N/A'} % на весь экран; в рамке — рамка пурпурным).`, celdas4, 4);
 
 	// 5) Zona UI y cabeza: un cuadro con la zona de tus capas (verde) y la franja (cian).
 	const celdas5: Celda[] = [];
@@ -1417,9 +1417,9 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 		if (z.a !== null && z.b !== null && z.i !== null && z.d !== null) cajas.push({x: z.i, y: z.a, w: z.d - z.i, h: z.b - z.a, color: 'lime@0.9'});
 		cajas.push({x: c.caja.x0, y: c.caja.y0, w: c.caja.x1 - c.caja.x0, h: c.caja.y1 - c.caja.y0, color: 'orange@0.9'});
 		const jpeg = cuadroJpeg(mp4De.get(s.sc)!, (c.desde + c.hasta) / 2, {ancho: 270, cajas});
-		if (jpeg) celdas5.push({jpeg, ancho: 270, alto: 480, etiqueta: `${s.sc} · zona UI y una tarjeta`});
+		if (jpeg) celdas5.push({jpeg, ancho: 270, alto: 480, etiqueta: `${s.sc} · зона UI и карточка`});
 	}
-	await hacer('zona-ui.jpg', 'Zona de tus capas (verde) y una tarjeta (naranja)', `La envolvente de tus capas en reels recientes: arriba ${z.a ?? 'N/A'}, abajo ${z.b ?? 'N/A'}, lados ${z.i ?? 'N/A'}–${z.d ?? 'N/A'} px.`, celdas5, 3);
+	await hacer('zona-ui.jpg', 'Зона ваших слоёв (зелёный) и карточка (оранжевый)', `Огибающая ваших слоёв в недавних рилсах: сверху ${z.a ?? 'N/A'}, снизу ${z.b ?? 'N/A'}, по бокам ${z.i ?? 'N/A'}–${z.d ?? 'N/A'} px.`, celdas5, 3);
 
 	// 6) Tipografía: tu recorte real y la candidata elegida dibujada con el mismo texto.
 	const tipo = leerSiExiste<{muestras: Array<{capa: string; reel: string; id: string; texto: string; png: string}>}>(RUTA_TIPOGRAFIA);
@@ -1438,8 +1438,8 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 			const dims = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', png]);
 			const [w0, h0] = String(dims.stdout).trim().split(',').map(Number);
 			const alto = Math.max(20, Math.round((h0 * 480) / (w0 || 480)));
-			const nombreCapa = ({subtitulos: 'subtítulos', titular: 'titular', tarjetas: 'tarjetas'} as Record<string, string>)[capa] ?? capa;
-			celdas6.push({jpeg: real.stdout as Buffer, ancho: 480, alto, etiqueta: `${nombreCapa}: tu reel ${m.reel}`});
+			const nombreCapa = ({subtitulos: 'субтитры', titular: 'заголовок', tarjetas: 'карточки'} as Record<string, string>)[capa] ?? capa;
+			celdas6.push({jpeg: real.stdout as Buffer, ancho: 480, alto, etiqueta: `${nombreCapa}: ваш рилс ${m.reel}`});
 			const id = elegida.valor as 'tiktok-sans' | 'instrument-sans' | 'inter';
 			const ruta = CANDIDATAS[id]?.archivos[peso.valor]?.ruta;
 			if (!ruta) continue;
@@ -1448,7 +1448,7 @@ export async function armarHojas(stats: readonly StatsParaHojas[], estilo: Recor
 			if (svg) celdas6.push({jpeg: svg, ancho: 480, alto, etiqueta: `${nombreCapa}: ${CANDIDATAS[id].nombre} ${peso.valor} · IoU ${String(par?.valor ?? 'N/A')}`});
 		}
 	}
-	await hacer('tipografia.jpg', 'Tipografía: tu recorte (izq.) y la candidata elegida (der.)', 'Cada par: un recorte real de tus reels y la candidata con más parecido dibujada con el mismo texto (blanco con contorno negro, o negro en caja blanca para las tarjetas).', celdas6, 2);
+	await hacer('tipografia.jpg', 'Типографика: ваша вырезка (слева) и выбранный кандидат (справа)', 'Каждая пара: настоящая вырезка из ваших рилсов и самый похожий кандидат, нарисованный тем же текстом (белый с чёрной обводкой или чёрный в белой рамке для карточек).', celdas6, 2);
 
 	escribirJsonAtomico(join(DIR_INFORME, 'sheets.json'), {generado_en: new Date().toISOString(), hojas: hojas.map(({bytes, ...h}) => ({...h, kb: Math.round(bytes / 1024)}))});
 	return hojas.map((h) => ({archivo: h.archivo, bytes: h.bytes}));

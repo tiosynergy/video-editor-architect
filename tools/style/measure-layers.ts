@@ -361,7 +361,7 @@ export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' |
 		oc.on('close', (codigo) => {
 			if (codigo !== 0) {
 				const desde = Math.max(err.lastIndexOf('No pude '), err.lastIndexOf('Не получилось '));
-				const frase = desde >= 0 ? err.slice(desde).split('\n')[0].trim() : `ocr salió con ${codigo}`;
+				const frase = desde >= 0 ? err.slice(desde).split('\n')[0].trim() : `ocr завершился с кодом ${codigo}`;
 				const siguiente = motor.motor === 'vision' ? 'запустите эту команду вне песочницы (она исключена) и, если не поможет, пересоберите tools/bin/ocr' : motor.comoInstalar;
 				return rechazar(fallo('прочитать текст через OCR', frase.replace(/^(No pude|Не получилось) [^:]*: /, '').replace(/\. (Siguiente paso|Следующий шаг):.*$/, ''), siguiente, codigo === 2 ? 2 : 1, {args, err}));
 			}
@@ -492,7 +492,7 @@ export async function transcribirReel(
 				segunda_opinion: {parametros: SEGUNDA_OPINION, zonas: revisiones.length, aplicadas: revisiones.filter((x) => x.aplicada).length, revisiones},
 				correcciones: cambios,
 				generado: new Date().toISOString(),
-				generado_por: 'tools/style/measure-layers.ts (mismo camino que tools/transcribe.ts)',
+				generado_por: 'tools/style/measure-layers.ts (тот же путь, что tools/transcribe.ts)',
 				palabras,
 			},
 			null,
@@ -673,20 +673,20 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 		const cajaBase = {x0: red(aBase.x(p.cajaN.x0))!, y0: red(aBase.y(p.cajaN.y0))!, x1: red(aBase.x(p.cajaN.x1))!, y1: red(aBase.y(p.cajaN.y1))!};
 		const img = p.img.tardio;
 		if (!img) {
-			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'no se pudo leer su cuadro a resolución completa'});
+			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'не удалось прочитать её кадр в полном разрешении'});
 			continue;
 		}
 		const aprox = {x0: p.cajaN.x0 - p.recorte.x, y0: p.cajaN.y0 - p.recorte.y, x1: p.cajaN.x1 - p.recorte.x, y1: p.cajaN.y1 - p.recorte.y};
 		const bandas = p.bandasN.map((b) => ({x0: b.x0 - p.recorte.x, y0: b.y0 - p.recorte.y, x1: b.x1 - p.recorte.x, y1: b.y1 - p.recorte.y}));
 		const medida = medirCajaBlanca(img.pix, img.w, img.h, aprox, {margen: Math.ceil(3 / escA), rMax: 60 * escN, bandas});
 		if (!medida) {
-			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'no se encontraron sus 4 orillas a resolución completa'});
+			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'не найдены её 4 края в полном разрешении'});
 			continue;
 		}
 		const tardio = textoEn(ocrDe.get(`${p.k}:tardio`), img, medida.caja);
 		const temprano = p.img.temprano ? textoEn(ocrDe.get(`${p.k}:temprano`), p.img.temprano, medida.caja) : {lineas: [], texto: ''};
 		if (!compactarTexto(tardio.texto)) {
-			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'Vision no leyó texto adentro'});
+			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: 'Vision не прочитал текст внутри'});
 			continue;
 		}
 		// ¿La tinta oscura es texto? Fracción de la tinta dentro de las cajas de palabras de Vision (con holgura).
@@ -705,7 +705,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 			}
 		}
 		if (tinta > 0 && explicada / tinta < 0.6) {
-			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: `la tinta no es texto (${Math.round((100 * explicada) / tinta)} % dentro de las palabras): imagen o ícono`, texto: tardio.texto});
+			descartados.push({nDesde: p.nDesde, nHasta: p.nHasta, caja_base: cajaBase, motivo: `краска не текст (${Math.round((100 * explicada) / tinta)} % внутри слов): изображение или иконка`, texto: tardio.texto});
 			continue;
 		}
 		const cajaExacta = {x0: medida.caja.x0 + p.recorte.x, y0: medida.caja.y0 + p.recorte.y, x1: medida.caja.x1 + p.recorte.x, y1: medida.caja.y1 + p.recorte.y};
@@ -890,19 +890,19 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 		generado_en: new Date().toISOString(),
 		generado_por: 'tools/style/measure-layers.ts',
 		metodo: {
-			tarjetas: `cada cuadro nativo a ${anchoA} px de ancho: componentes de blanco (L* ≥ 90, C* ≤ 12) casi rectangulares (relleno ≥ ${OPCIONES_TARJETAS.rellenoMin}, lados rectos), con ≥ ${OPCIONES_TARJETAS.puroMin * 100} % de blanco puro (≥ 245 en los 3 canales), texto oscuro adentro y poco color; aspecto ≥ ${OPCIONES_TARJETAS.aspectoMin} (lo cuadrado es logo); pistas de ≥ ${minCuadros} cuadros; Vision tiene que leer texto adentro y ≥ 60 % de la tinta debe caer en sus palabras`,
-			bordes: 'inicio y fin a los fps nativos (el escaneo lee todos los cuadros); input/output "animada" si hubo cuadros sueltos concéntricos pegados (pop de escala)',
-			caja: 'orillas exactas a resolución completa en el cuadro final de la tarjeta: cruce de luma a la mitad entre fondo y blanco, mediana del 40 % central de cada lado (subpíxel); base 1080×1920',
-			radio: 'ajuste de cuarto de círculo (mínimos cuadrados, rejilla de 0.25 px) a la orilla en las filas y columnas de cada esquina; mediana de las 4 esquinas',
-			padding: 'del contenido (todo lo no blanco: texto y emoji) a cada orilla; h = media izq/der, v = media arriba/abajo; padding_mayuscula = de la línea de mayúsculas y de la línea base a las orillas (tarjetas de 1 línea)',
-			alto_mayuscula: `alto de la tinta de la primera letra si es mayúscula sin acento o dígito (fuente "tinta"); si no y la línea trae mayúsculas o dígitos, el alto mediano de sus componentes altas apoyadas en la base (fuente "altas"); si no, altura de x × (mayúscula ÷ altura de x, mediana de las tarjetas del reel con las dos) (fuente "x_altura"); si tampoco, caja de Vision ÷ ${FACTOR_ALTO_CAJA} (fuente "caja_ocr")`,
-			emoji: 'píxeles con color (máx − mín de RGB > 40) dentro de la caja y lejos del fondo ≥ 0.15 × alto de mayúscula²',
-			peso: 'trazo vertical (mediana de corridas horizontales de tinta en el cuerpo de las minúsculas) ÷ alto de mayúscula',
-			grande: `alto de mayúscula ≥ ${FACTOR_GRANDE} × la mediana de las tarjetas del reel`,
-			listas: 'tarjetas que se enciman ≥ 3 cuadros; filas por centro vertical; separación = hueco entre orillas (px base)',
-			escritura: 'si el texto del primer cuadro (o del primer pedazo) es el principio del texto final y mide ≤ 75 % de él; varios pedazos con el mismo texto no cuentan',
-			titular: `Vision .accurate sobre el ${Math.round(FRANJA_TITULAR * 100)} % de arriba a ~1.5 fps; líneas en el mismo lugar con el mismo texto en ≥ 70 % de las lecturas; relleno/contorno/trazo con analizarColores (measure.ts) en hasta 6 cuadros; alto de mayúscula de la tinta del relleno (encerrado por el contorno); halo = oscurecimiento a 3–5 px de las orillas contra el fondo local (1 − luma/ref): sombra si ≥ 0.06 y parejo en ≥ 60 % de las orillas, y en el titular si lo muestran todas sus líneas`,
-			habla: 'transcripción como tools/transcribe.ts; alineación semi-global de los tokens de la tarjeta (números en dígitos) con lo dicho entre 5 s antes y 2 s después; desfase = inicio de la tarjeta − inicio de la primera palabra que coincide, en cuadros de 30 fps',
+			tarjetas: `каждый родной кадр шириной ${anchoA} px: почти прямоугольные белые компоненты (L* ≥ 90, C* ≤ 12; заполненность ≥ ${OPCIONES_TARJETAS.rellenoMin}, прямые стороны), с ≥ ${OPCIONES_TARJETAS.puroMin * 100} % чистого белого (≥ 245 во всех 3 каналах), тёмным текстом внутри и малым количеством цвета; пропорция ≥ ${OPCIONES_TARJETAS.aspectoMin} (квадратное — логотип); треки ≥ ${minCuadros} кадров; Vision должен прочитать текст внутри, и ≥ 60 % краски должно попадать в слова`,
+			bordes: 'начало и конец на родных fps (скан читает все кадры); input/output "animada", если были отдельные концентрические кадры подряд (pop масштаба)',
+			caja: 'точные края в полном разрешении на последнем кадре карточки: пересечение яркости посередине между фоном и белым, медиана центральных 40 % каждой стороны (субпиксельно); база 1080×1920',
+			radio: 'подгонка четверти окружности (наименьшие квадраты, сетка 0.25 px) к краю в строках и столбцах каждого угла; медиана 4 углов',
+			padding: 'от содержимого (всё не белое: текст и эмодзи) до каждого края; h = среднее лево/право, v = среднее верх/низ; padding_mayuscula = от линии заглавных и от базовой линии до краёв (карточки в 1 строку)',
+			alto_mayuscula: `высота краски первой буквы, если это заглавная без ударения или цифра (источник "tinta"); иначе, если в строке есть заглавные или цифры, медианная высота её высоких компонентов на базовой линии (источник "altas"); иначе высота x × (заглавная ÷ высота x, медиана по карточкам рилса, где есть обе) (источник "x_altura"); если и этого нет, рамка Vision ÷ ${FACTOR_ALTO_CAJA} (источник "caja_ocr")`,
+			emoji: 'цветные пиксели (max − min RGB > 40) внутри рамки и вдали от фона ≥ 0.15 × высота заглавной²',
+			peso: 'вертикальный штрих (медиана горизонтальных пробегов краски в теле строчных) ÷ высота заглавной',
+			grande: `высота заглавной ≥ ${FACTOR_GRANDE} × медиана карточек рилса`,
+			listas: 'карточки, перекрывающиеся ≥ 3 кадров; ряды по вертикальному центру; зазор = промежуток между краями (px базы)',
+			escritura: 'если текст первого кадра (или первого куска) — начало итогового текста и не длиннее 75 % его; несколько кусков с одинаковым текстом не считаются',
+			titular: `Vision .accurate по верхним ${Math.round(FRANJA_TITULAR * 100)} % при ~1.5 fps; строки на одном месте с одним текстом в ≥ 70 % чтений; заливка/обводка/штрих через analizarColores (measure.ts) максимум по 6 кадрам; высота заглавной по краске заливки (окружённой обводкой); ореол = затемнение в 3–5 px от краёв относительно локального фона (1 − luma/ref): тень, если ≥ 0.06 и равномерно на ≥ 60 % краёв, а у заголовка — если она есть у всех строк`,
+			habla: 'расшифровка как в tools/transcribe.ts; полуглобальное выравнивание токенов карточки (числа цифрами) со сказанным от 5 с до и до 2 с после; сдвиг = начало карточки − начало первого совпавшего слова, в кадрах 30 fps',
 		},
 		titular,
 		tarjetas,
@@ -946,7 +946,7 @@ async function medirTitular(v: Video, op: {hilos: number; fps: number; subtitulo
 	op.avisar(`ищу заголовок (Vision на ${(v.fps / paso).toFixed(1)} fps в верхних ${Math.round(FRANJA_TITULAR * 100)} %)…`);
 	const lect = await ocrCuadros({video: v.ruta, ancho: v.ancho, alto: v.alto, fps: v.fps, totalCuadros: v.totalCuadros, seleccion: {tipo: 'paso', paso}, recorte: banda, modo: 'accurate', minAlto: 0.02, palabrasCajas: true, hilos: op.hilos});
 	const lineas = lineasFijas(lect.cuadros.map((c) => ({n: c.n, cajas: c.cajas})));
-	if (lineas.length === 0) return {presente: false, motivo: 'ninguna línea de arriba se repite en ≥ 70 % de las lecturas', lecturas: lect.cuadros.length};
+	if (lineas.length === 0) return {presente: false, motivo: 'ни одна верхняя строка не повторяется в ≥ 70 % чтений', lecturas: lect.cuadros.length};
 
 	// Cuadros donde se leyeron TODAS las líneas, repartidos en el video (hasta 6).
 	const comunes = lect.cuadros.filter((c) => lineas.every((l) => l.cuadros.includes(c.n)));
@@ -1060,7 +1060,7 @@ async function medirTitular(v: Video, op: {hilos: number; fps: number; subtitulo
 		tipografia_vs_subtitulos: (() => {
 			const c = compararTipografia(firmaT, firmaSubtitulos(op.subtitulos));
 			if (c.veredicto === 'N/A' && op.subtitulos && !confiableSubtitulos(op.subtitulos)) {
-				c.nota = `la medición de subtítulos de este reel no es de fiar (n=${op.subtitulos.n}, relleno ${op.subtitulos.estilo_referencia?.color_texto ?? '—'}): no se compara`;
+				c.nota = `замеру субтитров этого рилса нельзя доверять (n=${op.subtitulos.n}, заливка ${op.subtitulos.estilo_referencia?.color_texto ?? '—'}): не сравнивается`;
 			}
 			return c;
 		})(),
