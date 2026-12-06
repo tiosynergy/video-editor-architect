@@ -1,18 +1,18 @@
-# Paquetes del .venv del proyecto (Python 3.12), con versiones fijas verificadas en macOS arm64 el 2026-10-11.
-# Instalación (macOS, Windows o Linux):
+# Пакеты .venv проекта (Python 3.12) с фиксированными версиями, проверенными на macOS arm64 2026-10-11.
+# Установка (macOS, Windows или Linux):
 #   uv venv .venv --python 3.12
 #   uv pip install --python .venv/bin/python -r tools/py/requirements.txt        (macOS / Linux)
 #   uv pip install --python .venv\Scripts\python.exe -r tools/py/requirements.txt  (Windows)
 
-# Fuentes (titulares y subtítulos): instancias de fuentes variables y contornos.
+# Шрифты (заголовки и субтитры): начертания вариативных шрифтов и контуры.
 fonttools==4.63.0
 skia-pathops==0.9.2
 
-# Visión multiplataforma (tools/py/ocr.py, face.py, mask.py). En macOS se usa Apple Vision si sus
-# binarios están compilados; esto es el motor de Windows y Linux (y el de macOS con EDITOR_VISION=python).
+# Кроссплатформенное зрение (tools/py/ocr.py, face.py, mask.py). На macOS используется Apple Vision, если его
+# бинарники собраны; это движок для Windows и Linux (и для macOS с EDITOR_VISION=python).
 numpy==2.5.4
 onnxruntime==1.31.0
-# rapidocr 3.x: el modelo eslavo de PP-OCRv5 (cirílico + inglés) para creadores que hablan ucraniano o ruso;
-# los modelos se bajan de modelscope.cn la primera vez que se usan.
+# rapidocr 3.x: славянская модель PP-OCRv5 (кириллица + английский) для авторов, которые говорят по-украински или по-русски;
+# модели скачиваются с modelscope.cn при первом использовании.
 rapidocr==3.10.0
 mediapipe==1.1.0

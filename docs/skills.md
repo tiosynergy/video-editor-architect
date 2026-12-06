@@ -1,6 +1,6 @@
 # Skills and plugins for this template
 
-[Español](habilidades.es.md)
+[Español](skills.es.md)
 
 None of the skills below ship inside this repository. Each one is installed separately, from its author, under its own license. This page tells you what to use for what, how to install it, and what its license is. Everything was checked on 2026-10-11; the sources are listed in [research-sources.md](research-sources.md).
 

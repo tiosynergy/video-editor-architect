@@ -1,34 +1,31 @@
-# ESTADO
+# СТАТУС
 
-Estado: mensajes de las herramientas en ruso (fallo, consola, doctor, instalador, validar); whisper.cpp se encuentra sin reiniciar en Windows. Rama fix/whisper-y-mensajes-en, PR a dev.
+Статус: аудит испанского завершён — всё, что видит автор (сообщения инструментов, отчёты, MG-Studio, навыки, документация, текст в видео), по-русски; имена папок и файлов английские, старые данные читаются и переносятся сами.
 
-## Qué se hizo
+## Что сделано
 
-- 2026-12-06: whisper en Windows sin reiniciar: lib/platform.ts → binarioWhisper() busca whisper-cli y whisper-vad-speech-segments en el entorno del proceso, en HKCUEnvironment (lo que escribió setx), junto a whisper-cli, en PATH y en la carpeta del instalador (~/.cache/video-editor/whisper). Lo usan transcribe.ts, doctor.ts y match.ts.
-- 2026-12-06: ~1900 textos de las herramientas traducidos al ruso (argumentos de fallo(), consola, filas de doctor, plan del instalador, detalles de validar). i18n: idioma por defecto ru; EDITOR_IDIOMA (entorno) gana a creator.json; vitest.config.ts fija EDITOR_IDIOMA=ru para que las pruebas no dependan del creator.json de cada máquina.
-- 2026-12-05: pruebas en Windows (31 fallaban → 0; 1547 pasan, 77 saltadas) y CI (.github/workflows/ci.yml: ubuntu + windows, Node de engines, ffmpeg, tsc y vitest en push/PR a dev y main). Causas: `npx`/`.bin/tsx` no se lanzan sin shell en Windows (nuevo tools/lib/tsx.ts: node + tsx/cli; también edit.ts y learn.ts); el hook guard-bash.mjs no corría nunca en Windows (comparaba argv[1] con split('/')); rutas guardadas en JSON con `` (manifest de inserts, origen del perfil, capturas de review.json → ahora con `/`); `~` de keys.ts con `/`; Python con PYTHONIOENCODING y PYTHONUTF8 (alineación, fonttools, doctor, visión); pruebas que asumían rutas POSIX, chmod (en Windows se usa icacls) y HOME (Windows usa USERPROFILE). library/LICENSES.md ya tiene las filas OFL de las 8 familias. Las pruebas que usan la EDL f0 piden tests/fixtures/{clip-6s.mp4,sticker.png,pop.mp3} (HAY_FIXTURES_EDL), que no se versionan.
-- 2026-12-05: idioma de la voz configurable. `creator.json` → `idioma_voz` (`es`, `en`, `uk`, `ru`, `auto`; null = el de `idioma`) y `transcribe.ts --idioma X`. Lo usan transcribe.ts, la segunda opinión, measure-layers.ts, match.ts y el A/B de qa (lib/ab.ts). Con `es` los argumentos de whisper no cambian (la caché sigue valiendo).
-- 2026-12-05: R14 en validate.ts (src/style/writing-systems.ts): texto en cirílico con una fuente que no lo trae FALLA. Con cirílico: TikTok Sans, Inter, Caveat, JetBrains Mono, Press Start 2P. Sin cirílico: Instrument Sans, Instrument Serif, Anton (google/fonts METADATA.pb, commit fijo).
-- 2026-12-05: fuentes en Windows: Inter instanciado en Windows x64 sale con otro sha256 (skia-pathops cambia contornos; los avances de las letras son idénticos). Se aceptan esos sha256 como alternos (lib/ofl-fonts.ts y src/style/fonts.ts); ya instaladas las 9 familias.
-- 2026-12-05: subtítulos: preposiciones y conjunciones en ucraniano y ruso no cierran un subtítulo.
+- 2026-12-06: аудит испанского (PR 22–26). Английские имена папок и файлов (`projects/`, `tools/`, `style/`, `edit-vN.json`, `cover-vN.jpg`, `mascots/`, `ai/`, `_attempts.json`…) с миграцией старых имён в `tools/lib/migrate.ts` и запасным чтением старых путей. По-русски: сообщения основного потока монтажа, обучение стиля, SFX, стикеры, демо экрана, Python-зрение, сборка Swift, строки «Использование», шаблоны стиля и `neutral-base`, калибровки, `library/LICENSES.md`, скрипты шрифтов, MG-Studio, `STATUS.md`, `docs/research-sources.md`. Главный README теперь русский (`README.md`), испанский — `README.es.md`.
+- 2026-12-06: whisper в Windows без перезапуска: lib/platform.ts → binarioWhisper() ищет whisper-cli и whisper-vad-speech-segments в окружении процесса, в HKCU\Environment (то, что записал setx), рядом с whisper-cli, в PATH и в папке установщика (~/.cache/video-editor/whisper). Используют transcribe.ts, doctor.ts и match.ts.
+- 2026-12-06: ~1900 текстов инструментов переведены на русский (аргументы fallo(), консоль, строки doctor, план установщика, подробности validate). i18n: язык по умолчанию ru; EDITOR_IDIOMA (окружение) главнее creator.json; vitest.config.ts задаёт EDITOR_IDIOMA=ru, чтобы тесты не зависели от creator.json конкретной машины.
+- 2026-12-05: тесты в Windows (падало 31 → 0) и CI (.github/workflows/ci.yml: ubuntu + windows, Node из engines, ffmpeg, tsc и vitest на push/PR в dev и main). Причины: `npx`/`.bin/tsx` не запускаются без shell в Windows (новый tools/lib/tsx.ts: node + tsx/cli; также edit.ts и learn.ts); хук guard-bash.mjs никогда не срабатывал в Windows (сравнивал argv[1] через split('/')); пути в JSON сохранялись с `\` (manifest вставок, источник профиля, снимки review.json → теперь с `/`); `~` в keys.ts с `/`; Python с PYTHONIOENCODING и PYTHONUTF8; тесты, которые предполагали POSIX-пути, chmod (в Windows используется icacls) и HOME (в Windows USERPROFILE). Тесты на EDL f0 требуют tests/fixtures/{clip-6s.mp4,sticker.png,pop.mp3} (HAY_FIXTURES_EDL), которые не версионируются.
+- 2026-12-05: язык речи настраивается. `creator.json` → `idioma_voz` (`es`, `en`, `uk`, `ru`, `auto`; null = как `idioma`) и `transcribe.ts --idioma X`. Используют transcribe.ts, второе мнение, measure-layers.ts, match.ts и A/B в qa (lib/ab.ts).
+- 2026-12-05: R14 в validate.ts (src/style/writing-systems.ts): кириллица шрифтом без кириллицы — ОШИБКА. С кириллицей: TikTok Sans, Inter, Caveat, JetBrains Mono, Press Start 2P. Без кириллицы: Instrument Sans, Instrument Serif, Anton.
+- 2026-12-05: шрифты в Windows: Inter, собранный на Windows x64, получается с другим sha256 (skia-pathops меняет контуры; ширины букв те же). Эти sha256 приняты как альтернативные (lib/ofl-fonts.ts и src/style/fonts.ts).
+- 2026-12-05: субтитры: предлоги и союзы в украинском и русском не закрывают субтитр.
+- 2026-12-05: русский, шаг 1: `creator.json` → `idioma` принимает `ru`; CLAUDE.md, 8 навыков и агент revisor-qa по-русски, с фразами вызова на ru/es/en; docs/install-windows.ru.md.
+- 2026-12-05: русский, шаг 2: навыки переименованы на английский (старое имя осталось в описании). `tools/reel.ts` + `lib/commands.ts`: 33 команды и ~130 флагов на английском переводятся на скрипты. npm: `setup`, `reel`, `prepare-public`.
 
-- 2026-12-05: paso 1 del ruso. `creator.json` → `idioma` acepta `ru`; i18n.ts tiene el diccionario `ru` (fallo, validar, reporte). CLAUDE.md y las 8 skills y el agente revisor-qa en ruso, con frases de invocación en ru/es/en. Nuevos: README.ru.md y docs/install-windows.ru.md. Los ~660 mensajes `fallo(...)` escritos en línea en las herramientas siguen en español.
-- 2026-12-05: i18n: la caché del idioma también mira el tamaño de creator.json (en Windows dos escrituras seguidas tenían el mismo mtime y devolvía el idioma viejo).
+## Что дальше
 
-- 2026-12-05: paso 2. Skills renombradas al inglés (el nombre viejo queda en la descripción). `tools/reel.ts` + `lib/commands.ts`: 33 comandos y ~130 banderas en inglés que se traducen a los scripts en español (pruebas en commands.test.ts). npm: `setup`, `reel`, `prepare-public` (quedan `instalar` y `preparar`). READMEs y guías usan `npm run setup -- --yes`.
+- Эвристики режиссёра рассчитаны на испанскую речь (lib/director/moments.ts, typing.ts, text.ts): при речи на украинском или русском они не находят шаги, списки и продиктованные промпты. Нужна их версия для этих языков.
+- OCR (RapidOCR в Windows/Linux) читает только латиницу: обучение стиля по рилсам с кириллическими субтитрами и OCR секретов кириллицу не читают.
+- Исключения песочницы для `reel.ts` (render, qa, transcribe, edit…) и `npm run setup` в .claude/settings.json не добавлены (это изменение безопасности, решает Igor). Без них на macOS эти команды через reel.ts идут в песочнице и падают; в Windows песочницы нет.
+- Видео-фикстуры (tests/fixtures/) не версионируются: в CI и в новых клонах 8 тестов EDL f0 пропускаются. Нужен скрипт, который сделает их через ffmpeg.
+- Старые записи задач в MG-Studio (`projects/_logs/mg-studio-jobs.json`) остались на испанском: их можно очистить, если Igor скажет «да».
 
-## Qué sigue
+## Решения
 
-- El instalador baja whisper large-v3 (entiende ucraniano); no hace falta el modelo small.
-- Heurísticas del director en español (lib/director/moments.ts, typing.ts, text.ts): con voz en ucraniano no detectan pasos, listas ni prompts dictados. Falta su versión en ucraniano.
-- OCR (RapidOCR en Windows/Linux) solo lee alfabeto latino: aprender estilo de reels con subtítulos en cirílico y el OCR de secretos no leen cirílico.
-- Exclusiones del sandbox para `reel.ts` (render, qa, transcribe, edit…) y `npm run setup` en .claude/settings.json: no se agregaron (cambio de seguridad, lo decide Igor). Sin ellas, en macOS esos comandos vía reel.ts corren en el sandbox y fallan; en Windows no hay sandbox. Claude sigue corriendo los scripts en español.
-- Siguen en español: informes y documentos generados (style/aggregate.ts → report.md, notas del plan/report en lib/director/*), textos USO de algunas herramientas y la salida de los scripts Python/Swift (cara, OCR, alinear), que se lee por su prefijo "No pude".
-- Fixtures de video (tests/fixtures/) no se versionan: en CI y en clones nuevos 8 pruebas de la EDL f0 se saltan. Falta un script que los genere con ffmpeg.
-
-## Decisiones
-
-- 2026-12-06 (Igor): los mensajes de las herramientas van solo en ruso, sin versión en inglés al lado.
-- `idioma` (mensajes es/en/ru) e `idioma_voz` (lo que dices) son campos separados: un creador puede hablar ucraniano y leer las herramientas en inglés.
-- Paso 1 del ruso sin renombrar archivos, carpetas, flags ni campos: el código y los nombres siguen en español hasta el paso 2.
-- Se queda large-v3: es el modelo calibrado (style/calibration-timing.json) y reconoce ucraniano mejor que small.
+- 2026-12-06 (Igor): всё, что видит автор, по-русски, без английской версии рядом. Имена папок и файлов английские. Команды для автора английские. Ключи JSON, флаги CLI и значения-метки (BLOQUEADA, префиксы `supuesto`/`plantilla`, `medido:`, значения `no_va`, ключи этапов, `fuente` = `mascota`/`ia`) остаются испанскими: это внутренний контракт.
+- Старые проекты и стили продолжают работать: миграция переименовывает старые имена, а читатели понимают и старые пути.
+- `idioma` (сообщения es/en/ru) и `idioma_voz` (на каком языке вы говорите) — разные поля.
+- Остаётся large-v3: это откалиброванная модель (style/calibration-timing.json), и украинский она распознаёт лучше, чем small.

@@ -1,6 +1,6 @@
-# Stickers
+# Стикеры
 
-- `logos/`: logos de marcas que nombras, hechos con `npx tsx tools/stickers/logo.ts --marcas a,b` desde Simple Icons (CC0) o svgl (MIT). Sin recolorear ni deformar. / Brand logos from Simple Icons (CC0) or svgl (MIT), never recolored or distorted.
-- `own/`: tus PNG (dibujos, recortes, lo que tengas con licencia), procesados con `npx tsx tools/stickers/process.ts <carpeta> --destino library/stickers/own` (macOS). / Your own PNGs, processed on macOS.
+- `logos/`: логотипы брендов, которые вы называете, сделанные через `npx tsx tools/stickers/logo.ts --marcas a,b` из Simple Icons (CC0) или svgl (MIT). Без перекрашивания и искажений.
+- `own/`: ваши PNG (рисунки, вырезки, всё, на что у вас есть лицензия), обработанные через `npx tsx tools/stickers/process.ts <папка> --destino library/stickers/own` (macOS).
 
-Cada archivo lleva su fila en `library/LICENSES.md`. / Every file gets its row in `library/LICENSES.md`.
+У каждого файла есть своя строка в `library/LICENSES.md`.
