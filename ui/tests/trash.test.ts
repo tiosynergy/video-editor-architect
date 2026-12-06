@@ -236,6 +236,27 @@ describe('trash on disk', () => {
 		await expect(trash.restoreEntry(id)).rejects.toThrow(/восстанавливать нечего/);
 	});
 
+	it('two restores of the same entry at once: one puts everything back, the other finds it gone', async () => {
+		const trash = await load();
+		const {id} = await trash.trashVersion('r1', 2, when);
+		const [a, b] = await Promise.allSettled([trash.restoreEntry(id), trash.restoreEntry(id)]);
+		expect(a.status).toBe('fulfilled');
+		expect(b.status).toBe('rejected');
+		expect((b as PromiseRejectedResult).reason.message).toMatch(/уже нет в корзине/);
+		const reel = join(root, 'projects', 'r1');
+		for (const rel of ['edit-v2.json', join('output', 'draft-v2.mp4'), join('qa', 'v2', 'report.md')]) expect(existsSync(join(reel, rel))).toBe(true);
+	});
+
+	it('a version with an .MP4 video comes back whole', async () => {
+		const trash = await load();
+		writeFileSync(join(root, 'projects', 'r1', 'output', 'final-v2.MP4'), 'video');
+		const {id, files} = await trash.trashVersion('r1', 2, when);
+		expect(files).toContain('output/final-v2.MP4');
+		await trash.restoreEntry(id);
+		expect(existsSync(join(root, 'projects', 'r1', 'output', 'final-v2.MP4'))).toBe(true);
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+	});
+
 	it('never deletes the only version left', async () => {
 		const trash = await load();
 		await trash.trashVersion('r1', 2, when);
@@ -263,7 +284,7 @@ describe('trash on disk', () => {
 	it('empties only projects/_trash', async () => {
 		const trash = await load();
 		await trash.trashVersion('r1', 2, when);
-		const r = trash.emptyTrash();
+		const r = await trash.emptyTrash();
 		expect(r.removed).toBe(1);
 		expect(r.bytes).toBeGreaterThan(0);
 		expect(trash.listTrash()).toEqual([]);

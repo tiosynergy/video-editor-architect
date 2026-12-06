@@ -40,6 +40,18 @@ async function moveWithRetry(from: string, to: string): Promise<void> {
 	}
 }
 
+/**
+ * Every change to projects/_trash runs one at a time (one Node process serves the studio).
+ * Two clicks on «Вернуть» while a busy file is retried must not move the same files twice:
+ * the second call waits and then finds the entry already gone.
+ */
+const g = globalThis as unknown as {__mgStudioTrashQueue?: Promise<unknown>};
+function serial<T>(work: () => Promise<T>): Promise<T> {
+	const run = (g.__mgStudioTrashQueue ?? Promise.resolve()).then(work, work);
+	g.__mgStudioTrashQueue = run.catch(() => undefined);
+	return run;
+}
+
 export function trashRoot(): string {
 	return insideRepo('projects', TRASH_DIR);
 }
@@ -104,7 +116,11 @@ function existingReel(slug: string): string {
 }
 
 /** Moves projects/<slug> into projects/_trash/<slug>__<time>/<slug>/ with a trash.json next to it. */
-export async function trashReel(slug: string, now = new Date()): Promise<{id: string}> {
+export function trashReel(slug: string, now = new Date()): Promise<{id: string}> {
+	return serial(() => moveReelToTrash(slug, now));
+}
+
+async function moveReelToTrash(slug: string, now: Date): Promise<{id: string}> {
 	const dir = existingReel(slug);
 	refuseIfBusy(slug);
 	const {id, dir: entry} = freeEntry(reelEntryName(slug, now));
@@ -128,7 +144,11 @@ export function versionTrashPlan(slug: string, version: number): {files: string[
 }
 
 /** Moves edit-vN.json, its draft/final videos and qa/vN into projects/_trash/<slug>__vN__<time>/, keeping their paths. */
-export async function trashVersion(slug: string, version: number, now = new Date()): Promise<{id: string; files: string[]}> {
+export function trashVersion(slug: string, version: number, now = new Date()): Promise<{id: string; files: string[]}> {
+	return serial(() => moveVersionToTrash(slug, version, now));
+}
+
+async function moveVersionToTrash(slug: string, version: number, now: Date): Promise<{id: string; files: string[]}> {
 	if (!Number.isInteger(version) || version < 1) throw new Error(`неверный номер версии: ${version}`);
 	const dir = existingReel(slug);
 	refuseIfBusy(slug);
@@ -209,11 +229,15 @@ export function listTrash(): TrashEntry[] {
 		.sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
 }
 
-/** A version file path from a trash.json: one of the shapes versionFiles makes, never anything else. */
-const SAFE_VERSION_PATH = /^(edit-v\d+\.json|output\/[^/\\]+\.mp4|qa\/v\d+)$/;
+/** A version file path from a trash.json: one of the shapes versionFiles makes (.mp4 in any case, as there), never anything else. */
+const SAFE_VERSION_PATH = /^(edit-v\d+\.json|output\/[^/\\]+\.[mM][pP]4|qa\/v\d+)$/;
 
 /** Puts an entry back where it came from. Refuses if something already took its place. */
-export async function restoreEntry(id: string): Promise<{slug: string}> {
+export function restoreEntry(id: string): Promise<{slug: string}> {
+	return serial(() => putBack(id));
+}
+
+async function putBack(id: string): Promise<{slug: string}> {
 	const entry = entryDir(id);
 	if (!existsSync(entry)) throw new Error('этой записи уже нет в корзине');
 	const record = readRecord(entry);
@@ -265,7 +289,11 @@ export async function restoreEntry(id: string): Promise<{slug: string}> {
 }
 
 /** Erases everything in projects/_trash, and only there. */
-export function emptyTrash(): {removed: number; bytes: number} {
+export function emptyTrash(): Promise<{removed: number; bytes: number}> {
+	return serial(async () => eraseTrash());
+}
+
+function eraseTrash(): {removed: number; bytes: number} {
 	const root = trashRoot();
 	if (!existsSync(root)) return {removed: 0, bytes: 0};
 	let removed = 0;

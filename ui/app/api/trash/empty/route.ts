@@ -8,7 +8,7 @@ export async function POST(request: Request) {
 	const body = (await request.json().catch(() => ({}))) as {confirm?: unknown};
 	if (body.confirm !== 'empty') return Response.json({error: 'очистка корзины требует подтверждения {confirm: "empty"}'}, {status: 400});
 	try {
-		return Response.json(emptyTrash());
+		return Response.json(await emptyTrash());
 	} catch (error) {
 		return errorResponse(error, 500);
 	}

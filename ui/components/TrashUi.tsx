@@ -117,6 +117,7 @@ export function UndoNotice({ids, label, onClose, onRestored}: {ids: string[]; la
 	}, [key]);
 
 	const restore = async () => {
+		if (working) return; // a second click while a busy file is retried waits for the first
 		setWorking(true);
 		setError(null);
 		const back = [...restored];
