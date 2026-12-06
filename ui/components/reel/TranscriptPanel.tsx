@@ -22,6 +22,8 @@ export function TranscriptPanel({project, editable, onApprove, busy}: Props) {
 	const [script, setScript] = useState(proposed?.script ?? '');
 	// Restored phrases are tracked by number: a repeated take is often a substring of the kept one.
 	const [restored, setRestored] = useState<Set<number>>(new Set());
+	// After approval the text is context, not the task: it starts folded so the player and the decision get the room.
+	const [open, setOpen] = useState(false);
 	const area = useRef<HTMLTextAreaElement>(null);
 
 	useEffect(() => {
@@ -71,10 +73,17 @@ export function TranscriptPanel({project, editable, onApprove, busy}: Props) {
 					<TextArea ref={area} id="script" labelText="Сценарий рилса (одна фраза на абзац)" hideLabel className="rf-script" rows={18} value={script} onChange={(e) => setScript(e.target.value)} />
 				</>
 			) : (
-				<div style={{whiteSpace: 'pre-wrap', lineHeight: 1.6}}>{project.approvedText ?? proposed.script}</div>
+				<>
+					<div className={open ? undefined : 'rf-folded'} style={{whiteSpace: 'pre-wrap', lineHeight: 1.6}}>
+						{project.approvedText ?? proposed.script}
+					</div>
+					<Button kind="ghost" size="sm" style={{alignSelf: 'flex-start'}} onClick={() => setOpen((o) => !o)}>
+						{open ? 'Свернуть текст' : 'Показать весь текст'}
+					</Button>
+				</>
 			)}
 
-			{proposed.discarded.length > 0 ? (
+			{proposed.discarded.length > 0 && (editable || open) ? (
 				<div className="rf-stack" style={{gap: '0.5rem'}}>
 					<strong style={{fontSize: '0.9rem'}}>Выброшено автоматически ({proposed.discarded.length})</strong>
 					{proposed.discarded.map((d) => {
