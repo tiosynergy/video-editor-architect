@@ -79,6 +79,7 @@ function summary(slug: string): ProjectSummary {
 		latestVideo: media[0]?.path ?? null,
 		failedStage: !lastOk && failed ? failed.etapa : null,
 		stalled: (editar?.punto_de_control ?? null) === null && lastOk !== false,
+		rawSource: typeof editar?.crudo === 'string' && editar.crudo ? editar.crudo : null,
 	};
 }
 
@@ -174,7 +175,6 @@ export function getProject(slug: string): ProjectDetail | null {
 		duration: edl?.duracion_s ?? null,
 		qaReports: qaReports(dir),
 		previewSources: previewSources(slug, versions),
-		rawSource: typeof editar?.crudo === 'string' && editar.crudo ? editar.crudo : null,
 		failureMessages: lastStage && !lastStage.ok ? projectFailureMessages(slug, lastStage) : [],
 	};
 }
