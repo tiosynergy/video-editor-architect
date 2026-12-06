@@ -91,18 +91,18 @@ def leer_opciones(argv: list[str]) -> dict:
 		elif x == '--diagnostico':
 			o['diagnostico'] = True
 		elif x in ('--ayuda', '-h', '--help'):
-			print('Uso: ffmpeg … -f rawvideo -pix_fmt rgba - | face.py --ancho N --alto N --fps F [--t0 S] [--silueta]')
+			print('Использование: ffmpeg … -f rawvideo -pix_fmt rgba - | face.py --ancho N --alto N --fps F [--t0 S] [--silueta]')
 			sys.exit(0)
 		else:
-			salir_con_fallo('прочитать аргументы', f'no conozco la opción {x}', 'usa --ayuda para ver las opciones', 2)
+			salir_con_fallo('прочитать аргументы', f'не знаю опцию {x}', 'посмотрите опции через --ayuda', 2)
 	if o['diagnostico']:
 		return o
 	if o['ancho'] <= 0 or o['alto'] <= 0:
-		salir_con_fallo('прочитать аргументы', 'faltan --ancho y --alto (en píxeles, mayores que 0)', 'pásalos igual que en el -vf de ffmpeg', 2)
+		salir_con_fallo('прочитать аргументы', 'нет --ancho и --alto (в пикселях, больше 0)', 'передайте их так же, как в -vf у ffmpeg', 2)
 	if not o['fps'] > 0:
-		salir_con_fallo('прочитать аргументы', 'falta --fps (mayor que 0)', 'pasa los fps con los que ffmpeg entrega los cuadros', 2)
+		salir_con_fallo('прочитать аргументы', 'нет --fps (больше 0)', 'передайте fps, с которыми ffmpeg отдаёт кадры', 2)
 	if o['puntos'] not in (65, 76):
-		salir_con_fallo('прочитать аргументы', f"--puntos debe ser 65 o 76 (llegó {o['puntos']})", 'usa --puntos 76', 2)
+		salir_con_fallo('прочитать аргументы', f"--puntos должен быть 65 или 76 (пришло {o['puntos']})", 'используйте --puntos 76', 2)
 	return o
 
 
@@ -277,7 +277,7 @@ def preparar(silueta: bool):
 		import mediapipe as mp  # noqa: PLC0415
 		from mediapipe.tasks.python import BaseOptions, vision  # noqa: PLC0415
 	except ImportError:
-		salir_con_fallo('preparar la búsqueda de caras', 'falta mediapipe en el .venv', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
+		salir_con_fallo('подготовить поиск лиц', 'в .venv нет mediapipe', 'выполните uv pip install --python <python из .venv> -r tools/py/requirements.txt', 2)
 	try:
 		landmarker = vision.FaceLandmarker.create_from_options(
 			vision.FaceLandmarkerOptions(
@@ -308,7 +308,7 @@ def preparar(silueta: bool):
 	except SystemExit:
 		raise
 	except Exception as e:
-		salir_con_fallo('preparar la búsqueda de caras', f'MediaPipe no arrancó ({str(e)[:160]})', 'reinstala las dependencias de tools/py/requirements.txt', 1)
+		salir_con_fallo('подготовить поиск лиц', f'MediaPipe не запустился ({str(e)[:160]})', 'переустановите зависимости из tools/py/requirements.txt', 1)
 	return mp, landmarker, detector, segmentador
 
 
@@ -342,7 +342,7 @@ def main() -> None:
 					conf = seg.confidence_masks[0].numpy_view()
 					mascara = conf.reshape(conf.shape[0], conf.shape[1]) >= 0.5
 		except Exception as e:
-			salir_con_fallo(f'buscar la cara en el cuadro {i} con MediaPipe', str(e)[:300], 'revisa projects/_logs/failures.log y avísame', 1)
+			salir_con_fallo(f'найти лицо в кадре {i} через MediaPipe', str(e)[:300], 'посмотрите projects/_logs/failures.log и напишите мне', 1)
 		detecciones = []
 		for d in det.detections or []:
 			b = d.bounding_box

@@ -73,7 +73,7 @@ export function nombreDeReferencia(entrada: string): string {
 	const ig = entrada.match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
 	const base = ig ? ig[1] : basename(entrada, extname(entrada));
 	const limpio = base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
-	if (!limpio) throw fallo('назвать образец', `не получается вывести имя из "${entrada}"`, 'pasa --nombre', 2);
+	if (!limpio) throw fallo('назвать образец', `не получается вывести имя из "${entrada}"`, 'передайте --nombre', 2);
 	return limpio.slice(0, 60);
 }
 

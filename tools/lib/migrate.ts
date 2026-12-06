@@ -55,6 +55,8 @@ const CARPETAS: Record<string, string> = {
 	'estilo-texto-vivo': 'live-text',
 	virales: 'virals',
 	tipografia: 'typography',
+	mascota: 'mascot',
+	mascotas: 'mascots',
 };
 
 /** Имена файлов данных: старое → новое. */
@@ -129,6 +131,7 @@ export const ARCHIVOS: Record<string, string> = {
 	'guion.json': 'script.json',
 	'revision.json': 'review.json',
 	'fallos.log': 'failures.log',
+	'_intentos.json': '_attempts.json',
 	'sincronia-base-16k.wav': 'sync-base-16k.wav',
 };
 
@@ -139,7 +142,10 @@ const PATRONES: ReadonlyArray<[RegExp, string]> = [
 	[/^tramo-(\d+)\.clave$/, 'segment-$1.key'],
 	[/^tramo-(\d+)\.(\w+)$/, 'segment-$1.$2'],
 	[/^hoja-(\d+)\.(jpg|png)$/, 'sheet-$1.$2'],
-	[/^texto-propuesto\.editado-(\d+)\.md$/, 'proposed-text.editado-$1.md'],
+	[/^(?:texto-propuesto|proposed-text)\.editado-(\d+)\.md$/, 'proposed-text.edited-$1.md'],
+	[/^portada-v(\d+)\.jpg$/, 'cover-v$1.jpg'],
+	[/^portada-v(\d+)-cuadricula\.jpg$/, 'cover-v$1-grid.jpg'],
+	[/^sincronia-(\w+)-16k\.wav$/, 'sync-$1-16k.wav'],
 	[/^notas-director\.estilo-texto-vivo\.json$/, 'director-notes.live-text.json'],
 	[/^notas-director\.(.+)\.json$/, 'director-notes.$1.json'],
 	[/^(.+)\.clave$/, '$1.key'],

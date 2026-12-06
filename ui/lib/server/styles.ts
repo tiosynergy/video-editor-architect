@@ -56,8 +56,12 @@ export function readStyleForm(id: string): {form: StyleForm; estado: string; edi
 }
 
 function fillTemplate(text: string, f: StyleForm): string {
-	const origin = f.origen === 'propios' ? 'sus reels publicados' : 'perfiles y videos de referencia que nombró';
-	return text.replace(/<nombre>/g, f.nombre).replace('<sus reels publicados | perfiles y videos de referencia que nombró>', origin);
+	const origin = f.origen === 'propios' ? 'свои опубликованные рилсы автора' : 'профили и видео-образцы, которые назвал автор';
+	// Старый испанский шаблон тоже понимается (стили, созданные до перевода).
+	return text
+		.replace(/<nombre>/g, f.nombre)
+		.replace('<свои опубликованные рилсы | профили и видео-образцы, которые назвал автор>', origin)
+		.replace('<sus reels publicados | perfiles y videos de referencia que nombró>', origin);
 }
 
 function appendHistory(dir: string, line: string): void {

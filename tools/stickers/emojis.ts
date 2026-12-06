@@ -34,7 +34,7 @@ export const RAIZ = resolve(import.meta.dirname, '../..');
 export const DIR_EMOJIS = join(RAIZ, 'library', 'stickers', 'emojis');
 export const URL_NOTO = (codepoint: string): string => `https://fonts.gstatic.com/s/e/notoemoji/latest/${codepoint}/512.webp`;
 export const LICENCIA = 'CC BY 4.0';
-export const ATRIBUCION = 'Animated Noto Emoji © Google, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), https://googlefonts.github.io/noto-emoji-animation/. Modificado: borde blanco y sombra.';
+export const ATRIBUCION = 'Animated Noto Emoji © Google, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), https://googlefonts.github.io/noto-emoji-animation/. Изменено: белая обводка и тень.';
 
 /** Emojis del set inicial: nombre (id = emoji-<nombre>), codepoint de Noto y etiquetas por concepto (las del director). */
 export const EMOJIS: ReadonlyArray<{nombre: string; emoji: string; codepoint: string; etiquetas: string[]}> = [
@@ -254,21 +254,21 @@ export type FilaEmoji = {
 
 export function licencias(filas: readonly FilaEmoji[]): string {
 	return [
-		'# Licencias — emojis animados',
+		'# Лицензии — анимированные эмодзи',
 		'',
-		`**Animated Noto Emoji** de Google, licencia **${LICENCIA}** (https://creativecommons.org/licenses/by/4.0/). La página del proyecto (https://googlefonts.github.io/noto-emoji-animation/, FAQ "Can I use these animated assets commercially: for a video…?") dice: "Animated Noto Emoji is licensed under CC BY 4.0". Revisado el 2026-10-04.`,
+		`**Animated Noto Emoji** от Google, лицензия **${LICENCIA}** (https://creativecommons.org/licenses/by/4.0/). Страница проекта (https://googlefonts.github.io/noto-emoji-animation/, FAQ "Can I use these animated assets commercially: for a video…?") говорит: "Animated Noto Emoji is licensed under CC BY 4.0". Проверено 2026-10-04.`,
 		'',
-		`- **Atribución** (CC BY pide darla de forma razonable; por ejemplo en la descripción del reel o en una nota fija de tu perfil): "${ATRIBUCION}"`,
-		'- **Cambios:** cada cuadro lleva el borde blanco y la sombra de tus stickers (`tools/stickers/emojis.ts`). Los originales se bajan a `stickers/emojis/font/` (no se versionan).',
-		'- Los `.png` (póster) y `.webp` (animación) no se versionan: se rehacen con `npx tsx tools/stickers/emojis.ts`.',
+		`- **Указание авторства** (CC BY просит указать его разумным образом, например в описании рилса или в закреплённой заметке профиля): "${ATRIBUCION}"`,
+		'- **Изменения:** у каждого кадра белая обводка и тень, как у ваших стикеров (`tools/stickers/emojis.ts`). Оригиналы скачиваются в `stickers/emojis/font/` (в репозиторий не попадают).',
+		'- `.png` (постер) и `.webp` (анимация) в репозиторий не попадают: пересобираются через `npx tsx tools/stickers/emojis.ts`.',
 		'',
-		'| Archivo | Emoji | Licencia | Origen | sha256 del original |',
+		'| Файл | Эмодзи | Лицензия | Источник | sha256 оригинала |',
 		'|---|---|---|---|---|',
 		...filas.flatMap((f) => [
-			`| \`${f.archivo.replace(/^library\//, '')}\` | ${f.emoji} ${f.nombre} | ${LICENCIA} (Google, modificado) | ${f.origen.url} | \`${f.origen.sha256}\` |`,
-			`| \`${f.animacion.replace(/^library\//, '')}\` | ${f.emoji} ${f.nombre} (animado) | ${LICENCIA} (Google, modificado) | ${f.origen.url} | \`${f.origen.sha256}\` |`,
+			`| \`${f.archivo.replace(/^library\//, '')}\` | ${f.emoji} ${f.nombre} | ${LICENCIA} (Google, изменено) | ${f.origen.url} | \`${f.origen.sha256}\` |`,
+			`| \`${f.animacion.replace(/^library\//, '')}\` | ${f.emoji} ${f.nombre} (анимация) | ${LICENCIA} (Google, изменено) | ${f.origen.url} | \`${f.origen.sha256}\` |`,
 		]),
-		`| \`stickers/emojis/catalog.json\` | — | Código de este proyecto | — | — |`,
+		`| \`stickers/emojis/catalog.json\` | — | Код этого проекта | — | — |`,
 		'',
 	].join('\n');
 }
@@ -374,7 +374,7 @@ async function main(): Promise<void> {
 		}
 		filas.push(f);
 		const kb = Math.round(statSync(join(RAIZ, f.animacion)).size / 1024);
-		console.log(`${e.emoji} ${f.id}: ${f.cuadros} cuadros (${f.duracion_s} s), ${f.ancho}×${f.alto}, borde ${f.borde_px} px, ${kb} KB · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+		console.log(`${e.emoji} ${f.id}: кадров ${f.cuadros} (${f.duracion_s} с), ${f.ancho}×${f.alto}, обводка ${f.borde_px} px, ${kb} KB · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 	}
 	rmSync(tmp, {recursive: true, force: true});
 	writeFileSync(rutaCat, `${JSON.stringify(filas, null, '\t')}\n`);

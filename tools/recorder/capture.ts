@@ -181,7 +181,7 @@ export async function codificarToma(op: OpcionesCodificar): Promise<ResultadoCod
 	const alto = Math.round(op.alto / 2) * 2;
 	const decodificador = op.cuadros[0].archivo.endsWith('.png') ? 'png' : 'mjpeg';
 	mkdirSync(dirname(op.salida), {recursive: true});
-	const tmp = `${op.salida}.parcial.mp4`;
+	const tmp = `${op.salida}.partial.mp4`;
 	const filtro = `scale=${ancho}:${alto}:force_original_aspect_ratio=decrease:flags=lanczos:out_color_matrix=bt709:out_range=tv,pad=${ancho}:${alto}:(ow-iw)/2:(oh-ih)/2,format=yuv420p`;
 	const args = [
 		'-v', 'error', '-nostdin', '-y',

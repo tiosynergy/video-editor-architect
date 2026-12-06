@@ -71,7 +71,7 @@ export type Medida<T> = {valor: T; fuente: string; n: number; falta: string | nu
  * Medidas en px de la base 1080×1920 salvo las que dicen "_rel" (fracción del alto del cuadro grabado).
  */
 export const ESTILO_DEMO = {
-	radio_px: {valor: 28, fuente: 'brand-kit (r_photo)', n: 0, falta: 'medir el radio de las tarjetas de pantalla en tus reels (Fase 2)'},
+	radio_px: {valor: 28, fuente: 'brand-kit (r_photo)', n: 0, falta: 'измерить радиус экранных карточек в ваших рилсах (этап 2)'},
 	/** Sombra de la tarjeta (supuesto). */
 	sombra: '0 18px 48px rgba(0, 0, 0, 0.42)',
 	/** Borde fino que separa la tarjeta del fondo cuando la página es blanca (supuesto). */

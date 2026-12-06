@@ -178,15 +178,15 @@ function validar(o: OpcionesInicioVoz, frecuencia: number): void {
 		['respiracionPesoAgudoDb', o.respiracionPesoAgudoDb],
 	];
 	for (const [nombre, valor] of numeros) {
-		if (typeof valor !== 'number' || !Number.isFinite(valor)) throw invalida(`${nombre} no es un número finito`);
+		if (typeof valor !== 'number' || !Number.isFinite(valor)) throw invalida(`${nombre} — не конечное число`);
 	}
-	if (o.ventanaMs <= 0 || o.saltoMs <= 0 || o.fondoMs <= 0) throw invalida('ventanaMs, saltoMs y fondoMs tienen que ser positivos');
-	if (o.pisoPercentil < 0 || o.pisoPercentil > 1 || o.fondoPercentil < 0 || o.fondoPercentil > 1) throw invalida('pisoPercentil y fondoPercentil van de 0 a 1');
+	if (o.ventanaMs <= 0 || o.saltoMs <= 0 || o.fondoMs <= 0) throw invalida('ventanaMs, saltoMs и fondoMs должны быть положительными');
+	if (o.pisoPercentil < 0 || o.pisoPercentil > 1 || o.fondoPercentil < 0 || o.fondoPercentil > 1) throw invalida('pisoPercentil и fondoPercentil — от 0 до 1');
 	const [bajo, alto] = o.bandaVozHz;
 	if (!(bajo > 0 && alto > bajo && alto < frecuencia / 2)) {
-		throw invalida(`la banda de voz ${bajo}–${alto} Hz no cabe en un audio a ${frecuencia} Hz`);
+		throw invalida(`полоса голоса ${bajo}–${alto} Гц не помещается в аудио с частотой ${frecuencia} Гц`);
 	}
-	if (o.pasoAltoHz < 0 || o.pasoAltoHz >= frecuencia / 2) throw invalida(`el paso-alto de ${o.pasoAltoHz} Hz no cabe en un audio a ${frecuencia} Hz`);
+	if (o.pasoAltoHz < 0 || o.pasoAltoHz >= frecuencia / 2) throw invalida(`фильтр высоких частот на ${o.pasoAltoHz} Гц не помещается в аудио с частотой ${frecuencia} Гц`);
 }
 
 // ───────────────────────── filtros (biquads RBJ) ─────────────────────────

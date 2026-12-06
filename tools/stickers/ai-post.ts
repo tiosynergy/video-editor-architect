@@ -7,7 +7,7 @@
  * (eso lo hace la skill, una generación por petición). Este CLI solo limpia lo que ya existe.
  *
  *   npx tsx tools/stickers/ai-post.ts <png|jpg|webp> [--croma verde|azul|magenta|auto]
- *        [--id ia-mascota-laptop] [--etiquetas mascota,laptop] [--destino library/stickers/ia]
+ *        [--id ia-mascota-laptop] [--etiquetas mascota,laptop] [--destino library/stickers/ai]
  *        [--modelo nano_banana_pro] [--prompt "…"] [--forzar] [--json]
  *
  * Pasos:
@@ -28,6 +28,7 @@ import {basename, join, relative, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {correr, esPrincipal, fallo} from '../lib/failure.ts';
 import {RAIZ} from '../lib/manifest.ts';
+import {carpetaStickers} from '../lib/director/stickers.ts';
 import {distanciaA, guardarPng, nuevaImagen, sha256, type ImagenRGBA, type Rgb} from './lib/outline.ts';
 import {
 	aSlug,
@@ -154,7 +155,7 @@ async function main(): Promise<void> {
 			croma: {type: 'string', default: 'verde'},
 			id: {type: 'string'},
 			etiquetas: {type: 'string', default: ''},
-			destino: {type: 'string', default: 'library/stickers/ia'},
+			destino: {type: 'string', default: carpetaStickers('ai', 'ia')},
 			modelo: {type: 'string'},
 			prompt: {type: 'string'},
 			forzar: {type: 'boolean', default: false},
@@ -213,7 +214,7 @@ async function main(): Promise<void> {
 		alto: sticker.imagen.alto,
 		caja_tinta: sticker.cuerpo,
 		etiquetas,
-		licencia: 'propia: generada por ti con Higgsfield (revisa los términos de tu plan)',
+		licencia: 'своя: сгенерирована вами в Higgsfield (проверьте условия вашего тарифа)',
 		origen: {archivo: basename(ruta), sha256: origenSha},
 		generado_con: {servicio: 'Higgsfield', modelo: values.modelo ?? null, prompt: values.prompt ?? null},
 		metodo_alfa: metodo,
@@ -227,7 +228,7 @@ async function main(): Promise<void> {
 	catalogo = ponerFila(catalogo, fila);
 	guardarCatalogo(rutaCatalogo, catalogo);
 	if (values.json) console.log(JSON.stringify({catalogo: relative(RAIZ, rutaCatalogo), fila}));
-	else console.log(`Listo: ${fila.archivo} (${metodo}, ${fila.ancho}×${fila.alto}, borde ${fila.borde_px} px).`);
+	else console.log(`Готово: ${fila.archivo} (${metodo}, ${fila.ancho}×${fila.alto}, обводка ${fila.borde_px} px).`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

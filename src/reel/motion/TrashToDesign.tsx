@@ -38,31 +38,31 @@ export const Fea: React.FC = () => {
 			<div style={{position: 'absolute', left: 36, right: 30, top: 36, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: FAMILIA_UI, fontWeight: 800, color: 'white', textShadow: '0 3px 0 rgba(0,0,0,0.3)'}}>
 				<div style={{fontSize: 32}}>AI·Genius Pro</div>
 				<div style={{display: 'flex', gap: 10, fontSize: 19}}>
-					<span>Inicio</span>
-					<span style={{transform: 'translateY(7px)'}}>Funciones</span>
-					<span>Precios</span>
-					<span style={{transform: 'translateY(-5px)'}}>¡Contacto!</span>
+					<span>Главная</span>
+					<span style={{transform: 'translateY(7px)'}}>Функции</span>
+					<span>Цены</span>
+					<span style={{transform: 'translateY(-5px)'}}>Контакты!</span>
 				</div>
 			</div>
 			{/* titular centrado y gritón */}
 			<div style={{position: 'absolute', left: 40, right: 40, top: 170, textAlign: 'center', fontFamily: FAMILIA_UI, fontWeight: 800, fontSize: 60, lineHeight: 1.08, color: 'white', textShadow: '0 6px 18px rgba(0,0,0,0.45), 0 0 30px rgba(255,255,255,0.35)'}}>
-				¡Revoluciona tu flujo de trabajo con <span style={{color: '#FDE047'}}>IA!</span>
+				Прокачай свою работу с <span style={{color: '#FDE047'}}>ИИ!</span>
 			</div>
 			<div style={{position: 'absolute', left: 70, right: 70, top: 396, textAlign: 'center', fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 24, lineHeight: 1.3, color: 'rgba(255,255,255,0.72)'}}>
-				La plataforma todo-en-uno impulsada por inteligencia artificial de última generación para potenciar tu productividad
+				Платформа «всё-в-одном» на искусственном интеллекте нового поколения для взрывной продуктивности
 			</div>
 			{/* botones chuecos */}
 			<div style={{position: 'absolute', left: 0, right: 0, top: 540, display: 'flex', justifyContent: 'center', gap: 18}}>
-				{boton('Empezar ahora', '#22C55E', '#052e16', -3, 0, 10)}
-				{boton('Ver más', '#FACC15', '#3f2d00', 2.5, 16, 999)}
-				{boton('Saber más', '#22D3EE', '#083344', -1.5, -6, 0)}
+				{boton('Начать сейчас', '#22C55E', '#052e16', -3, 0, 10)}
+				{boton('Ещё', '#FACC15', '#3f2d00', 2.5, 16, 999)}
+				{boton('Узнать больше', '#22D3EE', '#083344', -1.5, -6, 0)}
 			</div>
 			{/* tarjetitas desalineadas */}
 			<div style={{position: 'absolute', left: 40, right: 40, top: 680, display: 'flex', justifyContent: 'space-between'}}>
 				{[
-					{t: 'Rápido', c: '#F472B6', dy: 0, rot: -2},
-					{t: 'Seguro', c: '#60A5FA', dy: 18, rot: 1.5},
-					{t: 'Inteligente', c: '#34D399', dy: 6, rot: -1},
+					{t: 'Быстро', c: '#F472B6', dy: 0, rot: -2},
+					{t: 'Надёжно', c: '#60A5FA', dy: 18, rot: 1.5},
+					{t: 'Умно', c: '#34D399', dy: 6, rot: -1},
 				].map((x) => (
 					<div key={x.t} style={{width: 222, padding: '18px 16px', background: 'white', borderRadius: 18, display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 16px 30px rgba(0,0,0,0.4)', transform: `translateY(${x.dy}px) rotate(${x.rot}deg)`}}>
 						<div style={{width: 34, height: 34, borderRadius: 17, background: x.c}} />
@@ -87,12 +87,12 @@ const Buena: React.FC<{q: (i: number) => number}> = ({q}) => {
 			<div style={{position: 'absolute', left: 56, right: 56, top: 46, display: 'flex', alignItems: 'center', justifyContent: 'space-between', ...pieza(0, 0, -14, -1.5)}}>
 				<div style={{display: 'flex', alignItems: 'center', gap: 14}}>
 					<div style={{width: 34, height: 34, borderRadius: 10, background: `linear-gradient(140deg, #F0A487, ${C.acento})`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)'}} />
-					<span style={{fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 27, color: C.texto, letterSpacing: -0.4}}>Estudio</span>
+					<span style={{fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 27, color: C.texto, letterSpacing: -0.4}}>Студия</span>
 				</div>
 				<div style={{display: 'flex', gap: 30, fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 22, color: C.tenue}}>
-					<span>Trabajo</span>
-					<span>Notas</span>
-					<span>Contacto</span>
+					<span>Работы</span>
+					<span>Заметки</span>
+					<span>Контакты</span>
 				</div>
 			</div>
 			<div style={{position: 'absolute', left: 56, right: 56, top: 118, height: 1, background: C.linea}} />
@@ -100,29 +100,29 @@ const Buena: React.FC<{q: (i: number) => number}> = ({q}) => {
 			<div style={{position: 'absolute', left: 56, top: 170, ...pieza(1, -16, 12, -3)}}>
 				<div style={{display: 'flex', alignItems: 'center', gap: 10, padding: '9px 18px', borderRadius: 999, boxShadow: `inset 0 0 0 1px ${C.lineaFuerte}`, background: 'rgba(255,255,255,0.03)', fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 20, color: C.tenue}}>
 					<div style={{width: 8, height: 8, borderRadius: 4, background: C.acento}} />
-					Nuevo · Animaciones
+					Новое · Анимации
 				</div>
 			</div>
 			{/* titular */}
 			<div style={{position: 'absolute', left: 56, right: 56, top: 236, fontFamily: FAMILIA_TITULO, fontWeight: 700, fontSize: 82, lineHeight: 1.0, letterSpacing: -2.6, color: C.texto, ...pieza(2, 0, 26, -2)}}>
-				Diseño que se
+				Дизайн, который
 				<br />
-				<span style={{color: '#CFCFD6'}}>siente bien.</span>
+				<span style={{color: '#CFCFD6'}}>приятно ощущать.</span>
 			</div>
 			<div style={{position: 'absolute', left: 56, width: 600, top: 432, fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 27, lineHeight: 1.45, color: C.tenue, ...pieza(3, 12, 20, 1.5)}}>
-				Movimiento con intención, espacios claros y detalles que se notan.
+				Осмысленное движение, чистые отступы и детали, которые видно.
 			</div>
 			{/* botones alineados */}
 			<div style={{position: 'absolute', left: 56, top: 568, display: 'flex', gap: 16, ...pieza(4, -10, 26, 3)}}>
-				<div style={{padding: '19px 32px', borderRadius: 14, background: '#F5F5F7', color: '#0B0B0D', fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 25, boxShadow: '0 1px 0 rgba(255,255,255,0.4) inset, 0 8px 24px rgba(0,0,0,0.35)'}}>Empezar</div>
-				<div style={{padding: '19px 30px', borderRadius: 14, boxShadow: `inset 0 0 0 1px ${C.lineaFuerte}`, color: C.texto, fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 25}}>Ver demo</div>
+				<div style={{padding: '19px 32px', borderRadius: 14, background: '#F5F5F7', color: '#0B0B0D', fontFamily: FAMILIA_UI, fontWeight: 700, fontSize: 25, boxShadow: '0 1px 0 rgba(255,255,255,0.4) inset, 0 8px 24px rgba(0,0,0,0.35)'}}>Начать</div>
+				<div style={{padding: '19px 30px', borderRadius: 14, boxShadow: `inset 0 0 0 1px ${C.lineaFuerte}`, color: C.texto, fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 25}}>Демо</div>
 			</div>
 			{/* tokens de diseño */}
 			<div style={{position: 'absolute', left: 56, right: 56, top: 690, display: 'flex', gap: 14, ...pieza(5, 0, 30, -2)}}>
 				{[
-					{k: 'Curva', v: 'ease-out'},
-					{k: 'Duración', v: '200 ms'},
-					{k: 'Ritmo', v: '60 fps'},
+					{k: 'Кривая', v: 'ease-out'},
+					{k: 'Длительность', v: '200 мс'},
+					{k: 'Частота', v: '60 fps'},
 				].map((x) => (
 					<div key={x.k} style={{flex: 1, padding: '16px 18px', borderRadius: 16, background: 'rgba(255,255,255,0.035)', boxShadow: `inset 0 0 0 1px ${C.linea}`}}>
 						<div style={{fontFamily: FAMILIA_UI, fontWeight: 600, fontSize: 17, color: C.tenue, marginBottom: 6}}>{x.k}</div>

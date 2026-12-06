@@ -253,7 +253,7 @@ export function prepararSincronia(opciones: {
 	const origen = fuente === 'final' ? video : rutaEnPublic(edicion.base);
 	if (!existsSync(origen)) throw fallo('измерить синхронность', `нет файла ${origen}`, 'проверьте базу в EDL или сначала запустите рендер', 2);
 	mkdirSync(dirQa, {recursive: true});
-	const wav = join(dirQa, `sincronia-${fuente}-16k.wav`);
+	const wav = join(dirQa, `sync-${fuente}-16k.wav`);
 	extraerAudio16k(origen, wav);
 	return {fuente, audio16k: wav};
 }
@@ -468,7 +468,7 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 		stills: stills.length,
 		bloqueantesFallan,
 		tiempos_s: tiempos,
-		resumen: `QA de ${slug} v${version}: ${fraseConteo(conteo)} → ${rel(join(dir, 'report.md'))}`,
+		resumen: `QA ${slug} v${version}: ${fraseConteo(conteo)} → ${rel(join(dir, 'report.md'))}`,
 	};
 }
 
@@ -481,7 +481,7 @@ export function registrarVeredicto(slug: string, version: number, veredicto: 'si
 		throw fallo(`записать ваш вердикт по v${version}`, 'у этой версии ещё нет A/B с видео бок о бок', `сначала запустите npx tsx tools/qa.ts ${slug} --version ${version}`, 2);
 	}
 	const checks = seccion.checks.map((c) =>
-		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'sí' : 'no', fuente: `автор, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
+		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'да' : 'нет', fuente: `автор, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
 	);
 	return fraseConteo(actualizarReporte(slug, version, 'ab', {...seccion, generado_en: undefined, checks}, proyectos).conteo);
 }
@@ -525,7 +525,7 @@ async function main(): Promise<void> {
 	});
 	console.log(r.resumen);
 	if (r.hojas.length) console.log(`Контактные листы: ${r.hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
-	console.log(`Tiempos: ${Object.entries(r.tiempos_s).map(([k, s]) => `${k} ${s.toFixed(1)} s`).join(' · ')}`);
+	console.log(`Время: ${Object.entries(r.tiempos_s).map(([k, s]) => `${k} ${s.toFixed(1)} s`).join(' · ')}`);
 	if (r.bloqueantesFallan > 0) {
 		throw fallo(`одобрить QA ${slug} v${r.version}`, `не проходят проверки, мешающие публикации: ${r.bloqueantesFallan}`, 'посмотрите раздел «Что мешает публикации» в report.md и отрендерьте снова', 1);
 	}

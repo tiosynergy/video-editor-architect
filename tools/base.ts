@@ -654,7 +654,7 @@ export function resumenBase(r: ResultadoBase): string {
 	if (v) {
 		lineas.push(`  ${v.ancho}×${v.alto} · ${v.r_frame_rate} · кадров ${v.cuadros} (видео ${v.duracion_video_s.toFixed(3)} с, звук ${v.duracion_audio_s?.toFixed(3) ?? '?'} с; разница ${v.dif_cuadros_audio_video ?? '?'} кадров)`);
 	}
-	lineas.push(`  ${n} tramo${n === 1 ? '' : 's'} · ${((r.archivo.bytes ?? 0) / 1e6).toFixed(0)} MB · ${formatoDuracion(r.segundos)}`);
+	lineas.push(`  отрезков: ${n} · ${((r.archivo.bytes ?? 0) / 1e6).toFixed(0)} MB · ${formatoDuracion(r.segundos)}`);
 	if (r.velocidad.factor !== 1) {
 		const sinAcelerar = totalCuadros(r.tramos) / FPS;
 		lineas.push(`  скорость ×${r.velocidad.factor} (${r.velocidad.origen}): ${sinAcelerar.toFixed(3)} с без ускорения → ${(sinAcelerar / r.velocidad.factor).toFixed(3)} с, тон тот же (atempo)`);
@@ -711,7 +711,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {

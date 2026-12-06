@@ -76,21 +76,21 @@ def leer_opciones(argv: list[str]) -> dict:
 		elif x == '--diagnostico':
 			o['diagnostico'] = True
 		elif x in ('--ayuda', '-h', '--help'):
-			print('Uso: ffmpeg … -f rawvideo -pix_fmt rgba - | ocr.py --ancho N --alto N --fps F [--modo fast|accurate] [--min-alto F] [--palabras-cajas]')
+			print('Использование: ffmpeg … -f rawvideo -pix_fmt rgba - | ocr.py --ancho N --alto N --fps F [--modo fast|accurate] [--min-alto F] [--palabras-cajas]')
 			sys.exit(0)
 		else:
-			salir_con_fallo('прочитать аргументы', f'no conozco la opción {x}', 'usa --ayuda para ver las opciones', 2)
+			salir_con_fallo('прочитать аргументы', f'не знаю опцию {x}', 'посмотрите опции через --ayuda', 2)
 	if o['diagnostico']:
 		return o
 	if o['ancho'] <= 0 or o['alto'] <= 0:
-		salir_con_fallo('прочитать аргументы', 'faltan --ancho y --alto (en píxeles, mayores que 0)', 'pásalos igual que en el -vf de ffmpeg', 2)
+		salir_con_fallo('прочитать аргументы', 'нет --ancho и --alto (в пикселях, больше 0)', 'передайте их так же, как в -vf у ffmpeg', 2)
 	if not o['fps'] > 0:
-		salir_con_fallo('прочитать аргументы', 'falta --fps (mayor que 0)', 'pasa los fps con los que ffmpeg entrega los cuadros', 2)
+		salir_con_fallo('прочитать аргументы', 'нет --fps (больше 0)', 'передайте fps, с которыми ffmpeg отдаёт кадры', 2)
 	if o['modo'] not in ('fast', 'accurate'):
-		salir_con_fallo('прочитать аргументы', f"--modo debe ser fast o accurate (llegó {o['modo']})", 'usa --modo fast o --modo accurate', 2)
+		salir_con_fallo('прочитать аргументы', f"--modo должен быть fast или accurate (пришло {o['modo']})", 'используйте --modo fast или --modo accurate', 2)
 	m = o['min_alto']
 	if m is not None and not (0 <= m <= 1):
-		salir_con_fallo('прочитать аргументы', f'--min-alto debe estar entre 0 y 1 (llegó {m})', 'pásalo como fracción del alto del cuadro, ej. 0.02', 2)
+		salir_con_fallo('прочитать аргументы', f'--min-alto должен быть от 0 до 1 (пришло {m})', 'передайте долю высоты кадра, например 0.02', 2)
 	return o
 
 
@@ -191,11 +191,11 @@ class Motor:
 			self.ocr = RapidOCR(params=parametros_rapidocr(modo, escritura))
 			return
 		if escritura == 'cirilico':
-			salir_con_fallo('подготовить OCR', 'para leer cirílico hace falta rapidocr 3.x en el .venv (rapidocr-onnxruntime solo lee latino)', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
+			salir_con_fallo('подготовить OCR', 'для чтения кириллицы нужен rapidocr 3.x в .venv (rapidocr-onnxruntime читает только латиницу)', 'выполните uv pip install --python <python из .venv> -r tools/py/requirements.txt', 2)
 		try:
 			from rapidocr_onnxruntime import RapidOCR as RapidOCRv1  # noqa: PLC0415
 		except ImportError:
-			salir_con_fallo('подготовить OCR', 'falta rapidocr en el .venv', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
+			salir_con_fallo('подготовить OCR', 'в .venv нет rapidocr', 'выполните uv pip install --python <python из .venv> -r tools/py/requirements.txt', 2)
 		self.ocr = RapidOCRv1(use_cls=(modo == 'accurate'), print_verbose=False)
 
 	def __call__(self, bgr):
@@ -226,7 +226,7 @@ def motor(modo: str, escritura: str = 'latin') -> Motor:
 	except SystemExit:
 		raise
 	except Exception as e:
-		salir_con_fallo('подготовить OCR', f'RapidOCR no arrancó ({str(e)[:160]})', 'reinstala las dependencias de tools/py/requirements.txt; el modelo eslav se baja la primera vez (modelscope.cn)', 1)
+		salir_con_fallo('подготовить OCR', f'RapidOCR не запустился ({str(e)[:160]})', 'переустановите зависимости из tools/py/requirements.txt; славянская модель скачивается при первом запуске (modelscope.cn)', 1)
 
 
 def main() -> None:
@@ -256,7 +256,7 @@ def main() -> None:
 		try:
 			resultado = ocr(bgr)
 		except Exception as e:
-			salir_con_fallo(f'leer el texto del cuadro {i}', f'RapidOCR falló ({str(e)[:160]})', 'revisa projects/_logs/failures.log y avísame', 1)
+			salir_con_fallo(f'прочитать текст кадра {i}', f'RapidOCR упал ({str(e)[:160]})', 'посмотрите projects/_logs/failures.log и напишите мне', 1)
 		t = o['t0'] + i / o['fps']
 		escribir_linea(linea_de_cuadro(i, t, resultado, ancho, alto, o['min_alto'], o['palabras_cajas']))
 		i += 1

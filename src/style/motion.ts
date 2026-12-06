@@ -33,7 +33,7 @@ export const FPS_MOTION = 30;
  */
 export const SKILLS_EJEMPLO = ['design-eng', 'animate', 'review-animations', 'improve-animations', 'find-animation-opportunities', 'animation-vocabulary', 'apple-design'] as const;
 export const REPO_EJEMPLO = 'autor/skills';
-export const FUENTE_SKILLS_EJEMPLO = 'ejemplo genérico (un repo de skills con su README → Install); pon los del reel en la EDL';
+export const FUENTE_SKILLS_EJEMPLO = 'общий пример (репозиторий skills с README → Install); подставьте в EDL свои';
 /** Comando de instalación de ejemplo (formato del README de un repo de skills). */
 export const COMANDO_EJEMPLO = `npx skills@latest add ${REPO_EJEMPLO}`;
 /** Logos monocromos que ya están en la biblioteca (library/stickers/logos/fonts/, ver LICENSES.md). */
@@ -98,11 +98,11 @@ export type EscenaResuelto = SkillsResuelto | BasuraResuelto | AppleResuelto;
 export type MotionResuelto = EscenaResuelto | LibreResuelto;
 
 export const PRINCIPIOS_APPLE = [
-	{titulo: 'Claridad', nota: 'Se entiende a la primera'},
-	{titulo: 'Deferencia', nota: 'El contenido manda'},
-	{titulo: 'Profundidad', nota: 'Capas que dan contexto'},
+	{titulo: 'Ясность', nota: 'Понятно с первого взгляда'},
+	{titulo: 'Уважение', nota: 'Главное — контент'},
+	{titulo: 'Глубина', nota: 'Слои дают контекст'},
 ] as const;
-export const FUENTE_PRINCIPIOS_APPLE = 'Apple Human Interface Guidelines (Clarity, Deference, Depth) y la skill pública apple-design';
+export const FUENTE_PRINCIPIOS_APPLE = 'Apple Human Interface Guidelines (Clarity, Deference, Depth) и публичная skill apple-design';
 
 /** `desde` (segundos de la base) pasa los golpes absolutos de los motions libres a cuadros desde que entran. */
 export function resolverMotion(m: Motion, desde?: number): MotionResuelto {
@@ -115,16 +115,16 @@ export function resolverMotion(m: Motion, desde?: number): MotionResuelto {
 				nombre: m.nombre,
 				comando: m.comando ?? COMANDO_EJEMPLO,
 				skills: [...(m.skills ?? SKILLS_EJEMPLO)],
-				pie: m.pie === undefined ? 'Listas en Claude Code' : m.pie,
+				pie: m.pie === undefined ? 'Готовы в Claude Code' : m.pie,
 				avatar: m.avatar === undefined ? LOGO_GITHUB : m.avatar,
 				repo: m.repo ?? REPO_EJEMPLO,
 			};
 		case 'basura-a-diseno':
-			return {nombre: m.nombre, cambio_s: m.cambio_s ?? 1.5, antes: m.antes ?? 'Basura de IA', despues: m.despues ?? 'Con skills de diseño'};
+			return {nombre: m.nombre, cambio_s: m.cambio_s ?? 1.5, antes: m.antes ?? 'ИИ-мусор', despues: m.despues ?? 'Со skills дизайна'};
 		case 'reglas-apple':
 			return {
 				nombre: m.nombre,
-				titulo: m.titulo ?? 'Reglas de diseño de Apple',
+				titulo: m.titulo ?? 'Правила дизайна Apple',
 				principios: (m.principios ?? PRINCIPIOS_APPLE).map((p) => ({...p})),
 				logo: m.logo === undefined ? LOGO_APPLE : m.logo,
 			};

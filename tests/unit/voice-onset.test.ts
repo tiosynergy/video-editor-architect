@@ -231,7 +231,7 @@ describe('ajustarInicios: bordes', () => {
 	it('rechaza opciones imposibles con un error en español', () => {
 		const wav = new Senal(1).wav();
 		expect(() => ajustarInicios(wav, [{inicioMs: 500}], {umbralDb: Number.NaN})).toThrow(/Не получилось найти начало речи/);
-		expect(() => ajustarInicios(wav, [{inicioMs: 500}], {bandaVozHz: [300, 9000]})).toThrow(/banda de voz/);
+		expect(() => ajustarInicios(wav, [{inicioMs: 500}], {bandaVozHz: [300, 9000]})).toThrow(/полоса голоса/);
 		expect(OPCIONES_INICIO_VOZ.umbralDb).toBeGreaterThan(0);
 	});
 });

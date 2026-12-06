@@ -78,7 +78,7 @@ export function lanzarOcr(args: readonly string[]): ChildProcessWithoutNullStrea
 /** Lee una línea JSON del motor de OCR ({i, t, cajas}); lanza si no tiene esa forma. */
 export function parsearLineaOcr(linea: string): LineaOcr {
 	const l = JSON.parse(linea) as LineaOcr;
-	if (!l || typeof l.i !== 'number' || !Array.isArray(l.cajas)) throw new Error('forma inesperada');
+	if (!l || typeof l.i !== 'number' || !Array.isArray(l.cajas)) throw new Error('неожиданная форма');
 	for (const c of l.cajas) {
 		if (typeof c.texto !== 'string' || ![c.confianza, c.x, c.y, c.w, c.h].every((n) => typeof n === 'number')) throw new Error('рамка неожиданной формы');
 	}
@@ -334,10 +334,10 @@ export function ocrCuadros(op: OpcionesOcr): Promise<ResultadoOcr> {
 			if (codigoOc !== 0) {
 				// ocr ya imprime una frase "No pude …. Siguiente paso: …." en español: se respeta tal cual.
 				// (macOS a veces imprime su propio aviso pegado antes, sin salto de línea: se busca la frase donde esté.)
-				const desde = errOc.lastIndexOf('No pude ');
+				const desde = Math.max(errOc.lastIndexOf('No pude '), errOc.lastIndexOf('Не получилось '));
 				const frase = desde >= 0 ? errOc.slice(desde).split('\n')[0].trim() : undefined;
-				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `ocr завершился с кодом ${codigoOc}`;
-				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
+				const motivo = frase ? frase.replace(/^(No pude|Не получилось) [^:]*: /, '').replace(/\. (Siguiente paso|Следующий шаг):.*$/, '') : `ocr завершился с кодом ${codigoOc}`;
+				const siguiente = frase?.match(/(?:Siguiente paso|Следующий шаг): (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoOc === 2 ? 2 : 1, {argsOcr, stderr: errOc}));
 				return;
 			}

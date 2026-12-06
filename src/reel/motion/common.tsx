@@ -16,7 +16,9 @@ import {cargarFuentesTerminal} from '../AnimatedTerminal';
  */
 
 export const FAMILIA_UI = 'Editor Motion Inter';
-export const FAMILIA_TITULO = 'Editor Motion Display';
+const NOMBRE_TITULO = 'Editor Motion Display';
+/** Instrument Sans no trae cirílico: las letras que le faltan las pone Inter (el navegador cae letra por letra). */
+export const FAMILIA_TITULO = `"${NOMBRE_TITULO}", "${FAMILIA_UI}", sans-serif`;
 export const FAMILIA_MONO = FUENTE_TERMINAL.familiaCss;
 
 const cargadas = new Set<string>();
@@ -28,8 +30,8 @@ export function cargarFuentesMotion(): void {
 		{familia: FAMILIA_UI, id: 'inter', peso: 600},
 		{familia: FAMILIA_UI, id: 'inter', peso: 700},
 		{familia: FAMILIA_UI, id: 'inter', peso: 800},
-		{familia: FAMILIA_TITULO, id: 'instrument-sans', peso: 600},
-		{familia: FAMILIA_TITULO, id: 'instrument-sans', peso: 700},
+		{familia: NOMBRE_TITULO, id: 'instrument-sans', peso: 600},
+		{familia: NOMBRE_TITULO, id: 'instrument-sans', peso: 700},
 	];
 	for (const p of pedidos) {
 		const llave = `${p.familia}:${p.peso}`;

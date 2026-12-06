@@ -435,7 +435,7 @@ describe('capas y estadísticas de un reel', () => {
 		expect(estadisticasDeReel(reelFalso({sc: 'pocos', subs: 6})).subs.aporta).toBe(false);
 		const invertido = estadisticasDeReel(reelFalso({sc: 'inv', colorTexto: '#070408'}));
 		expect(invertido.subs.aporta).toBe(false);
-		expect(invertido.subs.motivo).toMatch(/no son blancos/);
+		expect(invertido.subs.motivo).toMatch(/не белые/);
 		expect(estadisticasDeReel(reelFalso({sc: 'ok'})).subs.aporta).toBe(true);
 	});
 
@@ -599,7 +599,7 @@ describe('style.json armado', () => {
 		const casi = conLag(0.6);
 		expect(casi.sfx.offset_medido_cuadros.valor).toEqual([1, 1]);
 		expect(casi.sfx.offset_cuadros.valor).toBe('N/A');
-		expect(String(casi.sfx.offset_cuadros.falta)).toMatch(/fuera de la regla/);
+		expect(String(casi.sfx.offset_cuadros.falta)).toMatch(/вне правила/);
 		const justo = conLag(0);
 		expect(justo.sfx.offset_cuadros.valor).toEqual([0, 0]);
 		const {estilo: sfx} = estiloSfxDesde(justo);
@@ -635,8 +635,8 @@ describe('learn.ts', () => {
 		const {reels, avisos} = armarConjunto(corpus, muestra, ['P1', 'V1', 'OTRA'], new Set(['P1']));
 		expect(reels.map((r) => r.shortCode)).toEqual(['M1', 'V1']);
 		expect(reels[1]).toMatchObject({grupo: 'recientes', en_muestra: false, reciente: true});
-		expect(avisos.join(' ')).toMatch(/P1 es un par de prueba/);
-		expect(avisos.join(' ')).toMatch(/OTRA no está en style\/corpus\.json/);
+		expect(avisos.join(' ')).toMatch(/P1 — тестовая пара/);
+		expect(avisos.join(' ')).toMatch(/OTRA нет в style\/corpus\.json/);
 	});
 
 	it('franja para overlays: la de siempre si tus subtítulos van al centro; se ensancha si no', () => {

@@ -105,18 +105,18 @@ describe('guion (contrato Zod)', () => {
 
 	it('los errores dicen dónde están, en español, una frase cada uno', () => {
 		const errores = erroresGuion([{tipo: 'comando', texto: 'ok'}, {tipo: 'salida', lineas: ['x'], color: 'morado'}]);
-		expect(errores.join(' ')).toMatch(/guion\[1\]\.color: el color va como nombre/);
-		expect(erroresGuion([{tipo: 'comando', texto: ''}])).toEqual(['guion[0].texto: no puede ir vacío']);
-		expect(erroresGuion([{tipo: 'espera', s: 0}])).toEqual(['guion[0].s: debe ser mayor que 0']);
-		expect(erroresGuion([{tipo: 'espera', s: 'dos'}])).toEqual(['guion[0].s: debe ser un número']);
-		expect(erroresGuion([{tipo: 'pausa', s: 1}])).toEqual(['guion[0].tipo: "tipo" debe ser "comando", "salida", "espera"']);
-		expect(erroresGuion([{tipo: 'espera', s: 1, extra: 1}])).toEqual(['guion[0]: trae campos que no conozco (extra)']);
-		expect(erroresGuion([])).toEqual(['guion: debe tener al menos 1 elemento']);
-		expect(erroresDemo({version: 2, guion: [{tipo: 'comando', texto: 'ok'}]})).toEqual(['demo.version: debe ser 1']);
+		expect(errores.join(' ')).toMatch(/guion\[1\]\.color: цвет задаётся именем/);
+		expect(erroresGuion([{tipo: 'comando', texto: ''}])).toEqual(['guion[0].texto: не может быть пустым']);
+		expect(erroresGuion([{tipo: 'espera', s: 0}])).toEqual(['guion[0].s: должно быть больше 0']);
+		expect(erroresGuion([{tipo: 'espera', s: 'dos'}])).toEqual(['guion[0].s: должно быть числом']);
+		expect(erroresGuion([{tipo: 'pausa', s: 1}])).toEqual(['guion[0].tipo: "tipo" должно быть одним из: "comando", "salida", "espera"']);
+		expect(erroresGuion([{tipo: 'espera', s: 1, extra: 1}])).toEqual(['guion[0]: есть незнакомые поля (extra)']);
+		expect(erroresGuion([])).toEqual(['guion: должно содержать не меньше 1 элемент(ов)']);
+		expect(erroresDemo({version: 2, guion: [{tipo: 'comando', texto: 'ok'}]})).toEqual(['demo.version: должно быть 1']);
 	});
 
 	it('crearLineaDeTiempo se niega a un guion inválido con un mensaje en español', () => {
-		expect(() => crearLineaDeTiempo([{tipo: 'espera', s: -1}] as unknown as Paso[], {columnas: 40, filasVisibles: 10})).toThrow(/guion de la terminal no es válido/);
+		expect(() => crearLineaDeTiempo([{tipo: 'espera', s: -1}] as unknown as Paso[], {columnas: 40, filasVisibles: 10})).toThrow(/Сценарий терминала некорректен/);
 	});
 
 	it('archivo de demo: modo terminal por defecto y versión 1', () => {
@@ -454,7 +454,7 @@ describe('modo claude-code', () => {
 		expect(e.altoDocumento).toBeCloseTo(3 + 1 + 2 + 1, 6);
 		expect(e.cajas.map((k) => k.tipo)).toEqual(['encabezado', 'entrada']);
 		expect(e.cajas[0].color).toBe('#D97757');
-		expect(textoEnPantalla(l, 0.1)).toEqual(['  Claude Code', '  ~/mi-reel', '  >', '  ? para atajos']);
+		expect(textoEnPantalla(l, 0.1)).toEqual(['  Claude Code', '  ~/mi-reel', '  >', '  ? — горячие клавиши']);
 		expect(e.cursor?.col).toBe(MARGEN_CAJA + 2);
 	});
 
@@ -465,11 +465,11 @@ describe('modo claude-code', () => {
 		const texto = textoEnPantalla(l, tras);
 		expect(texto).toContain('> agrega subtítulos al reel');
 		expect(texto).toContain('  >');
-		expect(texto.some((s) => s.includes('Pensando…'))).toBe(true);
+		expect(texto.some((s) => s.includes('Думаю…'))).toBe(true);
 	});
 
 	it(`"Pensando…" gira un asterisco cada ${SEGUNDOS_GIRO} s y dura lo pedido`, () => {
-		const fila = (t: number) => estadoEn(l, t).filas.find((f) => f.celdas.some((x) => x.ch === 'P'));
+		const fila = (t: number) => estadoEn(l, t).filas.find((f) => f.celdas.some((x) => x.ch === 'Д'));
 		const g0 = fila(c.enter + 0.01)?.celdas[0].ch;
 		const g1 = fila(c.enter + 0.01 + SEGUNDOS_GIRO)?.celdas[0].ch;
 		expect(GIRO_PENSANDO).toContain(g0);
@@ -494,7 +494,7 @@ describe('modo claude-code', () => {
 			'  ⎿  edit-v2.json',
 			'● Render terminado',
 			'  >',
-			'  ? para atajos',
+			'  ? — горячие клавиши',
 		]);
 		const e = estadoEn(l, l.duracion);
 		const y = (s: string) => e.filas.find((f) => textoDeCeldas(f.celdas) === s)!.fila;
@@ -511,7 +511,7 @@ describe('modo claude-code', () => {
 	});
 
 	it('una ventana muy chica para el modo da un error claro', () => {
-		expect(() => crearLineaDeTiempo(guion, {modo: 'claude-code', columnas: 40, filasVisibles: 5})).toThrow(/muy chica/);
+		expect(() => crearLineaDeTiempo(guion, {modo: 'claude-code', columnas: 40, filasVisibles: 5})).toThrow(/слишком маленькое/);
 	});
 });
 

@@ -5,8 +5,8 @@
  *   npx tsx tools/cover.ts <slug> --version N [--t segundos]
  *
  * Saca un cuadro de projects/<slug>/output/final-vN.mp4 (o draft-vN.mp4) y escribe en projects/<slug>/output/:
- *  - portada-vN.jpg (1080×1920): la portada que subes en Instagram ("Editar portada" → "Añadir desde el carrete").
- *  - portada-vN-cuadricula.jpg (1080×1440): el recorte 3:4 del centro, como se ve en la cuadrícula del perfil.
+ *  - cover-vN.jpg (1080×1920): la portada que subes en Instagram ("Editar portada" → "Añadir desde el carrete").
+ *  - cover-vN-grid.jpg (1080×1440): el recorte 3:4 del centro, como se ve en la cuadrícula del perfil.
  *
  * Dónde (elegirMomento, puro): --t manda; si no, el centro del titular (el gancho escrito ya está en pantalla); sin
  * titular, el primer segundo con la cara más centrada de face.json; sin cara, 1 s.
@@ -21,7 +21,7 @@ import {correrFfmpeg} from './lib/ffprobe.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {esSlugValido, REGLA_SLUG} from './lib/slug.ts';
 
-const USO = 'npx tsx tools/cover.ts <slug> --version N [--t segundos]';
+const USO = 'npx tsx tools/cover.ts <slug> --version N [--t секунды]';
 
 /** Recorte 3:4 de la cuadrícula del perfil en la base 1080×1920: y de 240 a 1680. */
 export const CUADRICULA = {y0: (1920 - 1440) / 2, y1: (1920 + 1440) / 2};
@@ -73,8 +73,8 @@ export async function hacerPortada(o: {slug: string; version: number; t?: number
 	const cara = existsSync(rutaCara) ? leerCara(rutaCara) : null;
 	if (!Number.isFinite(duracion) && cara) duracion = cara.duracion_s;
 	const {t, motivo} = elegirMomento({titular, cara, duracion: Number.isFinite(duracion) ? duracion : 3600, t: o.t});
-	const portada = join(dir, 'output', `portada-v${version}.jpg`);
-	const cuadricula = join(dir, 'output', `portada-v${version}-cuadricula.jpg`);
+	const portada = join(dir, 'output', `cover-v${version}.jpg`);
+	const cuadricula = join(dir, 'output', `cover-v${version}-grid.jpg`);
 	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t), '-i', video, '-frames:v', '1', '-vf', 'scale=1080:1920:flags=lanczos', '-q:v', '2', portada], {que: 'сделать обложку'});
 	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', portada, '-vf', `crop=1080:1440:0:${CUADRICULA.y0}`, '-q:v', '2', cuadricula], {que: 'обрезать вид для сетки профиля'});
 	const avisos: string[] = [];

@@ -383,7 +383,7 @@ describe.runIf(HAY_REGLAS)('validate.ts: reglas', () => {
 			expect(derecha[0].detalle).toMatch(/derecha hasta x=.*límite 945/);
 			const abajo = de(validarEdicion(edl({subtitulos: [{id: 's1', desde: 0, hasta: 1, palabras: [{i: 0, t: 'hola', d: 0, h: 1}], caja: {x: 540, y: 1580}}]}), OP), 'R12');
 			expect(abajo.map((h) => h.donde)).toEqual(['s1']);
-			expect(abajo[0].detalle).toMatch(/subtítulo: baja a y=.*1590/);
+			expect(abajo[0].detalle).toMatch(/subtítulo: опускается до y=.*1590/);
 			const ancha = de(validarEdicion(edl({tarjetas: [tarjeta('t1', 1, 2, 'Una frase larguísima que no cabe', {caja: {x: 540, y: 1370, w: 1000}})]}), {...OP, revisarArchivos: false}), 'R12');
 			expect(ancha.map((h) => h.donde)).toEqual(['t1']);
 		});

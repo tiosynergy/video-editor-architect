@@ -84,13 +84,13 @@ describe('valores por defecto', () => {
 		expect(r.repo).toBe('autor/skills');
 		expect(r.skills).toEqual([...SKILLS_EJEMPLO]);
 		expect(r.skills).toContain('apple-design');
-		expect(r.pie).toBe('Listas en Claude Code');
+		expect(r.pie).toBe('Готовы в Claude Code');
 		expect(resolverMotion({nombre: 'skills-instaladas', pie: null})).toMatchObject({pie: null});
 	});
 
 	it('apple: claridad, deferencia y profundidad; basura: cambio a 1.5 s', () => {
-		expect(resolverMotion({nombre: 'reglas-apple'})).toMatchObject({principios: [{titulo: 'Claridad'}, {titulo: 'Deferencia'}, {titulo: 'Profundidad'}]});
-		expect(resolverMotion({nombre: 'basura-a-diseno'})).toMatchObject({cambio_s: 1.5, antes: 'Basura de IA'});
+		expect(resolverMotion({nombre: 'reglas-apple'})).toMatchObject({principios: [{titulo: 'Ясность'}, {titulo: 'Уважение'}, {titulo: 'Глубина'}]});
+		expect(resolverMotion({nombre: 'basura-a-diseno'})).toMatchObject({cambio_s: 1.5, antes: 'ИИ-мусор'});
 	});
 });
 

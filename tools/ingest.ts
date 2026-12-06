@@ -40,7 +40,7 @@ import {
 
 export const NOMBRE_WAV = 'audio16k.wav';
 
-const USO = 'npx tsx tools/ingest.ts <ruta-crudo> [--slug AAAA-MM-DD-tema] [--forzar]';
+const USO = 'npx tsx tools/ingest.ts <путь-к-исходнику> [--slug ГГГГ-ММ-ДД-тема] [--forzar]';
 
 /** Parámetros de la etapa (si cambian, la ingesta deja de estar vigente y se rehace). */
 export function parametrosIngesta(indiceAudio: number): Record<string, unknown> {
@@ -266,7 +266,7 @@ async function main(): Promise<void> {
 		throw errorDeArgumentos(error, USO);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {

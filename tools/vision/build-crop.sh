@@ -18,17 +18,17 @@ SALIDA="$RAIZ/tools/bin/crop"
 mkdir -p "$RAIZ/tools/bin" "$CACHE"
 
 if ! command -v swiftc >/dev/null 2>&1; then
-	echo "No pude compilar recortar: no encuentro swiftc. Siguiente paso: instala las Command Line Tools (xcode-select --install, lo corres tú)." >&2
+	echo "Не получилось собрать recortar: не нахожу swiftc. Следующий шаг: установите Command Line Tools (xcode-select --install, запускаете вы сами)." >&2
 	exit 2
 fi
 if [ ! -f "$FUENTE" ]; then
-	echo "No pude compilar recortar: no existe tools/vision/crop.swift. Siguiente paso: revisa que el archivo esté en su lugar." >&2
+	echo "Не получилось собрать recortar: нет tools/vision/crop.swift. Следующий шаг: проверьте, что файл на месте." >&2
 	exit 2
 fi
 
 inicio=$(date +%s)
 if ! swiftc -O -parse-as-library -module-cache-path "$CACHE" "$FUENTE" -o "$SALIDA"; then
-	echo "No pude compilar recortar: swiftc terminó con error (arriba está el detalle). Siguiente paso: revisa tools/vision/crop.swift." >&2
+	echo "Не получилось собрать recortar: swiftc завершился с ошибкой (подробности выше). Следующий шаг: проверьте tools/vision/crop.swift." >&2
 	exit 1
 fi
 fin=$(date +%s)

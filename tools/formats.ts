@@ -94,7 +94,7 @@ async function main(): Promise<void> {
 	const r = await exportarFormatos({slug, version, formatos: leerFormatos(values.formatos)});
 	for (const x of r) {
 		console.log(`${x.formato}: ${relative(RAIZ, x.ruta)}`);
-		for (const a of x.avisos) console.log(`  aviso: ${a}`);
+		for (const a of x.avisos) console.log(`  внимание: ${a}`);
 	}
 }
 

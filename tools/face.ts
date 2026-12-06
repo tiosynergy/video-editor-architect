@@ -362,7 +362,7 @@ export async function mascaraDeProyecto(slug: string): Promise<string> {
 	const [ancho, alto] = sonda.stdout.trim().split(',').map(Number);
 	if (!(ancho > 0 && alto > 0)) throw fallo('вырезать силуэт', 'ffprobe не сообщил размер базы', 'проверьте, что base.mp4 — это видео', 1, sonda.stderr);
 	const salida = join(dir, 'person.webm');
-	const temporal = join(dir, `persona.tmp-${process.pid}.webm`);
+	const temporal = join(dir, `person.tmp-${process.pid}.webm`);
 	const error = await correrCadenaMascara(argumentosMascara(base, temporal, {ancho, alto}));
 	if (error !== null) {
 		const siguiente = motor.motor === 'vision' ? 'запустите отдельным вызовом Bash (Vision не работает в песочнице)' : 'посмотрите подробности в projects/_logs/failures.log';
@@ -403,7 +403,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	const hilos = leerNumero('--hilos', valores.hilos, 1, 16, true);
@@ -433,7 +433,7 @@ async function main(): Promise<void> {
 		console.log(`Вырезаю силуэт в projects/${slug}/base.mp4 (${nombreMotor()})…`);
 		const t0 = Date.now();
 		const salida = await mascaraDeProyecto(slug);
-		console.log(`Silueta lista: ${relative(RAIZ, salida)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+		console.log(`Силуэт готов: ${relative(RAIZ, salida)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 		return;
 	}
 	console.log(`Ищу лицо в projects/${slug}/base.mp4 (${nombreMotor()}, ${PARAMETROS_CARA.fps_objetivo} fps${silueta ? ', с силуэтом' : ''})…`);

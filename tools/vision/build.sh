@@ -16,7 +16,7 @@ CACHE="${TMPDIR:-/tmp}/swift-cache"
 mkdir -p "$RAIZ/tools/bin" "$CACHE"
 
 if ! command -v swiftc >/dev/null 2>&1; then
-	echo "No pude compilar: no encuentro swiftc. Siguiente paso: instala las Command Line Tools (xcode-select --install, lo corres tú)." >&2
+	echo "Не получилось собрать: не нахожу swiftc. Следующий шаг: установите Command Line Tools (xcode-select --install, запускаете вы сами)." >&2
 	exit 2
 fi
 
@@ -29,12 +29,12 @@ for nombre in "${nombres[@]}"; do
 	fuente="$RAIZ/tools/vision/$nombre.swift"
 	salida="$RAIZ/tools/bin/$nombre"
 	if [ ! -f "$fuente" ]; then
-		echo "No pude compilar $nombre: no existe tools/vision/$nombre.swift. Siguiente paso: revisa el nombre." >&2
+		echo "Не получилось собрать $nombre: нет tools/vision/$nombre.swift. Следующий шаг: проверьте имя." >&2
 		exit 2
 	fi
 	inicio=$(date +%s)
 	if ! swiftc -O -parse-as-library -module-cache-path "$CACHE" "$fuente" -o "$salida"; then
-		echo "No pude compilar $nombre: swiftc terminó con error (arriba está el detalle). Siguiente paso: revisa tools/vision/$nombre.swift." >&2
+		echo "Не получилось собрать $nombre: swiftc завершился с ошибкой (подробности выше). Следующий шаг: проверьте tools/vision/$nombre.swift." >&2
 		exit 1
 	fi
 	fin=$(date +%s)
