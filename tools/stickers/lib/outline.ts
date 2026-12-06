@@ -220,7 +220,7 @@ function desfiltrar(crudo: Uint8Array, desde: number, w: number, h: number, bits
 	const bpp = Math.max(1, bitsPixel >> 3);
 	const filas = new Uint8Array(bytesFila * h);
 	let p = desde;
-	if (p + (bytesFila + 1) * h > crudo.length) throw errorPng('los datos de imagen están incompletos');
+	if (p + (bytesFila + 1) * h > crudo.length) throw errorPng('данные изображения неполные');
 	for (let y = 0; y < h; y++) {
 		const filtro = crudo[p++];
 		const o = y * bytesFila;
@@ -248,7 +248,7 @@ function desfiltrar(crudo: Uint8Array, desde: number, w: number, h: number, bits
 					r = v + paeth(a, b, c);
 					break;
 				default:
-					throw errorPng(`la fila ${y} trae un filtro desconocido (${filtro})`);
+					throw errorPng(`в строке ${y} неизвестный фильтр (${filtro})`);
 			}
 			filas[o + x] = r & 255;
 		}
@@ -259,7 +259,7 @@ function desfiltrar(crudo: Uint8Array, desde: number, w: number, h: number, bits
 
 /** Lee un PNG (todos los tipos de color, 1–16 bits, con o sin entrelazado) a RGBA de 8 bits con alfa recto. */
 export function leerPng(buf: Uint8Array): ImagenRGBA {
-	if (!esPng(buf)) throw errorPng('el archivo no es un PNG (la firma no cuadra)');
+	if (!esPng(buf)) throw errorPng('файл не PNG (сигнатура не совпадает)');
 	const vista = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
 	let pos = 8;
 	let ancho = 0;
@@ -275,14 +275,14 @@ export function leerPng(buf: Uint8Array): ImagenRGBA {
 		const tipo = String.fromCharCode(buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]);
 		const ini = pos + 8;
 		const fin = ini + largo;
-		if (fin + 4 > buf.length) throw errorPng(`el bloque ${tipo} está cortado`);
+		if (fin + 4 > buf.length) throw errorPng(`блок ${tipo} обрезан`);
 		const datos = buf.subarray(ini, fin);
 		if (tipo === 'IHDR') {
 			ancho = vista.getUint32(ini);
 			alto = vista.getUint32(ini + 4);
 			profundidad = buf[ini + 8];
 			tipoColor = buf[ini + 9];
-			if (buf[ini + 10] !== 0 || buf[ini + 11] !== 0) throw errorPng('usa una compresión o un filtro que no son los estándar');
+			if (buf[ini + 10] !== 0 || buf[ini + 11] !== 0) throw errorPng('использует нестандартное сжатие или фильтр');
 			entrelazado = buf[ini + 12];
 		} else if (tipo === 'PLTE') {
 			paleta = datos;
@@ -295,14 +295,14 @@ export function leerPng(buf: Uint8Array): ImagenRGBA {
 		}
 		pos = fin + 4;
 	}
-	if (!(ancho > 0 && alto > 0)) throw errorPng('no trae encabezado (IHDR) válido');
+	if (!(ancho > 0 && alto > 0)) throw errorPng('нет корректного заголовка (IHDR)');
 	const canales = CANALES[tipoColor];
 	if (!canales || !PROFUNDIDADES[tipoColor].includes(profundidad)) {
-		throw errorPng(`tipo de color ${tipoColor} con ${profundidad} bits no es válido`);
+		throw errorPng(`тип цвета ${tipoColor} с глубиной ${profundidad} бит недопустим`);
 	}
-	if (tipoColor === 3 && !paleta) throw errorPng('es de paleta y no trae paleta (PLTE)');
+	if (tipoColor === 3 && !paleta) throw errorPng('палитровый, но без палитры (PLTE)');
 	if (entrelazado > 1) throw errorPng(`entrelazado desconocido (${entrelazado})`);
-	if (idat.length === 0) throw errorPng('no trae datos de imagen (IDAT)');
+	if (idat.length === 0) throw errorPng('нет данных изображения (IDAT)');
 	let crudo: Uint8Array;
 	try {
 		crudo = inflateSync(Buffer.concat(idat));
@@ -345,7 +345,7 @@ export function leerPng(buf: Uint8Array): ImagenRGBA {
 				const base = i * canales;
 				if (tipoColor === 3) {
 					const idx = muestra(filas, o, i);
-					if (3 * idx + 2 >= paleta!.length) throw errorPng(`un píxel usa el color ${idx}, que no está en la paleta`);
+					if (3 * idx + 2 >= paleta!.length) throw errorPng(`пиксель использует цвет ${idx}, которого нет в палитре`);
 					d[s] = paleta![3 * idx];
 					d[s + 1] = paleta![3 * idx + 1];
 					d[s + 2] = paleta![3 * idx + 2];

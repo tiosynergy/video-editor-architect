@@ -83,17 +83,17 @@ export type Marca = {
 
 const si = (slug: string): Origen => ({repo: 'simple-icons', slug});
 const svgl = (ruta: string): Origen => ({repo: 'svgl', ruta});
-const UNA_TINTA = 'logo de una tinta: Simple Icons con su color oficial';
-const VARIAS_TINTAS = 'logo oficial de varias tintas o con degradado: svgl (en Simple Icons sería de un solo color)';
-const NO_EN_SI = 'no está en Simple Icons a ese commit: svgl';
+const UNA_TINTA = 'одноцветный логотип: Simple Icons с официальным цветом';
+const VARIAS_TINTAS = 'официальный многоцветный или градиентный логотип: svgl (в Simple Icons он был бы одноцветным)';
+const NO_EN_SI = 'нет в Simple Icons на этом коммите: svgl';
 
 /** Marcas que mencionas (lista del plan + tu library/vocabulary.json). */
 export const MARCAS: readonly Marca[] = [
 	{id: 'claude', nombre: 'Claude', origen: si('claude'), etiquetas: ['claude', 'anthropic', 'ia'], porque: UNA_TINTA},
-	{id: 'claude-code', nombre: 'Claude Code', origen: si('claude'), etiquetas: ['claude', 'claude-code', 'anthropic', 'ia', 'codigo'], logoDe: 'claude', porque: 'mismo logo que Claude (de tu vocabulario), con su nombre en el tile'},
+	{id: 'claude-code', nombre: 'Claude Code', origen: si('claude'), etiquetas: ['claude', 'claude-code', 'anthropic', 'ia', 'codigo'], logoDe: 'claude', porque: 'тот же логотип, что у Claude (из вашего словаря), с названием на плитке'},
 	{id: 'anthropic', nombre: 'Anthropic', origen: si('anthropic'), etiquetas: ['anthropic', 'claude', 'ia'], porque: UNA_TINTA},
 	{id: 'chatgpt', nombre: 'ChatGPT', origen: svgl('openai.svg'), etiquetas: ['chatgpt', 'openai', 'gpt', 'ia'], porque: NO_EN_SI},
-	{id: 'openai', nombre: 'OpenAI', origen: svgl('openai.svg'), etiquetas: ['openai', 'chatgpt', 'gpt', 'ia'], logoDe: 'chatgpt', porque: 'mismo logo que ChatGPT, con su nombre en el tile'},
+	{id: 'openai', nombre: 'OpenAI', origen: svgl('openai.svg'), etiquetas: ['openai', 'chatgpt', 'gpt', 'ia'], logoDe: 'chatgpt', porque: 'тот же логотип, что у ChatGPT, с названием на плитке'},
 	{id: 'codex', nombre: 'Codex', origen: svgl('codex_light.svg'), etiquetas: ['codex', 'openai', 'ia', 'codigo'], porque: NO_EN_SI},
 	{id: 'gemini', nombre: 'Gemini', origen: svgl('gemini.svg'), etiquetas: ['gemini', 'google', 'ia'], porque: VARIAS_TINTAS},
 	{id: 'google', nombre: 'Google', origen: svgl('google.svg'), etiquetas: ['google', 'buscador'], porque: VARIAS_TINTAS, guiaDe: si('google')},
@@ -125,14 +125,14 @@ export const MARCAS: readonly Marca[] = [
 
 /** Marcas de tu lista que no tienen logo en ninguna de las dos fuentes (a esos commits). */
 export const FUERA: readonly {nombre: string; motivo: string}[] = [
-	{nombre: 'Higgsfield', motivo: 'no está en Simple Icons 16.33.0 ni en svgl (commit ed75393)'},
-	{nombre: 'Apify', motivo: 'no está en Simple Icons 16.33.0 ni en svgl (commit ed75393)'},
+	{nombre: 'Higgsfield', motivo: 'нет ни в Simple Icons 16.33.0, ни в svgl (коммит ed75393)'},
+	{nombre: 'Apify', motivo: 'нет ни в Simple Icons 16.33.0, ни в svgl (коммит ed75393)'},
 ];
 
 const LICENCIA_SI =
-	'SVG: Simple Icons (proyecto CC0-1.0; este ícono no trae licencia propia en sus datos, y su DISCLAIMER aclara que eso no garantiza que el ícono sea CC0). El logo es marca de su dueño: uso editorial (hablar del producto), sin sugerir patrocinio; revisa su guía de marca antes de usarlo en un anuncio';
+	'SVG: Simple Icons (проект CC0-1.0; у этой иконки в данных нет своей лицензии, а их DISCLAIMER уточняет, что это не гарантирует CC0). Логотип — товарный знак владельца: редакционное использование (рассказ о продукте), без намёка на спонсорство; перед рекламой проверьте их гайд по бренду';
 const LICENCIA_SVGL =
-	'SVG: repositorio svgl (MIT, (c) 2022 Pablo Hdez; LICENSE-svgl.txt). El logo es marca de su dueño: uso editorial (hablar del producto), sin sugerir patrocinio; revisa su guía de marca antes de usarlo en un anuncio';
+	'SVG: репозиторий svgl (MIT, (c) 2022 Pablo Hdez; LICENSE-svgl.txt). Логотип — товарный знак владельца: редакционное использование (рассказ о продукте), без намёка на спонсорство; перед рекламой проверьте их гайд по бренду';
 
 // ───────────────────────────── Geometría del tile (medida en tus reels; ver arriba) ─────────────────────────────
 
@@ -534,7 +534,7 @@ export function generarLogos(op: OpcionesGenerar = {}): {filas: FilaCatalogo[]; 
 					m.origen.repo === 'svgl'
 						? LICENCIA_SVGL
 						: info.licencia_icono
-							? `SVG: Simple Icons, con licencia propia del ícono (${info.licencia_icono}). El logo es marca de su dueño: uso editorial, sin sugerir patrocinio`
+							? `SVG: Simple Icons, у иконки своя лицензия (${info.licencia_icono}). Логотип — товарный знак владельца: редакционное использование, без намёка на спонсорство`
 							: LICENCIA_SI,
 				fuente_url: info.url,
 				fuente_repo: m.origen.repo,

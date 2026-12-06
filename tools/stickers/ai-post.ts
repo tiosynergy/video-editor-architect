@@ -213,7 +213,7 @@ async function main(): Promise<void> {
 		alto: sticker.imagen.alto,
 		caja_tinta: sticker.cuerpo,
 		etiquetas,
-		licencia: 'propia: generada por ti con Higgsfield (revisa los términos de tu plan)',
+		licencia: 'своя: сгенерирована вами в Higgsfield (проверьте условия вашего тарифа)',
 		origen: {archivo: basename(ruta), sha256: origenSha},
 		generado_con: {servicio: 'Higgsfield', modelo: values.modelo ?? null, prompt: values.prompt ?? null},
 		metodo_alfa: metodo,
