@@ -332,7 +332,7 @@ export function resolverVelocidadCortes(
 	if (!v) return {factor: 1, fuente: `в ${archivo} нет измеренной скорости: ×1`};
 	if (!v.consistente) return {factor: 1, fuente: `${archivo}: скорость не отмечена как устойчивая в ваших парах: ×1`};
 	if (!esVelocidadValida(v.mediana)) return {factor: 1, fuente: `${archivo}: медиана скорости (${String(v.mediana)}) не годится (вне ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}): ×1`};
-	const n = [v.n_tramos !== undefined ? `n = ${v.n_tramos} отрезков речи` : null, v.n_pares !== undefined ? `${v.n_pares} пар` : null].filter(Boolean).join(' в ');
+	const n = [v.n_tramos !== undefined ? `n = ${v.n_tramos} отрезков речи` : null, v.n_pares !== undefined ? `пар: ${v.n_pares}` : null].filter(Boolean).join(', ');
 	const rango = typeof v.min === 'number' && typeof v.max === 'number' ? `, от ×${v.min} до ×${v.max}` : '';
 	return {factor: v.mediana, fuente: `${archivo} → velocidad.mediana (медиана ваших опубликованных рилсов${n ? `, ${n}` : ''}${rango})`};
 }

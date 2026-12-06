@@ -42,7 +42,7 @@ describe('style wizard ↔ profile.json', () => {
 	});
 
 	it('history line is dated and quotes the creator', () => {
-		expect(historyLine({...form, lo_que_le_gusta: 'швидкий\nтемп'}, '2026-12-06', true)).toMatch(/^- 2026-12-06: creado .*le gusta: «швидкий темп»\.$/);
+		expect(historyLine({...form, lo_que_le_gusta: 'швидкий\nтемп'}, '2026-12-06', true)).toMatch(/^- 2026-12-06: создан .*нравится: «швидкий темп»\.$/);
 	});
 
 	it('style ids from names', () => {

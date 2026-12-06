@@ -142,7 +142,7 @@ export function formFromProfile(id: string, entry: {nombre?: string; resumen?: s
 	};
 }
 
-const DECISION = 'decisión del creador en MG-Studio';
+const DECISION = 'решение автора в MG-Studio';
 
 /**
  * profile.json after the form: starts from `base` (the style's current profile.json, or the one it is copied from) and
@@ -175,16 +175,16 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 				...aires,
 				hueco_minimo_s: f.hueco_minimo_s,
 				quitar_sueltos_s: f.quitar_sueltos_s,
-				decision: `${DECISION}: corta pausas de más de ${f.hueco_minimo_s} s`,
+				decision: `${DECISION}: вырезать паузы длиннее ${f.hueco_minimo_s} с`,
 			},
 			zona: {
 				...zona,
 				puede_tapar_cara: f.puede_tapar_cara,
-				nota_cara: f.puede_tapar_cara ? `${DECISION}: las capas pueden tapar la cara` : `${DECISION}: las capas no tapan la boca`,
+				nota_cara: f.puede_tapar_cara ? `${DECISION}: слои могут закрывать лицо` : `${DECISION}: слои не закрывают рот`,
 			},
 			ritmo: {tarjetas_por_min: f.tarjetas_por_min, stickers_por_min: f.stickers_por_min, tarjetas_con_emoji: f.tarjetas_con_emoji, fuente},
-			zooms: f.zooms_por_min > 0 ? {por_min: f.zooms_por_min, escala: f.zoom_escala, transicion: f.zoom_transicion, decision: `${DECISION}: ${f.zooms_por_min} zooms por minuto`} : null,
-			decisiones: [...decisiones, {fecha: today, tema: 'MG-Studio', nota: 'parámetros del estilo cambiados con el asistente'}],
+			zooms: f.zooms_por_min > 0 ? {por_min: f.zooms_por_min, escala: f.zoom_escala, transicion: f.zoom_transicion, decision: `${DECISION}: зумов в минуту: ${f.zooms_por_min}`} : null,
+			decisiones: [...decisiones, {fecha: today, tema: 'MG-Studio', nota: 'параметры стиля изменены в мастере'}],
 		},
 	};
 }
@@ -206,11 +206,11 @@ export function sourcesFromForm(base: Json, f: StyleForm, today: string): Json {
 
 /** One dated line for the "Historial de entrenamiento" of profile.md (the history is never rewritten). */
 export function historyLine(f: StyleForm, today: string, creating: boolean, prev?: Pick<StyleForm, 'lo_que_le_gusta' | 'lo_que_no'>): string {
-	const parts = [creating ? `creado en MG-Studio a partir de «${f.base}»` : 'parámetros cambiados en MG-Studio'];
-	parts.push(`velocidad ×${f.velocidad}, pausas > ${f.hueco_minimo_s} s, subtítulos ${f.subs_min}–${f.subs_max} palabras, ${f.tarjetas_por_min} tarjetas/min, ${f.stickers_por_min} stickers/min, ${f.zooms_por_min} zooms/min`);
+	const parts = [creating ? `создан в MG-Studio на основе «${f.base}»` : 'параметры изменены в MG-Studio'];
+	parts.push(`скорость ×${f.velocidad}, паузы > ${f.hueco_minimo_s} с, субтитры по ${f.subs_min}–${f.subs_max} слова, карточек/мин: ${f.tarjetas_por_min}, стикеров/мин: ${f.stickers_por_min}, зумов/мин: ${f.zooms_por_min}`);
 	const changed = (k: 'lo_que_le_gusta' | 'lo_que_no') => !prev || prev[k].trim() !== f[k].trim();
-	if (f.lo_que_le_gusta.trim() && changed('lo_que_le_gusta')) parts.push(`le gusta: «${f.lo_que_le_gusta.trim().replace(/\s+/g, ' ')}»`);
-	if (f.lo_que_no.trim() && changed('lo_que_no')) parts.push(`no le gusta: «${f.lo_que_no.trim().replace(/\s+/g, ' ')}»`);
+	if (f.lo_que_le_gusta.trim() && changed('lo_que_le_gusta')) parts.push(`нравится: «${f.lo_que_le_gusta.trim().replace(/\s+/g, ' ')}»`);
+	if (f.lo_que_no.trim() && changed('lo_que_no')) parts.push(`не нравится: «${f.lo_que_no.trim().replace(/\s+/g, ' ')}»`);
 	return `- ${today}: ${parts.join('; ')}.`;
 }
 
