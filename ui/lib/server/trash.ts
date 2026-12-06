@@ -79,6 +79,23 @@ const versionsIn = (l: ReelListing): number[] =>
 		.filter((m): m is RegExpExecArray => m !== null)
 		.map((m) => Number(m[1]));
 
+/** trash.json written whole or not at all: a temporary file, then a rename over the old one. */
+function writeRecord(entry: string, record: TrashRecord): void {
+	const tmp = join(entry, `${TRASH_RECORD}.tmp`);
+	try {
+		writeFileSync(tmp, `${JSON.stringify(record, null, '\t')}\n`);
+		renameSync(tmp, join(entry, TRASH_RECORD));
+	} catch (error) {
+		rmSync(tmp, {force: true});
+		throw error;
+	}
+}
+
+/** Removes an entry this call just created, and only inside projects/_trash. */
+function dropEntry(entry: string): void {
+	if (isInside(trashRoot(), entry) && entry !== trashRoot()) rmSync(entry, {recursive: true, force: true});
+}
+
 function existingReel(slug: string): string {
 	if (!isValidSlug(slug)) throw new Error(`неверное имя рилса: ${slug}`);
 	const dir = projectDir(slug);
@@ -93,13 +110,13 @@ export async function trashReel(slug: string, now = new Date()): Promise<{id: st
 	const {id, dir: entry} = freeEntry(reelEntryName(slug, now));
 	mkdirSync(entry);
 	try {
+		// The record goes first: if it cannot be written (full disk), nothing has moved yet.
+		writeRecord(entry, {kind: 'reel', slug, deletedAt: now.toISOString()});
 		await moveWithRetry(dir, join(entry, slug));
 	} catch (error) {
-		rmSync(entry, {recursive: true, force: true});
+		dropEntry(entry);
 		throw error;
 	}
-	const record: TrashRecord = {kind: 'reel', slug, deletedAt: now.toISOString()};
-	writeFileSync(join(entry, TRASH_RECORD), `${JSON.stringify(record, null, '\t')}\n`);
 	return {id};
 }
 
@@ -120,6 +137,14 @@ export async function trashVersion(slug: string, version: number, now = new Date
 	if (versions.length <= 1) throw new Error(`v${version} — единственная версия рилса «${slug}»: удалите рилс целиком`);
 	const {id, dir: entry} = freeEntry(versionEntryName(slug, version, now));
 	mkdirSync(entry);
+	const record: TrashRecord = {kind: 'version', slug, version, deletedAt: now.toISOString(), files};
+	try {
+		// The record goes first: if it cannot be written (full disk), nothing has moved yet.
+		writeRecord(entry, record);
+	} catch (error) {
+		dropEntry(entry);
+		throw error;
+	}
 	const moved: string[] = [];
 	try {
 		for (const rel of files) {
@@ -138,12 +163,10 @@ export async function trashVersion(slug: string, version: number, now = new Date
 			}
 		}
 		const left = moved.filter((rel) => existsSync(join(entry, rel)));
-		if (left.length === 0) rmSync(entry, {recursive: true, force: true});
-		else writeFileSync(join(entry, TRASH_RECORD), `${JSON.stringify({kind: 'version', slug, version, deletedAt: now.toISOString(), files: left} satisfies TrashRecord, null, '\t')}\n`);
+		if (left.length === 0) dropEntry(entry);
+		else writeRecord(entry, {...record, files: left});
 		throw error;
 	}
-	const record: TrashRecord = {kind: 'version', slug, version, deletedAt: now.toISOString(), files};
-	writeFileSync(join(entry, TRASH_RECORD), `${JSON.stringify(record, null, '\t')}\n`);
 	return {id, files};
 }
 
@@ -213,6 +236,7 @@ export async function restoreEntry(id: string): Promise<{slug: string}> {
 	if (files.length !== record.files.length) throw new Error('в trash.json есть странные пути: восстановить автоматически нельзя');
 	// Only what is still in the entry counts: a file already back in the reel is not a conflict.
 	const pending = files.filter((rel) => existsSync(join(entry, rel)));
+	if (pending.length === 0) throw new Error('в записи нет файлов версии: восстанавливать нечего');
 	const taken = pending.filter((rel) => existsSync(join(target, rel)));
 	if (taken.length > 0) throw new Error(`уже есть ${taken.join(', ')}: версия с этим номером собрана заново, восстановить поверх нельзя`);
 	const restored: string[] = [];
@@ -233,11 +257,7 @@ export async function restoreEntry(id: string): Promise<{slug: string}> {
 				rollbackFailed = true;
 			}
 		}
-		if (rollbackFailed) {
-			const left = record.files.filter((rel) => existsSync(join(entry, rel)));
-			writeFileSync(join(entry, TRASH_RECORD), `${JSON.stringify({...record, files: left} satisfies TrashRecord, null, '	')}
-`);
-		}
+		if (rollbackFailed) writeRecord(entry, {...record, files: record.files.filter((rel) => existsSync(join(entry, rel)))});
 		throw error;
 	}
 	rmSync(entry, {recursive: true, force: true});

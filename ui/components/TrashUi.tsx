@@ -1,7 +1,8 @@
 'use client';
 
 import {ActionableNotification, InlineNotification, Modal} from '@carbon/react';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
+import {pendingSlugs, type BulkDeleted} from '@/lib/shared/trash';
 import {api} from './JobsProvider';
 
 /** Trash ids of the last deletion, kept across a page change (reel page → home) for the "Вернуть" notice. */
@@ -30,7 +31,7 @@ type DeleteProps = {
 	slugs: string[];
 	open: boolean;
 	onClose: () => void;
-	/** Called with the trash ids that were created (some reels may have failed: their errors stay in the modal). */
+	/** Called after each attempt that moved something, with every trash id since the modal opened (failed reels keep their errors in the modal). */
 	onDone: (ids: string[], deleted: string[]) => void;
 };
 
@@ -38,14 +39,26 @@ type DeleteProps = {
 export function DeleteReelsModal({slugs, open, onClose, onDone}: DeleteProps) {
 	const [working, setWorking] = useState(false);
 	const [errors, setErrors] = useState<string[]>([]);
+	// What earlier attempts already moved: a retry sends only the rest, and «Вернуть» gets the whole selection.
+	const [done, setDone] = useState<BulkDeleted>({ids: [], deleted: []});
+	const left = pendingSlugs(slugs, done);
+
+	// A new selection starts from scratch.
+	const selection = slugs.join('\n');
+	useEffect(() => {
+		if (open) {
+			setDone({ids: [], deleted: []});
+			setErrors([]);
+		}
+	}, [open, selection]);
 
 	const submit = async () => {
 		setWorking(true);
 		setErrors([]);
-		const ids: string[] = [];
-		const deleted: string[] = [];
+		const ids = [...done.ids];
+		const deleted = [...done.deleted];
 		const failed: string[] = [];
-		for (const slug of slugs) {
+		for (const slug of left) {
 			try {
 				const r = await api<{id: string}>(`/api/projects/${encodeURIComponent(slug)}`, {method: 'DELETE'});
 				ids.push(r.id);
@@ -56,7 +69,9 @@ export function DeleteReelsModal({slugs, open, onClose, onDone}: DeleteProps) {
 		}
 		setWorking(false);
 		setErrors(failed);
-		if (ids.length > 0) onDone(ids, deleted);
+		setDone({ids, deleted});
+		// Every id moved so far, not only this attempt's: the undo notice replaces the previous one.
+		if (ids.length > done.ids.length) onDone(ids, deleted);
 		if (failed.length === 0) onClose();
 	};
 
@@ -64,10 +79,10 @@ export function DeleteReelsModal({slugs, open, onClose, onDone}: DeleteProps) {
 		<Modal
 			open={open}
 			danger
-			modalHeading={`Переместить в корзину: ${slugs.join(', ')}?`}
-			primaryButtonText={working ? 'Перемещаю…' : 'В корзину'}
+			modalHeading={`Переместить в корзину: ${left.join(', ')}?`}
+			primaryButtonText={working ? 'Перемещаю…' : done.deleted.length > 0 ? 'Повторить' : 'В корзину'}
 			secondaryButtonText="Отмена"
-			primaryButtonDisabled={working || slugs.length === 0}
+			primaryButtonDisabled={working || left.length === 0}
 			onRequestSubmit={() => void submit()}
 			onRequestClose={() => {
 				if (!working) {
@@ -76,8 +91,11 @@ export function DeleteReelsModal({slugs, open, onClose, onDone}: DeleteProps) {
 				}
 			}}
 		>
+			{done.deleted.length > 0 ? (
+				<InlineNotification kind="success" lowContrast hideCloseButton title="Уже в корзине" subtitle={done.deleted.join(', ')} />
+			) : null}
 			<p>
-				{slugs.length > 1 ? 'Папки рилсов уйдут' : 'Папка рилса уйдёт'} в projects/_trash. Исходные видео не трогаются. Вернуть можно в «Корзине».
+				{left.length > 1 ? 'Папки рилсов уйдут' : 'Папка рилса уйдёт'} в projects/_trash. Исходные видео не трогаются. Вернуть можно в «Корзине».
 			</p>
 			{errors.map((e) => (
 				<InlineNotification key={e} kind="error" lowContrast hideCloseButton title="Не удалось" subtitle={e} />

@@ -209,7 +209,7 @@ export default function ReelsPage() {
 				onDone={(ids, deleted) => {
 					setUndo({ids, label: deleted.join(', ')});
 					setPicked((s) => new Set([...s].filter((x) => !deleted.includes(x))));
-					if (selecting && deleted.length === picked.size) stopSelecting();
+					if (selecting && [...picked].every((x) => deleted.includes(x))) stopSelecting();
 					load();
 				}}
 			/>

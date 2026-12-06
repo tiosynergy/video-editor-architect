@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'n
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
+import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, pendingSlugs, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
 
 const g = globalThis as unknown as {__mgStudioJobs?: unknown};
 const when = new Date('2026-12-06T20:33:37.123Z');
@@ -56,6 +56,14 @@ describe('busyJob', () => {
 	});
 });
 
+describe('pendingSlugs', () => {
+	it('a retry sends only the reels that did not move yet', () => {
+		expect(pendingSlugs(['a', 'b', 'c'], {ids: [], deleted: []})).toEqual(['a', 'b', 'c']);
+		expect(pendingSlugs(['a', 'b', 'c'], {ids: ['a__t', 'c__t'], deleted: ['a', 'c']})).toEqual(['b']);
+		expect(pendingSlugs(['a'], {ids: ['a__t'], deleted: ['a']})).toEqual([]);
+	});
+});
+
 describe('parseTrashRecord', () => {
 	it('accepts reel and version records and refuses the rest', () => {
 		expect(parseTrashRecord({kind: 'reel', slug: 's', deletedAt: 'd'})).toEqual({kind: 'reel', slug: 's', deletedAt: 'd'});
@@ -88,6 +96,7 @@ describe('trash on disk', () => {
 		vi.resetModules();
 	});
 	afterEach(() => {
+		vi.doUnmock('node:fs');
 		delete g.__mgStudioJobs;
 		delete process.env.REEL_ROOT;
 	});
@@ -166,6 +175,59 @@ describe('trash on disk', () => {
 		expect(existsSync(join(reel, 'output', 'draft-v2.mp4'))).toBe(true);
 		expect(existsSync(join(reel, 'qa', 'v2', 'report.md'))).toBe(true);
 		expect(trash.listTrash()).toEqual([]);
+	});
+
+	/** node:fs with one call made to fail, as on a full disk or a locked folder. */
+	async function failingFs(fail: {write?: RegExp; rename?: RegExp}) {
+		vi.doMock('node:fs', async (importOriginal) => {
+			const fs = await importOriginal<typeof import('node:fs')>();
+			const boom = (code: string) => Object.assign(new Error(code), {code});
+			return {
+				...fs,
+				writeFileSync: ((path: string, ...rest: unknown[]) => {
+					if (fail.write?.test(String(path))) throw boom('ENOSPC');
+					return (fs.writeFileSync as (...a: unknown[]) => void)(path, ...rest);
+				}) as typeof fs.writeFileSync,
+				renameSync: ((from: string, to: string) => {
+					if (fail.rename?.test(String(to))) throw boom('EXDEV');
+					return fs.renameSync(from, to);
+				}) as typeof fs.renameSync,
+			};
+		});
+		return load();
+	}
+
+	it('a reel whose trash.json cannot be written stays in place, with no entry left behind', async () => {
+		const trash = await failingFs({write: /trash\.json/});
+		await expect(trash.trashReel('r1', when)).rejects.toThrow(/ENOSPC/);
+		vi.doUnmock('node:fs');
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+		expect(trash.listTrash()).toEqual([]);
+	});
+
+	it('a reel that cannot move stays in place, with no entry left behind', async () => {
+		const trash = await failingFs({rename: /_trash[\\/][^\\/]+[\\/]r1$/});
+		await expect(trash.trashReel('r1', when)).rejects.toThrow(/EXDEV/);
+		vi.doUnmock('node:fs');
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+		expect(trash.listTrash()).toEqual([]);
+	});
+
+	it('a version whose trash.json cannot be written keeps all its files', async () => {
+		const trash = await failingFs({write: /trash\.json/});
+		await expect(trash.trashVersion('r1', 2, when)).rejects.toThrow(/ENOSPC/);
+		vi.doUnmock('node:fs');
+		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
+		expect(existsSync(join(root, 'projects', 'r1', 'output', 'draft-v2.mp4'))).toBe(true);
+		expect(trash.listTrash()).toEqual([]);
+	});
+
+	it('an entry with a record but nothing in it gives a clear error', async () => {
+		const trash = await load();
+		const {id} = await trash.trashVersion('r1', 2, when);
+		const {rmSync} = await import('node:fs');
+		for (const rel of ['edit-v2.json', 'output', 'qa']) rmSync(join(root, 'projects', '_trash', id, rel), {recursive: true});
+		await expect(trash.restoreEntry(id)).rejects.toThrow(/восстанавливать нечего/);
 	});
 
 	it('never deletes the only version left', async () => {
