@@ -186,7 +186,7 @@ describe('momentos', () => {
 		const veinte = c.find((x) => x.texto === '$20');
 		expect(veinte?.puntaje).toBe(5); // las cifras no se castigan
 		for (const x of c.filter((y) => y.texto!.split(/\s+/).length === 1 && y.tipo_palabra !== 'cifra' && y.tipo_palabra !== 'producto')) {
-			expect(x.motivo).toContain('1 palabra');
+			expect(x.motivo).toContain('1 слово');
 		}
 	});
 
@@ -200,7 +200,7 @@ describe('momentos', () => {
 		});
 		expect(l.notas?.tarjetas_forzadas).toHaveLength(3);
 		expect(l.avisos).toHaveLength(1);
-		expect(l.avisos[0]).toContain('"Las reglas de diseño de Apple": tiene 6 palabras');
+		expect(l.avisos[0]).toContain('"Las reglas de diseño de Apple": в ней 6 слов');
 		expect(l.avisos[0]).toContain('"variante": "prompt"');
 	});
 
@@ -223,7 +223,7 @@ describe('momentos', () => {
 
 	it('momentos que piden demo', () => {
 		const d = momentosDemo(palabrasDe('después te vas a la parte de Claude Code, copias la liga del botón, le pegas el prompt y abres la app'));
-		expect(d.map((x) => x.accion)).toEqual(['ir a una sección', 'copiar la liga', 'pegar', 'abrir']);
+		expect(d.map((x) => x.accion)).toEqual(['перейти в раздел', 'скопировать ссылку', 'вставить', 'открыть']);
 	});
 });
 
@@ -265,7 +265,7 @@ describe('estilo con su fuente', () => {
 	it('sin archivos: supuestos marcados (n = 0) y lo medido de MEDICIONES_CAPAS', () => {
 		const e = estiloDesde({decision: false});
 		expect(e.ritmo.tarjetas_por_min).toMatchObject({valor: 8, n: 0});
-		expect(e.ritmo.tarjetas_por_min.fuente).toMatch(/^supuesto/);
+		expect(e.ritmo.tarjetas_por_min.fuente).toMatch(/^допущение/);
 		expect(e.tarjeta.y).toMatchObject({valor: 1274, n: 6});
 		expect(e.tapa_cabeza_p90.valor).toBeNull();
 		expect(e.zona_ui.arriba.valor).toBeLessThan(1920 * 0.14);
@@ -332,7 +332,7 @@ describe('el plan', () => {
 		}
 		// Con la boca muy baja (zona de ~100 px) los altos no caben: se quitan con aviso y quedan los bajitos.
 		const apretado = planear(entradas({ctx: crearContexto({cara: cara(1420, 500, 40, 1340), estilo: ESTILO, semilla: 'prueba'})}));
-		expect(apretado.descartes.some((d) => /no cabe/.test(d.motivo))).toBe(true);
+		expect(apretado.descartes.some((d) => /не помещается/.test(d.motivo))).toBe(true);
 		for (const s of apretado.stickers) expect(['letrero-gratis', 'letrero-comenta', 'mascota-frente-laptop', 'mascota-lado-laptop', 'mascota-frente-moneda'].map((x) => `library/stickers/mascota/${x}.png`)).toContain(s.asset);
 	});
 
@@ -381,7 +381,7 @@ describe('el plan', () => {
 		expect(plan.stickers).toHaveLength(3);
 		// Los 3 vienen de las notas; lo que el cupo sí frena son los candidatos del borrador.
 		expect(plan.decisiones.filter((d) => d.tipo === 'sticker').every((d) => d.origen === 'notas')).toBe(true);
-		expect(plan.descartes.some((d) => /ritmo objetivo/.test(d.motivo) && d.que.startsWith('sticker'))).toBe(true);
+		expect(plan.descartes.some((d) => /целевой темп/.test(d.motivo) && d.que.startsWith('стикер'))).toBe(true);
 	});
 
 	it.runIf(HAY_FUENTES)('el ritmo objetivo pone tope: con 8/min y 4/min en ~19 s entran a lo más 3 tarjetas y 1 sticker', () => {
@@ -389,7 +389,7 @@ describe('el plan', () => {
 		const plan = planear(entradas({estilo, ctx: crearContexto({cara: cara(900), estilo, semilla: 'prueba'})}));
 		expect(plan.tarjetas.length).toBeLessThanOrEqual(plan.ritmo.objetivo_tarjetas);
 		expect(plan.stickers.length).toBeLessThanOrEqual(plan.ritmo.objetivo_stickers);
-		expect(plan.descartes.some((d) => /ritmo objetivo/.test(d.motivo))).toBe(true);
+		expect(plan.descartes.some((d) => /целевой темп/.test(d.motivo))).toBe(true);
 	});
 
 	it.runIf(HAY_FUENTES)('director-notes.json manda: titular, quitar, tarjeta forzada, sin stickers', () => {
@@ -404,7 +404,7 @@ describe('el plan', () => {
 		expect(plan.tarjetas.find((t) => t.texto === 'Botón verde')!.desde).toBe(resolverDesde(palabrasDe(TEXTO), {desde_palabra: 'cuesta'})!.t);
 		expect(plan.stickers).toEqual([]);
 		expect(leerNotas({quitar: 'k1'}).problemas.length).toBeGreaterThan(0);
-		expect(leerNotas({cosa: 1}).avisos[0]).toMatch(/no conozco/);
+		expect(leerNotas({cosa: 1}).avisos[0]).toMatch(/не знаю/);
 	});
 
 	it.runIf(HAY_FUENTES)('quitar por texto es estable: sale antes de elegir (otro toma su lugar), sin acentos ni mayúsculas, y avisa si no existe', () => {
@@ -476,7 +476,7 @@ describe('el plan', () => {
 		const r = quitarPorTexto([lista, sticker], ['donde es', 'sticker:Dinero'], descartes, avisos);
 		expect(r).toHaveLength(1);
 		expect(r[0].items!.map((i) => i.texto)).toEqual(['Precios', 'Nombre']);
-		expect(descartes.map((d) => d.que)).toEqual(['de la lista: "Dónde es"', 'sticker (dinero)']);
+		expect(descartes.map((d) => d.que)).toEqual(['из списка: "Dónde es"', 'стикер (dinero)']);
 		expect(avisos).toEqual([]);
 		// Con un solo elemento ya no es lista: sale entera.
 		expect(quitarPorTexto([lista], ['precios', 'nombre'], [], [])).toEqual([]);
@@ -560,7 +560,7 @@ describe('director.ts sobre un proyecto', () => {
 		expect(json.huella).toBe(huellaDe(json));
 		const md = readFileSync(join(dir, 'direction.md'), 'utf8');
 		expect(md).toMatch(/borrador: true/);
-		expect(md).toMatch(/## Momentos que piden una demo/);
+		expect(md).toMatch(/## Моменты, которые просят демо/);
 		expect(r.validacion!.hallazgos).toEqual([]);
 	}, 60_000);
 
@@ -632,8 +632,8 @@ describe('director v2', () => {
 		const dribbble = demo('demos/b/take.mp4', 'Dribbble: buscar páginas de referencia y hacer scroll.');
 		const r = emparejarDemos(momentos, [dribbble, github, {...demo('demos/c/take.mp4', 'botón verde copiar liga'), usable: false}]);
 		expect(r.map((x) => [x.demo.asset, x.momento.accion])).toEqual([
-			['demos/a/take.mp4', 'copiar la liga'],
-			['demos/b/take.mp4', 'ir a una sección'],
+			['demos/a/take.mp4', 'скопировать ссылку'],
+			['demos/b/take.mp4', 'перейти в раздел'],
 		]);
 		expect(r[0].comunes).toEqual(['boton', 'copiar', 'liga', 'verde']);
 		expect([...raicesDe('Las Páginas del Botón').entries()]).toEqual([['pagina', true], ['boton', true]]);
@@ -656,7 +656,7 @@ describe('director v2', () => {
 		expect(b.hasta - b.desde).toBeCloseTo(Math.min(6, CERCA.insert.duracion_p90.valor), 2);
 		expect(b.trim_desde).toBeCloseTo(Math.max(0, 3 - 0.6 * (b.hasta - b.desde)), 2);
 		expect(plan.cerca.demos).toEqual([expect.objectContaining({asset: 'demos/x/take.mp4', id: 'b1', comunes: ['claude', 'code']})]);
-		expect(plan.avisos.join(' ')).toMatch(/modo de cerca/);
+		expect(plan.avisos.join(' ')).toMatch(/крупный план/);
 		for (const x of [...plan.tarjetas, ...plan.stickers]) expect(x.hasta <= b.desde + 1e-6 || x.desde >= b.hasta - 1e-6).toBe(true);
 		// Tarjetas y stickers siguen, antes y después de la demo.
 		expect(plan.tarjetas.some((t) => t.hasta <= b.desde) && plan.tarjetas.some((t) => t.desde >= b.hasta)).toBe(true);
@@ -688,6 +688,6 @@ describe('director v2', () => {
 		const estilo: EstiloDirector = {...ESTILO, ritmo: {...ESTILO.ritmo, stickers_por_min: {valor: 60, n: 0, fuente: 'prueba'}}};
 		const plan = planear(entradas({palabras: q, duracion: q.at(-1)!.h + 0.5, catalogos: cat, sinTarjetas: true, estilo, ctx: crearContexto({cara: cara(900), estilo, semilla: 'prueba'})}));
 		expect(plan.stickers.map((x) => x.mascota?.pose)).toEqual(['lado', 'celebrando']);
-		expect(plan.decisiones.find((d) => d.id === 'k1')!.avisos.join(' ')).toMatch(/cambiado/);
+		expect(plan.decisiones.find((d) => d.id === 'k1')!.avisos.join(' ')).toMatch(/заменён/);
 	});
 });

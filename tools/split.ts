@@ -107,14 +107,14 @@ export function proponerTrozos(p: readonly P[], o: Partial<OpcionesTrozos> = {})
 export const nombreTrozo = (n: number): string => `parte-${String(n).padStart(2, '0')}.mov`;
 
 export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Partial<OpcionesTrozos>; proyectos?: string}): Promise<{trozos: Trozo[]; rutaJson: string; rutaMd: string; cortados: string[]}> {
-	if (!esSlugValido(o.slug)) throw fallo('trocear', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
+	if (!esSlugValido(o.slug)) throw fallo('нарезать', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const proyectos = o.proyectos ?? DIR_PROYECTOS;
 	const dir = join(proyectos, o.slug);
 	const rutaTr = join(dir, 'transcript.json');
-	if (!existsSync(rutaTr)) throw fallo('trocear', `нет projects/${o.slug}/transcript.json`, `запустите npx tsx tools/transcribe.ts ${o.slug}`, 2);
+	if (!existsSync(rutaTr)) throw fallo('нарезать', `нет projects/${o.slug}/transcript.json`, `запустите npx tsx tools/transcribe.ts ${o.slug}`, 2);
 	const palabras = ((JSON.parse(readFileSync(rutaTr, 'utf8')) as {palabras?: P[]}).palabras ?? []).filter((x) => typeof x?.t === 'string' && Number.isFinite(x.d) && Number.isFinite(x.h));
 	const op = {...OPCIONES_TROZOS, ...Object.fromEntries(Object.entries(o.opciones ?? {}).filter(([, v]) => v !== undefined))} as OpcionesTrozos;
-	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('trocear', `некорректные опции (min ${op.min_s}, max ${op.max_s}, количество ${op.cantidad})`, 'используйте --min < --max и --cantidad ≥ 1', 2);
+	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('нарезать', `некорректные опции (min ${op.min_s}, max ${op.max_s}, количество ${op.cantidad})`, 'используйте --min < --max и --cantidad ≥ 1', 2);
 	const trozos = proponerTrozos(palabras, op);
 	const rutaJson = join(dir, 'chunks.json');
 	const rutaMd = join(dir, 'chunks.md');
@@ -139,7 +139,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {min: {type: 'string'}, max: {type: 'string'}, cantidad: {type: 'string'}, cortar: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('trocear', 'не указан slug', `используйте ${USO}`, 2);
+	if (!slug) throw fallo('нарезать', 'не указан slug', `используйте ${USO}`, 2);
 	const num = (x: string | undefined): number | undefined => (x === undefined ? undefined : Number(x));
 	const r = await trocear({slug, cortar: values.cortar, opciones: {min_s: num(values.min), max_s: num(values.max), cantidad: num(values.cantidad)} as Partial<OpcionesTrozos>});
 	for (const t of r.trozos) console.log(`${t.n}. ${t.desde.toFixed(1)}–${t.hasta.toFixed(1)} s (${t.duracion.toFixed(0)} s): «${t.primera_frase.slice(0, 70)}» · ${t.motivo}`);

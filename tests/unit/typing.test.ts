@@ -134,7 +134,7 @@ describe('tecleo de los prompts', () => {
 		const p = tarjetaPrompt('Hazme un plan de contenido', 1, 6);
 		const sin = tecleoDeTarjetas([p], {archivo: null, estilo: ESTILO_T, vozLufs: -16, nivelRelDb: -14});
 		expect(sin.tecleos.size).toBe(0);
-		expect(sin.avisos[0]).toMatch(/tecleo/);
+		expect(sin.avisos[0]).toMatch(/звук печати/);
 		const enCorte = tecleoDeTarjetas([{...p, entrada: 'corte'}], {archivo: archivo(), estilo: ESTILO_T, vozLufs: -16, nivelRelDb: -14});
 		expect(enCorte.tecleos.size).toBe(0);
 	});
@@ -143,7 +143,7 @@ describe('tecleo de los prompts', () => {
 		const p = tarjetaPrompt('x'.repeat(150), 0, 20);
 		const r = tecleoDeTarjetas([p], {archivo: archivo({duracion_s: 2}), estilo: ESTILO_T, vozLufs: -16, nivelRelDb: -14});
 		expect(r.tecleos.get('t1')!.duracion_frames).toBe(60);
-		expect(r.avisos[0]).toMatch(/pártelo/);
+		expect(r.avisos[0]).toMatch(/разделите/);
 	});
 
 	it('pick.ts no re-elige el SFX de una tarjeta con tecleo', () => {

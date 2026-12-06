@@ -104,19 +104,19 @@ export function planearZooms(e: {palabras: readonly Palabra[]; duracion: number;
 		const razones: string[] = [];
 		if (n === 0) {
 			puntaje += 1;
-			razones.push('gancho');
+			razones.push('хук');
 		}
 		if (texto.some((t) => /\d/.test(t))) {
 			puntaje += 0.6;
-			razones.push('cifra');
+			razones.push('число');
 		}
 		if (/[!?]["'”’»)]*$/u.test(texto.at(-1) ?? '')) {
 			puntaje += 0.5;
-			razones.push('cierra con ! o ?');
+			razones.push('заканчивается на ! или ?');
 		}
 		// Frases cortas y contundentes pesan un poco más que las largas.
 		puntaje += Math.max(0, 0.3 - 0.03 * texto.length);
-		cands.push({desde: r3(desde), hasta, puntaje, motivo: razones.length ? razones.join(', ') : 'inicio de frase'});
+		cands.push({desde: r3(desde), hasta, puntaje, motivo: razones.length ? razones.join(', ') : 'начало фразы'});
 	});
 
 	const elegidos: Cand[] = [];
@@ -162,7 +162,7 @@ export function configZooms(e: {
 		return {config: {...base, por_min: e.motor.por_min, fuente: `profile.json → motor.zooms${e.motor.decision ? ` (${e.motor.decision})` : ''}`}, motivo: ''};
 	}
 	if (typeof e.medido.valor === 'number' && e.medido.valor > 0) {
-		return {config: {...base, por_min: e.medido.valor, fuente: `medido en tus reels: ${e.medido.valor}/min (n=${e.medido.n}, ${e.medido.fuente})`}, motivo: ''};
+		return {config: {...base, por_min: e.medido.valor, fuente: `измерено в ваших рилсах: ${e.medido.valor}/мин (n=${e.medido.n}, ${e.medido.fuente})`}, motivo: ''};
 	}
-	return {config: null, motivo: typeof e.medido.valor === 'number' ? `en tus reels no hay zooms (${e.medido.valor}/min, n=${e.medido.n})` : 'el estilo no mide zooms y ni el perfil ni las notas los piden'};
+	return {config: null, motivo: typeof e.medido.valor === 'number' ? `в ваших рилсах нет зумов (${e.medido.valor}/мин, n=${e.medido.n})` : 'стиль не измеряет зумы, а ни профиль, ни заметки их не просят'};
 }

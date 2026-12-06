@@ -928,7 +928,7 @@ export async function procesarVideo(origen: string, destino: string, s: Sondeo):
 	if (r.video.rFrameRate !== '30/1' || r.video.vfr) problemas.push(`va a ${r.video.rFrameRate} (promedio ${r.video.avgFrameRate})`);
 	if (r.video.rotacion !== 0) problemas.push(`quedó con rotación ${r.video.rotacion}°`);
 	if (s.audio && (!r.audio || r.audio.codec !== 'aac' || r.audio.sampleRate !== INSERTS.audio.muestreo)) problemas.push('perdió el audio o no quedó en AAC 48 kHz');
-	if (problemas.length) throw fallo(`verificar ${basename(destino)}`, problemas.join('; '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, r);
+	if (problemas.length) throw fallo(`проверить ${basename(destino)}`, problemas.join('; '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, r);
 	const cuadros = r.video.cuadros ?? Math.round((r.video.duracion ?? r.duracion) * INSERTS.video.fps);
 	const avisos: string[] = [];
 	const prim = s.video.colorPrimaries;
@@ -963,7 +963,7 @@ export function procesarImagen(origen: string, destino: string): ResultadoImagen
 	const mosaico = formato === 'heif' ? mosaicoPrincipal(origen) : null;
 	const {rotacion, espejo} = (formato === 'heif' ? orientacionHeif(buf) : null) ?? orientacionDeImagen(origen, mosaico);
 	const pam = decodificarImagen(origen, mosaico);
-	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`reducir ${basename(origen)}`, `получилось ${pam.ancho}×${pam.alto}`, 'напишите мне', 1);
+	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`уменьшить ${basename(origen)}`, `получилось ${pam.ancho}×${pam.alto}`, 'напишите мне', 1);
 	if (mosaico) {
 		// Una rejilla mal armada sale del tamaño de un mosaico (512×512): se compara contra el tamaño del grupo, ya girado
 		// según irot (ffmpeg aplica el giro al decodificar).

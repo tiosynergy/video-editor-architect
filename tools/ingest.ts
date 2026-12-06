@@ -114,7 +114,7 @@ async function verificarWav(ruta: string, sondeo: Sondeo): Promise<number> {
 		problemas.push(`dura ${Number.isFinite(duracion) ? duracion.toFixed(3) : '?'} s y el audio original ${esperada.toFixed(3)} s`);
 	}
 	if (problemas.length > 0) {
-		throw fallo(`verificar ${NOMBRE_WAV}`, problemas.join(', '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, {ruta, crudo});
+		throw fallo(`проверить ${NOMBRE_WAV}`, problemas.join(', '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, {ruta, crudo});
 	}
 	return duracion;
 }

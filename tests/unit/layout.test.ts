@@ -120,19 +120,19 @@ describe('zonas', () => {
 		expect(b.boca).toBeCloseTo(1124.8, 1);
 		expect(b.y0_boca).toBeCloseTo(1136.8, 1);
 		expect(b.boca_estimada).toBe(true);
-		expect(b.origen_boca).toMatch(/estimada/);
+		expect(b.origen_boca).toMatch(/оценка/);
 	});
 
 	it('sin face.json o sin cara en la ventana: banda baja de la zona UI (de la mitad del cuadro a la franja) y lo dice', () => {
 		const sin = bandaLibre(ctxCon(null), 0, 1);
-		expect(sin.origen).toMatch(/sin face\.json/);
+		expect(sin.origen).toMatch(/нет face\.json/);
 		expect(sin.y0).toBe(960);
 		expect(sin.y0_boca).toBe(960);
 		const cara = caraSintetica({barbilla: 1240, coronilla: 450, tramos: [{desde: 0, hasta: 4, sinCara: true}]});
 		const b = bandaLibre(ctxCon(cara), 1, 2);
 		expect(b.barbilla).toBeNull();
 		expect(b.y0).toBe(960);
-		expect(b.origen).toMatch(/banda baja/);
+		expect(b.origen).toMatch(/нижняя полоса/);
 	});
 });
 
@@ -213,7 +213,7 @@ describe('colocar stickers', () => {
 		expect(r.visible!.y0).toBeGreaterThanOrEqual(1112 - 0.1);
 		expect(r.visible!.y0).toBeLessThan(1300); // toca la barba: como tus tomas de cerca
 		expect(r.visible!.y1).toBeLessThanOrEqual(cerca.franja.y0 + 0.1);
-		expect(r.avisos.join(' ')).toMatch(/encima de tu barba/);
+		expect(r.avisos.join(' ')).toMatch(/поверх бороды/);
 		expect(Math.abs((r.visible!.x0 + r.visible!.x1) / 2 - 540)).toBeLessThanOrEqual(5);
 		// Ida y vuelta: la caja de la EDL da la misma caja visible (geometría de Sticker.tsx).
 		const {caja} = cajaVisibleSticker({caja: r.caja!, entrada: 'pop', mascota: null}, MASCOTA, cerca.estiloSticker);
@@ -235,8 +235,8 @@ describe('colocar stickers', () => {
 		expect(r.escala).toBeLessThan(1);
 		expect(r.visible!.x1 - r.visible!.x0).toBeGreaterThanOrEqual(estilo.sticker.ancho_p10.valor - 0.2);
 		expect(r.visible!.y0).toBeGreaterThanOrEqual(1202 - 0.1);
-		expect(r.avisos.join(' ')).toMatch(/achicado/);
-		expect(r.avisos.join(' ')).toMatch(/para no taparte la boca/);
+		expect(r.avisos.join(' ')).toMatch(/уменьшен/);
+		expect(r.avisos.join(' ')).toMatch(/чтобы не закрыть рот/);
 		// Un letrero (bajito) en la misma ventana no se achica: solo baja.
 		const l = colocarSticker({id: 'k2', t0: 2, t1: 3, png: LETRERO}, ctxCon(caraSintetica({barbilla: 1300, boca: 1190, coronilla: 450})));
 		expect(l.escala).toBe(1);
@@ -255,11 +255,11 @@ describe('colocar stickers', () => {
 		expect(r.visible!.y0).toBeGreaterThanOrEqual(1241 - 0.1);
 		expect(r.visible!.y1).toBeLessThanOrEqual(ctx.franja.y0 + 0.1);
 		expect(r.visible!.x1 - r.visible!.x0).toBeGreaterThanOrEqual(piso.valor);
-		expect(r.avisos.join(' ')).toMatch(/achicado/);
+		expect(r.avisos.join(' ')).toMatch(/уменьшен/);
 		// Con la boca más baja (~100 px libres) ni al piso cabe: se quita y dice cuál piso usó.
 		const no = colocarSticker({id: 'k1', t0: 2, t1: 3, png: TILE, anchoMinimo: piso}, ctxCon(caraSintetica({barbilla: 1420, boca: 1340, coronilla: 450})));
 		expect(no.caja).toBeNull();
-		expect(no.avisos.join(' ')).toMatch(/piso de logos/);
+		expect(no.avisos.join(' ')).toMatch(/нижний предел логотипов/);
 		// Con el p10 entre reels medido (style.json: 202), ese es el piso; nunca más que el p10 normal.
 		const medido = {...estilo, sticker: {...estilo.sticker, ancho_p10: {...estilo.sticker.ancho_p10, valor: 277, p10: 202}}};
 		expect(anchoMinimoLogo(medido).valor).toBe(202);
@@ -270,8 +270,8 @@ describe('colocar stickers', () => {
 	it('si ni a su p10 cabe entre tu boca y la franja, se quita y lo explica', () => {
 		const r = colocarSticker({id: 'k2', t0: 2, t1: 3, png: MASCOTA}, ctxCon(caraSintetica({barbilla: 1330, boca: 1240, coronilla: 450})));
 		expect(r.caja).toBeNull();
-		expect(r.avisos.join(' ')).toMatch(/no cabe debajo de tu boca/);
-		expect(r.avisos.join(' ')).toMatch(/se quita/);
+		expect(r.avisos.join(' ')).toMatch(/не помещается под ртом/);
+		expect(r.avisos.join(' ')).toMatch(/убирается/);
 	});
 
 	it('la variación horizontal es determinista con la semilla', () => {
@@ -288,7 +288,7 @@ describe('colocar tarjetas y listas', () => {
 		const ctx = ctxCon(caraSintetica({barbilla: 1240, boca: 1100, coronilla: 450}));
 		const r = colocarTarjeta({t0: 2, t1: 3, texto: 'Opus 5.5'}, ctx);
 		expect(r.caja).toEqual({x: 540, y: 1274});
-		expect(r.avisos.join(' ')).toMatch(/encima de tu barba/);
+		expect(r.avisos.join(' ')).toMatch(/поверх бороды/);
 		const [visible] = cajasVisiblesTarjetas([{id: 't1', desde: 2, hasta: 3, texto: 'Opus 5.5', caja: r.caja!, grupo: null, variante: 'normal', entrada: 'corte', tapaCabeza: false, sfx: null}], ctx.estiloTarjeta);
 		expect(visible.caja.y0).toBeGreaterThanOrEqual(1112 - 0.1);
 		expect(visible.caja.y1).toBeLessThanOrEqual(ctx.franja.y0 + 0.1);
@@ -306,7 +306,7 @@ describe('colocar tarjetas y listas', () => {
 		const conRango: EstiloDirector = {...estilo, tarjeta: {...estilo.tarjeta, y_rango: {p10: {valor: 1250, n: 9, fuente: 'prueba'}, p90: {valor: 1300, n: 9, fuente: 'prueba'}}}};
 		const r = colocarTarjeta({t0: 2, t1: 3, texto: 'Opus 5.5'}, crearContexto({cara, estilo: conRango, semilla: 'prueba'}));
 		expect(r.caja!.y).toBeCloseTo(1240 + 117 / 2, 0);
-		expect(r.avisos.join(' ')).toMatch(/para quedar debajo de tu barbilla/);
+		expect(r.avisos.join(' ')).toMatch(/чтобы встать под подбородок/);
 		// Sin rango (la y sola), no se mueve: va encima de la barba.
 		const q = colocarTarjeta({t0: 2, t1: 3, texto: 'Opus 5.5'}, ctxCon(cara));
 		expect(q.caja!.y).toBe(1274);
@@ -315,14 +315,14 @@ describe('colocar tarjetas y listas', () => {
 	it.runIf(HAY_FUENTES)('si la boca la empuja, baja; si no cabe entre tu boca y la franja, se achica hasta la escala mínima; si no, se quita', () => {
 		const baja = colocarTarjeta({t0: 2, t1: 3, texto: 'Folders'}, ctxCon(caraSintetica({barbilla: 1350, boca: 1250, coronilla: 450})));
 		expect(baja.caja!.y).toBeCloseTo(1262 + 117 / 2, 0);
-		expect(baja.avisos.join(' ')).toMatch(/para no taparte la boca/);
+		expect(baja.avisos.join(' ')).toMatch(/чтобы не закрыть рот/);
 		const apretada = colocarTarjeta({t0: 2, t1: 3, texto: 'Folders'}, ctxCon(caraSintetica({barbilla: 1420, boca: 1350, coronilla: 450})));
 		expect(apretada.caja!.escala).toBeLessThan(1);
 		expect(apretada.caja!.escala).toBeGreaterThanOrEqual(0.58);
 		expect(apretada.alto).toBeLessThanOrEqual(apretada.banda.alto_boca + 0.01);
 		const imposible = colocarTarjeta({t0: 2, t1: 3, texto: 'Folders'}, ctxCon(caraSintetica({barbilla: 1470, boca: 1400, coronilla: 450})));
 		expect(imposible.caja).toBeNull();
-		expect(imposible.avisos.join(' ')).toMatch(/se quita/);
+		expect(imposible.avisos.join(' ')).toMatch(/убирается/);
 	});
 
 	it('filasArbol: 1 arriba y luego de 2 en 2 (tus listas mixtas [1,2], [1,2,1], [1,2,2])', () => {
@@ -377,7 +377,7 @@ describe('colocar tarjetas y listas', () => {
 		expect(fila.cajas[0].x).toBeLessThan(fila.cajas[1].x);
 		const nada = colocarLista({t0: 2, t1: 4, textos}, ctxCon(caraSintetica({barbilla: 1450, boca: 1380, coronilla: 450})));
 		expect(nada.modo).toBe('secuencial');
-		expect(nada.avisos.join(' ')).toMatch(/sola/);
+		expect(nada.avisos.join(' ')).toMatch(/отдельно/);
 	});
 });
 
@@ -415,7 +415,7 @@ describe('colocar el titular', () => {
 		expect(r.visible.y1).toBeLessThanOrEqual(350 - 12 + 0.1);
 		const no = colocarTitular({texto, t0: 0, t1: 10}, ctxCon(caraSintetica({barbilla: 1240, coronilla: 110})));
 		expect(no.cabe).toBe(false);
-		expect(no.avisos.join(' ')).toMatch(/no cabe/);
+		expect(no.avisos.join(' ')).toMatch(/не помещается/);
 	});
 });
 
@@ -428,7 +428,7 @@ describe('colocar inserts', () => {
 		expect(r.anchoLegible).toBeLessThan(0.7);
 		expect(r.caja!.y - r.caja!.h / 2).toBeGreaterThanOrEqual(titular.y1 + 20 - 0.1);
 		expect(r.caja!.y + r.caja!.h / 2).toBeLessThanOrEqual(ctx.franja.y0 + 0.1);
-		expect(r.avisos.join(' ')).toMatch(/tapa la cabeza/);
+		expect(r.avisos.join(' ')).toMatch(/закрывает голову/);
 		expect(anchoLegibleDebajo(ctx, 2, 4, 9 / 16).ancho).toBeLessThan(756);
 	});
 

@@ -266,7 +266,7 @@ function escanear(v: Video, anchoA: number, altoA: number, alCuadro: (n: number,
 		);
 		ff.on('close', (codigo) => {
 			if (fallado) return rechazar(fallado);
-			if (codigo !== 0) return rechazar(fallo(`escanear ${basename(v.ruta)}`, `ffmpeg завершился с ошибкой (${err.trim().split('\n').pop() ?? codigo})`, 'посмотрите projects/_logs/failures.log и напишите мне', 1, {args, err}));
+			if (codigo !== 0) return rechazar(fallo(`просканировать ${basename(v.ruta)}`, `ffmpeg завершился с ошибкой (${err.trim().split('\n').pop() ?? codigo})`, 'посмотрите projects/_logs/failures.log и напишите мне', 1, {args, err}));
 			resolver(n);
 		});
 	});

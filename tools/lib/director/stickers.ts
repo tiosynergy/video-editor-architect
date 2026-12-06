@@ -82,14 +82,14 @@ export function leerCatalogosStickers(raiz = RAIZ): {mascotas: EntradaMascota[];
 	const leer = (rel: string): unknown[] => {
 		const ruta = join(raiz, rel);
 		if (!existsSync(ruta)) {
-			avisos.push(`no existe ${rel}: sin esos stickers`);
+			avisos.push(`нет ${rel}: без этих стикеров`);
 			return [];
 		}
 		try {
 			const datos = JSON.parse(readFileSync(ruta, 'utf8'));
 			return Array.isArray(datos) ? datos : [];
 		} catch {
-			avisos.push(`${rel} no es JSON válido: sin esos stickers`);
+			avisos.push(`${rel} — невалидный JSON: без этих стикеров`);
 			return [];
 		}
 	};
@@ -264,7 +264,7 @@ export function opcionesSticker(
 			pose: c.pose,
 			ojos: c.ojos,
 			coincidencias: n,
-			nota: c.fuente === 'emoji' ? `emoji animado ${c.emoji ?? ''} ${c.id.replace(/^emoji-/, '')}`.replace(/\s+/g, ' ') : c.fuente === 'mascota' ? `tu mascota ${c.id.replace(/^chatgpt-/, '')}` : c.fuente === 'propio' ? `tu sticker ${c.id}` : `${c.pose ? `mascota ${c.pose}${c.ojos ? `, ojos ${c.ojos}` : ''}` : 'sin mascota'}${c.prop ? `, ${c.prop}` : ''}${c.texto ? `, letrero "${c.texto}"` : ''}`,
+			nota: c.fuente === 'emoji' ? `анимированный эмодзи ${c.emoji ?? ''} ${c.id.replace(/^emoji-/, '')}`.replace(/\s+/g, ' ') : c.fuente === 'mascota' ? `ваш маскот ${c.id.replace(/^chatgpt-/, '')}` : c.fuente === 'propio' ? `ваш стикер ${c.id}` : `${c.pose ? `маскот ${c.pose}${c.ojos ? `, глаза ${c.ojos}` : ''}` : 'без маскота'}${c.prop ? `, ${c.prop}` : ''}${c.texto ? `, табличка "${c.texto}"` : ''}`,
 		}));
 }
 

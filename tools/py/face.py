@@ -94,15 +94,15 @@ def leer_opciones(argv: list[str]) -> dict:
 			print('Uso: ffmpeg … -f rawvideo -pix_fmt rgba - | face.py --ancho N --alto N --fps F [--t0 S] [--silueta]')
 			sys.exit(0)
 		else:
-			salir_con_fallo('leer los argumentos', f'no conozco la opción {x}', 'usa --ayuda para ver las opciones', 2)
+			salir_con_fallo('прочитать аргументы', f'no conozco la opción {x}', 'usa --ayuda para ver las opciones', 2)
 	if o['diagnostico']:
 		return o
 	if o['ancho'] <= 0 or o['alto'] <= 0:
-		salir_con_fallo('leer los argumentos', 'faltan --ancho y --alto (en píxeles, mayores que 0)', 'pásalos igual que en el -vf de ffmpeg', 2)
+		salir_con_fallo('прочитать аргументы', 'faltan --ancho y --alto (en píxeles, mayores que 0)', 'pásalos igual que en el -vf de ffmpeg', 2)
 	if not o['fps'] > 0:
-		salir_con_fallo('leer los argumentos', 'falta --fps (mayor que 0)', 'pasa los fps con los que ffmpeg entrega los cuadros', 2)
+		salir_con_fallo('прочитать аргументы', 'falta --fps (mayor que 0)', 'pasa los fps con los que ffmpeg entrega los cuadros', 2)
 	if o['puntos'] not in (65, 76):
-		salir_con_fallo('leer los argumentos', f"--puntos debe ser 65 o 76 (llegó {o['puntos']})", 'usa --puntos 76', 2)
+		salir_con_fallo('прочитать аргументы', f"--puntos debe ser 65 o 76 (llegó {o['puntos']})", 'usa --puntos 76', 2)
 	return o
 
 

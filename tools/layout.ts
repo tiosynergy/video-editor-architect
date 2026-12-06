@@ -447,7 +447,7 @@ export function franjaDeEdicion(subtitulos: Edicion['subtitulos'], estilos: Edic
 	return {
 		y0: r1(Math.min(...ys) - medio - margen),
 		y1: r1(Math.max(...ys) + medio + margen),
-		fuente: 'subtítulos de la edición (caja.y / estilos.subtitulos)',
+		fuente: 'субтитры монтажа (caja.y / estilos.subtitulos)',
 		detalle: `centro ${r1(Math.min(...ys))}–${r1(Math.max(...ys))} ± (${r1(cap)}/2 + ${est.borde_px}) + ${margen} px`,
 	};
 }
@@ -501,12 +501,12 @@ export function bandaLibre(ctx: ContextoLayout, t0: number, t1: number): Banda {
 		const y0 = Math.max(ctx.zonaUi.arriba, BANDA_BAJA_SIN_CARA);
 		return {y0, y1, alto: r1(y1 - y0), barbilla: null, t_barbilla: null, origen, y0_boca: y0, alto_boca: r1(y1 - y0), boca: null, t_boca: null, boca_estimada: false, origen_boca: origen};
 	};
-	if (!ctx.cara) return sinCara('sin face.json (no sé dónde va tu cabeza): banda baja de la zona UI');
+	if (!ctx.cara) return sinCara('нет face.json (не знаю, где ваша голова): нижняя полоса зоны интерфейса');
 	// Un cuadro de más a cada lado: el director redondea desde/hasta al milisegundo y eso puede meter un cuadro más
 	// en la ventana que revisa validate.ts (R1). Así el layout nunca queda menos conservador que la validación.
 	const peor = peorBarbilla(ctx.cara, t0 - 1 / FPS, t1 + 1 / FPS, ctx.zooms);
 	const boca = peorBoca(ctx.cara, t0 - 1 / FPS, t1 + 1 / FPS, ctx.zooms);
-	if (!peor || !boca) return sinCara('sin cara en la ventana: banda baja de la zona UI');
+	if (!peor || !boca) return sinCara('в этом окне нет лица: нижняя полоса зоны интерфейса');
 	const y0 = r1(Math.max(ctx.zonaUi.arriba, peor.y + margen));
 	const y0Boca = r1(Math.min(y0, Math.max(ctx.zonaUi.arriba, boca.y + margenBoca)));
 	return {
@@ -515,13 +515,13 @@ export function bandaLibre(ctx: ContextoLayout, t0: number, t1: number): Banda {
 		alto: r1(y1 - y0),
 		barbilla: peor.y,
 		t_barbilla: peor.t,
-		origen: `barbilla máx ${peor.y} (t=${peor.t} s) + ${margen}`,
+		origen: `подбородок макс. ${peor.y} (t=${peor.t} с) + ${margen}`,
 		y0_boca: y0Boca,
 		alto_boca: r1(y1 - y0Boca),
 		boca: boca.y,
 		t_boca: boca.t,
 		boca_estimada: boca.estimada,
-		origen_boca: `boca máx ${boca.y}${boca.estimada ? ' (estimada: barbilla − 0.18 × alto de la cara)' : ''} (t=${boca.t} s) + ${margenBoca}`,
+		origen_boca: `рот макс. ${boca.y}${boca.estimada ? ' (оценка: подбородок − 0.18 × высота лица)' : ''} (t=${boca.t} с) + ${margenBoca}`,
 	};
 }
 
@@ -548,10 +548,10 @@ export function ubicarBloque(alto: number, altoPrimero: number, yMed: number, yM
 function avisosUbicacion(que: string, yc: number, yMed: number, u: {tope: number; sobreBarba: boolean}, banda: Banda): string[] {
 	const avisos: string[] = [];
 	if (Math.abs(yc - yMed) > 0.5) {
-		const porque = yc < yMed ? 'más arriba, para no tocar la franja de subtítulos' : u.tope <= banda.y0_boca + 0.5 ? 'más abajo, para no taparte la boca' : 'más abajo, para quedar debajo de tu barbilla';
-		avisos.push(`${que} va en y=${r1(yc)} y no en la medida ${r1(yMed)} (${porque})`);
+		const porque = yc < yMed ? 'выше, чтобы не задеть полосу субтитров' : u.tope <= banda.y0_boca + 0.5 ? 'ниже, чтобы не закрыть рот' : 'ниже, чтобы встать под подбородок';
+		avisos.push(`${que}: y=${r1(yc)}, а не измеренное ${r1(yMed)} (${porque})`);
 	}
-	if (u.sobreBarba && banda.boca !== null) avisos.push(`${que} va encima de tu barba, como en tus tomas de cerca: su borde de arriba queda ${r1(u.tope - banda.boca)} px debajo de tu boca`);
+	if (u.sobreBarba && banda.boca !== null) avisos.push(`${que}: поверх бороды, как в ваших крупных планах; верхний край на ${r1(u.tope - banda.boca)} px ниже рта`);
 	return avisos;
 }
 
@@ -601,8 +601,8 @@ export const ANCHO_MIN_LOGO_SUPUESTO = 180;
  */
 export function anchoMinimoLogo(estilo: EstiloDirector): {valor: number; nota: string} {
 	const m = estilo.sticker.ancho_p10;
-	if (typeof m.p10 === 'number' && m.p10 > 0) return {valor: Math.min(m.p10, m.valor), nota: `piso de logos: p10 entre reels de tu ancho p10, n = ${m.n}`};
-	return {valor: Math.min(ANCHO_MIN_LOGO_SUPUESTO, m.valor), nota: 'piso de logos: supuesto, sin p10 entre reels'};
+	if (typeof m.p10 === 'number' && m.p10 > 0) return {valor: Math.min(m.p10, m.valor), nota: `нижний предел логотипов: p10 по рилсам от вашей ширины p10, n = ${m.n}`};
+	return {valor: Math.min(ANCHO_MIN_LOGO_SUPUESTO, m.valor), nota: 'нижний предел логотипов: допущение, нет p10 по рилсам'};
 }
 
 export type ResultadoSticker = {
@@ -635,16 +635,16 @@ export function colocarSticker(p: PedidoSticker, ctx: ContextoLayout): Resultado
 	if (w * aspecto * m > banda.alto_boca) w = banda.alto_boca / (aspecto * m);
 	if (w < minimo - 1e-6) {
 		avisos.push(
-			`no cabe debajo de tu boca: la zona libre mide ${banda.alto_boca} px (${banda.origen_boca}; tope de la franja ${ctx.franja.y0}) y a su ancho mínimo (${queMinimo} ${r1(minimo)} px) mide ${r1(minimo * aspecto * m)} px de alto → se quita`,
+			`не помещается под ртом: свободная зона ${banda.alto_boca} px (${banda.origen_boca}; верх полосы ${ctx.franja.y0}), а при минимальной ширине (${queMinimo} ${r1(minimo)} px) высота ${r1(minimo * aspecto * m)} px → убирается`,
 		);
 		return {caja: null, escala: 0, visible: null, banda, avisos};
 	}
-	if (w < deseado - 0.5) avisos.push(`achicado a ${r1(w)} px de ancho visible (deseado ${r1(deseado)}) para caber entre tu boca y la franja (${banda.alto_boca} px)`);
+	if (w < deseado - 0.5) avisos.push(`уменьшен до ${r1(w)} px видимой ширины (хотелось ${r1(deseado)}), чтобы поместиться между ртом и полосой (${banda.alto_boca} px)`);
 	const h = w * aspecto;
 	const yMed = ctx.estilo.sticker.centro_y.valor;
 	const u = ubicarBloque(h * m, h * m, yMed, ctx.estilo.sticker.centro_y.p90 ?? yMed, banda)!;
 	const yc = u.tope + (h * m) / 2;
-	avisos.push(...avisosUbicacion('el sticker', yc, yMed, u, banda));
+	avisos.push(...avisosUbicacion('стикер', yc, yMed, u, banda));
 	let xc = BASE_W / 2 + (azarDe(`${ctx.semilla}:${p.id ?? p.t0}`) * 2 - 1) * DESVIO_X_STICKER;
 	xc = limitar(xc, ctx.zonaUi.izquierda + (w * m) / 2, ctx.zonaUi.derecha - (w * m) / 2);
 	// De la caja visible a la caja del PNG (centro del PNG y su ancho completo).
@@ -697,14 +697,14 @@ export function colocarTarjeta(p: PedidoTarjeta, ctx: ContextoLayout): Resultado
 	while (m.alto > banda.alto_boca + 1e-6 || m.ancho > anchoUi + 1e-6) {
 		s = Math.round((s - 0.02) * 100) / 100;
 		if (s < sMin - 1e-9) {
-			avisos.push(`"${p.texto}" no cabe debajo de tu boca: la zona libre mide ${banda.alto_boca} px (${banda.origen_boca}) y la tarjeta a escala ${sMin} mide ${r1(medirTarjeta(p.texto, e, sMin * variante).alto)} px → se quita`);
+			avisos.push(`"${p.texto}" не помещается под ртом: свободная зона ${banda.alto_boca} px (${banda.origen_boca}), а карточка в масштабе ${sMin} высотой ${r1(medirTarjeta(p.texto, e, sMin * variante).alto)} px → убирается`);
 			return {caja: null, ancho: 0, alto: 0, renglones: 0, escala: 0, banda, avisos};
 		}
 		m = medirTarjeta(p.texto, e, s * variante);
 	}
 	if (s < (p.escala ?? 1)) {
 		const porAncho = medirTarjeta(p.texto, e, (p.escala ?? 1) * variante).ancho > anchoUi + 1e-6;
-		avisos.push(`"${p.texto}" achicada a escala ${s} ${porAncho ? `para caber a lo ancho en la zona UI (${r1(anchoUi)} px)` : `para caber entre tu boca y la franja (${banda.alto_boca} px)`}`);
+		avisos.push(`"${p.texto}" уменьшена до масштаба ${s}, ${porAncho ? `чтобы поместиться по ширине в зону интерфейса (${r1(anchoUi)} px)` : `чтобы поместиться между ртом и полосой (${banda.alto_boca} px)`}`);
 	}
 	const yMed = ctx.estilo.tarjeta.y.valor;
 	const u = ubicarBloque(m.alto, m.alto, yMed, ctx.estilo.tarjeta.y_rango.p90.valor, banda)!;
@@ -765,9 +765,9 @@ export function colocarLista(p: PedidoLista, ctx: ContextoLayout): ResultadoList
 			const total = renglones.reduce((a, r) => a + r.alto, 0) + sep * (renglones.length - 1);
 			const u = total <= banda.alto_boca + 1e-6 ? ubicarBloque(total, renglones[0].alto, yMed, yMax, banda) : null;
 			if (!u) continue;
-			if (d.modo !== 'columna') avisos.push(`la lista no cabe apilada entre tu boca y la franja (${banda.alto_boca} px): va ${d.modo === 'arbol' ? 'en árbol (1 arriba y las demás lado a lado, como tus listas mixtas)' : 'en fila, lado a lado'}, a escala ${s}`);
-			else if (s < sLista) avisos.push(`la lista se achica a escala ${s} (la medida es ${sLista}) para caber entre tu boca y la franja (${banda.alto_boca} px)`);
-			avisos.push(...avisosUbicacion('la lista', u.tope + renglones[0].alto / 2, yMed, u, banda));
+			if (d.modo !== 'columna') avisos.push(`список не помещается столбиком между ртом и полосой (${banda.alto_boca} px): идёт ${d.modo === 'arbol' ? 'деревом (1 сверху, остальные рядом, как ваши смешанные списки)' : 'в ряд'}, масштаб ${s}`);
+			else if (s < sLista) avisos.push(`список уменьшен до масштаба ${s} (измеренный ${sLista}), чтобы поместиться между ртом и полосой (${banda.alto_boca} px)`);
+			avisos.push(...avisosUbicacion('список', u.tope + renglones[0].alto / 2, yMed, u, banda));
 			const cajas: ResultadoLista['cajas'] = new Array(n);
 			let tope = u.tope;
 			d.filas.forEach((f, i) => {
@@ -782,7 +782,7 @@ export function colocarLista(p: PedidoLista, ctx: ContextoLayout): ResultadoList
 			return {modo: d.modo, cajas, escala: s, banda, avisos};
 		}
 	}
-	avisos.push(`la lista no cabe junta entre tu boca y la franja (${banda.alto_boca} px) ni en columna, ni en árbol, ni en fila: cada tarjeta va sola, una tras otra`);
+	avisos.push(`список целиком не помещается между ртом и полосой (${banda.alto_boca} px) ни столбиком, ни деревом, ни в ряд: каждая карточка идёт отдельно, одна за другой`);
 	return {modo: 'secuencial', cajas: [], escala: 1, banda, avisos};
 }
 
@@ -810,7 +810,7 @@ export function colocarTitular(p: PedidoTitular, ctx: ContextoLayout): Resultado
 		const g = con(y, k);
 		return {caja: {x: BASE_W / 2, y: r1(y), ...(k !== 1 ? {escala: k} : {})}, visible: redondearCaja(g.caja), lineas: g.lineas, cabe, tapaCabeza: true, cabeza, avisos};
 	};
-	if (!ctx.cara) avisos.push('sin face.json: el titular va en su lugar medido sin revisar la cabeza');
+	if (!ctx.cara) avisos.push('нет face.json: заголовок на измеренном месте без проверки головы');
 	let g = con(yMed, 1);
 	if (!choca(g.caja)) return salida(yMed, 1, true);
 	// Subirlo hasta que su borde de abajo quede arriba de la coronilla (con aire), sin pasar el tope de la zona UI.
@@ -818,7 +818,7 @@ export function colocarTitular(p: PedidoTitular, ctx: ContextoLayout): Resultado
 	const ySubido = yMed - (g.caja.y1 - limite);
 	g = con(ySubido, 1);
 	if (g.caja.y0 >= tope - 1e-6) {
-		avisos.push(`tu frente llega a y=${r1((cabeza as CajaVisible).y0)}: subí el titular ${r1(yMed - ySubido)} px (y=${r1(ySubido)})`);
+		avisos.push(`ваш лоб доходит до y=${r1((cabeza as CajaVisible).y0)}: поднял заголовок на ${r1(yMed - ySubido)} px (y=${r1(ySubido)})`);
 		return salida(ySubido, 1, true);
 	}
 	// Achicarlo pegado al tope de la zona UI.
@@ -827,7 +827,7 @@ export function colocarTitular(p: PedidoTitular, ctx: ContextoLayout): Resultado
 		const y = yMed + (tope - prueba.caja.y0);
 		const c = con(y, k);
 		if (!choca(c.caja)) {
-			avisos.push(`tu frente llega a y=${r1((cabeza as CajaVisible).y0)}: el titular sube al tope de la zona UI (${tope}) y se achica a escala ${k}`);
+			avisos.push(`ваш лоб доходит до y=${r1((cabeza as CajaVisible).y0)}: заголовок поднят к верху зоны интерфейса (${tope}) и уменьшен до масштаба ${k}`);
 			return salida(y, k, true);
 		}
 	}
@@ -835,7 +835,7 @@ export function colocarTitular(p: PedidoTitular, ctx: ContextoLayout): Resultado
 	const prueba = con(yMed, k);
 	const y = yMed + (tope - prueba.caja.y0);
 	const c = con(y, k);
-	avisos.push(`el titular no cabe arriba de tu cabeza ni a escala ${k} (frente en y=${r1((cabeza as CajaVisible).y0)}, tope de la zona UI ${tope}; se enciman ${r1(encimeVertical(c.caja, cabeza as CajaVisible))} px): acórtalo a un renglón`);
+	avisos.push(`заголовок не помещается над головой даже в масштабе ${k} (лоб на y=${r1((cabeza as CajaVisible).y0)}, верх зоны интерфейса ${tope}; перекрытие ${r1(encimeVertical(c.caja, cabeza as CajaVisible))} px): сократите до одной строки`);
 	return salida(y, k, false);
 }
 
@@ -864,7 +864,7 @@ export function colocarInsert(p: PedidoInsert, ctx: ContextoLayout): ResultadoIn
 		// Meme de reacción (src/style/memes.ts): tapa tu cara a propósito, como en tus reels; ancho ≤ 810 (zona cian).
 		const techo = Math.max(ctx.zonaUi.arriba, ...(p.evitar ?? []).map((c) => c.y1 + 20));
 		const m = cajaMeme({aspecto: p.aspecto, ancho: p.anchoDeseado, techo, piso: ctx.franja.y0});
-		if (m.achicado) avisos.push(`meme: se achica a ${m.w} px de ancho para no cruzar la franja ni el titular`);
+		if (m.achicado) avisos.push(`мем: уменьшен до ${m.w} px по ширине, чтобы не заходить на полосу и заголовок`);
 		return {caja: {x: m.x, y: m.y, w: m.w, h: m.h}, tapaCabeza: true, anchoLegible: null, banda: null, avisos};
 	}
 	const minimo = ctx.estilo.cabeza.ancho_legible_min.valor;
@@ -876,8 +876,8 @@ export function colocarInsert(p: PedidoInsert, ctx: ContextoLayout): ResultadoIn
 		const y = (banda.y0 + banda.y1) / 2;
 		return {caja: {x: BASE_W / 2, y: r1(y), w: r1(w), h: r1(h)}, tapaCabeza: false, anchoLegible: r1(ancho / BASE_W), banda, avisos};
 	}
-	if (ctx.cara) avisos.push(`debajo de tu barbilla solo cabe a ${ancho} px de ancho (${r1((100 * ancho) / BASE_W)} % < 70 %): va arriba y tapa la cabeza (tapaCabeza = true)`);
-	else avisos.push('sin face.json: el insert va en su lugar medido y se marca tapaCabeza = true');
+	if (ctx.cara) avisos.push(`под подбородком помещается только при ширине ${ancho} px (${r1((100 * ancho) / BASE_W)} % < 70 %): идёт выше и закрывает голову (tapaCabeza = true)`);
+	else avisos.push('нет face.json: вставка на измеренном месте, помечена tapaCabeza = true');
 	const techo = Math.max(ctx.zonaUi.arriba, ...(p.evitar ?? []).map((c) => c.y1 + 20));
 	const piso = ctx.franja.y0;
 	let w = deseado;
@@ -885,7 +885,7 @@ export function colocarInsert(p: PedidoInsert, ctx: ContextoLayout): ResultadoIn
 	if (h > piso - techo) {
 		h = piso - techo;
 		w = h / p.aspecto;
-		avisos.push(`se achica a ${r1(w)} px de ancho para no cruzar la franja ni el titular`);
+		avisos.push(`уменьшена до ${r1(w)} px по ширине, чтобы не заходить на полосу и заголовок`);
 	}
 	const y = limitar(ctx.estilo.insert.y.valor, techo + h / 2, piso - h / 2);
 	return {caja: {x: BASE_W / 2, y: r1(y), w: r1(w), h: r1(h)}, tapaCabeza: true, anchoLegible: ctx.cara ? r1(ancho / BASE_W) : null, banda, avisos};
@@ -912,7 +912,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', 'неизвестная опция', `используйте ${USO}`, 2, error);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	const slug = posicionales[0];
@@ -944,14 +944,14 @@ async function main(): Promise<void> {
 		const p10 = estilo.sticker.ancho_p10.valor;
 		const p50 = estilo.sticker.ancho_p50.valor;
 		const s = b.alto_boca / altoTarjeta;
-		if (s >= 1) cabe.push('tarjeta');
-		else if (s >= escalaMin) cabe.push(`tarjeta a escala ${Math.floor(s * 100) / 100}`);
-		for (const [nombre, k] of [['letrero', 292 / 940], ['mascota con laptop', 488 / 940], ['mascota de frente', 776 / 940], ['logo tile', 1]] as const) {
+		if (s >= 1) cabe.push('карточка');
+		else if (s >= escalaMin) cabe.push(`карточка в масштабе ${Math.floor(s * 100) / 100}`);
+		for (const [nombre, k] of [['табличка', 292 / 940], ['маскот с ноутбуком', 488 / 940], ['маскот анфас', 776 / 940], ['плитка логотипа', 1]] as const) {
 			if (b.alto_boca >= p50 * k) cabe.push(nombre);
-			else if (b.alto_boca >= p10 * k) cabe.push(`${nombre} achicado`);
-			else if (nombre === 'logo tile' && b.alto_boca >= anchoMinimoLogo(estilo).valor * k) cabe.push('logo tile al piso de logos');
+			else if (b.alto_boca >= p10 * k) cabe.push(`${nombre} уменьшен`);
+			else if (nombre === 'плитка логотипа' && b.alto_boca >= anchoMinimoLogo(estilo).valor * k) cabe.push('плитка логотипа на нижнем пределе');
 		}
-		filas.push({t: r1(t), barbilla: b.barbilla, boca: b.boca, banda: b.alto, banda_boca: b.alto_boca, cabe: cabe.join(', ') || 'nada'});
+		filas.push({t: r1(t), barbilla: b.barbilla, boca: b.boca, banda: b.alto, banda_boca: b.alto_boca, cabe: cabe.join(', ') || 'ничего'});
 	}
 	// Titular: el de direction.json; si no hay, el borrador del gancho.
 	let textoTitular: string | null = null;
@@ -989,7 +989,7 @@ async function main(): Promise<void> {
 	}
 	console.log(`Раскладка ${slug}`);
 	console.log(`  Полоса субтитров: ${ctx.franja.y0}–${ctx.franja.y1} (${ctx.franja.fuente}: ${ctx.franja.detalle})`);
-	console.log(`  Zona UI: arriba ${ctx.zonaUi.arriba} · abajo ${ctx.zonaUi.abajo} · lados ${r1(ctx.zonaUi.izquierda)}–${r1(ctx.zonaUi.derecha)}`);
+	console.log(`  Зона интерфейса: сверху ${ctx.zonaUi.arriba} · снизу ${ctx.zonaUi.abajo} · по бокам ${r1(ctx.zonaUi.izquierda)}–${r1(ctx.zonaUi.derecha)}`);
 	console.log(`  Ширина стикера: p10 ${textoMedida(estilo.sticker.ancho_p10)} · p50 ${textoMedida(estilo.sticker.ancho_p50)}`);
 	if (cara) console.log(`  Лицо: покрытие ${r1(cobertura(cara) * 100)} % · рот макс ${bocaMax(cara, 0, duracion)}${bocaMedida(cara) ? '' : ' (оценка: в face.json нет рта; запустите face.ts --forzar)'} · подбородок макс ${barbillaMax(cara, 0, duracion)} · макушка мин ${coronillaMin(cara, 0, duracion)}`);
 	else console.log('  Лицо: нет face.json (запустите npx tsx tools/face.ts <slug>)');
@@ -1002,7 +1002,7 @@ async function main(): Promise<void> {
 		for (const r of ed.reglas) console.log(`    ${r.regla} ${r.estado}: ${r.detalle}`);
 		for (const h of ed.hallazgos) console.log(`    - [${h.regla}] ${h.donde}: ${h.detalle}`);
 	}
-	for (const a of avisos) console.log(`  Aviso: ${a}`);
+	for (const a of avisos) console.log(`  Предупреждение: ${a}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

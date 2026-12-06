@@ -283,7 +283,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 		if (n > MAX_PALABRAS_TARJETA || texto.replace('\n', ' ').length > maxCar) return;
 		if (n === 1 && tipo !== 'producto' && tipo !== 'cifra') {
 			puntaje = Math.round((puntaje - PENALIZACION_UNA_PALABRA) * 10) / 10;
-			motivo += ' (1 palabra: prefiero 2–3)';
+			motivo += ' (1 слово: лучше 2–3)';
 		}
 		salida.push({
 			clave: `tarjeta:${palabras[i0].i}`,
@@ -304,7 +304,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 		});
 	};
 	// 1) Cifras.
-	for (const c of detectarCifras(palabras)) agregar(c.i0, c.i1, capitalizar(c.texto), 5, c.tipo === 'porcentaje' ? 'porcentaje (en dígitos)' : c.tipo === 'dinero' ? 'dinero (en dígitos)' : 'cifra (en dígitos)', 'cifra');
+	for (const c of detectarCifras(palabras)) agregar(c.i0, c.i1, capitalizar(c.texto), 5, c.tipo === 'porcentaje' ? 'процент (цифрами)' : c.tipo === 'dinero' ? 'деньги (цифрами)' : 'число (цифрами)', 'cifra');
 	// 2) Marcas: la primera mención de cada una (una mención contenida en otra anterior es repetición).
 	const vistas: string[] = [];
 	/** Palabras donde arranca la primera mención de una marca: ya tienen su candidato, no son la clave de su cláusula. */
@@ -314,13 +314,13 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 		if (vistas.some((v) => v === n || v.includes(n))) continue;
 		vistas.push(n);
 		for (let j = m.i0; j < m.i1; j++) primeraMarcaEn.add(j);
-		agregar(m.i0, m.i1, textoDeTarjeta(m.canon.split(/\s+/)), m.logo ? 3 : 4, m.logo ? `marca "${m.canon}" (también tiene logo en el catálogo)` : `marca o producto "${m.canon}" (primera mención)`, 'producto', m.logo ? [`sticker del logo (${m.logo})`] : []);
+		agregar(m.i0, m.i1, textoDeTarjeta(m.canon.split(/\s+/)), m.logo ? 3 : 4, m.logo ? `бренд "${m.canon}" (в каталоге есть и логотип)` : `бренд или продукт "${m.canon}" (первое упоминание)`, 'producto', m.logo ? [`стикер с логотипом (${m.logo})`] : []);
 	}
 	// 2b) Términos del vocabulario en minúscula ("prompt"): su primera mención.
 	for (const termino of terminos.filter((x) => x === x.toLowerCase())) {
 		const partes = termino.split(/\s+/).map((x) => normalizar(x));
 		const k = palabras.findIndex((_, j) => partes.every((p, q) => palabras[j + q] && norm(palabras[j + q]) === p));
-		if (k >= 0) agregar(k, k + partes.length, textoDeTarjeta(palabras.slice(k, k + partes.length).map((p) => limpiar(p.t))), 2.5, `término de tu vocabulario ("${termino}")`, 'clave');
+		if (k >= 0) agregar(k, k + partes.length, textoDeTarjeta(palabras.slice(k, k + partes.length).map((p) => limpiar(p.t))), 2.5, `термин из вашего словаря ("${termino}")`, 'clave');
 	}
 	for (let k = 0; k < palabras.length; k++) {
 		const w = norm(palabras[k]);
@@ -328,12 +328,12 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 		// 3) "la parte de X"
 		if (w === 'parte' && !corta && norm(palabras[k + 1] ?? palabras[k]) === 'de') {
 			const f = fraseNominal(palabras, k + 2);
-			if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3.5, `lo que sigue a "la parte de"`, 'clave');
+			if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3.5, `то, что идёт после "la parte de"`, 'clave');
 		}
 		// 4) "se llama X", "llamado X"
 		if (LLAMA.has(w) && !corta) {
 			const f = fraseNominal(palabras, k + 1);
-			if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `lo que sigue a "${limpiar(palabras[k].t)}"`, f.tokens.some((x) => conMayuscula(x)) ? 'producto' : 'clave');
+			if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `то, что идёт после "${limpiar(palabras[k].t)}"`, f.tokens.some((x) => conMayuscula(x)) ? 'producto' : 'clave');
 		}
 		// 5) "es X" (adjetivo o sustantivo corto que cierra la cláusula: "es gratis", "es impresionante")
 		if (ES.has(w) && !corta) {
@@ -350,7 +350,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 					}
 				}
 				const cierra = j - 1 < palabras.length && terminaClausula(palabras[j - 1].t);
-				if (cierra && tokens.length > 0) agregar(k + 1, j, textoDeTarjeta(tokens), 3, `lo que sigue a "${limpiar(palabras[k].t)}"`, 'clave');
+				if (cierra && tokens.length > 0) agregar(k + 1, j, textoDeTarjeta(tokens), 3, `то, что идёт после "${limpiar(palabras[k].t)}"`, 'clave');
 			}
 		}
 		// 6) Pasos: "primero…", "después…", "paso 2…" → la primera frase nominal con artículo de la misma frase.
@@ -367,7 +367,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 				if (j > k + 1 && terminaFrase(palabras[j - 1].t)) break;
 				if (!esContenido(palabras[j].t) || esVerbo(palabras[j].t)) continue;
 				const f = fraseNominal(palabras, j, 3);
-				if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `paso ("${limpiar(palabras[k].t)}…")`, 'clave');
+				if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `шаг ("${limpiar(palabras[k].t)}…")`, 'clave');
 				break;
 			}
 		} else if (esPaso) {
@@ -375,14 +375,14 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 				if (terminaFrase(palabras[j - 1].t)) break;
 				if (DETERMINANTES.has(norm(palabras[j])) && !['todo', 'toda', 'todos', 'todas', 'tu', 'tus', 'su', 'sus', 'mi', 'mis'].includes(norm(palabras[j]))) {
 					const f = fraseNominal(palabras, j);
-					if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `paso ("${limpiar(palabras[k].t)}…")`, 'clave');
+					if (f) agregar(f.i0, f.i1, textoDeTarjeta(f.tokens), 3, `шаг ("${limpiar(palabras[k].t)}…")`, 'clave');
 					break;
 				}
 			}
 		}
 		// 7) "modo X" (funciones de una app: "modo plan")
 		if (MODO.has(w) && !corta && palabras[k + 1] && !PARADAS.has(norm(palabras[k + 1]))) {
-			agregar(k, k + 2, textoDeTarjeta([limpiar(palabras[k].t), limpiar(palabras[k + 1].t)]), 3, '"modo X" (una función de la app)', 'clave');
+			agregar(k, k + 2, textoDeTarjeta([limpiar(palabras[k].t), limpiar(palabras[k + 1].t)]), 3, '"режим X" (функция приложения)', 'clave');
 		}
 		// 8) Pregunta de tu cierre: "coméntame qué página vas a construir" → "¿Qué página vas a construir?".
 		if (PIDE_COMENTARIO.test(w) && !corta && palabras[k + 1] && INICIO_PREGUNTA.has(norm(palabras[k + 1]))) {
@@ -393,7 +393,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 				if (terminaClausula(palabras[j].t)) break;
 			}
 			const texto = `¿${capitalizar(tokens.join(' '))}?`;
-			if (tokens.length >= 2) agregar(k + 1, j + 1, partirPregunta(texto), 4, `la pregunta de tu cierre ("${limpiar(palabras[k].t)} ${tokens.join(' ')}")`, 'pregunta');
+			if (tokens.length >= 2) agregar(k + 1, j + 1, partirPregunta(texto), 4, `вопрос из вашей концовки ("${limpiar(palabras[k].t)} ${tokens.join(' ')}")`, 'pregunta');
 		}
 		// 8c) Pregunta de cierre en ucraniano o ruso: "напиши в коментарях, який інструмент ти спробуєш" →
 		//     "Який інструмент ти спробуєш?" (sin "¿": en cirílico no se usa).
@@ -408,7 +408,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 					tokens.push(limpiar(palabras[b].t));
 					if (terminaClausula(palabras[b].t)) break;
 				}
-				if (tokens.length >= 2) agregar(j, Math.min(b + 1, palabras.length), partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, `la pregunta de tu cierre ("${limpiar(palabras[k].t)} … ${tokens.join(' ')}")`, 'pregunta');
+				if (tokens.length >= 2) agregar(j, Math.min(b + 1, palabras.length), partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, `вопрос из вашей концовки ("${limpiar(palabras[k].t)} … ${tokens.join(' ')}")`, 'pregunta');
 			}
 		}
 		// 8d) Pregunta en cirílico que termina en "?" (whisper no pone "¿"): desde el inicio de la frase, hasta 8 palabras.
@@ -418,7 +418,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			if (a === 0 || terminaFrase(palabras[a - 1].t)) {
 				const tokens = palabras.slice(a, k + 1).map((p) => limpiar(p.t));
 				if (NO_ABREN_FRASE.has(normalizar(tokens[0])) && tokens.length > 2) tokens.shift();
-				if (tokens.length >= 2) agregar(a, k + 1, partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, 'una pregunta que hiciste', 'pregunta');
+				if (tokens.length >= 2) agregar(a, k + 1, partirPregunta(`${capitalizar(tokens.join(' '))}?`), 4, 'вопрос, который вы задали', 'pregunta');
 			}
 		}
 		// 8b) Pregunta dicha con signos: "¿Y cómo las usas?".
@@ -428,7 +428,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			if (/\?["'”’»)]*$/u.test(palabras[j].t)) {
 				const tokens = palabras.slice(k, j + 1).map((p) => limpiar(p.t));
 				if (NO_ABREN_FRASE.has(normalizar(tokens[0])) && tokens.length > 2) tokens.shift();
-				agregar(k, j + 1, partirPregunta(`¿${capitalizar(tokens.join(' '))}?`), 4, 'una pregunta que hiciste', 'pregunta');
+				agregar(k, j + 1, partirPregunta(`¿${capitalizar(tokens.join(' '))}?`), 4, 'вопрос, который вы задали', 'pregunta');
 			}
 		}
 	}
@@ -444,7 +444,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			const conContenido = palabras.slice(a, b + 1).some((p) => esContenido(p.t) || esVerbo(p.t));
 			if (conContenido && !NO_ABREN_FRASE.has(normalizar(tokens[0])) && texto.length <= MAX_CARACTERES_TARJETA) {
 				const verbal = CLITICOS.has(normalizar(tokens[0])) || esVerbo(tokens[0]);
-				agregar(a, b + 1, texto, verbal ? 3.2 : 1.8, verbal ? 'frase corta (verbal), tal cual la dijiste' : 'frase corta, tal cual la dijiste', 'frase');
+				agregar(a, b + 1, texto, verbal ? 3.2 : 1.8, verbal ? 'короткая фраза (с глаголом), как вы её сказали' : 'короткая фраза, как вы её сказали', 'frase');
 			}
 		}
 	}
@@ -506,7 +506,7 @@ export function candidatosTarjetas(palabras: readonly Palabra[], marcas: readonl
 			elegidas.push(o);
 			if (elegidas.length === 2) break;
 		}
-		for (const o of elegidas) agregar(o.i0, o.i1, o.texto, o.puntaje, `palabra clave de la frase («${clausulaDe(p, o.i0)}»)`, 'clave');
+		for (const o of elegidas) agregar(o.i0, o.i1, o.texto, o.puntaje, `ключевое слово фразы («${clausulaDe(p, o.i0)}»)`, 'clave');
 	}
 }
 
@@ -600,9 +600,9 @@ export function candidatosListas(palabras: readonly Palabra[]): Candidato[] {
 						.join(' '),
 					frase: clausulaDe(palabras, corrida[0].i0),
 					puntaje: 5,
-					motivo: `enumeración de ${items.length} cosas cortas en ${(tFin - t0).toFixed(1)} s`,
+					motivo: `перечисление: ${items.length} коротких пунктов за ${(tFin - t0).toFixed(1)} с`,
 					items,
-					alternativas: ['una tarjeta por cosa, una tras otra'],
+					alternativas: ['по карточке на пункт, одна за другой'],
 				});
 			}
 		}
@@ -713,7 +713,7 @@ export function candidatosStickers(palabras: readonly Palabra[], marcas: readonl
 				.join(' '),
 			frase: clausulaDe(palabras, fuerte.i0),
 			puntaje: 4,
-			motivo: `primera mención de ${fuerte.canon} (logo del catálogo)`,
+			motivo: `первое упоминание ${fuerte.canon} (логотип из каталога)`,
 			sticker: {concepto: `logo:${fuerte.canon}`, etiquetas: [], marca: logo, logo: true},
 			alternativas: [`tarjeta "${fuerte.canon}"`],
 		});
@@ -739,7 +739,7 @@ export function candidatosStickers(palabras: readonly Palabra[], marcas: readonl
 			palabra: palabras[k].t,
 			frase: clausulaDe(palabras, k),
 			puntaje: concepto.fuerza + enfasis - (n - 1),
-			motivo: `"${limpiar(palabras[k].t)}" → ${concepto.id}${n > 1 ? ` (vez ${n} de ese concepto: pesa menos)` : ''}`,
+			motivo: `"${limpiar(palabras[k].t)}" → ${concepto.id}${n > 1 ? ` (${n}-й раз это понятие: весит меньше)` : ''}`,
 			sticker: {concepto: concepto.id, etiquetas: concepto.etiquetas, marca: null, logo: false},
 			alternativas: [],
 		});
@@ -750,15 +750,15 @@ export function candidatosStickers(palabras: readonly Palabra[], marcas: readonl
 // ───────────────────────── demos ─────────────────────────
 
 const ACCIONES_DEMO: ReadonlyArray<{accion: string; re: RegExp}> = [
-	{accion: 'ir a una sección', re: /^(te vas|te vas a ir|vas|vete|ve) a (la|el) (parte|seccion|pestana|pagina|apartado)\b/},
-	{accion: 'copiar la liga', re: /^(vas a )?(copiar|copias|copia) (la|el) (liga|link|enlace|url)\b/},
-	{accion: 'copiar', re: /^(copias|copia|copiar) \p{L}+/u},
-	{accion: 'pegar', re: /^(le )?(pegas|pega|pegar)\b/},
-	{accion: 'buscar', re: /^(vas a )?(buscar|busca|buscas)\b/},
-	{accion: 'abrir', re: /^(abres|abre|abrir|abrimos)\b/},
-	{accion: 'dar clic', re: /^(le )?(das|da|dale|picas|aprietas|presionas) (clic|click|en)\b/},
-	{accion: 'entrar', re: /^(entras|entra|te metes|metete) (a|al|en)\b/},
-	{accion: 'cambiar de modo', re: /^(cambias|cambia) a\b/},
+	{accion: 'перейти в раздел', re: /^(te vas|te vas a ir|vas|vete|ve) a (la|el) (parte|seccion|pestana|pagina|apartado)\b/},
+	{accion: 'скопировать ссылку', re: /^(vas a )?(copiar|copias|copia) (la|el) (liga|link|enlace|url)\b/},
+	{accion: 'скопировать', re: /^(copias|copia|copiar) \p{L}+/u},
+	{accion: 'вставить', re: /^(le )?(pegas|pega|pegar)\b/},
+	{accion: 'найти', re: /^(vas a )?(buscar|busca|buscas)\b/},
+	{accion: 'открыть', re: /^(abres|abre|abrir|abrimos)\b/},
+	{accion: 'нажать', re: /^(le )?(das|da|dale|picas|aprietas|presionas) (clic|click|en)\b/},
+	{accion: 'зайти', re: /^(entras|entra|te metes|metete) (a|al|en)\b/},
+	{accion: 'сменить режим', re: /^(cambias|cambia) a\b/},
 	...ACCIONES_DEMO_CIR,
 ];
 
