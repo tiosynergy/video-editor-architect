@@ -172,7 +172,7 @@ Each style is a folder in `style/styles/<id>/`:
 - `learnings.md`: what worked and what didn't while training it.
 - `sources.json`: the reels and profiles it was learned from.
 
-The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`), your styles and `STATUS.md` are meant to be committed to **your** private repo. More in [style/styles/README.md](style/styles/README.md).
+The registry is `style/styles/styles.json`. You can have several styles; if you don't name one when editing, Claude asks which. Your profile (`creator.json`) and your trained styles stay on your disk only: they are in `.gitignore` and never enter the repository. More in [style/styles/README.md](style/styles/README.md).
 
 Folders and files have English names (`tools/`, `projects/`, `style/`, `library/`); script flags and JSON keys are still Spanish. Claude talks to you in English all the same.
 

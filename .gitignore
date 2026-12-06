@@ -43,8 +43,12 @@ Thumbs.db
 # Snapshots de playwright-cli
 .playwright-cli/
 
-# creator.json, style/ y STATUS.md SÍ se versionan: son tu perfil y tu estilo.
-# creator.json, style/ and STATUS.md ARE committed: they are your profile and your style.
+# Личные данные автора: профиль (creator.json) и обученные стили не попадают в публичный репозиторий.
+# В репозитории остаются только общие файлы стилей: neutral-base, шаблон, README и реестр.
+/creator.json
+/style/styles/*/
+!/style/styles/neutral-base/
+!/style/styles/_template/
 
 # Accesos de Remotion: los crea `npm ci` (tools/prepare-public.ts) según el sistema.
 /public/
