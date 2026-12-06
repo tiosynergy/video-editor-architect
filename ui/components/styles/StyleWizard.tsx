@@ -19,6 +19,7 @@ import {
 import {useEffect, useMemo, useState} from 'react';
 import {api} from '@/components/JobsProvider';
 import {styleIdFrom} from '@/lib/shared/slug';
+import {styleName} from '@/lib/shared/style-labels';
 import {DEFAULT_FORM, NO_VA_OPTIONS, lines, validateStyleForm, type StyleForm} from '@/lib/shared/style';
 import type {StyleEntry} from '@/lib/shared/types';
 
@@ -138,7 +139,7 @@ export function StyleWizard({initial, styles}: Props) {
 								{styles
 									.filter((s) => s.estado !== 'descartado')
 									.map((s) => (
-										<SelectItem key={s.id} value={s.id} text={`${s.nombre} (${s.id})`} />
+										<SelectItem key={s.id} value={s.id} text={`${styleName(s)} (${s.id})`} />
 									))}
 								<SelectItem value="_plantilla" text="Пустой шаблон" />
 							</Select>

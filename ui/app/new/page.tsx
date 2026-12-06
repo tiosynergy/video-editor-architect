@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {suggestSlug} from '@/lib/shared/slug';
+import {stateText, styleName, styleSummary} from '@/lib/shared/style-labels';
 import type {CreatorProfile, StyleEntry} from '@/lib/shared/types';
 
 type Input = {name: string; path: string; bytes: number; mtime: string};
@@ -111,8 +112,8 @@ export default function NewReelPage() {
 					<TileGroup className="rf-tilegroup" legend="Стиль монтажа" name="style" valueSelected={style} onChange={(v) => setStyle(String(v))}>
 						{styles.map((s) => (
 							<RadioTile key={s.id} value={s.id} id={`style-${s.id}`}>
-								<strong>{s.nombre}</strong> <span className="rf-muted">· {s.estado}</span>
-								{s.resumen ? <p className="rf-muted" style={{marginTop: '0.5rem', fontSize: '0.85rem'}}>{s.resumen}</p> : null}
+								<strong>{styleName(s)}</strong> <span className="rf-muted">· {stateText(s.estado)}</span>
+								{styleSummary(s) ? <p className="rf-muted" style={{marginTop: '0.5rem', fontSize: '0.85rem'}}>{styleSummary(s)}</p> : null}
 							</RadioTile>
 						))}
 					</TileGroup>
