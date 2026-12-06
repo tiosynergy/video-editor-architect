@@ -1,6 +1,6 @@
 'use client';
 
-import {Button, InlineLoading, Modal, Tag} from '@carbon/react';
+import {Button, InlineLoading, InlineNotification, Modal, Tag} from '@carbon/react';
 import {useEffect, useRef, useState} from 'react';
 import type {JobStatus, JobView} from '@/lib/shared/types';
 import {useJobs} from './JobsProvider';
@@ -11,6 +11,7 @@ const STATUS: Record<JobStatus, {text: string; type: 'gray' | 'blue' | 'green' |
 	done: {text: 'готово', type: 'green'},
 	failed: {text: 'ошибка', type: 'red'},
 	cancelled: {text: 'отменено', type: 'warm-gray'},
+	interrupted: {text: 'прервано', type: 'red'},
 };
 
 export function JobStatusTag({status}: {status: JobStatus}) {
@@ -35,8 +36,18 @@ function duration(job: JobView): string {
 export function JobsList() {
 	const {jobs, cancel, setOpenLog} = useJobs();
 	if (jobs.length === 0) return <p className="rf-muted">Задач пока нет. Они появятся, когда ты запустишь монтаж, рендер или проверку.</p>;
+	const active = jobs.some((j) => j.status === 'running' || j.status === 'queued');
 	return (
 		<>
+			{active ? (
+				<InlineNotification
+					kind="warning"
+					lowContrast
+					hideCloseButton
+					title="Не останавливай сервер MG-Studio"
+					subtitle="Пока задачи идут, не закрывай окно терминала с MG-Studio и не перезапускай его: задачи прервутся, и их придётся запускать заново."
+				/>
+			) : null}
 			{jobs.map((job) => (
 				<div key={job.id} className="rf-stack" style={{gap: '0.5rem', borderBottom: '1px solid var(--cds-border-subtle)', paddingBottom: '1rem'}}>
 					<div className="rf-row" style={{justifyContent: 'space-between'}}>

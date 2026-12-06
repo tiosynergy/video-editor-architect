@@ -1,8 +1,8 @@
 import 'server-only';
 import {spawn, type ChildProcess} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {existsSync} from 'node:fs';
-import {join} from 'node:path';
+import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
 import type {JobStatus, JobView} from '@/lib/shared/types';
 import {claudeLines, spawnClaude} from './claude';
 import type {CheckedCommand} from './commands';
@@ -17,9 +17,72 @@ type Listener = (event: {type: 'line'; line: string} | {type: 'status'; job: Job
 
 type Store = {jobs: Job[]; listeners: Map<string, Set<Listener>>};
 
-// One store per server process (survives hot reload in dev).
+/** Jobs live in memory; this file keeps their record so a restart can say which ones it cut off. */
+export function jobsFile(): string {
+	return join(repoRoot(), 'proyectos', '_logs', 'mg-studio-jobs.json');
+}
+
+const SAVED_LOG_LINES = 200;
+export const INTERRUPTED_LINE = 'Прервано: сервер MG-Studio остановили или перезапустили, пока задача шла. Запусти её снова.';
+
+/** Reads the saved jobs; the ones that were queued or running when the server stopped become "interrupted". */
+function restore(): Job[] {
+	let saved: unknown;
+	try {
+		saved = JSON.parse(readFileSync(jobsFile(), 'utf8'));
+	} catch {
+		return [];
+	}
+	const list = Array.isArray((saved as {jobs?: unknown})?.jobs) ? ((saved as {jobs: unknown[]}).jobs as (JobView & {log?: unknown})[]) : [];
+	const now = new Date().toISOString();
+	return list
+		.filter((j) => j && typeof j.id === 'string' && typeof j.command === 'string' && Array.isArray(j.args))
+		.map((j) => {
+			const log = Array.isArray(j.log) ? j.log.map(String) : [];
+			const cut = j.status === 'queued' || j.status === 'running';
+			if (cut) log.push(INTERRUPTED_LINE);
+			return {
+				id: j.id,
+				command: j.command,
+				args: j.args.map(String),
+				label: String(j.label ?? j.command),
+				slug: typeof j.slug === 'string' ? j.slug : null,
+				status: cut ? 'interrupted' : j.status,
+				exitCode: typeof j.exitCode === 'number' ? j.exitCode : null,
+				createdAt: String(j.createdAt ?? now),
+				startedAt: typeof j.startedAt === 'string' ? j.startedAt : null,
+				endedAt: cut ? now : typeof j.endedAt === 'string' ? j.endedAt : null,
+				stage: typeof j.stage === 'string' ? j.stage : null,
+				logTail: [],
+				log,
+				child: null,
+				heavy: false,
+				prompt: null,
+			} satisfies Job;
+		});
+}
+
+function save(): void {
+	try {
+		const file = jobsFile();
+		mkdirSync(dirname(file), {recursive: true});
+		const jobs = getStore().jobs.map((j) => ({...view(j), logTail: undefined, log: j.log.slice(-SAVED_LOG_LINES)}));
+		writeFileSync(`${file}.tmp`, JSON.stringify({jobs}, null, 1));
+		renameSync(`${file}.tmp`, file);
+	} catch {
+		// The record is a convenience: never let it break a job.
+	}
+}
+
+// One store per server process (survives hot reload in dev). Created on first use, from the saved record.
 const g = globalThis as unknown as {__mgStudioJobs?: Store};
-const store: Store = (g.__mgStudioJobs ??= {jobs: [], listeners: new Map()});
+function getStore(): Store {
+	if (!g.__mgStudioJobs) {
+		g.__mgStudioJobs = {jobs: restore(), listeners: new Map()};
+		if (g.__mgStudioJobs.jobs.length > 0) save();
+	}
+	return g.__mgStudioJobs;
+}
 
 const view = (j: Job): JobView => ({
 	id: j.id,
@@ -37,6 +100,7 @@ const view = (j: Job): JobView => ({
 });
 
 function emit(job: Job, event: Parameters<Listener>[0]): void {
+	const store = getStore();
 	for (const l of store.listeners.get(job.id) ?? []) l(event);
 	for (const l of store.listeners.get('*') ?? []) l(event);
 }
@@ -46,6 +110,7 @@ function setStatus(job: Job, status: JobStatus, exitCode: number | null = job.ex
 	job.exitCode = exitCode;
 	if (status === 'running') job.startedAt = new Date().toISOString();
 	if (status === 'done' || status === 'failed' || status === 'cancelled') job.endedAt = new Date().toISOString();
+	save();
 	emit(job, {type: 'status', job: view(job)});
 }
 
@@ -113,6 +178,7 @@ function start(job: Job): void {
 
 /** Starts the next queued job. Heavy jobs (GPU, Chrome) never run in parallel with another heavy job. */
 function pump(): void {
+	const store = getStore();
 	const running = store.jobs.filter((j) => j.status === 'running');
 	for (const job of store.jobs.filter((j) => j.status === 'queued')) {
 		if (job.heavy && running.some((r) => r.heavy)) continue;
@@ -122,7 +188,14 @@ function pump(): void {
 	}
 }
 
+const sameWork = (j: Job, cmd: CheckedCommand & {prompt?: string}) =>
+	j.command === cmd.command && j.prompt === (cmd.prompt ?? null) && j.args.length === cmd.args.length && j.args.every((a, i) => a === cmd.args[i]);
+
+/** Queues a command. The same command with the same arguments already queued or running is not started twice. */
 export function enqueue(cmd: CheckedCommand & {prompt?: string}): JobView {
+	const store = getStore();
+	const twin = store.jobs.find((j) => (j.status === 'queued' || j.status === 'running') && sameWork(j, cmd));
+	if (twin) return {...view(twin), duplicate: true};
 	const job: Job = {
 		id: randomUUID(),
 		command: cmd.command,
@@ -147,22 +220,23 @@ export function enqueue(cmd: CheckedCommand & {prompt?: string}): JobView {
 		if (i < 0) break;
 		store.jobs.splice(i, 1);
 	}
+	save();
 	emit(job, {type: 'status', job: view(job)});
 	pump();
 	return view(job);
 }
 
 export function listJobs(): JobView[] {
-	return store.jobs.map(view).reverse();
+	return getStore().jobs.map(view).reverse();
 }
 
 export function getJob(id: string): (JobView & {log: string[]}) | null {
-	const j = store.jobs.find((x) => x.id === id);
+	const j = getStore().jobs.find((x) => x.id === id);
 	return j ? {...view(j), log: [...j.log]} : null;
 }
 
 export function cancelJob(id: string): boolean {
-	const j = store.jobs.find((x) => x.id === id);
+	const j = getStore().jobs.find((x) => x.id === id);
 	if (!j) return false;
 	if (j.status === 'queued') {
 		setStatus(j, 'cancelled');
@@ -177,6 +251,7 @@ export function cancelJob(id: string): boolean {
 }
 
 export function subscribe(id: string | '*', listener: Listener): () => void {
+	const store = getStore();
 	const set = store.listeners.get(id) ?? new Set<Listener>();
 	set.add(listener);
 	store.listeners.set(id, set);
