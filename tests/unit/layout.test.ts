@@ -337,7 +337,7 @@ describe('colocar tarjetas y listas', () => {
 		const r = colocarLista({t0: 2, t1: 4, textos}, ctx);
 		expect(r.modo).toBe('columna');
 		expect(r.escala).toBe(0.75);
-		expect(r.avisos.join(' ')).toMatch(/más arriba, para no tocar la franja/);
+		expect(r.avisos.join(' ')).toMatch(/выше, чтобы не задеть полосу/);
 		const visibles = cajasVisiblesTarjetas(
 			r.cajas.map((c, k) => ({id: `t${k}`, desde: 2, hasta: 4, texto: textos[k], caja: {x: c.x, y: c.y, escala: c.escala}, grupo: 'g1', variante: 'normal' as const, entrada: 'corte' as const, tapaCabeza: false, sfx: null})),
 			ctx.estiloTarjeta,
@@ -355,7 +355,7 @@ describe('colocar tarjetas y listas', () => {
 		expect(r.cajas[0].y).toBeCloseTo(1274, 0);
 		expect(r.cajas[1].y).toBe(r.cajas[2].y);
 		expect(r.cajas[1].x).toBeLessThan(r.cajas[2].x);
-		expect(r.avisos.join(' ')).toMatch(/en árbol/);
+		expect(r.avisos.join(' ')).toMatch(/деревом/);
 		// Como en la EDL (grupo, fila y caja.x = 540): la geometría de validar (capas.disponerGrupo) cae donde dijo el layout.
 		const tarjetas = r.cajas.map((c, k) => ({id: `t${k}`, desde: 2 + 0.3 * k, hasta: 4, texto: textos[k], caja: {x: 540, y: c.y, escala: c.escala}, grupo: 'g1', fila: c.fila, variante: 'normal' as const, entrada: 'corte' as const, tapaCabeza: false, sfx: null}));
 		const v = cajasVisiblesTarjetas(tarjetas, ctx.estiloTarjeta);
@@ -405,7 +405,7 @@ describe('colocar el titular', () => {
 		expect(r.caja.escala).toBeUndefined();
 		expect(r.visible.y1).toBeLessThanOrEqual(430 - 12 + 0.1);
 		expect(r.visible.y0).toBeGreaterThanOrEqual(estilo.zona_ui.arriba.valor - 0.1);
-		expect(r.avisos.join(' ')).toMatch(/subí el titular/);
+		expect(r.avisos.join(' ')).toMatch(/поднял заголовок/);
 	});
 
 	it.runIf(HAY_FUENTES)('si subirlo no alcanza, se achica pegado al tope de la zona UI; si ni así, cabe = false', () => {

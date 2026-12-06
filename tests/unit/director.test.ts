@@ -367,7 +367,7 @@ describe('el plan', () => {
 		expect(v.y0).toBeGreaterThanOrEqual(1241 - 0.5);
 		// Una mención que no existe no entra y lo avisa.
 		const nada = planear(entradas({ctx, notas: leerNotas({stickers_forzados: [{id_catalogo: 'logo-claude-tile', desde_palabra: 'Claude#9'}]}).notas}));
-		expect(nada.avisos.join(' ')).toMatch(/no encontré su momento/);
+		expect(nada.avisos.join(' ')).toMatch(/не нашёл его момент/);
 	});
 
 	it.runIf(HAY_FUENTES)('los stickers forzados no los quita el cupo de stickers/min: con cupo 0 entran los 3 logos forzados (y nada del borrador)', () => {
@@ -414,11 +414,11 @@ describe('el plan', () => {
 		const {notas} = leerNotas({quitar: [pedido, 'Nada de esto existe']});
 		const plan = planear(entradas({notas}));
 		expect(plan.tarjetas.some((t) => normalizar(t.texto) === normalizar(victima.texto))).toBe(false);
-		expect(plan.descartes.some((d) => d.que.includes(victima.texto) && /quitado por director-notes\.json/.test(d.motivo))).toBe(true);
-		expect(plan.avisos.some((a) => /"Nada de esto existe".*ningún candidato/.test(a))).toBe(true);
+		expect(plan.descartes.some((d) => d.que.includes(victima.texto) && /убрано через director-notes\.json/.test(d.motivo))).toBe(true);
+		expect(plan.avisos.some((a) => /"Nada de esto existe".*ни один кандидат/.test(a))).toBe(true);
 		// Por id sigue funcionando, pero avisa que el id se puede recorrer.
 		const porId = planear(entradas({notas: leerNotas({quitar: [victima.id]}).notas}));
-		expect(porId.avisos.some((a) => /se recorren/.test(a))).toBe(true);
+		expect(porId.avisos.some((a) => /id сдвигаются/.test(a))).toBe(true);
 	});
 
 	it.runIf(HAY_FUENTES)('gancho: con tu primera capa medida (p90 1.32 s), algo arranca antes de ese p90 aunque el ritmo sea bajo', () => {
@@ -672,7 +672,7 @@ describe('director v2', () => {
 		expect(new Set(lista.map((t) => t.grupo)).size).toBe(1);
 		expect(lista.map((t) => t.fila)).toEqual([0, 1, 1]);
 		expect(lista.every((t) => t.caja.x === 540)).toBe(true);
-		expect(plan.decisiones.find((d) => d.tipo_palabra === 'lista')!.que).toMatch(/en árbol/);
+		expect(plan.decisiones.find((d) => d.tipo_palabra === 'lista')!.que).toMatch(/деревом/);
 	});
 
 	it.runIf(HAY_FUENTES)('si un sticker solo puede repetir la pose del anterior, se cambia el anterior por otra de sus opciones', () => {

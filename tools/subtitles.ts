@@ -535,7 +535,7 @@ export function estirarDestellos(grupos: readonly (readonly PalabraBase[])[], ve
 		if (cede <= 0) continue;
 		v.fin += cede;
 		s.ini += cede;
-		avisos.push(`"${grupos[k].map((p) => p.t).join(' ')}" (слово ${grupos[k][0].i}) длился ${v.fin - v.ini - cede} кадров: следующий входит на ${cede} кадр(а) позже, чтобы не мигало`);
+		avisos.push(`"${grupos[k].map((p) => p.t).join(' ')}" (слово ${grupos[k][0].i}) длился бы ${v.fin - v.ini - cede} кадр(а): следующий входит на ${cede} кадр(а) позже, чтобы не мигало`);
 	}
 	return avisos;
 }

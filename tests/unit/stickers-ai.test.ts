@@ -53,7 +53,7 @@ describe('stickers de IA', () => {
 	it.runIf(HAY_FUENTES)('uno que no existe avisa y no entra', () => {
 		const plan = planear(entradas([{id_catalogo: 'ia-nada', desde_palabra: 'seguridad'}]));
 		expect(plan.stickers).toHaveLength(0);
-		expect(plan.avisos.some((a) => a.includes('ia-nada') && a.includes('no está en los catálogos'))).toBe(true);
+		expect(plan.avisos.some((a) => a.includes('ia-nada') && a.includes('нет в каталогах'))).toBe(true);
 	});
 
 	it('leerCatalogosStickers los lee aparte (no compiten por concepto con mascota)', () => {

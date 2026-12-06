@@ -155,6 +155,6 @@ describe('el director escribe el prompt al compás de tu voz', () => {
 		expect(ultima.hasta - ultima.escritura!.at(-1)!.t).toBeCloseTo(1.2, 2);
 		const kFin = dicho.findIndex((w) => w.t === 'animaciones?');
 		const corto = plan(r3(dicho[kFin].h + 0.05)).plan;
-		expect(corto.avisos.some((a) => /alarga su "hasta"/.test(a))).toBe(true);
+		expect(corto.avisos.some((a) => /увеличьте его "hasta"/.test(a))).toBe(true);
 	});
 });
