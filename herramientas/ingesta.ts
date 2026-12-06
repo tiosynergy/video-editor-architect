@@ -114,7 +114,7 @@ async function verificarWav(ruta: string, sondeo: Sondeo): Promise<number> {
 		problemas.push(`dura ${Number.isFinite(duracion) ? duracion.toFixed(3) : '?'} s y el audio original ${esperada.toFixed(3)} s`);
 	}
 	if (problemas.length > 0) {
-		throw fallo(`verificar ${NOMBRE_WAV}`, problemas.join(', '), 'revisa proyectos/_logs/fallos.log y avísame', 1, {ruta, crudo});
+		throw fallo(`verificar ${NOMBRE_WAV}`, problemas.join(', '), 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {ruta, crudo});
 	}
 	return duracion;
 }
@@ -140,9 +140,9 @@ export async function ingerir({ruta, slug, forzar = false, proyectos = DIR_PROYE
 	try {
 		datos = statSync(original);
 	} catch {
-		throw fallo(`leer ${nombre}`, `no existe ${original}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2);
+		throw fallo(`прочитать ${nombre}`, `нет файла ${original}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2);
 	}
-	if (!datos.isFile()) throw fallo(`leer ${nombre}`, 'no es un archivo de video sino una carpeta', 'pásame la ruta del .MOV o .mp4', 2);
+	if (!datos.isFile()) throw fallo(`прочитать ${nombre}`, 'это папка, а не видеофайл', 'дайте мне путь к .MOV или .mp4', 2);
 
 	const sondeo = await sondear(original);
 	revisarApto(sondeo); // HDR o sin audio → código 2, antes de crear nada
@@ -156,9 +156,9 @@ export async function ingerir({ruta, slug, forzar = false, proyectos = DIR_PROYE
 	// que dependía del anterior deja de estar vigente solo, porque su sha256 ya no coincide.
 	if (previo?.original && previo.original.sha256 !== huella.sha256 && !forzar) {
 		throw fallo(
-			`usar el slug ${elSlug}`,
-			`ya pertenece a otro crudo (${basename(previo.original.ruta)}, con otro sha256)`,
-			'elige otro --slug o, si es el mismo crudo re-exportado, repite con --forzar',
+			`использовать slug ${elSlug}`,
+			`он уже принадлежит другому исходнику (${basename(previo.original.ruta)}, с другим sha256)`,
+			'выберите другой --slug или, если это тот же исходник после переэкспорта, повторите с --forzar',
 			2,
 		);
 	}
@@ -196,7 +196,7 @@ export async function ingerir({ruta, slug, forzar = false, proyectos = DIR_PROYE
 	const temporal = rutaSalidaSegura(elSlug, 'audio16k.tmp.wav', original, proyectos);
 	let duracionWav: number;
 	try {
-		await correrFfmpeg(argumentosAudio16k(original, indiceAudio, temporal), {que: `sacar el audio de ${nombre}`});
+		await correrFfmpeg(argumentosAudio16k(original, indiceAudio, temporal), {que: `извлечь звук из ${nombre}`});
 		duracionWav = await verificarWav(temporal, sondeo);
 		renameSync(temporal, destino);
 	} catch (error) {
@@ -247,7 +247,7 @@ export function errorDeArgumentos(error: unknown, uso: string): Error {
 		: sinValor
 			? `a ${sinValor[1].split(',').pop()?.trim()} le falta su valor`
 			: 'los argumentos no tienen la forma esperada';
-	return fallo('leer los argumentos', porque, `usa ${uso}`, 2, mensaje);
+	return fallo('прочитать аргументы', porque, `используйте ${uso}`, 2, mensaje);
 }
 
 async function main(): Promise<void> {
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (posicionales.length !== 1) {
-		throw fallo('empezar la ingesta', posicionales.length === 0 ? 'falta la ruta del crudo' : 'me pasaste más de una ruta', `usa ${USO}`, 2);
+		throw fallo('начать ингест', posicionales.length === 0 ? 'не указан путь к исходнику' : 'указано больше одного пути', `используйте ${USO}`, 2);
 	}
 	const resultado = await ingerir({ruta: posicionales[0], slug: valores.slug, forzar: valores.forzar});
 	console.log(resumenIngesta(resultado));

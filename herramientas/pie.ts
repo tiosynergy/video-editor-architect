@@ -136,25 +136,25 @@ function leerJson(ruta: string, que: string, siguiente: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${relative(RAIZ, ruta)} no es JSON válido`, siguiente, 2, error);
+		throw fallo(que, `${relative(RAIZ, ruta)} — некорректный JSON`, siguiente, 2, error);
 	}
 }
 
 export function escribirPie(slug: string, proyectos: string = DIR_PROYECTOS): {pie: Pie; rutaJson: string; rutaMd: string} {
-	if (!esSlugValido(slug)) throw fallo('armar el pie', `"${slug}" no es un slug válido`, REGLA_SLUG, 2);
+	if (!esSlugValido(slug)) throw fallo('собрать подпись', `"${slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const dir = join(proyectos, slug);
 	const rutaTb = join(dir, 'transcripcion-base.json');
-	if (!existsSync(rutaTb)) throw fallo('armar el pie', `falta proyectos/${slug}/transcripcion-base.json`, `corre primero npx tsx herramientas/cortes.ts ${slug}`, 2);
-	const palabras = ((leerJson(rutaTb, 'leer la transcripción', `vuelve a correr cortes.ts ${slug}`) as {palabras?: Palabra[]}).palabras ?? []).filter((p) => typeof p?.t === 'string');
-	if (!palabras.length) throw fallo('armar el pie', 'la transcripción no tiene palabras', `revisa proyectos/${slug}/transcripcion-base.json`, 2);
+	if (!existsSync(rutaTb)) throw fallo('собрать подпись', `нет proyectos/${slug}/transcripcion-base.json`, `сначала запустите npx tsx herramientas/cortes.ts ${slug}`, 2);
+	const palabras = ((leerJson(rutaTb, 'прочитать транскрипцию', `vuelve a correr cortes.ts ${slug}`) as {palabras?: Palabra[]}).palabras ?? []).filter((p) => typeof p?.t === 'string');
+	if (!palabras.length) throw fallo('собрать подпись', 'в транскрипции нет слов', `проверьте proyectos/${slug}/transcripcion-base.json`, 2);
 	const rutaDir = join(dir, 'direccion.json');
-	const titular = existsSync(rutaDir) ? ((leerJson(rutaDir, 'leer direccion.json', `vuelve a correr director.ts ${slug}`) as {titular?: {texto?: string} | null}).titular?.texto ?? null) : null;
+	const titular = existsSync(rutaDir) ? ((leerJson(rutaDir, 'прочитать direccion.json', `vuelve a correr director.ts ${slug}`) as {titular?: {texto?: string} | null}).titular?.texto ?? null) : null;
 	const creador = leerCreador();
 	const crudo = (creador as Record<string, unknown>).pie;
 	const r = PieCreadorEsquema.safeParse(crudo ?? {});
-	if (!r.success) throw fallo('leer creador.json', `"pie" tiene forma mala (${r.error.issues.map((i) => `pie.${i.path.join('.')}: ${i.message}`).join('; ')})`, 'usa {"pie": {"hashtags_fijos": ["#ia"], "cierre": "…"}}', 2);
+	if (!r.success) throw fallo('прочитать creador.json', `у "pie" неправильная форма (${r.error.issues.map((i) => `pie.${i.path.join('.')}: ${i.message}`).join('; ')})`, 'используйте {"pie": {"hashtags_fijos": ["#ia"], "cierre": "…"}}', 2);
 	const rutaVoc = join(RAIZ, 'biblioteca', 'vocabulario.json');
-	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'leer el vocabulario', 'revisa biblioteca/vocabulario.json') as {terminos?: unknown}).terminos as unknown[] | undefined) ?? []).filter((x): x is string => typeof x === 'string') : [];
+	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'прочитать словарь', 'проверьте biblioteca/vocabulario.json') as {terminos?: unknown}).terminos as unknown[] | undefined) ?? []).filter((x): x is string => typeof x === 'string') : [];
 	const idioma = idiomaVozDe(creador);
 	const pie = armarPie({palabras, titular, idioma: idioma === 'auto' ? creador.idioma : idioma, config: r.data, terminos});
 	const rutaJson = join(dir, 'pie.json');
@@ -181,10 +181,10 @@ export function escribirPie(slug: string, proyectos: string = DIR_PROYECTOS): {p
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {json: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('armar el pie', 'falta el slug', `usa ${USO}`, 2);
+	if (!slug) throw fallo('собрать подпись', 'не указан slug', `используйте ${USO}`, 2);
 	const r = escribirPie(slug);
 	if (values.json) console.log(JSON.stringify(r.pie, null, '\t'));
-	else console.log(`${r.pie.texto}\n\n${relative(RAIZ, r.rutaJson)} y ${relative(RAIZ, r.rutaMd)}`);
+	else console.log(`${r.pie.texto}\n\n${relative(RAIZ, r.rutaJson)} и ${relative(RAIZ, r.rutaMd)}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

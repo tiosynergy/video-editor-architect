@@ -84,15 +84,15 @@ export function armarTileAvatar(buf: Buffer, mime: string, nombre: string, fuent
 export type OpcionesAvatar = {id: string; nombre: string; url?: string; archivo?: string; etiquetas?: string[]; destino?: string};
 
 export function generarAvatar(op: OpcionesAvatar): FilaCatalogo[] {
-	if (!/^[a-z0-9-]+$/.test(op.id)) throw fallo('hacer el avatar', `el id "${op.id}" no es válido`, 'usa minúsculas, números y guiones (ej. ana-garcia)', 2);
-	if (!op.url && !op.archivo) throw fallo('hacer el avatar', 'falta de dónde sacar la imagen', 'pasa --url o --archivo', 2);
+	if (!/^[a-z0-9-]+$/.test(op.id)) throw fallo('сделать аватар', `id "${op.id}" некорректен`, 'используйте строчные буквы, цифры и дефисы (например ana-garcia)', 2);
+	if (!op.url && !op.archivo) throw fallo('сделать аватар', 'не указано, откуда взять изображение', 'передайте --url или --archivo', 2);
 	const buf = op.archivo ? readFileSync(op.archivo) : bajar(op.url!);
 	const tipo = tipoImagen(buf);
-	if (!tipo) throw fallo('hacer el avatar', 'la imagen no es PNG, JPEG ni WebP', 'baja otra versión de la foto', 2);
+	if (!tipo) throw fallo('сделать аватар', 'изображение не PNG, не JPEG и не WebP', 'скачайте другую версию фото', 2);
 	const original = join(DIR_FUENTES, `avatar-${op.id}.${tipo.ext}`);
 	writeFileSync(original, buf);
 	const archivoFuente = CANDIDATAS['tiktok-sans'].archivos[PESO_NOMBRE];
-	if (!archivoFuente) throw fallo('hacer el avatar', `TikTok Sans no tiene el peso ${PESO_NOMBRE}`, 'revisa src/estilo/fuentes.ts', 1);
+	if (!archivoFuente) throw fallo('сделать аватар', `у TikTok Sans нет начертания ${PESO_NOMBRE}`, 'проверьте src/estilo/fuentes.ts', 1);
 	const fuente = abrirFuente(join(RAIZ, archivoFuente.ruta));
 	const svg = svgAvatarCircular(buf, tipo.mime);
 	const destino = op.destino ?? DIR_LOGOS;
@@ -134,7 +134,7 @@ export function generarAvatar(op: OpcionesAvatar): FilaCatalogo[] {
 
 async function main(): Promise<void> {
 	const {values} = parseArgs({options: {id: {type: 'string'}, nombre: {type: 'string'}, url: {type: 'string'}, archivo: {type: 'string'}, etiquetas: {type: 'string'}}});
-	if (!values.id || !values.nombre) throw fallo('hacer el avatar', 'faltan --id o --nombre', 'ej.: --id ana-garcia --nombre "Ana García" --url <imagen>', 2);
+	if (!values.id || !values.nombre) throw fallo('сделать аватар', 'не указан --id или --nombre', 'например: --id ana-garcia --nombre "Ana García" --url <изображение>', 2);
 	const filas = generarAvatar({
 		id: values.id,
 		nombre: values.nombre,
@@ -142,7 +142,7 @@ async function main(): Promise<void> {
 		archivo: values.archivo,
 		etiquetas: values.etiquetas?.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
 	});
-	console.log(`Listo: ${filas.map((f) => f.archivo).join(' y ')} (ids ${filas.map((f) => f.id).join(', ')}) en el catálogo de logos.`);
+	console.log(`Готово: ${filas.map((f) => f.archivo).join(' и ')} (id ${filas.map((f) => f.id).join(', ')}) в каталоге логотипов.`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

@@ -899,7 +899,7 @@ function leerJson(ruta: string, que: string): unknown {
 	try {
 		return JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${relative(RAIZ, ruta)} no es JSON válido`, 'vuelve a correr la etapa que lo genera', 2, error);
+		throw fallo(que, `${relative(RAIZ, ruta)} — некорректный JSON`, 'снова запустите этап, который его создаёт', 2, error);
 	}
 }
 
@@ -909,25 +909,25 @@ async function main(): Promise<void> {
 	try {
 		({values: valores, positionals: posicionales} = parseArgs({allowPositionals: true, options: {version: {type: 'string'}, cada: {type: 'string'}, json: {type: 'boolean', default: false}, ayuda: {type: 'boolean', short: 'h', default: false}}}));
 	} catch (error) {
-		throw fallo('leer los argumentos', 'no conozco alguna opción', `usa ${USO}`, 2, error);
+		throw fallo('прочитать аргументы', 'неизвестная опция', `используйте ${USO}`, 2, error);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	const slug = posicionales[0];
-	if (!slug) throw fallo('revisar el layout', 'falta el slug', `usa ${USO}`, 2);
-	if (!esSlugValido(slug)) throw fallo('revisar el layout', `"${slug}" no es un slug válido`, `usa ${REGLA_SLUG}`, 2);
+	if (!slug) throw fallo('проверить раскладку', 'не указан slug', `используйте ${USO}`, 2);
+	if (!esSlugValido(slug)) throw fallo('проверить раскладку', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 	const dir = join(DIR_PROYECTOS, slug);
-	if (!existsSync(dir)) throw fallo('revisar el layout', `no existe proyectos/${slug}`, 'revisa el slug', 2);
+	if (!existsSync(dir)) throw fallo('проверить раскладку', `нет папки proyectos/${slug}`, 'проверьте slug', 2);
 	const cada = valores.cada ? Number(valores.cada) : 1;
-	if (!(cada > 0)) throw fallo('revisar el layout', `--cada ${valores.cada} no es un número de segundos`, 'usa p. ej. --cada 1', 2);
+	if (!(cada > 0)) throw fallo('проверить раскладку', `--cada ${valores.cada} — не число секунд`, 'используйте, например, --cada 1', 2);
 
 	const {estilo, avisos} = leerEstiloDirector();
 	const rutaCara = join(dir, 'cara.json');
 	const cara = existsSync(rutaCara) ? leerCara(rutaCara) : null;
 	const rutaSubs = join(dir, 'subtitulos.json');
-	const subs = existsSync(rutaSubs) ? (leerJson(rutaSubs, 'leer los subtítulos') as {subtitulos?: Edicion['subtitulos']; estilo?: Record<string, unknown>}) : null;
+	const subs = existsSync(rutaSubs) ? (leerJson(rutaSubs, 'прочитать субтитры') as {subtitulos?: Edicion['subtitulos']; estilo?: Record<string, unknown>}) : null;
 	const franjaSubs = subs ? franjaDeEdicion(subs.subtitulos ?? [], {subtitulos: subs.estilo} as Edicion['estilos'], estilo.franja.margen.valor) : null;
 	const ctx = crearContexto({cara, estilo, franja: franjaSubs, semilla: slug});
 	const duracion = cara?.duracion_s ?? 0;
@@ -956,9 +956,9 @@ async function main(): Promise<void> {
 	// Titular: el de direccion.json; si no hay, el borrador del gancho.
 	let textoTitular: string | null = null;
 	const rutaDireccion = join(dir, 'direccion.json');
-	if (existsSync(rutaDireccion)) textoTitular = ((leerJson(rutaDireccion, 'leer la dirección') as {titular?: {texto?: string} | null}).titular?.texto ?? null) as string | null;
+	if (existsSync(rutaDireccion)) textoTitular = ((leerJson(rutaDireccion, 'прочитать режиссуру') as {titular?: {texto?: string} | null}).titular?.texto ?? null) as string | null;
 	const rutaTb = join(dir, 'transcripcion-base.json');
-	if (!textoTitular && existsSync(rutaTb)) textoTitular = borradorTitular(((leerJson(rutaTb, 'leer la transcripción') as {palabras?: Palabra[]}).palabras ?? []))?.texto ?? null;
+	if (!textoTitular && existsSync(rutaTb)) textoTitular = borradorTitular(((leerJson(rutaTb, 'прочитать транскрипцию') as {palabras?: Palabra[]}).palabras ?? []))?.texto ?? null;
 	const titular = textoTitular ? colocarTitular({texto: textoTitular, t0: 0, t1: duracion || 1}, ctx) : null;
 	const informe: Record<string, unknown> = {
 		slug,
@@ -979,7 +979,7 @@ async function main(): Promise<void> {
 	const version = valores.version ? Number(valores.version) : versiones.at(-1);
 	if (version !== undefined && existsSync(join(dir, `edicion-v${version}.json`))) {
 		const {validarEdicion} = await import('./validar.ts');
-		const r = validarEdicion(leerJson(join(dir, `edicion-v${version}.json`), 'leer la edición'));
+		const r = validarEdicion(leerJson(join(dir, `edicion-v${version}.json`), 'прочитать монтаж'));
 		informe.edicion = {version, hallazgos: r.hallazgos, reglas: r.reglas, capas: r.capas};
 	}
 
@@ -987,18 +987,18 @@ async function main(): Promise<void> {
 		console.log(JSON.stringify(informe, null, '\t'));
 		return;
 	}
-	console.log(`Layout de ${slug}`);
-	console.log(`  Franja de subtítulos: ${ctx.franja.y0}–${ctx.franja.y1} (${ctx.franja.fuente}: ${ctx.franja.detalle})`);
+	console.log(`Раскладка ${slug}`);
+	console.log(`  Полоса субтитров: ${ctx.franja.y0}–${ctx.franja.y1} (${ctx.franja.fuente}: ${ctx.franja.detalle})`);
 	console.log(`  Zona UI: arriba ${ctx.zonaUi.arriba} · abajo ${ctx.zonaUi.abajo} · lados ${r1(ctx.zonaUi.izquierda)}–${r1(ctx.zonaUi.derecha)}`);
-	console.log(`  Ancho de sticker: p10 ${textoMedida(estilo.sticker.ancho_p10)} · p50 ${textoMedida(estilo.sticker.ancho_p50)}`);
-	if (cara) console.log(`  Cara: cobertura ${r1(cobertura(cara) * 100)} % · boca máx ${bocaMax(cara, 0, duracion)}${bocaMedida(cara) ? '' : ' (estimada: cara.json sin boca; corre cara.ts --forzar)'} · barbilla máx ${barbillaMax(cara, 0, duracion)} · coronilla mín ${coronillaMin(cara, 0, duracion)}`);
-	else console.log('  Cara: no hay cara.json (corre npx tsx herramientas/cara.ts <slug>)');
-	if (titular) console.log(`  Titular «${textoTitular!.replace(/\n/g, ' / ')}»: y=${titular.caja.y}${titular.caja.escala ? ` escala ${titular.caja.escala}` : ''} · caja ${JSON.stringify(titular.visible)}${titular.avisos.length ? ` · ${titular.avisos.join('; ')}` : ''}`);
-	console.log(`  Zona libre por tiempo (debajo de tu boca + ${estilo.cabeza.margen_boca.valor}: el límite; debajo de tu barbilla + ${estilo.cabeza.margen_barbilla.valor}: la preferencia):`);
-	for (const f of filas) console.log(`    t=${String(f.t).padStart(5)} s  boca ${f.boca ?? '—'}  barbilla ${f.barbilla ?? '—'}  debajo de la boca ${String(f.banda_boca).padStart(6)} px  debajo de la barbilla ${String(f.banda).padStart(6)} px  cabe: ${f.cabe}`);
+	console.log(`  Ширина стикера: p10 ${textoMedida(estilo.sticker.ancho_p10)} · p50 ${textoMedida(estilo.sticker.ancho_p50)}`);
+	if (cara) console.log(`  Лицо: покрытие ${r1(cobertura(cara) * 100)} % · рот макс ${bocaMax(cara, 0, duracion)}${bocaMedida(cara) ? '' : ' (оценка: в cara.json нет рта; запустите cara.ts --forzar)'} · подбородок макс ${barbillaMax(cara, 0, duracion)} · макушка мин ${coronillaMin(cara, 0, duracion)}`);
+	else console.log('  Лицо: нет cara.json (запустите npx tsx herramientas/cara.ts <slug>)');
+	if (titular) console.log(`  Заголовок «${textoTitular!.replace(/\n/g, ' / ')}»: y=${titular.caja.y}${titular.caja.escala ? ` масштаб ${titular.caja.escala}` : ''} · рамка ${JSON.stringify(titular.visible)}${titular.avisos.length ? ` · ${titular.avisos.join('; ')}` : ''}`);
+	console.log(`  Свободная зона по времени (ниже рта + ${estilo.cabeza.margen_boca.valor}: предел; ниже подбородка + ${estilo.cabeza.margen_barbilla.valor}: предпочтение):`);
+	for (const f of filas) console.log(`    t=${String(f.t).padStart(5)} с  рот ${f.boca ?? '—'}  подбородок ${f.barbilla ?? '—'}  ниже рта ${String(f.banda_boca).padStart(6)} px  ниже подбородка ${String(f.banda).padStart(6)} px  влезает: ${f.cabe}`);
 	if (informe.edicion) {
 		const ed = informe.edicion as {version: number; hallazgos: Array<{regla: string; donde: string; detalle: string}>; reglas: Array<{regla: string; estado: string; detalle: string}>};
-		console.log(`  Edición v${ed.version}:`);
+		console.log(`  Монтаж v${ed.version}:`);
 		for (const r of ed.reglas) console.log(`    ${r.regla} ${r.estado}: ${r.detalle}`);
 		for (const h of ed.hallazgos) console.log(`    - [${h.regla}] ${h.donde}: ${h.detalle}`);
 	}

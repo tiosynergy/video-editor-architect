@@ -65,13 +65,13 @@ const USO =
 	'[--titulo "zsh"] [--fps 30] [--sin-cursor] [--sobrescribir] [--no-pedir-permiso] [--sin-revisar-secretos]  |  --permiso';
 
 function invalida(porque: string): FalloEditor {
-	return fallo('entender el pedido de grabación', porque, `úsalo así: ${USO}`, 2);
+	return fallo('понять запрос на запись', porque, `используйте так: ${USO}`, 2);
 }
 
 /** Lee los argumentos de la línea de comandos (puro: no toca el disco). */
 export function leerArgumentos(argv: readonly string[], raiz = RAIZ): OpcionesVentana {
 	if (argv.includes('--permiso')) {
-		if (argv.length !== 1) throw invalida('--permiso va solo');
+		if (argv.length !== 1) throw invalida('--permiso указывается без других опций');
 		return {modo: 'permiso'};
 	}
 	const banderas = new Set(['--sin-cursor', '--sobrescribir', '--no-pedir-permiso', '--sin-revisar-secretos']);
@@ -86,16 +86,16 @@ export function leerArgumentos(argv: readonly string[], raiz = RAIZ): OpcionesVe
 		}
 		if (conValor.has(a)) {
 			const v = argv[i + 1];
-			if (v === undefined || v.startsWith('--')) throw invalida(`a ${a} le falta su valor`);
+			if (v === undefined || v.startsWith('--')) throw invalida(`у ${a} нет значения`);
 			valores.set(a, v);
 			i++;
 			continue;
 		}
-		throw invalida(`no conozco la opción ${a}`);
+		throw invalida(`неизвестная опция ${a}`);
 	}
 	const app = valores.get('--app')?.trim() || null;
 	const titulo = valores.get('--titulo')?.trim() || null;
-	if (!app && !titulo) throw invalida('falta --app o --titulo (qué ventana grabo)');
+	if (!app && !titulo) throw invalida('нет --app или --titulo (какое окно записывать)');
 	const segundos = Number(valores.get('--segundos'));
 	if (!valores.has('--segundos') || !Number.isFinite(segundos) || segundos <= 0 || segundos > 600) {
 		throw invalida('--segundos debe ser un número mayor que 0 y hasta 600');
@@ -112,7 +112,7 @@ export function leerArgumentos(argv: readonly string[], raiz = RAIZ): OpcionesVe
 		return !d.startsWith('..') && !isAbsolute(d);
 	});
 	if ((rel.startsWith('..') || isAbsolute(rel)) && !dentroTmp) throw invalida('--salida debe quedar dentro del proyecto (p. ej. demos/<slug>/) o en $TMPDIR');
-	if (/(^|[\\/])entrada([\\/]|$)/.test(rel)) throw invalida('entrada/ es de solo lectura: guarda la grabación en demos/<slug>/');
+	if (/(^|[\\/])entrada([\\/]|$)/.test(rel)) throw invalida('entrada/ только для чтения: сохраните запись в demos/<slug>/');
 	return {
 		modo: 'grabar',
 		app,
@@ -172,12 +172,12 @@ export type ResultadoApp = {
 
 /** Convierte el resultado de la app en éxito o en un FalloEditor con su mismo código y mensaje. */
 export function interpretarResultado(json: unknown): ResultadoApp {
-	if (!json || typeof json !== 'object') throw fallo('leer el resultado de GrabadorVentana', 'no es un objeto JSON', 'revisa el log de la app', 1);
+	if (!json || typeof json !== 'object') throw fallo('прочитать результат GrabadorVentana', 'это не JSON-объект', 'посмотрите лог приложения', 1);
 	const r = json as ResultadoApp;
 	if (r.ok === true && r.codigo === 0) return r;
 	const codigo = [1, 2, 3].includes(Number(r.codigo)) ? (Number(r.codigo) as CodigoFallo) : 1;
 	if (r.que && r.porque && r.siguiente_paso) throw new FalloEditor(r.que, r.porque, r.siguiente_paso, codigo, r);
-	throw fallo('grabar la ventana', r.mensaje || 'la app terminó con error sin decir por qué', 'revisa el log de la app', codigo, r);
+	throw fallo('записать окно', r.mensaje || 'приложение завершилось с ошибкой, не объяснив причину', 'посмотрите лог приложения', codigo, r);
 }
 
 export type SondaVideo = {
@@ -278,20 +278,20 @@ function grabarConFfmpeg(op: Extract<OpcionesVentana, {modo: 'grabar'}>, s: Excl
 	if (s === 'linux') {
 		if (!op.titulo) throw invalida('en Linux la ventana se elige por su título: usa --titulo "<título de la ventana>"');
 		const x = spawnSync('xwininfo', ['-name', op.titulo], {encoding: 'utf8', timeout: 10_000});
-		if (x.error) throw fallo('ubicar la ventana', 'no encuentro xwininfo', 'instala x11-utils (sudo apt install x11-utils); en Wayland usa una sesión X11', 2, x.error);
+		if (x.error) throw fallo('найти окно', 'не нахожу xwininfo', 'установите x11-utils (sudo apt install x11-utils); в Wayland используйте сессию X11', 2, x.error);
 		rectangulo = rectanguloDeXwininfo(x.stdout ?? '') ?? undefined;
-		if (!rectangulo) throw fallo('ubicar la ventana', `no hay una ventana con el título «${op.titulo}»`, 'ábrela y copia su título exacto', 2, x.stderr);
+		if (!rectangulo) throw fallo('найти окно', `нет окна с заголовком «${op.titulo}»`, 'откройте его и скопируйте точный заголовок', 2, x.stderr);
 	}
 	const args = argumentosFfmpegVentana(op, s, {rectangulo, pantalla: process.env.DISPLAY});
 	const r = spawnSync('ffmpeg', args, {encoding: 'utf8', timeout: (op.segundos + 90) * 1000, windowsHide: true});
 	if (r.error) {
 		const sinFfmpeg = (r.error as NodeJS.ErrnoException).code === 'ENOENT';
-		throw fallo('grabar la ventana', sinFfmpeg ? 'no encuentro ffmpeg en el PATH' : String(r.error), sinFfmpeg ? `instala ffmpeg (${comoInstalar('ffmpeg', s)})` : 'vuelve a intentarlo', sinFfmpeg ? 2 : 1, r.error);
+		throw fallo('записать окно', sinFfmpeg ? 'ffmpeg не найден в PATH' : String(r.error), sinFfmpeg ? `установите ffmpeg (${comoInstalar('ffmpeg', s)})` : 'попробуйте снова', sinFfmpeg ? 2 : 1, r.error);
 	}
 	if (r.status !== 0) {
 		const err = (r.stderr ?? '').trim();
 		const noHay = /Can't find window|cannot find window|No such window|Invalid argument/i.test(err);
-		throw fallo('grabar la ventana', noHay ? `no encuentro la ventana «${op.titulo}»` : `ffmpeg terminó con código ${r.status}`, noHay ? 'ábrela y pasa su título exacto con --titulo' : 'revisa el detalle en proyectos/_logs/fallos.log', 2, err);
+		throw fallo('записать окно', noHay ? `не нахожу окно «${op.titulo}»` : `ffmpeg завершился с кодом ${r.status}`, noHay ? 'откройте его и передайте точный заголовок через --titulo' : 'посмотрите подробности в proyectos/_logs/fallos.log', 2, err);
 	}
 	const metodo = s === 'windows' ? 'gdigrab' : 'x11grab';
 	return {ok: true, codigo: 0, mensaje: `Listo (ffmpeg ${metodo})`, metodo, ventana: rectangulo ? {id: 0, app: op.app ?? '', bundle: '', titulo: op.titulo ?? '', ...rectangulo} : undefined, escala: rectangulo ? 1 : undefined};
@@ -344,27 +344,27 @@ export function buscarSecretos(texto: string): Hallazgo[] {
 
 function asegurarApp(): void {
 	if (!existsSync(BINARIO_APP)) {
-		throw fallo('abrir GrabadorVentana', 'no existe herramientas/bin/GrabadorVentana.app', 'compílala con `sh herramientas/grabador-app/construir.sh`', 2);
+		throw fallo('открыть GrabadorVentana', 'нет herramientas/bin/GrabadorVentana.app', 'соберите его через `sh herramientas/grabador-app/construir.sh`', 2);
 	}
 }
 
 function abrirApp(argsApp: string[], log: string, segundosMax: number): void {
 	const r = spawnSync('open', argumentosOpen(RUTA_APP, argsApp, log), {encoding: 'utf8', timeout: segundosMax * 1000});
 	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
-		throw fallo('grabar la ventana', `GrabadorVentana no terminó en ${segundosMax} s`, 'revisa que no se haya quedado abierta (Monitor de Actividad) y vuelve a intentarlo', 1);
+		throw fallo('записать окно', `GrabadorVentana не завершился за ${segundosMax} с`, 'проверьте, что он не остался открытым (Мониторинг системы), и попробуйте снова', 1);
 	}
 	if (r.status !== 0) {
 		const err = `${r.stderr ?? ''}${r.error ? String(r.error) : ''}`;
 		if (esBloqueoDeOpen(err)) {
 			throw fallo(
-				'abrir GrabadorVentana',
-				'el sandbox de Claude Code bloquea `open` (Launch Services respondió con error)',
-				`agrega "${COMANDO_EXCLUIDO}" a sandbox.excludedCommands en .claude/settings.json, o corre tú este comando con "!"`,
+				'открыть GrabadorVentana',
+				'песочница Claude Code блокирует `open` (Launch Services вернул ошибку)',
+				`добавьте "${COMANDO_EXCLUIDO}" в sandbox.excludedCommands в .claude/settings.json или сами запустите эту команду через "!"`,
 				3,
 				err,
 			);
 		}
-		throw fallo('abrir GrabadorVentana', `open terminó con código ${r.status}`, 'revisa el detalle en proyectos/_logs/fallos.log', 3, err);
+		throw fallo('открыть GrabadorVentana', `open завершился с кодом ${r.status}`, 'посмотрите подробности в proyectos/_logs/fallos.log', 3, err);
 	}
 }
 
@@ -374,10 +374,10 @@ function sondear(video: string): SondaVideo {
 		['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,nb_read_frames', '-of', 'json', video],
 		{encoding: 'utf8'},
 	);
-	if (r.status !== 0) throw fallo('revisar la grabación', `ffprobe no pudo leer ${video}`, 'revisa que ffprobe esté en el PATH', 1, r.stderr);
+	if (r.status !== 0) throw fallo('проверить запись', `ffprobe не смог прочитать ${video}`, 'проверьте, что ffprobe есть в PATH', 1, r.stderr);
 	const streams = (JSON.parse(r.stdout).streams ?? []) as Array<Record<string, string | number>>;
 	const v = streams.find((s) => s.codec_type === 'video');
-	if (!v) throw fallo('revisar la grabación', 'el MP4 no trae video', 'vuelve a grabar', 1);
+	if (!v) throw fallo('проверить запись', 'в MP4 нет видео', 'запишите снова', 1);
 	const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', video], {
 		encoding: 'utf8',
 		maxBuffer: 32 * 1024 * 1024,
@@ -427,17 +427,17 @@ async function revisarPermiso(): Promise<void> {
 	const ruta = join(tmp, 'permiso.json');
 	try {
 		abrirApp(['--permiso', ruta], join(tmp, 'app.log'), 30);
-		if (!existsSync(ruta)) throw fallo('revisar el permiso', 'GrabadorVentana no dejó su respuesta', 'vuelve a intentarlo', 1);
+		if (!existsSync(ruta)) throw fallo('проверить разрешение', 'GrabadorVentana не оставил ответа', 'попробуйте снова', 1);
 		const r = JSON.parse(readFileSync(ruta, 'utf8')) as {permiso: boolean; mensaje?: string};
 		if (!r.permiso) {
 			throw fallo(
-				'grabar la ventana',
-				'falta el permiso de Grabación de pantalla para GrabadorVentana: Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla',
-				'prende GrabadorVentana en esa lista (si no aparece, corre una grabación y macOS te lo pedirá) y vuelve a correr el comando',
+				'записать окно',
+				'у GrabadorVentana нет разрешения на запись экрана: Системные настройки → Конфиденциальность и безопасность → Запись экрана',
+				'включите GrabadorVentana в этом списке (если его там нет, запустите запись, и macOS попросит сама) и запустите команду снова',
 				3,
 			);
 		}
-		console.log('GrabadorVentana tiene el permiso de Grabación de pantalla.');
+		console.log('У GrabadorVentana есть разрешение на запись экрана.');
 	} finally {
 		rmSync(tmp, {recursive: true, force: true});
 	}
@@ -448,7 +448,7 @@ async function main(): Promise<void> {
 	const s = sistema();
 	if (s !== 'mac') {
 		if (op.modo === 'permiso') {
-			console.log(`En ${s === 'windows' ? 'Windows' : 'Linux'} no hace falta un permiso de grabación: ffmpeg graba la ventana directo.`);
+			console.log(`В ${s === 'windows' ? 'Windows' : 'Linux'} разрешение на запись не нужно: ffmpeg записывает окно напрямую.`);
 			return;
 		}
 		return terminarGrabacion(op, s);
@@ -458,14 +458,14 @@ async function main(): Promise<void> {
 
 	mkdirSync(dirname(op.salida), {recursive: true});
 	if (existsSync(op.salida) && !op.sobrescribir) {
-		throw fallo('grabar la ventana', `ya existe ${relative(RAIZ, op.salida)}`, 'usa otro nombre (las salidas se versionan) o agrega --sobrescribir', 2);
+		throw fallo('записать окно', `${relative(RAIZ, op.salida)} уже существует`, 'выберите другое имя (результаты версионируются) или добавьте --sobrescribir', 2);
 	}
 	const tmp = mkdtempSync(join(tmpdir(), 'grabador-ventana-'));
 	const rutaPedido = join(tmp, 'pedido.json');
 	const rutaResultado = join(tmp, 'resultado.json');
 	const log = join(tmp, 'app.log');
 	writeFileSync(rutaPedido, `${JSON.stringify(pedidoDe(op, rutaResultado), null, '\t')}\n`);
-	console.log(`Grabando ${op.segundos} s de ${op.app ?? ''}${op.titulo ? ` («${op.titulo}»)` : ''} con GrabadorVentana…`);
+	console.log(`Записываю ${op.segundos} с из ${op.app ?? ''}${op.titulo ? ` («${op.titulo}»)` : ''} через GrabadorVentana…`);
 	try {
 		abrirApp(['--pedido', rutaPedido], log, op.segundos + 90);
 	} catch (error) {
@@ -474,7 +474,7 @@ async function main(): Promise<void> {
 		throw error;
 	}
 	if (!existsSync(rutaResultado)) {
-		throw fallo('grabar la ventana', 'GrabadorVentana terminó sin dejar resultado', `revisa su log en ${log}`, 1);
+		throw fallo('записать окно', 'GrabadorVentana завершился, не оставив результата', `посмотрите его лог в ${log}`, 1);
 	}
 	const res = interpretarResultado(JSON.parse(readFileSync(rutaResultado, 'utf8')));
 	await revisarYResumir(op, res);
@@ -485,9 +485,9 @@ async function main(): Promise<void> {
 async function terminarGrabacion(op: Extract<OpcionesVentana, {modo: 'grabar'}>, s: Exclude<Sistema, 'mac'>): Promise<void> {
 	mkdirSync(dirname(op.salida), {recursive: true});
 	if (existsSync(op.salida) && !op.sobrescribir) {
-		throw fallo('grabar la ventana', `ya existe ${relative(RAIZ, op.salida)}`, 'usa otro nombre (las salidas se versionan) o agrega --sobrescribir', 2);
+		throw fallo('записать окно', `${relative(RAIZ, op.salida)} уже существует`, 'выберите другое имя (результаты версионируются) или добавьте --sobrescribir', 2);
 	}
-	console.log(`Grabando ${op.segundos} s de «${op.titulo ?? op.app ?? ''}» con ffmpeg…`);
+	console.log(`Записываю ${op.segundos} с из «${op.titulo ?? op.app ?? ''}» через ffmpeg…`);
 	const res = grabarConFfmpeg(op, s);
 	const sonda = sondear(op.salida);
 	res.video = {w: sonda.w, h: sonda.h, fps: op.fps, cuadros: sonda.cuadros, segundos: sonda.cuadros / op.fps, codec: sonda.codec, audio: sonda.audio};
@@ -499,7 +499,7 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 	const sonda = sondaPrevia ?? sondear(op.salida);
 	const problemas = revisarVideo(sonda, res, op.fps, op.segundos);
 	if (problemas.length > 0) {
-		throw fallo('revisar la grabación', problemas.join('; '), 'vuelve a grabar; si se repite, avísame con el log', 1, {res, sonda: {...sonda, tiempos: sonda.tiempos.length}});
+		throw fallo('проверить запись', problemas.join('; '), 'запишите снова; если повторится, напишите мне с логом', 1, {res, sonda: {...sonda, tiempos: sonda.tiempos.length}});
 	}
 
 	let ocr: {leidos: number; hallazgos: Array<Hallazgo & {cuadro: number}>} | null = null;
@@ -510,9 +510,9 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 			writeFileSync(rutaSecretos, `${JSON.stringify({video: relative(RAIZ, op.salida), bloqueado: true, hallazgos: ocr.hallazgos}, null, '\t')}\n`);
 			const tipos = [...new Set(ocr.hallazgos.map((h) => h.tipo))].join(', ');
 			throw fallo(
-				'usar la grabación',
-				`el OCR encontró ${ocr.hallazgos.length} posible(s) secreto(s) en pantalla (${tipos}); queda bloqueada (${relative(RAIZ, rutaSecretos)})`,
-				'revisa el video tú; si es un falso positivo, vuelve a grabar con esa parte tapada o con --sin-revisar-secretos',
+				'использовать запись',
+				`OCR нашёл на экране возможных секретов: ${ocr.hallazgos.length} (${tipos}); запись заблокирована (${relative(RAIZ, rutaSecretos)})`,
+				'проверьте видео сами; если это ложное срабатывание, запишите снова с закрытой частью или с --sin-revisar-secretos',
 				2,
 			);
 		}
@@ -531,7 +531,7 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 	console.log(
 		`Listo: ${relative(RAIZ, op.salida)} — ${sonda.cuadros} cuadros a ${sonda.rFrameRate} (CFR), ${sonda.w}×${sonda.h} ` +
 			`(ventana ${res.ventana?.w}×${res.ventana?.h} pt × ${res.escala}), ${v.segundos} s, ` +
-			`${ocr ? `sin secretos en ${ocr.leidos} cuadros con OCR` : 'sin revisar secretos'}. Detalle: ${relative(RAIZ, rutaJson)}`,
+			`${ocr ? `секретов нет в ${ocr.leidos} кадрах по OCR` : 'секреты не проверялись'}. Подробности: ${relative(RAIZ, rutaJson)}`,
 	);
 }
 

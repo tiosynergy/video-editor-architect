@@ -34,7 +34,7 @@ import {correr, esPrincipal, fallo} from './lib/fallo';
 import {parsearWhisperJson, type PalabraWhisper} from './lib/whisper-json';
 import {ajustarInicios} from './lib/inicio-voz';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
-import {comoInstalar, ejecutable, nombreEjecutable, rutaModeloWhisper} from './lib/plataforma';
+import {binarioWhisper, carpetaWhisperInstalada, comoInstalar, rutaModeloWhisper} from './lib/plataforma';
 import {esIdiomaVoz, IDIOMAS_VOZ, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creador';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,22 +117,21 @@ export interface Calibracion {
 
 /**
  * Ubica whisper-cli, whisper-vad-speech-segments (junto a whisper-cli, o en el PATH) y los dos modelos.
- * Binarios: EDITOR_WHISPER_CLI / EDITOR_VAD_CLI, o el PATH (`ejecutable`, con .exe en Windows).
+ * Binarios: `binarioWhisper` (EDITOR_WHISPER_CLI / EDITOR_VAD_CLI, también del registro de Windows; PATH; carpeta de instalar.ts).
  * Modelos: EDITOR_WHISPER_MODELO / EDITOR_VAD_MODELO → carpeta de modelos (EDITOR_MODELOS o
  * ~/.cache/video-editor/modelos) → respaldo heredado (ver lib/plataforma.ts → rutaModeloWhisper).
  */
 export function ubicarHerramientas(): Herramientas {
-	const whisperCli = process.env.EDITOR_WHISPER_CLI ?? ejecutable('whisper-cli');
-	if (!whisperCli || !existsSync(whisperCli)) {
-		throw fallo('transcribir', 'no encontré whisper-cli (whisper.cpp)', `instálalo (${comoInstalar('whisper-cpp')}) o pon su ruta en EDITOR_WHISPER_CLI`, 2);
+	const whisperCli = binarioWhisper('whisper-cli');
+	if (!whisperCli) {
+		throw fallo('транскрибировать', `не нашёл whisper-cli (whisper.cpp): ни в EDITOR_WHISPER_CLI, ни в PATH, ни в ${carpetaWhisperInstalada()}`, `установите его (${comoInstalar('whisper-cpp')}) или укажите путь в EDITOR_WHISPER_CLI`, 2);
 	}
-	const vecino = join(dirname(whisperCli), nombreEjecutable('whisper-vad-speech-segments'));
-	const vadCli = process.env.EDITOR_VAD_CLI ?? (existsSync(vecino) ? vecino : (ejecutable('whisper-vad-speech-segments') ?? vecino));
-	if (!existsSync(vadCli)) {
+	const vadCli = binarioWhisper('whisper-vad-speech-segments');
+	if (!vadCli) {
 		throw fallo(
-			'detectar los tramos de voz',
-			`no encontré whisper-vad-speech-segments junto a ${whisperCli}`,
-			'confirma que tu whisper.cpp trae ese binario (viene en los paquetes oficiales) o pon su ruta en EDITOR_VAD_CLI',
+			'найти отрезки речи',
+			`не нашёл whisper-vad-speech-segments рядом с ${whisperCli}`,
+			'проверьте, что в вашем whisper.cpp есть этот бинарник (он есть в официальных сборках), или укажите путь в EDITOR_VAD_CLI',
 			2,
 		);
 	}
@@ -143,7 +142,7 @@ export function ubicarHerramientas(): Herramientas {
 		['el modelo VAD silero', modeloVad, 'modelo-vad'],
 	] as const) {
 		if (!existsSync(ruta)) {
-			throw fallo('transcribir', `no encontré ${que} en ${ruta}`, comoInstalar(dep), 2);
+			throw fallo('транскрибировать', `не нашёл ${que} в ${ruta}`, comoInstalar(dep), 2);
 		}
 	}
 	let version = 'desconocida';
@@ -168,7 +167,7 @@ export function detectarVoz(rutaWav: string, h: Herramientas, duracionS: number)
 		timeout: 10 * 60 * 1000,
 	});
 	if (r.status !== 0) {
-		throw fallo('detectar los tramos de voz', `whisper-vad-speech-segments salió con código ${r.status ?? r.signal}`, 'revisa proyectos/_logs/fallos.log y vuelve a correr', 1, {
+		throw fallo('найти отрезки речи', `whisper-vad-speech-segments завершился с кодом ${r.status ?? r.signal}`, 'посмотрите proyectos/_logs/fallos.log и запустите снова', 1, {
 			stderr: r.stderr?.slice(-4000),
 		});
 	}
@@ -179,7 +178,7 @@ export function detectarVoz(rutaWav: string, h: Herramientas, duracionS: number)
 	}
 	const ultimo = tramos.at(-1);
 	if (ultimo && ultimo.fin > duracionS + 1) {
-		throw fallo('detectar los tramos de voz', `el VAD reporta voz hasta ${ultimo.fin} s en un audio de ${duracionS.toFixed(2)} s (cambió la unidad de su salida)`, 'revisa la versión de whisper-vad-speech-segments y ajusta detectarVoz()', 1);
+		throw fallo('найти отрезки речи', `VAD сообщает о речи до ${ultimo.fin} с в аудио длиной ${duracionS.toFixed(2)} с (изменилась единица его вывода)`, 'проверьте версию whisper-vad-speech-segments и поправьте detectarVoz()', 1);
 	}
 	return tramos;
 }
@@ -223,7 +222,7 @@ export function promptVocabulario(rutaVocabulario = join(RAIZ, 'biblioteca', 'vo
 			: [];
 		return terminos.slice(0, PARAMETROS.maxTerminosPrompt).join(', ');
 	} catch {
-		throw fallo('leer el vocabulario', 'biblioteca/vocabulario.json no es un JSON válido', 'corrige el archivo (debe tener {"terminos": [...], "correcciones": {...}})', 2);
+		throw fallo('прочитать словарь', 'biblioteca/vocabulario.json — некорректный JSON', 'исправьте файл (должно быть {"terminos": [...], "correcciones": {...}})', 2);
 	}
 }
 
@@ -270,9 +269,9 @@ export function transcribirTramo(
 		writeFileSync(`${base}.log`, Buffer.concat([r.stdout ?? Buffer.alloc(0), Buffer.from('\n--- stderr ---\n'), r.stderr ?? Buffer.alloc(0)]));
 		if (r.status !== 0 || !existsSync(rutaJson)) {
 			throw fallo(
-				`transcribir el ${nombre}`,
-				`whisper-cli salió con código ${r.status ?? r.signal}`,
-				`revisa ${base}.log y vuelve a correr con --forzar`,
+				`транскрибировать ${nombre}`,
+				`whisper-cli завершился с кодом ${r.status ?? r.signal}`,
+				`посмотрите ${base}.log и запустите снова с --forzar`,
 				1,
 			);
 		}
@@ -333,11 +332,11 @@ export function transcribirAudio(rutaWav: string, opciones: OpcionesTranscripcio
 
 	const tramosVad = detectarVoz(rutaWav, h, wav.duracionS);
 	if (tramosVad.length === 0) {
-		throw fallo('transcribir', `el VAD no encontró voz en ${basename(rutaWav)}`, 'confirma que el crudo trae tu voz (escúchalo o revisa su pista con ffprobe) y vuelve a correr', 2);
+		throw fallo('транскрибировать', `VAD не нашёл речь в ${basename(rutaWav)}`, 'проверьте, что в исходнике есть ваш голос (послушайте его или проверьте дорожку через ffprobe), и запустите снова', 2);
 	}
 	const tramos = armarTramos(tramosVad, wav.duracionS, wav.frecuencia);
 	const prompt = promptVocabulario();
-	avisar(`Tramos de voz: ${tramosVad.length} del VAD → ${tramos.length} tramos (${basename(rutaWav)}, ${wav.duracionS.toFixed(1)} s).`);
+	avisar(`Отрезки речи: ${tramosVad.length} от VAD → ${tramos.length} отрезков (${basename(rutaWav)}, ${wav.duracionS.toFixed(1)} с).`);
 
 	const todas: PalabraCruda[] = [];
 	for (const tramo of tramos) {
@@ -406,10 +405,10 @@ export function leerCalibracion(ruta = join(RAIZ, 'estilo', 'calibracion-tiempos
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer la calibración de tiempos', 'estilo/calibracion-tiempos.json no es un JSON válido', 'déjalo con la forma {"metodo": "offsets" | "t_dtw", "k_ms": número} (el de la plantilla trae los valores por defecto) y revísalo con npx tsx herramientas/doctor.ts', 2);
+		throw fallo('прочитать калибровку таймингов', 'estilo/calibracion-tiempos.json — некорректный JSON', 'приведите его к виду {"metodo": "offsets" | "t_dtw", "k_ms": число} (в шаблоне значения по умолчанию) и проверьте через npx tsx herramientas/doctor.ts', 2);
 	}
 	if ((datos.metodo !== 'offsets' && datos.metodo !== 't_dtw') || typeof datos.k_ms !== 'number' || !Number.isFinite(datos.k_ms)) {
-		throw fallo('leer la calibración de tiempos', 'estilo/calibracion-tiempos.json no trae metodo ("offsets" o "t_dtw") y k_ms numérico', 'déjalo con la forma {"metodo": "offsets" | "t_dtw", "k_ms": número} (el de la plantilla trae los valores por defecto) y revísalo con npx tsx herramientas/doctor.ts', 2);
+		throw fallo('прочитать калибровку таймингов', 'в estilo/calibracion-tiempos.json нет metodo ("offsets" или "t_dtw") и числового k_ms', 'приведите его к виду {"metodo": "offsets" | "t_dtw", "k_ms": число} (в шаблоне значения по умолчанию) и проверьте через npx tsx herramientas/doctor.ts', 2);
 	}
 	return {metodo: datos.metodo, k_ms: datos.k_ms, fuente: 'estilo/calibracion-tiempos.json'};
 }
@@ -658,7 +657,7 @@ export function aplicarCorrecciones(
 		.sort((x, y) => y.de.length - x.de.length);
 	for (const r of reglas) {
 		if (r.a.length !== 1 && r.a.length !== r.de.length && r.de.length !== 1) {
-			throw fallo('aplicar las correcciones de vocabulario', `"${r.de.join(' ')}" → "${r.a.join(' ')}" cambia el número de palabras`, 'usa un reemplazo de una sola palabra, con las mismas palabras que la clave, o una clave de una palabra que se parte en varias', 2);
+			throw fallo('применить исправления словаря', `"${r.de.join(' ')}" → "${r.a.join(' ')}" меняет число слов`, 'используйте замену одним словом, с теми же словами, что в ключе, или ключ из одного слова, который делится на несколько', 2);
 		}
 	}
 	const pre = (t: string) => /^[^\p{L}\p{N}]*/u.exec(t)?.[0] ?? '';
@@ -713,7 +712,7 @@ export function idiomaDeVoz(args: readonly string[], leer: () => IdiomaVoz = () 
 	if (i === -1) return leer();
 	const valor = args[i + 1];
 	if (!esIdiomaVoz(valor)) {
-		throw fallo('transcribir', `--idioma ${valor ?? '(vacío)'} no es un idioma de voz válido`, `usa uno de: ${IDIOMAS_VOZ.join(', ')}`, 2);
+		throw fallo('транскрибировать', `--idioma ${valor ?? '(пусто)'} — некорректный язык речи`, `используйте один из: ${IDIOMAS_VOZ.join(', ')}`, 2);
 	}
 	return valor;
 }
@@ -725,21 +724,21 @@ async function main(): Promise<void> {
 	const iIdioma = args.indexOf('--idioma');
 	const slug = args.find((a, i) => !a.startsWith('--') && (iIdioma === -1 || i !== iIdioma + 1));
 	if (!slug) {
-		throw fallo('transcribir', 'falta el slug del proyecto', 'corre `npx tsx herramientas/transcribir.ts <slug>` (la carpeta de proyectos/)', 2);
+		throw fallo('транскрибировать', 'не указан slug проекта', 'запустите `npx tsx herramientas/transcribir.ts <slug>` (папка в proyectos/)', 2);
 	}
 	if (!esSlugValido(slug)) {
-		throw fallo('transcribir', `"${slug}" no es un slug válido`, `usa ${REGLA_SLUG}`, 2);
+		throw fallo('транскрибировать', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 	}
 	const dirProyecto = join(RAIZ, 'proyectos', slug);
 	const rutaWav = join(dirProyecto, 'audio16k.wav');
 	if (!existsSync(rutaWav)) {
-		throw fallo('transcribir', `no existe proyectos/${slug}/audio16k.wav`, `corre primero la ingesta de ese crudo para generar el audio`, 2);
+		throw fallo('транскрибировать', `нет proyectos/${slug}/audio16k.wav`, `сначала запустите ингест этого исходника, чтобы получить аудио`, 2);
 	}
 
 	const idioma = idiomaDeVoz(args);
 	const calibracion = leerCalibracion();
 	const h = ubicarHerramientas();
-	console.error(`Idioma de la voz: ${idioma}`);
+	console.error(`Язык речи: ${idioma}`);
 	const r = transcribirAudio(rutaWav, {dirTramos: join(dirProyecto, 'tramos'), forzar, herramientas: h, idioma});
 
 	writeFileSync(
@@ -771,7 +770,7 @@ async function main(): Promise<void> {
 		idioma,
 	});
 	for (const rev of revisiones) {
-		console.error(`  segunda opinión ${rev.desde_s.toFixed(2)} s: "${rev.original}" → "${rev.alternativa}" (${rev.aplicada ? 'aplicada' : 'no aplicada'}: ${rev.motivo})`);
+		console.error(`  второе мнение ${rev.desde_s.toFixed(2)} с: "${rev.original}" → "${rev.alternativa}" (${rev.aplicada ? 'применено' : 'не применено'}: ${rev.motivo})`);
 	}
 	const {palabras: conEnergia, ajustadas} = calEnergia ? ajustarPorEnergia(rutaWav, revisadas, calEnergia) : {palabras: revisadas, ajustadas: 0};
 	const {palabras, cambios} = aplicarCorrecciones(conEnergia, leerCorrecciones());
@@ -803,7 +802,7 @@ async function main(): Promise<void> {
 		)}\n`,
 	);
 	console.log(
-		`Listo: ${palabras.length} palabras en ${r.tramos.length} tramos (método ${calibracion.metodo}, k = ${calibracion.k_ms} ms; ${ajustadas} inicios ajustados por energía; ${r.descartadas.length} descartadas; segunda opinión ${revisiones.filter((x) => x.aplicada).length}/${revisiones.length} zonas; ${cambios.length} correcciones de vocabulario) → proyectos/${slug}/transcripcion.json`,
+		`Готово: слов ${palabras.length} в ${r.tramos.length} отрезках (метод ${calibracion.metodo}, k = ${calibracion.k_ms} мс; начал скорректировано по энергии: ${ajustadas}; отброшено: ${r.descartadas.length}; второе мнение ${revisiones.filter((x) => x.aplicada).length}/${revisiones.length} зон; исправлений словаря: ${cambios.length}) → proyectos/${slug}/transcripcion.json`,
 	);
 }
 

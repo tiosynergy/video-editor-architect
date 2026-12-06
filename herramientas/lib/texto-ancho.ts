@@ -62,9 +62,9 @@ export function abrirFuente(ruta: string): FuenteFk {
 	if (yaAbierta) return yaAbierta;
 	if (!existsSync(absoluta)) {
 		throw fallo(
-			'medir el ancho del texto',
-			`no existe la fuente ${ruta}`,
-			'corre `sh biblioteca/fuentes/preparar.sh` desde la raíz del proyecto para bajarla y prepararla',
+			'измерить ширину текста',
+			`нет шрифта ${ruta}`,
+			'запустите `sh biblioteca/fuentes/preparar.sh` из корня проекта, чтобы скачать и подготовить его',
 			2,
 		);
 	}
@@ -73,10 +73,10 @@ export function abrirFuente(ruta: string): FuenteFk {
 	try {
 		fuente = fontkit.openSync(absoluta);
 	} catch (error) {
-		throw fallo('medir el ancho del texto', `fontkit no pudo abrir ${ruta}`, 'vuelve a correr `sh biblioteca/fuentes/preparar.sh`', 2, error);
+		throw fallo('измерить ширину текста', `fontkit не смог открыть ${ruta}`, 'снова запустите `sh biblioteca/fuentes/preparar.sh`', 2, error);
 	}
 	if (!esFuenteSimple(fuente)) {
-		throw fallo('medir el ancho del texto', `${ruta} es una colección de fuentes y espero una sola`, 'usa el .ttf de un solo peso', 2);
+		throw fallo('измерить ширину текста', `${ruta} — коллекция шрифтов, а нужен один`, 'используйте .ttf одного начертания', 2);
 	}
 	abiertas.set(absoluta, fuente);
 	return fuente;
@@ -228,7 +228,7 @@ const SEGMENTADOR = new Intl.Segmenter('es', {granularity: 'grapheme'});
 
 function revisarNumero(valor: number, etiqueta: string): void {
 	if (!Number.isFinite(valor) || valor < 0) {
-		throw fallo('medir el ancho del texto', `${etiqueta} tiene que ser un número ≥ 0 (llegó ${valor})`, 'revisa el estilo de subtítulos', 1);
+		throw fallo('измерить ширину текста', `${etiqueta} должен быть числом ≥ 0 (получено ${valor})`, 'проверьте стиль субтитров', 1);
 	}
 }
 
@@ -244,7 +244,7 @@ export function medirCorridas(corridas: readonly CorridaTexto[], bordePx = 0): M
 		revisarNumero(corrida.tamanoPx, 'el tamaño de letra');
 		const espaciado = corrida.espaciadoPx ?? 0;
 		if (!Number.isFinite(espaciado)) {
-			throw fallo('medir el ancho del texto', `el espaciado tiene que ser un número (llegó ${espaciado})`, 'revisa el estilo de subtítulos', 1);
+			throw fallo('измерить ширину текста', `межбуквенный интервал должен быть числом (получено ${espaciado})`, 'проверьте стиль субтитров', 1);
 		}
 		if (corrida.texto.length === 0 || corrida.tamanoPx === 0) continue;
 		const fuente = abrirFuente(corrida.ruta);

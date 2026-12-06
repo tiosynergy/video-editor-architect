@@ -322,21 +322,21 @@ export function problemasDelCatalogo(cat: Catalogo): string[] {
 /** Lee y valida el catálogo (código 2 si falta o no cuadra). */
 export function leerCatalogo(ruta = RUTA_CATALOGO): Catalogo {
 	if (!existsSync(ruta)) {
-		throw fallo('leer el catálogo de SFX', `no existe ${ruta}`, 'genera la biblioteca con npx tsx herramientas/sfx/catalogar.ts', 2);
+		throw fallo('прочитать каталог SFX', `нет файла ${ruta}`, 'создайте библиотеку через npx tsx herramientas/sfx/catalogar.ts', 2);
 	}
 	let crudo: unknown;
 	try {
 		crudo = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer el catálogo de SFX', 'el JSON no se puede leer', 'vuelve a generarlo con npx tsx herramientas/sfx/catalogar.ts', 2, error);
+		throw fallo('прочитать каталог SFX', 'JSON не читается', 'создайте его заново через npx tsx herramientas/sfx/catalogar.ts', 2, error);
 	}
 	const r = CatalogoEsquema.safeParse(crudo);
 	if (!r.success) {
-		throw fallo('leer el catálogo de SFX', `no cumple el esquema (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`, 'vuelve a generarlo con npx tsx herramientas/sfx/catalogar.ts', 2, r.error.issues);
+		throw fallo('прочитать каталог SFX', `не соответствует схеме (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`, 'создайте его заново через npx tsx herramientas/sfx/catalogar.ts', 2, r.error.issues);
 	}
 	const problemas = problemasDelCatalogo(r.data);
 	if (problemas.length > 0) {
-		throw fallo('usar el catálogo de SFX', problemas[0], 'vuelve a generarlo con npx tsx herramientas/sfx/catalogar.ts (no se usa una categoría con menos de 5 fuentes)', 2, problemas);
+		throw fallo('использовать каталог SFX', problemas[0], 'создайте его заново через npx tsx herramientas/sfx/catalogar.ts (категория с меньше чем 5 источниками не используется)', 2, problemas);
 	}
 	return r.data;
 }
@@ -500,7 +500,7 @@ export function leerEstiloSfx(ruta = RUTA_ESTILO): {estilo: EstiloSfx; notas: st
 	try {
 		return estiloSfxDesde(JSON.parse(readFileSync(ruta, 'utf8')));
 	} catch (error) {
-		throw fallo('leer el estilo para los SFX', `${basename(ruta)} no es un JSON válido`, 'revisa estilo/estilo.json o vuelve a generarlo', 2, error);
+		throw fallo('прочитать стиль для SFX', `${basename(ruta)} — некорректный JSON`, 'проверьте estilo/estilo.json или создайте его заново', 2, error);
 	}
 }
 
@@ -512,11 +512,11 @@ export function leerHistorial(ruta = RUTA_HISTORIAL): HistorialSfx {
 	try {
 		crudo = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer el historial de SFX', `${basename(ruta)} no es un JSON válido`, 'revisa estilo/historial-sfx.json (o bórralo para empezar de cero)', 2, error);
+		throw fallo('прочитать историю SFX', `${basename(ruta)} — некорректный JSON`, 'проверьте estilo/historial-sfx.json (или удалите его, чтобы начать с нуля)', 2, error);
 	}
 	const r = HistorialSfxEsquema.safeParse(crudo);
 	if (!r.success) {
-		throw fallo('leer el historial de SFX', `${basename(ruta)} no cumple el esquema`, 'revisa estilo/historial-sfx.json (o bórralo para empezar de cero)', 2, r.error.issues);
+		throw fallo('прочитать историю SFX', `${basename(ruta)} не соответствует схеме`, 'проверьте estilo/historial-sfx.json (или удалите его, чтобы начать с нуля)', 2, r.error.issues);
 	}
 	return r.data;
 }
@@ -573,12 +573,12 @@ function ffmpegBinario(args: string[], que: string): Buffer {
 	const r = spawnSync('ffmpeg', args, {maxBuffer: 1 << 30});
 	if (r.error) {
 		const e = r.error as NodeJS.ErrnoException;
-		if (e.code === 'ENOENT') throw fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2, e);
-		throw fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e);
+		if (e.code === 'ENOENT') throw fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2, e);
+		throw fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e);
 	}
 	if (r.status !== 0) {
 		const ultima = r.stderr?.toString().trim().split('\n').pop() ?? `código ${r.status}`;
-		throw fallo(que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.toString().slice(-4000)});
+		throw fallo(que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.toString().slice(-4000)});
 	}
 	return r.stdout as Buffer;
 }
@@ -587,12 +587,12 @@ function ffmpegTexto(args: string[], que: string): string {
 	const r = spawnSync('ffmpeg', args, {maxBuffer: 1 << 28, encoding: 'utf8'});
 	if (r.error) {
 		const e = r.error as NodeJS.ErrnoException;
-		if (e.code === 'ENOENT') throw fallo(que, 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2, e);
-		throw fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e);
+		if (e.code === 'ENOENT') throw fallo(que, 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2, e);
+		throw fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e);
 	}
 	if (r.status !== 0) {
 		const ultima = r.stderr?.trim().split('\n').pop() ?? `código ${r.status}`;
-		throw fallo(que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.slice(-4000)});
+		throw fallo(que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.slice(-4000)});
 	}
 	return r.stderr;
 }
@@ -620,15 +620,15 @@ export type OpcionesDecodificar = {
 /** Canales y tasa nativos del primer stream de audio (ffprobe). */
 export function formatoNativo(ruta: string): {canales: number; tasa: number} {
 	const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels,sample_rate', '-of', 'json', ruta], {encoding: 'utf8'});
-	if (r.status !== 0) throw fallo(`leer ${basename(ruta)}`, `ffprobe no lo pudo abrir (${r.stderr?.trim().split('\n').pop() ?? r.status})`, 'revisa que sea un audio completo', 2, r.stderr);
+	if (r.status !== 0) throw fallo(`прочитать ${basename(ruta)}`, `ffprobe не смог его открыть (${r.stderr?.trim().split('\n').pop() ?? r.status})`, 'проверьте, что аудио целое', 2, r.stderr);
 	const s = (JSON.parse(r.stdout) as {streams?: {channels?: number; sample_rate?: string}[]}).streams?.[0];
-	if (!s?.channels || !s.sample_rate) throw fallo(`leer ${basename(ruta)}`, 'no trae pista de audio', 'usa un archivo de audio (wav, mp3, ogg)', 2);
+	if (!s?.channels || !s.sample_rate) throw fallo(`прочитать ${basename(ruta)}`, 'нет звуковой дорожки', 'используйте аудиофайл (wav, mp3, ogg)', 2);
 	return {canales: s.channels, tasa: Number(s.sample_rate)};
 }
 
 /** Decodifica cualquier audio a float32 con ffmpeg (sin shell). */
 export function decodificar(ruta: string, op: OpcionesDecodificar = {}): Audio {
-	if (!existsSync(ruta)) throw fallo(`leer ${basename(ruta)}`, `no existe ${ruta}`, 'revisa la ruta', 2);
+	if (!existsSync(ruta)) throw fallo(`прочитать ${basename(ruta)}`, `нет файла ${ruta}`, 'проверьте путь', 2);
 	const nativo = op.tasa === null || op.canales === null ? formatoNativo(ruta) : null;
 	const tasa = op.tasa === null ? nativo!.tasa : (op.tasa ?? TASA_SFX);
 	const canales = op.canales === null ? nativo!.canales : (op.canales ?? CANALES_SFX);
@@ -750,7 +750,7 @@ export function prepararSfx(a: Audio, op: OpcionesPreparar = {}): {audio: Audio;
 		desplazamiento = d;
 	}
 	const inicio = primeraSobre(x, REGLAS_SFX.umbral_inicio_db);
-	if (inicio < 0) throw fallo('preparar el SFX', 'el audio está en silencio', 'revisa el archivo de origen', 2);
+	if (inicio < 0) throw fallo('подготовить SFX', 'в аудио тишина', 'проверьте исходный файл', 2);
 	// Retrocede hasta el último cruce por cero (o muestra casi nula) dentro de 2 ms; si no hay, arranca en el
 	// umbral mismo (ahí la muestra vale −40 dB del pico: el salto desde 0 no se oye).
 	const maxAtras = Math.round((REGLAS_SFX.max_inicio_ms / 1000) * x.tasa) - 1;
@@ -845,7 +845,7 @@ export function parsearMetadatosEbur128(stderr: string): Sonoridad {
 		const mi = /lavfi\.r128\.I=(-?[\d.]+|-?inf)/.exec(linea);
 		if (mi) iLufs = num(mi[1]);
 	}
-	if (m.length === 0) throw fallo('medir la sonoridad', 'ffmpeg ebur128 no imprimió sus mediciones', 'revisa proyectos/_logs/fallos.log y avísame', 1, {stderr: stderr.slice(-2000)});
+	if (m.length === 0) throw fallo('измерить громкость', 'ffmpeg ebur128 не вывел измерения', 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {stderr: stderr.slice(-2000)});
 	let mejor = 0;
 	for (let i = 1; i < m.length; i++) if (m[i][1] > m[mejor][1]) mejor = i;
 	return {
@@ -863,7 +863,7 @@ export function parsearMetadatosEbur128(stderr: string): Sonoridad {
  */
 export function medirSonoridad(ruta: string, relleno_s = 0.5): Sonoridad {
 	const filtros = `${relleno_s > 0 ? `apad=pad_dur=${relleno_s},` : ''}ebur128=peak=true:metadata=1,ametadata=mode=print`;
-	const stderr = ffmpegTexto(['-nostdin', '-hide_banner', '-nostats', '-i', ruta, '-af', filtros, '-f', 'null', '-'], `medir la sonoridad de ${basename(ruta)}`);
+	const stderr = ffmpegTexto(['-nostdin', '-hide_banner', '-nostats', '-i', ruta, '-af', filtros, '-f', 'null', '-'], `измерить громкость ${basename(ruta)}`);
 	return parsearMetadatosEbur128(stderr);
 }
 

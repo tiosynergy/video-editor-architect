@@ -1318,18 +1318,18 @@ export const CaraEsquema = z.looseObject({
 /** Lee y valida un cara.json. Falla con 2 si no existe y con 1 si no tiene la forma esperada. */
 export function leerCara(ruta: string): Cara {
 	if (!existsSync(ruta)) {
-		throw fallo('leer la cara del video', `no existe ${ruta}`, 'corre npx tsx herramientas/cara.ts <slug> (o --video … --salida …)', 2);
+		throw fallo('прочитать лицо в видео', `нет файла ${ruta}`, 'запустите npx tsx herramientas/cara.ts <slug> (или --video … --salida …)', 2);
 	}
 	let datos: unknown;
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer la cara del video', `${basename(ruta)} no es JSON válido`, 'vuelve a correr herramientas/cara.ts con --forzar', 1, error);
+		throw fallo('прочитать лицо в видео', `${basename(ruta)} — некорректный JSON`, 'снова запустите herramientas/cara.ts с --forzar', 1, error);
 	}
 	const r = CaraEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
-		throw fallo('leer la cara del video', `${basename(ruta)} no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`, 'vuelve a correr herramientas/cara.ts con --forzar', 1, r.error.issues);
+		throw fallo('прочитать лицо в видео', `${basename(ruta)} не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`, 'снова запустите herramientas/cara.ts с --forzar', 1, r.error.issues);
 	}
 	return r.data as unknown as Cara;
 }
@@ -1341,7 +1341,7 @@ export function asegurarBinarioCara(): void {
 	const c = comandoCara();
 	const falta = faltaParaVision(c, existsSync);
 	if (falta) {
-		throw fallo('buscar la cara', `no existe ${falta === c.programa && c.motor === 'python' ? 'el Python del .venv' : c.nombre}`, c.comoInstalar, 2);
+		throw fallo('найти лицо', `нет ${falta === c.programa && c.motor === 'python' ? 'Python из .venv' : c.nombre}`, c.comoInstalar, 2);
 	}
 }
 
@@ -1368,7 +1368,7 @@ export function seleccionFfmpeg(sel: SeleccionVision): {expresion: string; cuadr
 	}
 	const lista = [...new Set(sel.cuadros.map((n) => Math.round(n)))].filter((n) => n >= 0).sort((a, b) => a - b);
 	if (lista.length === 0 || lista.length > MAX_LISTA_VISION) {
-		throw fallo('elegir los cuadros', `la lista trae ${lista.length} cuadros (de 1 a ${MAX_LISTA_VISION})`, 'pide menos cuadros o usa un paso', 1);
+		throw fallo('выбрать кадры', `в списке ${lista.length} кадров (допустимо от 1 до ${MAX_LISTA_VISION})`, 'запросите меньше кадров или используйте шаг', 1);
 	}
 	return {expresion: lista.map((n) => `eq(n,${n})`).join('+'), cuadro: (k) => lista[k], esperados: lista.length};
 }
@@ -1395,7 +1395,7 @@ export type OpcionesVision = {
  */
 export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision[]; segundos: number}> {
 	asegurarBinarioCara();
-	if (!existsSync(op.video)) throw fallo(`leer ${basename(op.video)}`, `no existe ${op.video}`, 'revisa la ruta', 2);
+	if (!existsSync(op.video)) throw fallo(`прочитать ${basename(op.video)}`, `нет файла ${op.video}`, 'проверьте путь', 2);
 	const sel = seleccionFfmpeg(op.seleccion);
 	const fpsEntrada = op.seleccion.tipo === 'paso' ? op.fpsVideo / Math.max(1, Math.round(op.seleccion.paso)) : op.fpsVideo;
 	const argsFf = [
@@ -1408,7 +1408,7 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 	const argsCara = ['--ancho', String(op.anchoAnalisis), '--alto', String(op.altoAnalisis), '--fps', String(fpsEntrada), '--hilos', String(op.hilos ?? 4)];
 	if (op.cpu) argsCara.push('--cpu');
 	if (op.silueta) argsCara.push('--silueta');
-	const que = `buscar la cara en ${basename(op.video)}`;
+	const que = `найти лицо в ${basename(op.video)}`;
 	const t0 = performance.now();
 	const motor = comandoCara();
 
@@ -1438,11 +1438,11 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 		ff.on('error', (e: NodeJS.ErrnoException) =>
 			abortar(
 				e.code === 'ENOENT'
-					? fallo(que, 'no encuentro ffmpeg en el PATH', `instala ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)
-					: fallo(que, `no pude arrancar ffmpeg (${e.message})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, e),
+					? fallo(que, 'ffmpeg не найден в PATH', `установите ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)
+					: fallo(que, `не удалось запустить ffmpeg (${e.message})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, e),
 			),
 		);
-		vc.on('error', (e: NodeJS.ErrnoException) => abortar(fallo(que, `no pude arrancar ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)));
+		vc.on('error', (e: NodeJS.ErrnoException) => abortar(fallo(que, `не удалось запустить ${motor.nombre} (${e.message})`, motor.comoInstalar, 1, e)));
 		// Si cara muere antes de tiempo, escribir en su stdin da EPIPE: lo reporta su propio cierre.
 		vc.stdin.on('error', () => {});
 		ff.stdout.pipe(vc.stdin);
@@ -1455,7 +1455,7 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 				lineas.push(l);
 				op.alCuadro?.(lineas.length);
 			} catch (error) {
-				abortar(fallo(que, `${motor.nombre} devolvió una línea que no es JSON válido`, motor.comoInstalar, 1, {error: String(error), linea: linea.slice(0, 500)}));
+				abortar(fallo(que, `${motor.nombre} вернул строку, которая не является корректным JSON`, motor.comoInstalar, 1, {error: String(error), linea: linea.slice(0, 500)}));
 			}
 		});
 
@@ -1467,17 +1467,17 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 				const desde = errVc.lastIndexOf('No pude ');
 				const frase = desde >= 0 ? errVc.slice(desde).split('\n')[0].trim() : undefined;
 				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `cara salió con ${codigoVc}`;
-				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'revisa proyectos/_logs/fallos.log y avísame';
+				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите proyectos/_logs/fallos.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoVc === 2 ? 2 : 1, {argsCara, stderr: errVc}));
 				return;
 			}
 			if (codigoFf !== 0) {
 				const ultima = errFf.trim().split('\n').pop() || `código ${codigoFf}`;
-				rechazar(fallo(que, `ffmpeg terminó con error (${ultima})`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {argsFf, stderr: errFf}));
+				rechazar(fallo(que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {argsFf, stderr: errFf}));
 				return;
 			}
 			if (sel.esperados !== null && lineas.length !== sel.esperados) {
-				rechazar(fallo(que, `el motor de caras devolvió ${lineas.length} lecturas para ${sel.esperados} cuadros pedidos`, 'revisa que los cuadros existan en el video', 1, {argsFf, motor: motor.motor}));
+				rechazar(fallo(que, `движок лиц вернул ${lineas.length} чтений на ${sel.esperados} запрошенных кадров`, 'проверьте, что эти кадры есть в видео', 1, {argsFf, motor: motor.motor}));
 				return;
 			}
 			const cuadros = lineas
@@ -1529,7 +1529,7 @@ export async function analizarCara(mp4: string, op: OpcionesAnalisis = {}): Prom
 	const sondeo = await sondear(mp4);
 	const v = sondeo.video;
 	const fpsVideo = v.fpsReal > 0 ? v.fpsReal : v.fpsNominal;
-	if (!(fpsVideo > 0)) throw fallo(`leer ${basename(mp4)}`, 'ffprobe no reporta sus fps', 'revisa que el video esté completo', 2);
+	if (!(fpsVideo > 0)) throw fallo(`прочитать ${basename(mp4)}`, 'ffprobe не сообщает его fps', 'проверьте, что видео целое', 2);
 	const cuadrosVideo = v.cuadros && v.cuadros > 0 ? v.cuadros : Math.round((v.duracion ?? sondeo.duracion) * fpsVideo);
 	const parametros: ParametrosCara = {...PARAMETROS_CARA, ...op.parametros};
 	const paso = pasoMuestreo(fpsVideo, parametros.fps_objetivo);
@@ -1578,11 +1578,11 @@ export function cuadrosGris(video: string, cuadros: number[], ancho = 270, alto 
 			ff.stderr.on('data', (d: Buffer) => {
 				err = (err + d.toString()).slice(-4000);
 			});
-			ff.on('error', (e) => rechazar(fallo(`leer cuadros de ${basename(video)}`, `no pude arrancar ffmpeg (${e.message})`, `instala ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)));
+			ff.on('error', (e) => rechazar(fallo(`прочитать кадры ${basename(video)}`, `не удалось запустить ffmpeg (${e.message})`, `установите ffmpeg (${comoInstalar('ffmpeg')})`, 2, e)));
 			ff.on('close', (codigo) => {
 				const todo = Buffer.concat(partes);
 				if (codigo !== 0 || todo.length !== bytes * tanda.length) {
-					rechazar(fallo(`leer cuadros de ${basename(video)}`, `ffmpeg entregó ${Math.floor(todo.length / bytes)} de ${tanda.length} cuadros`, 'revisa que los cuadros existan en el video', 1, {err}));
+					rechazar(fallo(`прочитать кадры ${basename(video)}`, `ffmpeg отдал ${Math.floor(todo.length / bytes)} из ${tanda.length} кадров`, 'проверьте, что эти кадры есть в видео', 1, {err}));
 					return;
 				}
 				tanda.forEach((n, k) => resultado.set(n, {ancho, alto, datos: new Uint8Array(todo.subarray(k * bytes, (k + 1) * bytes))}));

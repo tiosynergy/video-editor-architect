@@ -88,7 +88,7 @@ describe('argumentos', () => {
 		try {
 			leerArgumentos(['--segundos', '3'], RAIZ);
 		} catch (e) {
-			expect((e as Error).message).toMatch(/^No pude entender el pedido de grabación: falta --app o --titulo .*Siguiente paso: úsalo así: npx tsx herramientas\/grabador\/ventana\.ts/);
+			expect((e as Error).message).toMatch(/^Не получилось понять запрос на запись: нет --app или --titulo .*Следующий шаг: используйте так: npx tsx herramientas\/grabador\/ventana\.ts/);
 		}
 	});
 });
@@ -143,7 +143,7 @@ describe('resultado de la app', () => {
 		} catch (e) {
 			expect(e).toBeInstanceOf(FalloEditor);
 			expect((e as FalloEditor).codigo).toBe(3);
-			expect((e as Error).message).toBe(`No pude grabar la ventana: ${porque}. Siguiente paso: prende GrabadorVentana en esa lista.`);
+			expect((e as Error).message).toBe(`Не получилось grabar la ventana: ${porque}. Следующий шаг: prende GrabadorVentana en esa lista.`);
 		}
 	});
 

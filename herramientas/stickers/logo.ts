@@ -192,7 +192,7 @@ export function bajar(url: string): Buffer {
 		const destino = join(dir, 'x');
 		const r = spawnSync('curl', ['-sSfL', '--max-time', '60', '--retry', '2', '-o', destino, url], {encoding: 'utf8'});
 		if (r.status !== 0) {
-			throw fallo('bajar el logo', `curl no pudo traer ${url} (${(r.stderr ?? '').trim().split('\n')[0] || `salió con ${r.status}`})`, 'revisa tu conexión y vuelve a correrlo, o usa --sin-red con los SVG ya guardados', 3);
+			throw fallo('скачать логотип', `curl не смог получить ${url} (${(r.stderr ?? '').trim().split('\n')[0] || `завершился с ${r.status}`})`, 'проверьте подключение и запустите снова или используйте --sin-red с уже сохранёнными SVG', 3);
 		}
 		return readFileSync(destino);
 	} finally {
@@ -259,7 +259,7 @@ export function asegurarFuentes(marcas: readonly Marca[], sinRed: boolean): Bloq
 	}
 	if (sinRed) {
 		const nombres = [...faltan.map((m) => archivoDe(m.origen)), ...faltanLicencias.map((l) => l.archivo)];
-		throw fallo('preparar los logos', `faltan ${nombres.slice(0, 4).join(', ')}${nombres.length > 4 ? '…' : ''} en biblioteca/stickers/logos/fuentes/`, 'córrelo sin --sin-red para bajarlos', 2);
+		throw fallo('подготовить логотипы', `в biblioteca/stickers/logos/fuentes/ нет ${nombres.slice(0, 4).join(', ')}${nombres.length > 4 ? '…' : ''}`, 'запустите без --sin-red, чтобы скачать их', 2);
 	}
 	mkdirSync(DIR_FUENTES, {recursive: true});
 	for (const l of faltanLicencias) escribirAtomico(join(DIR_FUENTES, l.archivo), bajar(l.url));
@@ -288,12 +288,12 @@ export function asegurarFuentes(marcas: readonly Marca[], sinRed: boolean): Bloq
 		const url = urlDe(m.origen);
 		const buf = existsSync(join(DIR_FUENTES, nombre)) ? readFileSync(join(DIR_FUENTES, nombre)) : bajar(url);
 		if (!buf.toString('utf8').includes('<svg')) {
-			throw fallo('bajar el logo', `${url} no trajo un SVG`, 'revisa la ruta del logo en MARCAS (logo.ts)', 1);
+			throw fallo('скачать логотип', `${url} вернул не SVG`, 'проверьте путь к логотипу в MARCAS (logo.ts)', 1);
 		}
 		escribirAtomico(join(DIR_FUENTES, nombre), buf);
 		if (m.origen.repo === 'simple-icons') {
 			const d = di?.porSlug.get(m.origen.slug);
-			if (!d) throw fallo('preparar los logos', `Simple Icons no tiene datos de ${m.origen.slug}`, 'revisa el slug en MARCAS (logo.ts)', 1);
+			if (!d) throw fallo('подготовить логотипы', `в Simple Icons нет данных для ${m.origen.slug}`, 'проверьте slug в MARCAS (logo.ts)', 1);
 			bloqueo.archivos[nombre] = {
 				url,
 				sha256: sha256(buf),
@@ -323,7 +323,7 @@ function revisarSha(m: Marca, bloqueo: Bloqueo): void {
 	const info = bloqueo.archivos[nombre];
 	const actual = sha256(readFileSync(join(DIR_FUENTES, nombre)));
 	if (!info || info.sha256 !== actual) {
-		throw fallo('preparar los logos', `el SVG ${nombre} no coincide con su sha256 de fuentes.json`, `bórralo (y su entrada en fuentes.json) para bajarlo de nuevo del commit fijo`, 2);
+		throw fallo('подготовить логотипы', `SVG ${nombre} не совпадает со своим sha256 из fuentes.json`, `удалите его (и запись в fuentes.json), чтобы скачать заново из зафиксированного коммита`, 2);
 	}
 }
 
@@ -332,7 +332,7 @@ function revisarSha(m: Marca, bloqueo: Bloqueo): void {
 /** Atributos de la etiqueta <svg> raíz. */
 function etiquetaRaiz(svg: string): {inicio: number; fin: number; texto: string} {
 	const inicio = svg.search(/<svg[\s>]/);
-	if (inicio < 0) throw fallo('leer el logo', 'el archivo no trae etiqueta <svg>', 'revisa el SVG', 2);
+	if (inicio < 0) throw fallo('прочитать логотип', 'в файле нет тега <svg>', 'проверьте SVG', 2);
 	const fin = svg.indexOf('>', inicio);
 	return {inicio, fin, texto: svg.slice(inicio, fin + 1)};
 }
@@ -353,7 +353,7 @@ export function viewBoxDe(svg: string): [number, number, number, number] {
 	const w = parseFloat(atributo(texto, 'width') ?? '');
 	const h = parseFloat(atributo(texto, 'height') ?? '');
 	if (w > 0 && h > 0) return [0, 0, w, h];
-	throw fallo('leer el logo', 'el SVG no trae viewBox ni tamaño', 'revisa el SVG', 2);
+	throw fallo('прочитать логотип', 'в SVG нет ни viewBox, ни размера', 'проверьте SVG', 2);
 }
 
 /** Cambia la etiqueta raíz: viewBox nuevo, tamaño explícito y proporción fija (sin deformar). */
@@ -379,7 +379,7 @@ export function viewBoxATinta(svg: string): [number, number, number, number] {
 	const alto = Math.max(1, Math.round((base * vb[3]) / vb[2]));
 	const img = dibujarSvg(conViewBox(svg, vb, base, alto), base);
 	const caja = cajaTinta(img, 8);
-	if (!caja) throw fallo('dibujar el logo', 'el SVG no pinta nada', 'revisa el SVG (¿es blanco sobre transparente?)', 2);
+	if (!caja) throw fallo('нарисовать логотип', 'SVG ничего не рисует', 'проверьте SVG (может, он белый на прозрачном?)', 2);
 	const escala = vb[2] / img.ancho;
 	const aire = 0.005 * Math.max(caja.w, caja.h);
 	return [vb[0] + (caja.x - aire) * escala, vb[1] + (caja.y - aire) * escala, (caja.w + 2 * aire) * escala, (caja.h + 2 * aire) * escala];
@@ -426,7 +426,7 @@ export function textoATrazo(fuente: FuenteFk, texto: string, tamano: number): {d
 
 function fuenteNombre(): FuenteFk {
 	const archivo = CANDIDATAS['tiktok-sans'].archivos[PESO_NOMBRE];
-	if (!archivo) throw fallo('preparar el nombre del tile', `TikTok Sans no tiene el peso ${PESO_NOMBRE}`, 'revisa src/estilo/fuentes.ts', 1);
+	if (!archivo) throw fallo('подготовить подпись плитки', `у TikTok Sans нет начертания ${PESO_NOMBRE}`, 'проверьте src/estilo/fuentes.ts', 1);
 	return abrirFuente(join(RAIZ, archivo.ruta));
 }
 
@@ -491,9 +491,9 @@ export function generarLogos(op: OpcionesGenerar = {}): {filas: FilaCatalogo[]; 
 	if (desconocidas.length > 0) {
 		const fuera = desconocidas.filter((id) => FUERA.some((f) => f.nombre.toLowerCase() === id.toLowerCase()));
 		throw fallo(
-			'hacer los logos',
-			fuera.length > 0 ? `${fuera.join(', ')} no tiene logo en las fuentes permitidas` : `no conozco la marca ${desconocidas.join(', ')}`,
-			'usa --lista para ver las marcas disponibles',
+			'сделать логотипы',
+			fuera.length > 0 ? `у ${fuera.join(', ')} нет логотипа в разрешённых источниках` : `неизвестный бренд ${desconocidas.join(', ')}`,
+			'используйте --lista, чтобы увидеть доступные бренды',
 			2,
 		);
 	}
@@ -572,7 +572,7 @@ async function main(): Promise<void> {
 	}
 	const marcas = values.marcas?.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 	const {filas, catalogo} = generarLogos({marcas, sinRed: values['sin-red']});
-	console.log(`Listo: ${filas.length} PNG de logos en biblioteca/stickers/logos/ y su catálogo (${relative(RAIZ, catalogo)}).`);
+	console.log(`Готово: PNG логотипов: ${filas.length} в biblioteca/stickers/logos/ и их каталог (${relative(RAIZ, catalogo)}).`);
 	if (!marcas) for (const f of FUERA) console.log(`Fuera: ${f.nombre} (${f.motivo}).`);
 }
 

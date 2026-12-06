@@ -104,12 +104,12 @@ export function leerCreador(opciones: {raiz?: string} = {}): Creador {
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer creador.json', `${ARCHIVO_CREADOR} no es JSON válido`, 'corrígelo (copia creador.example.json si lo necesitas)', 2);
+		throw fallo('прочитать creador.json', `${ARCHIVO_CREADOR} — некорректный JSON`, 'исправьте его (при необходимости скопируйте creador.example.json)', 2);
 	}
 	const r = CreadorEsquema.safeParse(datos);
 	if (!r.success) {
 		const detalle = r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'}: ${i.message}`).join('; ');
-		throw fallo('leer creador.json', `${ARCHIVO_CREADOR} no cumple la forma (${detalle})`, 'corrígelo con creador.example.json como guía', 2, r.error.issues);
+		throw fallo('прочитать creador.json', `${ARCHIVO_CREADOR} не соответствует форме (${detalle})`, 'исправьте его по образцу creador.example.json', 2, r.error.issues);
 	}
 	return r.data;
 }
@@ -120,7 +120,7 @@ export const hayCreador = (opciones: {raiz?: string} = {}): boolean => existsSyn
 /** El handle del creador o un fallo con código 2 que pide llenar creador.json (para `que` se hace). */
 export function requerirHandle(creador: Creador, que: string): string {
 	if (!creador.handle) {
-		throw fallo(que, 'creador.json no dice de quién son los reels (falta "handle")', 'copia creador.example.json a creador.json y llena tu handle y tus carpetas del corpus', 2);
+		throw fallo(que, 'в creador.json не сказано, чьи это рилсы (нет "handle")', 'скопируйте creador.example.json в creador.json и заполните свой handle и папки корпуса', 2);
 	}
 	return creador.handle;
 }

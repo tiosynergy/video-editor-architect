@@ -113,15 +113,15 @@ export function leerReporte(slug: string, proyectos = DIR_PROYECTOS): DatosRepor
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(`leer el reporte de ${slug}`, 'reporte.json no es JSON válido', `bórralo (se regenera con la siguiente corrida de render.ts o qa.ts) o revisa ${ruta}`, 1, error);
+		throw fallo(`прочитать отчёт ${slug}`, 'reporte.json — некорректный JSON', `удалите его (он пересоздастся при следующем запуске render.ts или qa.ts) или проверьте ${ruta}`, 1, error);
 	}
 	const r = ReporteEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
 		throw fallo(
-			`leer el reporte de ${slug}`,
-			`reporte.json no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`,
-			`bórralo (se regenera con la siguiente corrida de render.ts o qa.ts) o revisa ${ruta}`,
+			`прочитать отчёт ${slug}`,
+			`reporte.json не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`,
+			`удалите его (он пересоздастся при следующем запуске render.ts или qa.ts) или проверьте ${ruta}`,
 			1,
 			r.error.issues,
 		);

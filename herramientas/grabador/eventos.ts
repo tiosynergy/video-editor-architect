@@ -83,10 +83,10 @@ export function unirActividad(actividad: readonly Actividad[], pegados = 0): Act
 export function planCompresion(actividad: readonly Actividad[], duracion: number, op: OpcionesCompresion = {}): Tramo[] {
 	const p = {...COMPRESION, ...op};
 	if (!(Number.isFinite(duracion) && duracion > 0)) {
-		throw fallo('comprimir los tiempos muertos', `la toma cruda dura ${duracion} s`, 'revisa que la grabación haya recibido cuadros', 1);
+		throw fallo('сжать паузы', `сырой дубль длится ${duracion} с`, 'проверьте, что запись получала кадры', 1);
 	}
 	if (!(p.conservar_s <= p.umbral_s)) {
-		throw fallo('comprimir los tiempos muertos', `conservar_s (${p.conservar_s}) es mayor que umbral_s (${p.umbral_s})`, 'usa conservar_s ≤ umbral_s', 1);
+		throw fallo('сжать паузы', `conservar_s (${p.conservar_s}) больше, чем umbral_s (${p.umbral_s})`, 'используйте conservar_s ≤ umbral_s', 1);
 	}
 	const fin = Math.round(duracion * FPS) / FPS;
 	const bloques = unirActividad(
@@ -170,7 +170,7 @@ export function eventosDeToma(crudos: readonly EventoCrudo[], t0: number, keep: 
  * `tiempos` va en segundos crudos, en orden no decreciente.
  */
 export function mapaCfr(tiempos: readonly number[], totalCuadros: number, fps = FPS): number[] {
-	if (tiempos.length === 0) throw fallo('pasar la toma a 30 fps', 'no llegó ningún cuadro', 'revisa que la página se haya pintado mientras grababa', 1);
+	if (tiempos.length === 0) throw fallo('перевести дубль в 30 fps', 'не пришло ни одного кадра', 'проверьте, что страница отрисовывалась во время записи', 1);
 	const mapa: number[] = new Array(Math.max(0, totalCuadros));
 	let i = 0;
 	for (let k = 0; k < totalCuadros; k++) {
@@ -240,17 +240,17 @@ export function estadisticaCuadros(cuadros: ReadonlyArray<{t: number; hash?: str
 
 /** Lee y valida demos/<slug>/eventos.json. */
 export function leerEventos(ruta: string): EventoDemo[] {
-	if (!existsSync(ruta)) throw fallo('leer los eventos de la demo', `no existe ${ruta}`, 'graba la demo con estudio.ts grabar', 2);
+	if (!existsSync(ruta)) throw fallo('прочитать события демо', `нет файла ${ruta}`, 'запишите демо через estudio.ts grabar', 2);
 	let datos: unknown;
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer los eventos de la demo', `${ruta} no es JSON válido`, 'vuelve a grabar la demo', 2, error);
+		throw fallo('прочитать события демо', `${ruta} — некорректный JSON`, 'запишите демо заново', 2, error);
 	}
 	const r = EventosDemo.safeParse(datos);
 	if (!r.success) {
 		const p = r.error.issues[0];
-		throw fallo('leer los eventos de la demo', `${ruta} no cumple el formato (${p.path.join('.') || 'raíz'}: ${p.message})`, 'vuelve a grabar la demo', 2, r.error.issues);
+		throw fallo('прочитать события демо', `${ruta} не соответствует формату (${p.path.join('.') || 'корень'}: ${p.message})`, 'запишите демо заново', 2, r.error.issues);
 	}
 	return r.data;
 }

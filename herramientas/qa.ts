@@ -78,7 +78,7 @@ export function stillsDeTiempos(tiempos: number[], totalCuadros: number): Pedido
 export function parsearTiempos(texto: string): number[] {
 	const tiempos = texto.split(',').map((x) => x.trim()).filter(Boolean).map(Number);
 	if (tiempos.length === 0 || tiempos.some((t) => !Number.isFinite(t) || t < 0)) {
-		throw fallo('leer --tiempos', `"${texto}" no es una lista de segundos ≥ 0 separada por comas`, 'usa algo como --tiempos 1.2,3.4,10', 2);
+		throw fallo('прочитать --tiempos', `"${texto}" — не список секунд ≥ 0 через запятую`, 'используйте что-то вроде --tiempos 1.2,3.4,10', 2);
 	}
 	return tiempos;
 }
@@ -128,11 +128,11 @@ export function extraerStills(video: string, pedidos: PedidoStill[], dir: string
 			{encoding: 'utf8', maxBuffer: 64 * 1024 * 1024},
 		);
 		if (r.status !== 0) {
-			throw fallo('sacar los stills de QA', `ffmpeg salió con código ${r.status ?? r.signal}`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {stderr: r.stderr?.slice(-3000)});
+			throw fallo('снять стоп-кадры для QA', `ffmpeg завершился с кодом ${r.status ?? r.signal}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {stderr: r.stderr?.slice(-3000)});
 		}
 		const salidos = readdirSync(dirStills).filter((n) => n.startsWith(prefijo)).sort();
 		if (salidos.length !== tanda.length) {
-			throw fallo('sacar los stills de QA', `salieron ${salidos.length} de ${tanda.length} cuadros pedidos en una tanda`, 'revisa que los tiempos caigan dentro del video', 1, {cuadros});
+			throw fallo('снять стоп-кадры для QA', `за один проход получилось ${salidos.length} из ${tanda.length} запрошенных кадров`, 'проверьте, что время попадает внутрь видео', 1, {cuadros});
 		}
 		tanda.forEach((p, i) => {
 			const nombre = `c${String(p.cuadro).padStart(6, '0')}.jpg`;
@@ -216,7 +216,7 @@ export function velocidadDeLaBase(slug: string, proyectos: string): number {
 	const v = leerManifest(slug, proyectos)?.etapas.base?.parametros?.velocidad;
 	if (v === undefined) return 1;
 	if (!esVelocidadValida(v)) {
-		throw fallo('medir la sincronía en el audio del crudo', `el manifest dice que la base va a ×${String(v)}, que no es una velocidad válida`, `vuelve a generar la base con npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
+		throw fallo('измерить синхронность по звуку исходника', `в manifest база на ×${String(v)}, а это некорректная скорость`, `соберите базу заново через npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
 	}
 	return v;
 }
@@ -239,7 +239,7 @@ export function prepararSincronia(opciones: {
 
 	if (pedida === 'original' || (pedida === 'auto' && originalPosible)) {
 		if (!originalPosible) {
-			throw fallo('medir la sincronía en el audio del crudo', `al proyecto le falta ${!existsSync(audioCrudo) ? 'audio16k.wav' : tramos === null ? 'la etapa base con sus tramos en el manifest' : `una base propia (la EDL usa ${edicion.base})`}`, 'usa --fuente-sincronia base o corre antes la ingesta y base.ts', 2);
+			throw fallo('измерить синхронность по звуку исходника', `в проекте не хватает ${!existsSync(audioCrudo) ? 'audio16k.wav' : tramos === null ? 'этапа base с отрезками в manifest' : `собственной базы (EDL использует ${edicion.base})`}`, 'используйте --fuente-sincronia base или сначала запустите ингест и base.ts', 2);
 		}
 		const velocidad = velocidadDeLaBase(slug, proyectos);
 		return {
@@ -251,7 +251,7 @@ export function prepararSincronia(opciones: {
 	}
 	const fuente: FuenteSincronia = pedida === 'final' ? 'final' : 'base';
 	const origen = fuente === 'final' ? video : rutaEnPublic(edicion.base);
-	if (!existsSync(origen)) throw fallo('medir la sincronía', `no existe ${origen}`, 'revisa la base de la EDL o corre el render primero', 2);
+	if (!existsSync(origen)) throw fallo('измерить синхронность', `нет файла ${origen}`, 'проверьте базу в EDL или сначала запустите рендер', 2);
 	mkdirSync(dirQa, {recursive: true});
 	const wav = join(dirQa, `sincronia-${fuente}-16k.wav`);
 	extraerAudio16k(origen, wav);
@@ -333,7 +333,7 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 	const avisar = op.avisar ?? ((m: string) => console.error(m));
 	const slug = validarSlug(op.slug);
 	const dir = dirProyecto(slug, proyectos);
-	if (!existsSync(dir)) throw fallo(`revisar ${slug}`, `no existe proyectos/${slug}`, 'revisa el slug (la carpeta de proyectos/)', 2);
+	if (!existsSync(dir)) throw fallo(`проверить ${slug}`, `нет папки proyectos/${slug}`, 'проверьте slug (папку в proyectos/)', 2);
 	const version = elegirVersion(dir, op.version);
 	const rel = (p: string) => relative(RAIZ, p);
 
@@ -342,16 +342,16 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 	try {
 		datos = JSON.parse(readFileSync(rutaEdl, 'utf8'));
 	} catch (error) {
-		throw fallo(`revisar ${slug} v${version}`, `${basename(rutaEdl)} no es JSON válido`, 'corrígelo y valídalo con validar.ts', 2, error);
+		throw fallo(`проверить ${slug} v${version}`, `${basename(rutaEdl)} — некорректный JSON`, 'исправьте его и проверьте через validar.ts', 2, error);
 	}
 	const parseada = EdicionValidada.safeParse(datos);
-	if (!parseada.success) throw fallo(`revisar ${slug} v${version}`, `${basename(rutaEdl)} no pasa el esquema`, `corre npx tsx herramientas/validar.ts ${rel(rutaEdl)}`, 2, parseada.error.issues);
+	if (!parseada.success) throw fallo(`проверить ${slug} v${version}`, `${basename(rutaEdl)} не проходит схему`, `запустите npx tsx herramientas/validar.ts ${rel(rutaEdl)}`, 2, parseada.error.issues);
 	const edicion = parseada.data;
 
 	const nombreVideo = op.borrador ? `borrador-v${version}.mp4` : `final-v${version}.mp4`;
 	const video = join(dir, 'salida', nombreVideo);
 	if (!existsSync(video)) {
-		throw fallo(`revisar ${slug} v${version}`, `no existe salida/${nombreVideo}`, `corre primero npx tsx herramientas/render.ts ${slug} --version ${version}${op.borrador ? ' --borrador' : ''}`, 2);
+		throw fallo(`проверить ${slug} v${version}`, `нет salida/${nombreVideo}`, `сначала запустите npx tsx herramientas/render.ts ${slug} --version ${version}${op.borrador ? ' --borrador' : ''}`, 2);
 	}
 	const dirQa = join(dir, 'qa', `v${version}`);
 	mkdirSync(dirQa, {recursive: true});
@@ -390,7 +390,7 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 	if (op.sincronia !== false && edicion.subtitulos.length > 0) {
 		await medir('sincronia', () => {
 			const prep = prepararSincronia({slug, edicion, pedida: op.sincronia || 'auto', video, dirQa, proyectos});
-			avisar(`  sincronía: midiendo sobre el audio ${prep.fuente === 'original' ? 'del crudo' : prep.fuente === 'base' ? 'de la base' : 'del final'}…`);
+			avisar(`  синхронность: измеряю по звуку ${prep.fuente === 'original' ? 'исходника' : prep.fuente === 'base' ? 'базы' : 'финала'}…`);
 			const r = medirSincronia({audio16k: prep.audio16k, subtitulos: edicion.subtitulos, fuente: prep.fuente, mapeo: prep.mapeo});
 			let diagnostico: ResultadoSincronia | null = null;
 			if (prep.fuente === 'original' && (op.sincronia ?? 'auto') === 'auto') {
@@ -478,7 +478,7 @@ export function registrarVeredicto(slug: string, version: number, veredicto: 'si
 	const seccion = reporte.versiones[String(version)]?.secciones.ab;
 	const check = seccion?.checks.find((c) => c.id === 'ab.veredicto');
 	if (!seccion || !check) {
-		throw fallo(`registrar tu veredicto de v${version}`, 'esa versión todavía no tiene A/B con video lado a lado', `corre primero npx tsx herramientas/qa.ts ${slug} --version ${version}`, 2);
+		throw fallo(`записать ваш вердикт по v${version}`, 'у этой версии ещё нет A/B с видео бок о бок', `сначала запустите npx tsx herramientas/qa.ts ${slug} --version ${version}`, 2);
 	}
 	const checks = seccion.checks.map((c) =>
 		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'sí' : 'no', fuente: `el creador, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
@@ -501,17 +501,17 @@ async function main(): Promise<void> {
 		},
 	});
 	const slug = positionals[0];
-	if (!slug) throw fallo('correr la QA', 'falta el slug del proyecto', `usa ${USO}`, 2);
+	if (!slug) throw fallo('запустить QA', 'не указан slug проекта', `используйте ${USO}`, 2);
 	const version = values.version === undefined ? undefined : Number(values.version);
-	if (version !== undefined && !(Number.isInteger(version) && version >= 1)) throw fallo('correr la QA', `--version tiene que ser un entero ≥ 1 (me llegó "${values.version}")`, `usa ${USO}`, 2);
+	if (version !== undefined && !(Number.isInteger(version) && version >= 1)) throw fallo('запустить QA', `--version должен быть целым числом ≥ 1 (получено "${values.version}")`, `используйте ${USO}`, 2);
 	const fuente = values['fuente-sincronia'];
-	if (!['auto', 'original', 'base', 'final'].includes(fuente as string)) throw fallo('correr la QA', `--fuente-sincronia "${fuente}" no existe`, 'usa auto, original, base o final', 2);
+	if (!['auto', 'original', 'base', 'final'].includes(fuente as string)) throw fallo('запустить QA', `--fuente-sincronia "${fuente}" не существует`, 'используйте auto, original, base или final', 2);
 
 	if (values.veredicto !== undefined) {
 		const v = values.veredicto.toLowerCase().replace('í', 'i');
-		if (v !== 'si' && v !== 'no') throw fallo('registrar tu veredicto', `"${values.veredicto}" no es sí ni no`, 'usa --veredicto si o --veredicto no', 2);
-		if (version === undefined) throw fallo('registrar tu veredicto', 'falta --version', 'di de qué versión es: --version N', 2);
-		console.log(`Veredicto registrado en v${version}: ${registrarVeredicto(validarSlug(slug), version, v)}`);
+		if (v !== 'si' && v !== 'no') throw fallo('записать ваш вердикт', `"${values.veredicto}" — не «да» и не «нет»`, 'используйте --veredicto si или --veredicto no', 2);
+		if (version === undefined) throw fallo('записать ваш вердикт', 'не указан --version', 'укажите, к какой версии он относится: --version N', 2);
+		console.log(`Вердикт записан в v${version}: ${registrarVeredicto(validarSlug(slug), version, v)}`);
 		return;
 	}
 	const r = await correrQa({
@@ -524,10 +524,10 @@ async function main(): Promise<void> {
 		publicado: values.publicado,
 	});
 	console.log(r.resumen);
-	if (r.hojas.length) console.log(`Hojas de contacto: ${r.hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
+	if (r.hojas.length) console.log(`Контактные листы: ${r.hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
 	console.log(`Tiempos: ${Object.entries(r.tiempos_s).map(([k, s]) => `${k} ${s.toFixed(1)} s`).join(' · ')}`);
 	if (r.bloqueantesFallan > 0) {
-		throw fallo(`aprobar la QA de ${slug} v${r.version}`, `${r.bloqueantesFallan} check(s) que impiden subir no pasan`, 'revisa la sección "Lo que impide subir" de reporte.md y vuelve a renderizar', 1);
+		throw fallo(`одобрить QA ${slug} v${r.version}`, `не проходят проверки, мешающие публикации: ${r.bloqueantesFallan}`, 'посмотрите раздел «Что мешает публикации» в reporte.md и отрендерьте снова', 1);
 	}
 }
 

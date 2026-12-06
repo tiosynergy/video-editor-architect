@@ -237,7 +237,7 @@ export function duracionDe(ruta: string): number {
 	const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', ruta], {encoding: 'utf8'});
 	const d = Number(r.stdout?.trim());
 	if (r.status !== 0 || !Number.isFinite(d)) {
-		throw fallo(`leer la duración de ${basename(ruta)}`, 'ffprobe no la pudo leer', 'revisa que el archivo exista y esté completo', 2, {stderr: r.stderr});
+		throw fallo(`прочитать длительность ${basename(ruta)}`, 'ffprobe не смог её прочитать', 'проверьте, что файл существует и целый', 2, {stderr: r.stderr});
 	}
 	return d;
 }
@@ -298,7 +298,7 @@ export function transcribirTexto(video: string, dirTrabajo: string, nombre: stri
 	if (existsSync(txt) && existsSync(rutaClave) && readFileSync(rutaClave, 'utf8').trim() === clave) return readFileSync(txt, 'utf8');
 	const r = spawnSync(h.whisperCli, args, {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 20 * 60 * 1000});
 	if (r.status !== 0 || !existsSync(txt)) {
-		throw fallo(`transcribir ${basename(video)} para el A/B`, `whisper-cli salió con código ${r.status ?? r.signal}`, 'si corriste dentro del sandbox, corre qa.ts solo en su llamada de Bash (Metal no funciona en el sandbox); si no, revisa proyectos/_logs/fallos.log', 1, {stderr: r.stderr?.slice(-3000)});
+		throw fallo(`транскрибировать ${basename(video)} для A/B`, `whisper-cli завершился с кодом ${r.status ?? r.signal}`, 'если запускали в песочнице, запустите qa.ts отдельным вызовом Bash (Metal в песочнице не работает); иначе посмотрите proyectos/_logs/fallos.log', 1, {stderr: r.stderr?.slice(-3000)});
 	}
 	writeFileSync(rutaClave, `${clave}\n`);
 	return readFileSync(txt, 'utf8');
@@ -351,7 +351,7 @@ export async function ladoALado(opciones: {render: string; publicado: string; sa
 	const r = spawnSync('ffmpeg', args, {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
 	if (r.status !== 0) {
 		rmSync(temporal, {force: true});
-		throw fallo('armar el video lado a lado', `ffmpeg salió con código ${r.status ?? r.signal}`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.slice(-3000)});
+		throw fallo('собрать видео бок о бок', `ffmpeg завершился с кодом ${r.status ?? r.signal}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.slice(-3000)});
 	}
 	renameSync(temporal, opciones.salida);
 	return {ruta: opciones.salida, duracion_s: Math.round(total * 1000) / 1000};
@@ -404,7 +404,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 		}
 	};
 	if (!existsSync(op.publicado)) {
-		throw fallo('comparar contra el reel publicado', `no existe ${op.publicado}`, 'confirma la ruta del mp4 publicado (pásala con --publicado)', 2);
+		throw fallo('сравнить с опубликованным рилсом', `нет файла ${op.publicado}`, 'уточните путь к опубликованному mp4 (передайте через --publicado)', 2);
 	}
 	const notas: string[] = [];
 	const huellaAntes = statSync(op.publicado);
@@ -419,7 +419,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 	} else {
 		try {
 			texto = await cronometro('texto', () => {
-				avisar('  A/B: transcribiendo el render y el publicado con whisper-cli…');
+				avisar('  A/B: транскрибирую рендер и опубликованный рилс через whisper-cli…');
 				const tR = transcribirTexto(op.render, op.dirTrabajo, `render-v${op.version}`);
 				const tP = transcribirTexto(op.publicado, op.dirTrabajo, `publicado-${op.shortCode ?? basename(op.publicado).replace(/\.[^.]+$/, '')}`);
 				return compararTextos(tP, tR);
@@ -442,7 +442,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 		} else {
 			try {
 				const [r, p] = await cronometro('ocr', async () => {
-					avisar('  A/B: midiendo los subtítulos con OCR (medir.ts)…');
+					avisar('  A/B: измеряю субтитры через OCR (medir.ts)…');
 					return [extraerResumen(await modulo.medirSubtitulos(op.render)), extraerResumen(await modulo.medirSubtitulos(op.publicado))] as const;
 				});
 				subtitulos = {disponible: true, render: r, publicado: p};
@@ -459,7 +459,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 	if (op.hacerLadoALado !== false) {
 		try {
 			rutaLado = await cronometro('lado_a_lado', async () => {
-				avisar('  A/B: armando el video lado a lado…');
+				avisar('  A/B: собираю видео бок о бок…');
 				return (await ladoALado({render: op.render, publicado: op.publicado, salida: op.salidaLadoALado, dirTrabajo: op.dirTrabajo, etiquetas: [`render v${op.version}`, `publicado ${op.shortCode ?? ''}`.trim()]})).ruta;
 			});
 		} catch (error) {
@@ -482,7 +482,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 
 	const huellaDespues = statSync(op.publicado);
 	if (huellaAntes.size !== huellaDespues.size || huellaAntes.mtimeMs !== huellaDespues.mtimeMs) {
-		throw fallo('comparar contra el reel publicado', `el archivo publicado ${op.publicado} cambió durante el A/B`, 'avísame de inmediato: tus archivos son solo lectura', 1);
+		throw fallo('сравнить с опубликованным рилсом', `опубликованный файл ${op.publicado} изменился во время A/B`, 'немедленно напишите мне: ваши файлы только для чтения', 1);
 	}
 	return {
 		render: {ruta: op.render, duracion_s: Math.round(dR * 1000) / 1000},

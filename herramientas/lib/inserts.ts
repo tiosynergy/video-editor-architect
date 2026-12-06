@@ -659,7 +659,7 @@ export function decidirColor(info: InfoColorOrigen, nombre = 'la imagen'): Decis
 	const sinConvertir = (perfil_origen: string, nota: string | null): DecisionColor => ({fuente: info.fuente, perfil_origen, convertido: false, nota, conversion: null});
 	const etiqueta = info.fuente === 'colr-nclx' ? 'nclx' : 'cICP';
 	if (info.cicp && (info.cicp.transferencia === 16 || info.cicp.transferencia === 18)) {
-		throw fallo(`convertir ${nombre} a sRGB`, `es una imagen HDR (${info.cicp.transferencia === 16 ? 'PQ' : 'HLG'})`, 'expórtala en SDR (JPG o PNG) y vuelve a procesarla', 2);
+		throw fallo(`перевести ${nombre} в sRGB`, `это HDR-изображение (${info.cicp.transferencia === 16 ? 'PQ' : 'HLG'})`, 'экспортируйте его в SDR (JPG или PNG) и обработайте снова', 2);
 	}
 	// Códigos "sin especificar" (2) no dicen nada: manda el ICC si lo hay (sips escribe nclx 2/2 junto al perfil).
 	const cicp = info.cicp && info.cicp.primarios !== 2 && info.cicp.transferencia !== 2 ? info.cicp : null;
@@ -807,11 +807,11 @@ export function filtroEscalaImagen(ladoMax: number = INSERTS.imagen.lado_max): s
 function correrSincrono(programa: string, args: string[], que: string, entrada?: Buffer): Buffer {
 	const r = spawnSync(programa, args, {input: entrada, maxBuffer: 1024 * 1024 * 1024});
 	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ENOENT') {
-		throw fallo(que, `no encuentro ${programa} en el PATH`, 'instala ffmpeg (brew install ffmpeg, lo corres tú) y vuelve a intentar', 2);
+		throw fallo(que, `${programa} не найден в PATH`, 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2);
 	}
 	if (r.status !== 0) {
 		const ultima = (r.stderr?.toString() ?? '').trim().split('\n').pop()?.trim() || `código ${r.status ?? r.signal}`;
-		throw fallo(que, `${programa} terminó con error (${ultima})`, 'revisa que el archivo esté completo; si sigue, revisa proyectos/_logs/fallos.log y avísame', 1, {args, stderr: r.stderr?.toString().slice(-4000)});
+		throw fallo(que, `${programa} завершился с ошибкой (${ultima})`, 'проверьте, что файл целый; если не поможет, посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {args, stderr: r.stderr?.toString().slice(-4000)});
 	}
 	return r.stdout;
 }
@@ -891,7 +891,7 @@ export function decodificarImagen(ruta: string, mosaico: Mosaico | null = null):
 	try {
 		return leerPam(salida);
 	} catch (error) {
-		throw fallo(que, `ffmpeg no devolvió la imagen completa (${(error as Error).message})`, 'revisa que el archivo esté completo; si sigue, avísame', 1, error);
+		throw fallo(que, `ffmpeg не вернул изображение целиком (${(error as Error).message})`, 'проверьте, что файл целый; если не поможет, напишите мне', 1, error);
 	}
 }
 
@@ -913,7 +913,7 @@ export type ResultadoVideo = {ancho: number; alto: number; cuadros: number; dura
 export function revisarVideo(s: Sondeo): void {
 	if (s.video.hdr) {
 		const tipo = s.video.colorTransfer === 'arib-std-b67' ? 'HLG' : 'PQ';
-		throw fallo(`preparar ${basename(s.ruta)}`, `es un video HDR (${tipo}) y la conversión a SDR todavía no está validada`, 'dime si lo convierto de todos modos o vuelve a grabar con Video HDR apagado (Ajustes > Cámara > Grabar video)', 2);
+		throw fallo(`подготовить ${basename(s.ruta)}`, `это HDR-видео (${tipo}), а перевод в SDR пока не проверен`, 'скажите, переводить ли всё равно, или перезапишите с выключенным HDR-видео (Настройки > Камера > Запись видео)', 2);
 	}
 }
 
@@ -928,7 +928,7 @@ export async function procesarVideo(origen: string, destino: string, s: Sondeo):
 	if (r.video.rFrameRate !== '30/1' || r.video.vfr) problemas.push(`va a ${r.video.rFrameRate} (promedio ${r.video.avgFrameRate})`);
 	if (r.video.rotacion !== 0) problemas.push(`quedó con rotación ${r.video.rotacion}°`);
 	if (s.audio && (!r.audio || r.audio.codec !== 'aac' || r.audio.sampleRate !== INSERTS.audio.muestreo)) problemas.push('perdió el audio o no quedó en AAC 48 kHz');
-	if (problemas.length) throw fallo(`verificar ${basename(destino)}`, problemas.join('; '), 'revisa proyectos/_logs/fallos.log y avísame', 1, r);
+	if (problemas.length) throw fallo(`verificar ${basename(destino)}`, problemas.join('; '), 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, r);
 	const cuadros = r.video.cuadros ?? Math.round((r.video.duracion ?? r.duracion) * INSERTS.video.fps);
 	const avisos: string[] = [];
 	const prim = s.video.colorPrimaries;
@@ -958,19 +958,19 @@ export type ResultadoImagen = {ancho: number; alto: number; alfa: boolean; rotac
 export function procesarImagen(origen: string, destino: string): ResultadoImagen {
 	const buf = readFileSync(origen);
 	const formato = formatoDeImagen(buf);
-	if (!formato) throw fallo(`leer ${basename(origen)}`, 'no es PNG, JPG, HEIC ni WebP (por su contenido, no por su extensión)', 'conviértela a PNG o JPG y vuelve a procesarla', 2);
+	if (!formato) throw fallo(`прочитать ${basename(origen)}`, 'это не PNG, JPG, HEIC и не WebP (по содержимому, а не по расширению)', 'переведите его в PNG или JPG и обработайте снова', 2);
 	const color = decidirColor(colorDeImagen(buf, formato), basename(origen));
 	const mosaico = formato === 'heif' ? mosaicoPrincipal(origen) : null;
 	const {rotacion, espejo} = (formato === 'heif' ? orientacionHeif(buf) : null) ?? orientacionDeImagen(origen, mosaico);
 	const pam = decodificarImagen(origen, mosaico);
-	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`reducir ${basename(origen)}`, `quedó de ${pam.ancho}×${pam.alto}`, 'avísame', 1);
+	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`reducir ${basename(origen)}`, `получилось ${pam.ancho}×${pam.alto}`, 'напишите мне', 1);
 	if (mosaico) {
 		// Una rejilla mal armada sale del tamaño de un mosaico (512×512): se compara contra el tamaño del grupo, ya girado
 		// según irot (ffmpeg aplica el giro al decodificar).
 		const girada = Math.abs(rotacion) === 90;
 		const esperado = dimensionesImagenDestino(girada ? mosaico.alto : mosaico.ancho, girada ? mosaico.ancho : mosaico.alto);
 		if (Math.abs(pam.ancho - esperado.ancho) > 1 || Math.abs(pam.alto - esperado.alto) > 1) {
-			throw fallo(`armar ${basename(origen)}`, `la rejilla de mosaicos salió de ${pam.ancho}×${pam.alto} y debía ser ${esperado.ancho}×${esperado.alto}`, 'expórtala como JPG o PNG (Fotos > Exportar) y vuelve a procesarla', 2);
+			throw fallo(`собрать ${basename(origen)}`, `сетка плиток получилась ${pam.ancho}×${pam.alto}, а должна быть ${esperado.ancho}×${esperado.alto}`, 'экспортируйте его как JPG или PNG (Фото > Экспорт) и обработайте снова', 2);
 		}
 	}
 	const {datos, canales} = pixelesASrgb8(pam, color.conversion);
@@ -1043,10 +1043,10 @@ export function leerMetaInsert(dir: string, id: string): MetaInsert | null {
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(`leer ${id}.json`, `${ruta} no es JSON válido`, 'vuelve a procesar ese insert con --forzar', 2, error);
+		throw fallo(`прочитать ${id}.json`, `${ruta} — некорректный JSON`, 'обработайте эту вставку снова с --forzar', 2, error);
 	}
 	const r = MetaInsert.safeParse(datos);
-	if (!r.success) throw fallo(`leer ${id}.json`, `no tiene la forma esperada (${r.error.issues[0]?.path.join('.') ?? 'raíz'}: ${r.error.issues[0]?.message ?? 'inválido'})`, 'vuelve a procesar ese insert con --forzar', 2, r.error.issues);
+	if (!r.success) throw fallo(`прочитать ${id}.json`, `не в ожидаемом виде (${r.error.issues[0]?.path.join('.') ?? 'корень'}: ${r.error.issues[0]?.message ?? 'некорректно'})`, 'обработайте эту вставку снова с --forzar', 2, r.error.issues);
 	return r.data;
 }
 
@@ -1078,7 +1078,7 @@ export function asignarId(dir: string, nombre: string, sha256: string): string {
 		const previa = existsSync(rutaMeta(dir, id)) ? leerMetaInsert(dir, id) : null;
 		if (!previa || previa.origen.sha256 === sha256) return id;
 	}
-	throw fallo('nombrar el insert', `hay demasiados inserts que se llaman ${base}`, 'renombra el archivo', 2);
+	throw fallo('назвать вставку', `слишком много вставок с именем ${base}`, 'переименуйте файл', 2);
 }
 
 export type EstadoInsert = {estado: EstadoRevisionInsert | 'FALTA'; motivo: string; usable: boolean};
@@ -1102,12 +1102,12 @@ export function estadoInsert(dir: string, meta: MetaInsert): EstadoInsert {
  */
 export function aprobarInsert(dir: string, id: string, quien = 'creador'): MetaInsert {
 	const meta = leerMetaInsert(dir, id);
-	if (!meta) throw fallo(`aprobar ${id}`, `no existe inserts/${id}.json`, 'revisa el id con: npx tsx herramientas/procesar-inserts.ts <slug>', 2);
-	if (meta.tipo !== 'imagen') throw fallo(`aprobar ${id}`, 'es un video y los videos no pasan por el OCR', 'no hace falta aprobarlo', 2);
-	if (meta.revision.estado === 'SIN_ESCANEAR') throw fallo(`aprobar ${id}`, 'todavía no pasa por el OCR de secretos', 'escanéala primero (--escanear, fuera del sandbox)', 2);
+	if (!meta) throw fallo(`одобрить ${id}`, `нет inserts/${id}.json`, 'проверьте id через: npx tsx herramientas/procesar-inserts.ts <slug>', 2);
+	if (meta.tipo !== 'imagen') throw fallo(`одобрить ${id}`, 'это видео, а видео не проходят OCR', 'одобрять не нужно', 2);
+	if (meta.revision.estado === 'SIN_ESCANEAR') throw fallo(`одобрить ${id}`, 'ещё не прошёл OCR на секреты', 'сначала просканируйте его (--escanear, вне песочницы)', 2);
 	const ruta = join(dir, meta.archivo);
-	if (!existsSync(ruta)) throw fallo(`aprobar ${id}`, `no existe ${meta.archivo}`, 'vuelve a procesar el original', 2);
-	if (sha256Sincrono(ruta) !== meta.revision.sha256) throw fallo(`aprobar ${id}`, `${meta.archivo} cambió desde el escaneo`, 'vuelve a escanearla con --escanear y mírala otra vez', 2);
+	if (!existsSync(ruta)) throw fallo(`одобрить ${id}`, `нет файла ${meta.archivo}`, 'обработайте оригинал снова', 2);
+	if (sha256Sincrono(ruta) !== meta.revision.sha256) throw fallo(`одобрить ${id}`, `${meta.archivo} изменился после сканирования`, 'просканируйте его снова через --escanear и посмотрите ещё раз', 2);
 	if (meta.revision.estado !== 'BLOQUEADA') return meta;
 	const tipos = [...new Set(meta.revision.hallazgos.map((h) => h.tipo))].join(', ');
 	meta.revision = {...meta.revision, estado: 'APROBADA', motivo: `${meta.revision.hallazgos.length} hallazgo(s) (${tipos}) revisados y aprobados por ${quien}`, aprobado_por: quien, aprobado_en: new Date().toISOString(), siguiente_paso: null};
@@ -1131,7 +1131,7 @@ export function expandirEntradas(entradas: readonly string[], noDentroDe: readon
 	const agregar = (ruta: string, tipo: TipoInsert) => {
 		const real = realpathSync(ruta);
 		if (prohibidas.some((p) => real === p || real.startsWith(p + sep))) {
-			throw fallo(`procesar ${basename(ruta)}`, 'ya es un insert procesado de este proyecto', 'pásame el archivo original (de entrada/ o de ~/Downloads)', 2);
+			throw fallo(`обработать ${basename(ruta)}`, 'это уже обработанная вставка этого проекта', 'дайте мне оригинальный файл (из entrada/ или ~/Downloads)', 2);
 		}
 		if (!vistos.has(real)) {
 			vistos.add(real);
@@ -1140,7 +1140,7 @@ export function expandirEntradas(entradas: readonly string[], noDentroDe: readon
 	};
 	for (const e of entradas) {
 		const ruta = resolve(e);
-		if (!existsSync(ruta)) throw fallo(`procesar ${basename(e)}`, `no existe ${e}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2);
+		if (!existsSync(ruta)) throw fallo(`обработать ${basename(e)}`, `нет файла ${e}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2);
 		if (statSync(ruta).isDirectory()) {
 			const nombres = readdirSync(ruta)
 				.filter((n) => !n.startsWith('.'))
@@ -1157,11 +1157,11 @@ export function expandirEntradas(entradas: readonly string[], noDentroDe: readon
 				agregar(r, tipo);
 				alguno = true;
 			}
-			if (!alguno) throw fallo(`procesar la carpeta ${basename(e)}`, 'no trae videos (.mov, .mp4, .m4v) ni imágenes (.png, .jpg, .heic, .webp)', 'revisa la carpeta', 2);
+			if (!alguno) throw fallo(`обработать папку ${basename(e)}`, 'в ней нет видео (.mov, .mp4, .m4v) и изображений (.png, .jpg, .heic, .webp)', 'проверьте папку', 2);
 			continue;
 		}
 		const tipo = tipoPorExtension(ruta);
-		if (!tipo) throw fallo(`procesar ${basename(e)}`, `su tipo (${extname(ruta) || 'sin extensión'}) no es video ni imagen soportada`, 'usa .mov, .mp4 o .m4v para video y .png, .jpg, .heic o .webp para capturas', 2);
+		if (!tipo) throw fallo(`обработать ${basename(e)}`, `его тип (${extname(ruta) || 'без расширения'}) — не поддерживаемое видео или изображение`, 'используйте .mov, .mp4 или .m4v для видео и .png, .jpg, .heic или .webp для скриншотов', 2);
 		agregar(ruta, tipo);
 	}
 	return {archivos, omitidos};
@@ -1198,7 +1198,7 @@ export async function procesarInserts(op: OpcionesProcesar): Promise<ResultadoIn
 	const avisar = op.avisar ?? (() => {});
 	const dir = dirInserts(slug, proyectos);
 	const {archivos, omitidos} = expandirEntradas(op.entradas, [dir]);
-	for (const o of omitidos) avisar(`  (salto ${o}: no es video ni imagen)`);
+	for (const o of omitidos) avisar(`  (пропускаю ${o}: не видео и не изображение)`);
 
 	// 1) Validación previa, antes de convertir nada: sondeo de videos (HDR → 2) y formato y color reales de imágenes.
 	const sondeos = new Map<string, Sondeo>();
@@ -1210,7 +1210,7 @@ export async function procesarInserts(op: OpcionesProcesar): Promise<ResultadoIn
 		} else {
 			const buf = readFileSync(a.ruta);
 			const formato = formatoDeImagen(buf);
-			if (!formato) throw fallo(`leer ${basename(a.ruta)}`, 'no es PNG, JPG, HEIC ni WebP (por su contenido, no por su extensión)', 'conviértela a PNG o JPG y vuelve a procesarla', 2);
+			if (!formato) throw fallo(`прочитать ${basename(a.ruta)}`, 'это не PNG, JPG, HEIC и не WebP (по содержимому, а не по расширению)', 'переведите его в PNG или JPG и обработайте снова', 2);
 			decidirColor(colorDeImagen(buf, formato), basename(a.ruta));
 		}
 	}
@@ -1357,19 +1357,19 @@ export function insertParaEdicion(meta: MetaInsert, op: OpcionesInsertEdl): Inse
 	const que = `poner ${meta.id} en la edición`;
 	if (meta.tipo === 'imagen' && meta.revision.estado !== 'LIMPIA' && meta.revision.estado !== 'APROBADA') {
 		const bloqueada = meta.revision.estado === 'BLOQUEADA';
-		throw fallo(que, bloqueada ? `la captura está BLOQUEADA: ${meta.revision.motivo}` : 'la captura todavía no pasa por el OCR de secretos', meta.revision.siguiente_paso ?? (bloqueada ? 'revísala tú y apruébala con --aprobar' : 'escanéala con --escanear fuera del sandbox'), 2);
+		throw fallo(que, bloqueada ? `скриншот ЗАБЛОКИРОВАН: ${meta.revision.motivo}` : 'скриншот ещё не прошёл OCR на секреты', meta.revision.siguiente_paso ?? (bloqueada ? 'проверьте его сами и одобрите через --aprobar' : 'просканируйте его через --escanear вне песочницы'), 2);
 	}
-	if (!(op.hasta > op.desde)) throw fallo(que, `desde (${op.desde}) debe ser menor que hasta (${op.hasta})`, 'revisa los tiempos', 2);
+	if (!(op.hasta > op.desde)) throw fallo(que, `desde (${op.desde}) должен быть меньше hasta (${op.hasta})`, 'проверьте время', 2);
 	const trim = meta.tipo === 'video' ? (op.trim_desde ?? 0) : 0;
-	if (trim < 0) throw fallo(que, `trim_desde (${trim}) es negativo`, 'usa 0 o más', 2);
+	if (trim < 0) throw fallo(que, `trim_desde (${trim}) es negativo`, 'используйте 0 или больше', 2);
 	if (meta.tipo === 'video' && meta.duracion_s !== null) {
 		const quedan = meta.duracion_s - trim;
 		if (op.hasta - op.desde > quedan + 1 / 30 + 1e-6) {
-			throw fallo(que, `el insert dura ${r2(op.hasta - op.desde)} s y al clip le quedan ${r2(Math.max(0, quedan))} s desde ${trim} s`, 'acórtalo o baja trim_desde', 2);
+			throw fallo(que, `вставка длится ${r2(op.hasta - op.desde)} с, а у клипа от ${trim} с осталось ${r2(Math.max(0, quedan))} с`, 'укоротите её или уменьшите trim_desde', 2);
 		}
 	}
 	const audio = {modo: op.audio?.modo ?? AUDIO_INSERT_POR_DEFECTO.modo, ganancia_db: op.audio?.ganancia_db ?? AUDIO_INSERT_POR_DEFECTO.ganancia_db};
-	if (audio.modo === 'duck' && !meta.tiene_audio) throw fallo(que, 'pide "duck" y el clip no trae audio', 'déjalo en "mute"', 2);
+	if (audio.modo === 'duck' && !meta.tiene_audio) throw fallo(que, 'запрошен "duck", а у клипа нет звука', 'оставьте "mute"', 2);
 	const candidato = {
 		id: op.id ?? `ins-${meta.id}`,
 		tipo: meta.tipo,
@@ -1386,7 +1386,7 @@ export function insertParaEdicion(meta: MetaInsert, op: OpcionesInsertEdl): Inse
 		sfx: op.sfx ?? null,
 	};
 	const r = EsquemaInsert.safeParse(candidato);
-	if (!r.success) throw fallo(que, `no cumple el contrato (${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')})`, 'revisa los valores que pasaste', 2, r.error.issues);
+	if (!r.success) throw fallo(que, `не соответствует контракту (${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')})`, 'проверьте переданные значения', 2, r.error.issues);
 	return r.data;
 }
 

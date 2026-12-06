@@ -24,7 +24,7 @@ vi.mock('node:os', async (importOriginal) => {
 	return {...original, homedir, default: {...porDefecto, homedir}};
 });
 
-const FORMATO = /^No pude [^:\n]+: [^\n]+\. Siguiente paso: [^\n]+\.$/;
+const FORMATO = /^Не получилось [^:\n]+: [^\n]+\. Следующий шаг: [^\n]+\.$/;
 
 /** Valores falsos y fáciles de reconocer: ninguno debe aparecer jamás en un mensaje de error. */
 const VALORES = {
@@ -196,9 +196,9 @@ describe('errores: dicen el nombre y dónde ponerla, nunca el valor', () => {
 		const error = capturar(() => obtenerLlave('CE_LLAVE_QUE_NO_EXISTE', {entorno: {CE_OTRA: VALORES.entorno}}));
 		expect(error.codigo).toBe(3);
 		expect(error.message).toBe(
-			'No pude usar CE_LLAVE_QUE_NO_EXISTE: no está en ~/.config/claude-editor/.env ni en tus variables de entorno. ' +
-				'Siguiente paso: agrégala tú a ~/.config/claude-editor/.env con la línea CE_LLAVE_QUE_NO_EXISTE=<tu llave> ' +
-				'y deja ese archivo con permisos 600.',
+			'Не получилось использовать CE_LLAVE_QUE_NO_EXISTE: нет ни в ~/.config/claude-editor/.env, ни в переменных окружения. ' +
+				'Следующий шаг: добавьте его сами в ~/.config/claude-editor/.env строкой CE_LLAVE_QUE_NO_EXISTE=<ваш ключ> ' +
+				'и выставьте файлу права 600.',
 		);
 		expect(error.message).toMatch(FORMATO);
 		expectSinValores(error);
@@ -226,7 +226,7 @@ describe('errores: dicen el nombre y dónde ponerla, nunca el valor', () => {
 			const error = capturar(() => obtenerLlave('CE_LLAVE_ARCHIVO', {home, entorno: {CE_LLAVE_ARCHIVO: VALORES.entorno}}));
 			expect(error.codigo).toBe(3);
 			expect(error.message).toMatch(FORMATO);
-			expect(error.message).toContain('no tengo permiso para abrir ~/.config/claude-editor/.env');
+			expect(error.message).toContain('нет прав открыть ~/.config/claude-editor/.env');
 			expectSinValores(error);
 			expect(capturar(() => fuenteDeLlave('CE_LLAVE_ARCHIVO', {home, entorno: {}})).codigo).toBe(3);
 		} finally {
@@ -239,7 +239,7 @@ describe('errores: dicen el nombre y dónde ponerla, nunca el valor', () => {
 		mkdirSync(rutaArchivoLlaves(home), {recursive: true});
 		const error = capturar(() => obtenerLlave('CE_LLAVE_ARCHIVO', {home, entorno: {}}));
 		expect(error.codigo).toBe(3);
-		expect(error.message).toContain('es una carpeta');
+		expect(error.message).toContain('папка, а не файл');
 		expect(error.message).toMatch(FORMATO);
 	});
 

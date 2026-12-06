@@ -139,7 +139,7 @@ export function validarGuion(datos: unknown, origen = 'el guion'): Guion {
 	if (!r.success) {
 		const p = r.error.issues[0];
 		const ruta = p.path.length ? p.path.join('.') : 'raíz';
-		throw fallo(`leer ${origen}`, `no cumple el formato (${ruta}: ${p.message})`, 'corrige ese campo del guion y vuelve a correrlo', 2, r.error.issues);
+		throw fallo(`прочитать ${origen}`, `не соответствует формату (${ruta}: ${p.message})`, 'исправьте это поле сценария и запустите его снова', 2, r.error.issues);
 	}
 	return r.data;
 }
@@ -172,12 +172,12 @@ export function describirPaso(p: Paso): string {
  */
 export function revisarRiesgo(paso: Paso, indice: number, guion: Pick<Guion, 'aprobado'>, argv: readonly string[]): void {
 	if (paso.riesgo === 'lectura') return;
-	const que = `correr el paso ${indice + 1} (${describirPaso(paso)})`;
+	const que = `выполнить шаг ${indice + 1} (${describirPaso(paso)})`;
 	if (guion.aprobado !== true) {
 		throw fallo(
 			que,
-			`es de riesgo "${paso.riesgo}" y el guion no trae aprobado: true con tu sí`,
-			'revisa conmigo qué hace ese paso; si me dices que sí, pongo aprobado: true en el guion y lo vuelvo a correr',
+			`у шага риск "${paso.riesgo}", а в сценарии нет aprobado: true с вашим «да»`,
+			'обсудите со мной, что делает этот шаг; если скажете «да», я поставлю aprobado: true в сценарии и запущу снова',
 			3,
 			{indice, riesgo: paso.riesgo},
 		);
@@ -245,7 +245,7 @@ function localizar(pagina: Page, o: {selector?: string; rol?: string; nombre?: s
 
 async function cajaDe(loc: Locator): Promise<CajaCss> {
 	const b = await loc.boundingBox();
-	if (!b) throw fallo('ubicar el elemento', 'no tiene caja visible en la página', 'revisa el selector del paso', 2);
+	if (!b) throw fallo('найти элемент', 'у него нет видимой рамки на странице', 'проверьте селектор шага', 2);
 	return {x: b.x, y: b.y, w: b.width, h: b.height};
 }
 
@@ -322,17 +322,17 @@ async function clicEn(ctx: ContextoPlaywright, loc: Locator): Promise<EventoCrud
 function traducirError(error: unknown, paso: Paso, indice: number): FalloEditor {
 	if (error instanceof FalloEditor) return error;
 	const mensaje = error instanceof Error ? error.message.split('\n')[0] : String(error);
-	const que = `correr el paso ${indice + 1} (${describirPaso(paso)})`;
+	const que = `выполнить шаг ${indice + 1} (${describirPaso(paso)})`;
 	if (/Timeout|timeout/.test(mensaje)) {
 		if (paso.accion === 'ir') {
-			return fallo(que, 'la página no terminó de cargar a tiempo', 'revisa tu conexión o que el sitio esté arriba y vuelve a intentar', 3, mensaje);
+			return fallo(que, 'страница не успела загрузиться', 'проверьте подключение или что сайт работает, и попробуйте снова', 3, mensaje);
 		}
-		return fallo(que, 'el elemento no apareció a tiempo en la página', 'revisa el selector con estudio explorar y corrige el guion', 2, mensaje);
+		return fallo(que, 'элемент не появился на странице вовремя', 'проверьте селектор через estudio explorar и исправьте сценарий', 2, mensaje);
 	}
 	if (/net::ERR_|NS_ERROR|ERR_NAME|ERR_CONNECTION/.test(mensaje)) {
-		return fallo(que, `la página no cargó (${mensaje.slice(0, 120)})`, 'revisa tu conexión o que el sitio esté arriba y vuelve a intentar', 3, mensaje);
+		return fallo(que, `страница не загрузилась (${mensaje.slice(0, 120)})`, 'проверьте подключение или что сайт работает, и попробуйте снова', 3, mensaje);
 	}
-	return fallo(que, mensaje.slice(0, 200), 'revisa proyectos/_logs/fallos.log y avísame', 1, mensaje);
+	return fallo(que, mensaje.slice(0, 200), 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, mensaje);
 }
 
 /** Ejecutor real: corre un paso en la página y devuelve sus eventos (reloj de pared, caja en px CSS). */
@@ -344,7 +344,7 @@ export function crearEjecutor(ctx: ContextoPlaywright): Ejecutor {
 			switch (paso.accion) {
 				case 'ir': {
 					if (!ctx.permitido(paso.url)) {
-						throw fallo(`correr el paso ${indice + 1}`, `${paso.url} no está en sitios.txt`, 'agrega el dominio a demos/<slug>/sitios.txt (si es tuyo) o quita el paso', 2);
+						throw fallo(`выполнить шаг ${indice + 1}`, `${paso.url} нет в sitios.txt`, 'добавьте домен в demos/<slug>/sitios.txt (если он ваш) или уберите шаг', 2);
 					}
 					await ctx.pagina.goto(paso.url, {waitUntil: 'load', timeout: limite});
 					await ctx.pagina.waitForLoadState('networkidle', {timeout: 5000}).catch(() => {});
@@ -406,7 +406,7 @@ export function crearEjecutor(ctx: ContextoPlaywright): Ejecutor {
 					break;
 				}
 				case 'captura': {
-					if (!ctx.capturar) throw fallo(`correr el paso ${indice + 1}`, 'este modo no guarda capturas', 'usa estudio grabar o estudio captura', 2);
+					if (!ctx.capturar) throw fallo(`выполнить шаг ${indice + 1}`, 'в этом режиме снимки не сохраняются', 'используйте estudio grabar или estudio captura', 2);
 					if (paso.selector || paso.rol) {
 						const loc = localizar(ctx.pagina, paso);
 						await loc.waitFor({state: 'visible', timeout: limite});

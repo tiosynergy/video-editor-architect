@@ -238,16 +238,16 @@ export function problemasDelEstilo(crudo: unknown): string[] {
 /** Lee y valida estilo/estilo.json. Falla con código 2 si no existe, no es JSON o no cumple el esquema. */
 export function leerEstilo(ruta = RUTA_ESTILO): EstiloLeido {
 	const legible = relative(RAIZ, ruta) || ruta;
-	if (!existsSync(ruta)) throw fallo('leer tu estilo', `no existe ${legible}`, 'corre npx tsx herramientas/estilo/aprender.ts --muestra (o agregar.ts si ya mediste)', 2);
+	if (!existsSync(ruta)) throw fallo('прочитать ваш стиль', `нет файла ${legible}`, 'запустите npx tsx herramientas/estilo/aprender.ts --muestra (или agregar.ts, если уже измеряли)', 2);
 	const texto = readFileSync(ruta, 'utf8');
 	let crudo: unknown;
 	try {
 		crudo = JSON.parse(texto);
 	} catch (error) {
-		throw fallo('leer tu estilo', `${legible} no es JSON válido`, 'vuelve a generarlo con npx tsx herramientas/estilo/agregar.ts', 2, error);
+		throw fallo('прочитать ваш стиль', `${legible} — некорректный JSON`, 'создайте его заново через npx tsx herramientas/estilo/agregar.ts', 2, error);
 	}
 	const problemas = problemasDelEstilo(crudo);
-	if (problemas.length) throw fallo('leer tu estilo', `${legible} no cumple el esquema (${problemas[0]})`, 'vuelve a generarlo con npx tsx herramientas/estilo/agregar.ts', 2, problemas);
+	if (problemas.length) throw fallo('прочитать ваш стиль', `${legible} не соответствует схеме (${problemas[0]})`, 'создайте его заново через npx tsx herramientas/estilo/agregar.ts', 2, problemas);
 	const estilo = EstiloEsquema.parse(crudo);
 	return {estilo, crudo, texto, hash: huellaEstilo(texto), version: estilo.version, ruta, conteo: revisarMetricas(crudo).conteo};
 }
@@ -393,7 +393,7 @@ export type Momento = z.infer<typeof MomentoEsquema>;
 /** Lee estilo/momentos.jsonl (una capa por línea). Falla con código 2 si una línea no cumple el esquema. */
 export function leerMomentos(ruta = RUTA_MOMENTOS): Momento[] {
 	const legible = relative(RAIZ, ruta) || ruta;
-	if (!existsSync(ruta)) throw fallo('leer los momentos de tu estilo', `no existe ${legible}`, 'corre npx tsx herramientas/estilo/agregar.ts', 2);
+	if (!existsSync(ruta)) throw fallo('прочитать моменты вашего стиля', `нет файла ${legible}`, 'запустите npx tsx herramientas/estilo/agregar.ts', 2);
 	const salida: Momento[] = [];
 	readFileSync(ruta, 'utf8')
 		.split('\n')
@@ -403,10 +403,10 @@ export function leerMomentos(ruta = RUTA_MOMENTOS): Momento[] {
 			try {
 				j = JSON.parse(linea);
 			} catch (error) {
-				throw fallo('leer los momentos de tu estilo', `la línea ${i + 1} de ${legible} no es JSON`, 'vuelve a generarlo con agregar.ts', 2, error);
+				throw fallo('прочитать моменты вашего стиля', `строка ${i + 1} в ${legible} — не JSON`, 'создайте его заново через agregar.ts', 2, error);
 			}
 			const r = MomentoEsquema.safeParse(j);
-			if (!r.success) throw fallo('leer los momentos de tu estilo', `la línea ${i + 1} de ${legible} no cumple el esquema (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`, 'vuelve a generarlo con agregar.ts', 2);
+			if (!r.success) throw fallo('прочитать моменты вашего стиля', `строка ${i + 1} в ${legible} не соответствует схеме (${r.error.issues[0]?.path.join('.')}: ${r.error.issues[0]?.message})`, 'создайте его заново через agregar.ts', 2);
 			salida.push(r.data);
 		});
 	return salida;

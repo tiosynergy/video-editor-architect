@@ -210,9 +210,9 @@ export function argsSintesis(r: Receta, salida: string): string[] {
 export function sintetizar(r: Receta, salida: string): void {
 	mkdirSync(resolve(salida, '..'), {recursive: true});
 	const p = spawnSync('ffmpeg', argsSintesis(r, salida), {encoding: 'utf8'});
-	if (p.error) throw fallo(`sintetizar ${r.id}`, `no pude arrancar ffmpeg (${p.error.message})`, 'instala ffmpeg (brew install ffmpeg) y vuelve a intentar', 2, p.error);
+	if (p.error) throw fallo(`sintetizar ${r.id}`, `не удалось запустить ffmpeg (${p.error.message})`, 'установите ffmpeg (npx tsx herramientas/instalar.ts) и попробуйте снова', 2, p.error);
 	if (p.status !== 0 || !existsSync(salida) || statSync(salida).size <= 44) {
-		throw fallo(`sintetizar ${r.id}`, `ffmpeg falló (${p.stderr.trim().split('\n').pop() ?? p.status})`, 'revisa la expresión de la receta en herramientas/sfx/sintesis.ts', 1, {args: argsSintesis(r, salida), stderr: p.stderr});
+		throw fallo(`sintetizar ${r.id}`, `ffmpeg упал (${p.stderr.trim().split('\n').pop() ?? p.status})`, 'проверьте выражение рецепта в herramientas/sfx/sintesis.ts', 1, {args: argsSintesis(r, salida), stderr: p.stderr});
 	}
 }
 
@@ -224,10 +224,10 @@ async function main(): Promise<void> {
 		return args[i].includes('=') ? args[i].split('=').slice(1).join('=') : args[i + 1];
 	};
 	const salida = valor('--salida');
-	if (!salida) throw fallo('sintetizar los SFX', 'falta --salida <carpeta>', 'corre: npx tsx herramientas/sfx/sintesis.ts --salida $TMPDIR/sintesis', 2);
+	if (!salida) throw fallo('синтезировать SFX', 'не указан --salida <папка>', 'запустите: npx tsx herramientas/sfx/sintesis.ts --salida $TMPDIR/sintesis', 2);
 	const filtro = valor('--receta');
 	const recetas = filtro ? RECETAS.filter((r) => r.id === filtro) : RECETAS;
-	if (recetas.length === 0) throw fallo('sintetizar los SFX', `no hay receta "${filtro}"`, `usa una de: ${RECETAS.map((r) => r.id).join(', ')}`, 2);
+	if (recetas.length === 0) throw fallo('синтезировать SFX', `нет рецепта "${filtro}"`, `используйте один из: ${RECETAS.map((r) => r.id).join(', ')}`, 2);
 	for (const r of recetas) {
 		const ruta = join(resolve(salida), `${r.id}.wav`);
 		sintetizar(r, ruta);

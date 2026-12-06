@@ -39,10 +39,10 @@ export type ResultadoLote = {crudo: string; slug: string | null; ok: boolean; co
 
 export function correrLote(o: {carpeta: string; todo: boolean; prefijo: string | null; correrUno?: (args: string[]) => number | null}): ResultadoLote[] {
 	const carpeta = resolve(o.carpeta);
-	if (!existsSync(carpeta) || !statSync(carpeta).isDirectory()) throw fallo('correr el lote', `no existe la carpeta ${o.carpeta}`, `usa ${USO}`, 2);
-	if (o.prefijo !== null && !esSlugValido(`${o.prefijo}-01`)) throw fallo('correr el lote', `"${o.prefijo}" no sirve de prefijo de slug`, REGLA_SLUG, 2);
+	if (!existsSync(carpeta) || !statSync(carpeta).isDirectory()) throw fallo('запустить пакет', `нет папки ${o.carpeta}`, `используйте ${USO}`, 2);
+	if (o.prefijo !== null && !esSlugValido(`${o.prefijo}-01`)) throw fallo('запустить пакет', `"${o.prefijo}" не подходит как префикс slug`, REGLA_SLUG, 2);
 	const crudos = crudosDe(readdirSync(carpeta));
-	if (!crudos.length) throw fallo('correr el lote', `no hay videos en ${o.carpeta}`, 'pon ahí los crudos (.mp4, .mov…)', 2);
+	if (!crudos.length) throw fallo('запустить пакет', `в ${o.carpeta} нет видео`, 'положите туда исходники (.mp4, .mov…)', 2);
 	const uno = o.correrUno ?? ((args: string[]) => spawnSync('npx', ['tsx', join('herramientas', 'editar.ts'), ...args], {cwd: RAIZ, stdio: 'inherit', env: process.env, shell: process.platform === 'win32'}).status);
 	const salida: ResultadoLote[] = [];
 	crudos.forEach((nombre, k) => {
@@ -57,15 +57,15 @@ export function correrLote(o: {carpeta: string; todo: boolean; prefijo: string |
 
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {todo: {type: 'boolean', default: false}, prefijo: {type: 'string'}}});
-	if (!positionals[0]) throw fallo('correr el lote', 'falta la carpeta', `usa ${USO}`, 2);
+	if (!positionals[0]) throw fallo('запустить пакет', 'не указана папка', `используйте ${USO}`, 2);
 	const r = correrLote({carpeta: positionals[0], todo: values.todo, prefijo: values.prefijo ?? null});
 	const dirLogs = join(DIR_PROYECTOS, '_logs');
 	mkdirSync(dirLogs, {recursive: true});
 	const ruta = join(dirLogs, `lote-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
 	writeFileSync(ruta, `${JSON.stringify({version: 1, carpeta: resolve(positionals[0]), todo: values.todo, resultados: r}, null, '\t')}\n`);
 	const bien = r.filter((x) => x.ok).length;
-	console.log(`\nLote: ${bien} de ${r.length} bien${values.todo ? '' : ' (detenidos en el TEXTO: revisa cada uno con /edit)'}.`);
-	for (const x of r.filter((y) => !y.ok)) console.log(`  falló ${relative(RAIZ, x.crudo)} (código ${x.codigo}): revisa su mensaje arriba y repítelo solo con editar.ts`);
+	console.log(`\nПакет: успешно ${bien} из ${r.length}${values.todo ? '' : ' (остановлены на ТЕКСТЕ: проверьте каждый через /edit)'}.`);
+	for (const x of r.filter((y) => !y.ok)) console.log(`  не удалось ${relative(RAIZ, x.crudo)} (код ${x.codigo}): посмотрите его сообщение выше и повторите отдельно через editar.ts`);
 	console.log(`  ${relative(RAIZ, ruta)}`);
 	if (bien < r.length) process.exitCode = 1;
 }

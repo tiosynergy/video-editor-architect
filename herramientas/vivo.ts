@@ -81,7 +81,7 @@ export function buscarPalabra(palabras: readonly Palabra[], ref: string): Palabr
 	const objetivo = normal(texto);
 	const hits = palabras.filter((p) => normal(p.t) === objetivo);
 	const p = hits[(Number(n) || 1) - 1];
-	if (!p) throw fallo('ubicar una palabra', `no encontré "${ref}" (la dices ${hits.length} veces)`, 'revisa el texto en los subtítulos de la versión de origen', 2);
+	if (!p) throw fallo('найти слово', `не нашёл "${ref}" (вы говорите его ${hits.length} раз)`, 'проверьте текст в субтитрах исходной версии', 2);
 	return p;
 }
 
@@ -107,7 +107,7 @@ export function meterEnZona(caja: CajaVivo, zona: CajaVivo): {dx: number; dy: nu
 export const NotasVivo = {
 	parse(datos: unknown) {
 		const d = datos as Record<string, unknown>;
-		if (!d || typeof d !== 'object' || !Array.isArray(d.elementos)) throw fallo('leer las notas del estilo', 'falta la lista "elementos"', 'revisa notas-director.estilo-texto-vivo.json', 2);
+		if (!d || typeof d !== 'object' || !Array.isArray(d.elementos)) throw fallo('прочитать заметки стиля', 'нет списка "elementos"', 'проверьте notas-director.estilo-texto-vivo.json', 2);
 		return d as {
 			estilo?: string;
 			persona?: string | null;
@@ -160,7 +160,7 @@ export function armarVivo(origen: Edicion, notasCrudas: unknown, cuadros: readon
 	const tiempo = (v: unknown, palabra: unknown, lado: 'd' | 'h'): number => {
 		if (typeof v === 'number') return v;
 		if (typeof palabra === 'string') return buscarPalabra(palabras, palabra)[lado];
-		throw fallo('ubicar un elemento', 'le falta desde/hasta (segundos) o desde_palabra/hasta_palabra', 'revisa las notas', 2);
+		throw fallo('найти элемент', 'не хватает desde/hasta (секунды) или desde_palabra/hasta_palabra', 'проверьте заметки', 2);
 	};
 	const elementos = [];
 	for (const crudo of notas.elementos) {
@@ -175,7 +175,7 @@ export function armarVivo(origen: Edicion, notasCrudas: unknown, cuadros: readon
 		}
 		if (ancla) {
 			const k = cabezaEnTramo(cuadros, desde, hasta);
-			if (!k) throw fallo('anclar un elemento a tu cabeza', `no hay cara en ${desde.toFixed(2)}–${hasta.toFixed(2)} s (${String(resto.id)})`, 'dale x/y fijos en las notas', 2);
+			if (!k) throw fallo('привязать элемент к вашей голове', `нет лица в ${desde.toFixed(2)}–${hasta.toFixed(2)} с (${String(resto.id)})`, 'задайте ему фиксированные x/y в заметках', 2);
 			const ref = ancla.a === 'coronilla' ? k.coronilla : ancla.a === 'barbilla' ? k.barbilla : k.cy;
 			el.x = r1(ancla.x ?? k.cx + (ancla.dx ?? 0));
 			el.y = r1(ref + (ancla.dy ?? 0));
@@ -244,13 +244,13 @@ export function siguienteVersion(dir: string): number {
 async function main(): Promise<void> {
 	const {values: v, positionals: pos} = parseArgs({allowPositionals: true, options: {desde: {type: 'string'}, notas: {type: 'string'}}});
 	const uso = 'npx tsx herramientas/vivo.ts <slug> --desde N [--notas <json>]';
-	if (pos.length !== 1 || !v.desde) throw fallo('leer los argumentos', 'faltan el slug o --desde', `usa ${uso}`, 2);
+	if (pos.length !== 1 || !v.desde) throw fallo('прочитать аргументы', 'не указан slug или --desde', `используйте ${uso}`, 2);
 	const slug = pos[0];
 	const dir = dirProyecto(slug);
 	const origen = join(dir, `edicion-v${v.desde}.json`);
 	const notas = v.notas ?? join(dir, 'notas-director.estilo-texto-vivo.json');
 	const caraRuta = join(dir, 'cara.json');
-	for (const r of [origen, notas, caraRuta]) if (!existsSync(r)) throw fallo('armar el texto vivo', `no existe ${relative(RAIZ, r)}`, 'revisa la versión, las notas o corre herramientas/cara.ts', 2);
+	for (const r of [origen, notas, caraRuta]) if (!existsSync(r)) throw fallo('собрать живой текст', `нет ${relative(RAIZ, r)}`, 'проверьте версию, заметки или запустите herramientas/cara.ts', 2);
 	const e = EdicionValidada.parse(JSON.parse(readFileSync(origen, 'utf8')));
 	const cara = JSON.parse(readFileSync(caraRuta, 'utf8')) as {cuadros: CuadroCara[]};
 	const nueva = armarVivo(e, JSON.parse(readFileSync(notas, 'utf8')), cara.cuadros);
@@ -259,7 +259,7 @@ async function main(): Promise<void> {
 	writeFileSync(destino, `${JSON.stringify(nueva, null, '\t')}\n`, {flag: 'wx'});
 	const tv = nueva.texto_vivo!;
 	console.log(
-		`Listo: ${relative(RAIZ, destino)} (desde v${v.desde}) · ${tv.elementos.length} elementos vivos · ${nueva.subtitulos.length} subtítulos (${tv.subtitulos?.normales.length ?? 0} normales) · ${nueva.resaltar_palabras.length} palabras clave · ${nueva.tarjetas.length} tarjetas · ${nueva.stickers.length} stickers`,
+		`Готово: ${relative(RAIZ, destino)} (из v${v.desde}) · живых элементов ${tv.elementos.length} · субтитров ${nueva.subtitulos.length} (обычных ${tv.subtitulos?.normales.length ?? 0}) · ключевых слов ${nueva.resaltar_palabras.length} · карточек ${nueva.tarjetas.length} · стикеров ${nueva.stickers.length}`,
 	);
 }
 

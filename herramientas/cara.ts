@@ -96,7 +96,7 @@ export function parsearCortes(texto: string | undefined): number[] | undefined {
 		.filter(Boolean)
 		.map(Number);
 	if (cortes.some((c) => !Number.isFinite(c) || c < 0)) {
-		throw fallo('leer los argumentos', `--cortes debe ser una lista de segundos ≥ 0 separados por comas (llegó "${texto}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--cortes должен быть списком секунд ≥ 0 через запятую (получено "${texto}")`, `используйте ${USO}`, 2);
 	}
 	return cortes;
 }
@@ -105,7 +105,7 @@ function leerNumero(nombre: string, texto: string | undefined, min: number, max:
 	if (texto === undefined) return undefined;
 	const n = Number(texto);
 	if (!Number.isFinite(n) || n < min || n > max || (entero && !Number.isInteger(n))) {
-		throw fallo('leer los argumentos', `${nombre} debe ser ${entero ? 'un entero' : 'un número'} de ${min} a ${max} (llegó "${texto}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `${nombre} должен быть ${entero ? 'целым числом' : 'числом'} от ${min} до ${max} (получено "${texto}")`, `используйте ${USO}`, 2);
 	}
 	return n;
 }
@@ -141,7 +141,7 @@ export async function caraDeProyecto(
 	const salida = join(dir, NOMBRE_SALIDA);
 	const etapaBase = leerManifest(slug, proyectos)?.etapas.base;
 	if (!etapaBase || etapaBase.estado !== 'terminada' || !existsSync(base)) {
-		throw fallo(`buscar la cara en ${slug}`, 'ese proyecto todavía no tiene su base.mp4 terminada', `corre antes npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
+		throw fallo(`найти лицо в ${slug}`, 'у этого проекта ещё нет готового base.mp4', `сначала запустите npx tsx herramientas/base.ts ${slug} --cortes proyectos/${slug}/cortes.json`, 2);
 	}
 	// tramos_cuadros va en cuadros del crudo; con la base acelerada (velocidad F) cada corte cae en t/F.
 	const velocidad = typeof etapaBase.parametros.velocidad === 'number' ? etapaBase.parametros.velocidad : 1;
@@ -202,9 +202,9 @@ export async function caraDeVideo(
 	op: {cortes?: number[]; hilos?: number; crudo?: string; silueta?: boolean; fpsMuestreo?: number; alAvance?: (hechos: number, total: number) => void} = {},
 ): Promise<Cara> {
 	const ruta = resolve(video);
-	if (!existsSync(ruta)) throw fallo(`buscar la cara en ${video}`, `no existe ${ruta}`, 'revisa la ruta (arrástrala a la terminal para copiarla exacta)', 2);
+	if (!existsSync(ruta)) throw fallo(`найти лицо в ${video}`, `нет файла ${ruta}`, 'проверьте путь (перетащите файл в терминал, чтобы скопировать его точно)', 2);
 	const destino = resolve(salida);
-	if (destino === ruta) throw fallo(`buscar la cara en ${video}`, '--salida apunta al mismo video', 'usa otra ruta terminada en .json', 2);
+	if (destino === ruta) throw fallo(`найти лицо в ${video}`, '--salida указывает на то же видео', 'укажите другой путь, оканчивающийся на .json', 2);
 	const cara = await analizarCara(ruta, {
 		cortes: op.cortes,
 		hilos: op.hilos,
@@ -352,20 +352,20 @@ function correrCadenaMascara(args: ReturnType<typeof argumentosMascara>): Promis
 export async function mascaraDeProyecto(slug: string): Promise<string> {
 	const dir = dirProyecto(slug);
 	const base = join(dir, 'base.mp4');
-	if (!existsSync(base)) throw fallo('recortar la silueta', `no existe ${relative(RAIZ, base)}`, `corre primero npx tsx herramientas/base.ts ${slug}`, 2);
+	if (!existsSync(base)) throw fallo('вырезать силуэт', `нет файла ${relative(RAIZ, base)}`, `сначала запустите npx tsx herramientas/base.ts ${slug}`, 2);
 	const motor = comandoVision('mascara', {raiz: RAIZ});
 	const falta = faltaParaVision(motor);
-	if (falta) throw fallo('recortar la silueta', `no existe ${falta === motor.programa && motor.motor === 'python' ? 'el Python del .venv' : motor.nombre}`, motor.comoInstalar, 2);
+	if (falta) throw fallo('вырезать силуэт', `нет ${falta === motor.programa && motor.motor === 'python' ? 'Python из .venv' : motor.nombre}`, motor.comoInstalar, 2);
 	const sonda = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', base], {encoding: 'utf8', windowsHide: true});
-	if (sonda.error) throw fallo('recortar la silueta', 'no encuentro ffprobe en el PATH', `instala ffmpeg (${comoInstalar('ffmpeg')})`, 2, sonda.error);
+	if (sonda.error) throw fallo('вырезать силуэт', 'ffprobe не найден в PATH', `установите ffmpeg (${comoInstalar('ffmpeg')})`, 2, sonda.error);
 	const [ancho, alto] = sonda.stdout.trim().split(',').map(Number);
-	if (!(ancho > 0 && alto > 0)) throw fallo('recortar la silueta', 'ffprobe no dio el tamaño de la base', 'revisa que base.mp4 sea un video', 1, sonda.stderr);
+	if (!(ancho > 0 && alto > 0)) throw fallo('вырезать силуэт', 'ffprobe не сообщил размер базы', 'проверьте, что base.mp4 — это видео', 1, sonda.stderr);
 	const salida = join(dir, 'persona.webm');
 	const temporal = join(dir, `persona.tmp-${process.pid}.webm`);
 	const error = await correrCadenaMascara(argumentosMascara(base, temporal, {ancho, alto}));
 	if (error !== null) {
-		const siguiente = motor.motor === 'vision' ? 'córrelo solo en su llamada de Bash (Vision no funciona en el sandbox)' : 'revisa el detalle en proyectos/_logs/fallos.log';
-		throw fallo('recortar la silueta', `falló la cadena ffmpeg → ${motor.nombre} → ffmpeg`, siguiente, 1, error);
+		const siguiente = motor.motor === 'vision' ? 'córrelo solo en su llamada de Bash (Vision no funciona en el sandbox)' : 'посмотрите подробности в proyectos/_logs/fallos.log';
+		throw fallo('вырезать силуэт', `цепочка ffmpeg → ${motor.nombre} → ffmpeg упала`, siguiente, 1, error);
 	}
 	renameSync(temporal, salida);
 	return salida;
@@ -399,7 +399,7 @@ async function main(): Promise<void> {
 	} catch (error) {
 		const mensaje = error instanceof Error ? error.message : String(error);
 		const desconocida = /Unknown option '([^']+)'/.exec(mensaje);
-		throw fallo('leer los argumentos', desconocida ? `no conozco la opción ${desconocida[1]}` : 'los argumentos no tienen la forma esperada', `usa ${USO}`, 2, mensaje);
+		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
@@ -409,10 +409,10 @@ async function main(): Promise<void> {
 	const silueta = !valores['sin-silueta'];
 
 	if (valores.video !== undefined) {
-		if (posicionales.length > 0) throw fallo('leer los argumentos', 'con --video no va un slug', `usa ${USO}`, 2);
-		if (!valores.salida) throw fallo('leer los argumentos', 'con --video falta --salida <archivo.json>', `usa ${USO}`, 2);
+		if (posicionales.length > 0) throw fallo('прочитать аргументы', 'с --video slug не указывается', `используйте ${USO}`, 2);
+		if (!valores.salida) throw fallo('прочитать аргументы', 'для --video нужен --salida <файл.json>', `используйте ${USO}`, 2);
 		const fpsMuestreo = leerNumero('--fps-muestreo', valores['fps-muestreo'], 1, 60, false);
-		console.log(`Buscando la cara en ${valores.video} (${nombreMotor()}, ${fpsMuestreo ?? PARAMETROS_CARA.fps_objetivo} fps${silueta ? ', con silueta' : ''})…`);
+		console.log(`Ищу лицо в ${valores.video} (${nombreMotor()}, ${fpsMuestreo ?? PARAMETROS_CARA.fps_objetivo} fps${silueta ? ', с силуэтом' : ''})…`);
 		const cara = await caraDeVideo(valores.video, valores.salida, {cortes: parsearCortes(valores.cortes), hilos, crudo: valores.crudo, silueta, fpsMuestreo, alAvance: avance(nombreMotor())});
 		console.log(resumenCara(cara, resolve(valores.salida), false));
 		const zooms = detectarZooms(cara);
@@ -422,20 +422,20 @@ async function main(): Promise<void> {
 	}
 
 	if (posicionales.length !== 1) {
-		throw fallo('leer los argumentos', posicionales.length === 0 ? 'falta el slug del proyecto (o --video)' : 'me pasaste más de un slug', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', posicionales.length === 0 ? 'не указан slug проекта (или --video)' : 'указано больше одного slug', `используйте ${USO}`, 2);
 	}
 	if (valores.cortes !== undefined || valores.salida !== undefined || valores['fps-muestreo'] !== undefined || valores.fondo) {
-		throw fallo('leer los argumentos', '--cortes, --salida, --fps-muestreo y --fondo solo van con --video (en un proyecto los cortes salen del manifest)', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', '--cortes, --salida, --fps-muestreo и --fondo работают только с --video (в проекте нарезка берётся из manifest)', `используйте ${USO}`, 2);
 	}
 	const slug = posicionales[0];
 	if (valores.mascara) {
-		console.log(`Recortando la silueta en proyectos/${slug}/base.mp4 (${nombreMotor()})…`);
+		console.log(`Вырезаю силуэт в proyectos/${slug}/base.mp4 (${nombreMotor()})…`);
 		const t0 = Date.now();
 		const salida = await mascaraDeProyecto(slug);
 		console.log(`Silueta lista: ${relative(RAIZ, salida)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 		return;
 	}
-	console.log(`Buscando la cara en proyectos/${slug}/base.mp4 (${nombreMotor()}, ${PARAMETROS_CARA.fps_objetivo} fps${silueta ? ', con silueta' : ''})…`);
+	console.log(`Ищу лицо в proyectos/${slug}/base.mp4 (${nombreMotor()}, ${PARAMETROS_CARA.fps_objetivo} fps${silueta ? ', с силуэтом' : ''})…`);
 	const r = await caraDeProyecto(slug, {forzar: valores.forzar, hilos, silueta, crudo: valores.crudo, alAvance: avance(nombreMotor())});
 	console.log(resumenCara(r.cara, r.salida, r.reutilizada));
 	for (const a of avisosCara(r.cara)) console.log(a);

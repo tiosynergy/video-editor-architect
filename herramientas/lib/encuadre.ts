@@ -179,25 +179,25 @@ export type ObjetivoArchivo = z.infer<typeof ObjetivoEsquema>;
 
 /** Lee estilo/encuadre.json. Código 2 si falta, no es JSON o no trae barbilla, alto de cara y centro medidos. */
 export function leerObjetivo(ruta: string): ObjetivoArchivo & {objetivo: ObjetivoCara} {
-	const que = 'leer el objetivo de encuadre';
+	const que = 'прочитать цель кадрирования';
 	const siguiente = 'apréndelo de tus reels con /learn-style (escribe estilo/encuadre.json) o usa el genérico de la plantilla';
-	if (!existsSync(ruta)) throw fallo(que, `no existe ${ruta}`, siguiente, 2);
+	if (!existsSync(ruta)) throw fallo(que, `нет файла ${ruta}`, siguiente, 2);
 	let datos: unknown;
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${basename(ruta)} no es JSON válido`, siguiente, 2, error);
+		throw fallo(que, `${basename(ruta)} — некорректный JSON`, siguiente, 2, error);
 	}
 	const r = ObjetivoEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
-		throw fallo(que, `${basename(ruta)} no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`, siguiente, 2, r.error.issues);
+		throw fallo(que, `${basename(ruta)} не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`, siguiente, 2, r.error.issues);
 	}
 	const {barbilla_y, alto_cara, centro_x} = r.data;
 	// Un objetivo supuesto (el genérico de la plantilla) no está medido: se acepta con n = 0 si trae valores.
 	const supuesto = /^(supuesto|plantilla)/i.test(r.data.fuente.trim());
 	if (barbilla_y.valor === null || alto_cara.valor === null || !(alto_cara.valor > 0) || (!supuesto && (barbilla_y.n === 0 || alto_cara.n === 0))) {
-		throw fallo(que, `${basename(ruta)} no trae barbilla y alto de cara medidos (n = 0; solo un objetivo con fuente "supuesto…" o "plantilla…" puede ir sin medir)`, siguiente, 2);
+		throw fallo(que, `в ${basename(ruta)} нет измеренных подбородка и высоты лица (n = 0; без измерений может быть только цель с источником "supuesto…" или "plantilla…")`, siguiente, 2);
 	}
 	return {...r.data, objetivo: {barbilla_y: barbilla_y.valor, alto_cara: alto_cara.valor, centro_x: centro_x.valor ?? CENTRO_X_POR_DEFECTO}};
 }
@@ -314,17 +314,17 @@ export function calcularEncuadre(op: {
 	const limites = {escala_min: LIMITES_ENCUADRE.escala_min, escala_max: LIMITES_ENCUADRE.escala_max, ...op.limites};
 	const completo = recorteCompleto(video);
 	if (!(video.ancho_visible > 0) || !(video.alto_visible > 0)) {
-		throw fallo('calcular el encuadre', `el original no reporta su tamaño visible (${video.ancho_visible}×${video.alto_visible})`, 'revisa el original con ffprobe', 2);
+		throw fallo('рассчитать кадрирование', `оригинал не сообщает свой видимый размер (${video.ancho_visible}×${video.alto_visible})`, 'проверьте оригинал через ffprobe', 2);
 	}
 	const actual = op.recorteActual ?? completo;
 	const problemasActual = problemasRecorte(actual, video);
 	if (problemasActual.length > 0) {
-		throw fallo('calcular el encuadre', `el recorte con el que se hizo la base no cabe en el original: ${problemasActual.join('; ')}`, 'vuelve a generar la base sin encuadre (base.ts <slug> --sin-encuadre) y mide la cara otra vez', 2);
+		throw fallo('рассчитать кадрирование', `кадрирование, с которым сделана база, не помещается в оригинал: ${problemasActual.join('; ')}`, 'соберите базу заново без кадрирования (base.ts <slug> --sin-encuadre) и снова измерьте лицо', 2);
 	}
 	if (!(op.medidas.alto_cara > 0) || !Number.isFinite(op.medidas.barbilla_y) || !Number.isFinite(op.medidas.centro_x)) {
-		throw fallo('calcular el encuadre', 'las medidas de la cara no son válidas (alto ≤ 0 o sin barbilla)', 'vuelve a correr herramientas/cara.ts <slug> --forzar', 2);
+		throw fallo('рассчитать кадрирование', 'измерения лица некорректны (высота ≤ 0 или нет подбородка)', 'снова запустите herramientas/cara.ts <slug> --forzar', 2);
 	}
-	if (!(objetivo.alto_cara > 0)) throw fallo('calcular el encuadre', 'el objetivo trae un alto de cara ≤ 0', 'vuelve a medir estilo/encuadre.json', 2);
+	if (!(objetivo.alto_cara > 0)) throw fallo('рассчитать кадрирование', 'у цели высота лица ≤ 0', 'измерьте estilo/encuadre.json заново', 2);
 
 	// Todo se mide contra la base SIN encuadre (cover del cuadro completo).
 	const antes = convertirMedidas(op.medidas, actual, completo);
@@ -439,21 +439,21 @@ export type EncuadreArchivo = z.infer<typeof EncuadreEsquema>;
 
 /** Lee y valida un encuadre.json. Código 2 si falta, no es JSON, no tiene la forma o el recorte no es válido. */
 export function leerEncuadre(ruta: string): EncuadreArchivo {
-	const que = 'leer el encuadre';
-	if (!existsSync(ruta)) throw fallo(que, `no existe ${ruta}`, 'calcúlalo con npx tsx herramientas/encuadre.ts <slug>', 2);
+	const que = 'прочитать кадрирование';
+	if (!existsSync(ruta)) throw fallo(que, `нет файла ${ruta}`, 'рассчитайте его через npx tsx herramientas/encuadre.ts <slug>', 2);
 	let datos: unknown;
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo(que, `${basename(ruta)} no es JSON válido`, 'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug>', 2, error);
+		throw fallo(que, `${basename(ruta)} — некорректный JSON`, 'пересчитайте его через npx tsx herramientas/encuadre.ts <slug>', 2, error);
 	}
 	const r = EncuadreEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
-		throw fallo(que, `${basename(ruta)} no tiene la forma esperada (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`, 'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug>', 2, r.error.issues);
+		throw fallo(que, `${basename(ruta)} не в ожидаемом виде (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`, 'пересчитайте его через npx tsx herramientas/encuadre.ts <slug>', 2, r.error.issues);
 	}
 	const problemas = problemasRecorte(r.data.recorte, r.data.original);
-	if (problemas.length > 0) throw fallo(que, `el recorte de ${basename(ruta)} no sirve: ${problemas.join('; ')}`, 'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug>', 2);
+	if (problemas.length > 0) throw fallo(que, `кадрирование в ${basename(ruta)} не подходит: ${problemas.join('; ')}`, 'пересчитайте его через npx tsx herramientas/encuadre.ts <slug>', 2);
 	return r.data;
 }
 

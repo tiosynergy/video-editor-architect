@@ -159,7 +159,7 @@ describe('plan por sistema', () => {
 		const plan = armarPlan(entrada('windows', ['modelo-whisper', 'modelo-vad']));
 		const texto = textoPlan(plan, {s: 'windows', arch: 'x64'});
 		expect(texto).toContain('~3.1 GB');
-		expect(texto).toContain('Nada se instaló todavía');
+		expect(texto).toContain('Пока ничего не установлено');
 		expect(texto).toContain('--si');
 	});
 });

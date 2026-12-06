@@ -137,12 +137,12 @@ async function bajarRevisado(url: string, esperado: string | null): Promise<Buff
 	try {
 		respuesta = await fetch(url, {signal: AbortSignal.timeout(180_000)});
 	} catch (error) {
-		throw fallo('bajar las fuentes', `${url} no respondió (${error instanceof Error ? error.message : String(error)})`, 'revisa tu conexión y vuelve a correr el instalador', 3);
+		throw fallo('скачать шрифты', `${url} не ответил (${error instanceof Error ? error.message : String(error)})`, 'проверьте подключение и снова запустите установщик', 3);
 	}
-	if (!respuesta.ok) throw fallo('bajar las fuentes', `${url} respondió ${respuesta.status}`, 'revisa tu conexión y vuelve a correr el instalador', 3);
+	if (!respuesta.ok) throw fallo('скачать шрифты', `${url} ответил ${respuesta.status}`, 'проверьте подключение и снова запустите установщик', 3);
 	const datos = Buffer.from(await respuesta.arrayBuffer());
 	if (esperado && sha256(datos) !== esperado) {
-		throw fallo('bajar las fuentes', `${url.split('/').pop()} llegó con otro sha256 (esperaba ${esperado.slice(0, 12)}…)`, 'no la uses; revisa el commit de google/fonts antes de seguir', 3);
+		throw fallo('скачать шрифты', `${url.split('/').pop()} пришёл с другим sha256 (ожидался ${esperado.slice(0, 12)}…)`, 'не используйте его; проверьте коммит google/fonts, прежде чем продолжать', 3);
 	}
 	return datos;
 }
@@ -159,7 +159,7 @@ export async function prepararFuentes(op: {raiz?: string; python?: string; todas
 	const familias = FAMILIAS_OFL.filter((f) => op.todas || archivosFuentes([f]).some((a) => faltan.has(a)));
 	const necesitaFonttools = familias.some((f) => Array.isArray(f.instancias));
 	if (necesitaFonttools && !existsSync(python)) {
-		throw fallo('preparar las fuentes', 'no encontré el Python del .venv (con fonttools)', 'crea el .venv primero: npx tsx herramientas/instalar.ts --solo venv --si', 2);
+		throw fallo('подготовить шрифты', 'не нашёл Python из .venv (с fonttools)', 'сначала создайте .venv: npx tsx herramientas/instalar.ts --solo venv --si', 2);
 	}
 	const temporal = mkdtempSync(join(tmpdir(), 'editor-fuentes-'));
 	const escritos: string[] = [];
@@ -183,11 +183,11 @@ export async function prepararFuentes(op: {raiz?: string; python?: string; todas
 						{encoding: 'utf8', env: {...process.env, ...ENV_PYTHON_UTF8}, windowsHide: true},
 					);
 					if (r.status !== 0 || !existsSync(salida)) {
-						throw fallo('preparar las fuentes', `fonttools no pudo instanciar ${inst.archivo}`, 'revisa que el .venv traiga fonttools y skia-pathops (npx tsx herramientas/doctor.ts)', 1, r.stderr);
+						throw fallo('подготовить шрифты', `fonttools не смог создать ${inst.archivo}`, 'проверьте, что в .venv есть fonttools и skia-pathops (npx tsx herramientas/doctor.ts)', 1, r.stderr);
 					}
 					const real = sha256(readFileSync(salida));
 					if (!shaValido(inst, real)) {
-						throw fallo('preparar las fuentes', `${inst.archivo} salió con otro sha256 (${real.slice(0, 12)}…)`, 'usa las versiones fijas de herramientas/py/requirements.txt (fonttools 4.63.0, skia-pathops 0.9.2)', 1);
+						throw fallo('подготовить шрифты', `${inst.archivo} получился с другим sha256 (${real.slice(0, 12)}…)`, 'используйте зафиксированные версии из herramientas/py/requirements.txt (fonttools 4.63.0, skia-pathops 0.9.2)', 1);
 					}
 					copyFileSync(salida, join(destino, inst.archivo)); // copia: temporal y proyecto pueden estar en discos distintos
 					escritos.push(`${f.carpeta}/${inst.archivo}`);

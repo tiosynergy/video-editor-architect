@@ -831,7 +831,7 @@ export function reconstruirEdicion(e: EntradaReconstruccion): EdicionSuya {
 		})
 		.sort((x, y) => x.j0 - y.j0);
 	if (segmentos.length === 0) {
-		throw fallo('reconstruir tu edición', `no encontré palabras en común entre ${C.slug} y ${P.slug}`, 'revisa que el par de pruebas/pares.json sea el correcto', 2);
+		throw fallo('восстановить ваш монтаж', `у ${C.slug} и ${P.slug} нет общих слов`, 'проверьте, что пара в pruebas/pares.json правильная', 2);
 	}
 
 	// d. Cuadro de cada corte, siempre creciente: primero el salto de imagen; si no hay, el audio; si tampoco, se
@@ -1249,8 +1249,8 @@ export function difsDeVideo(ruta: string, op: OpcionesCalibracion['saltos'] = OP
 	const W = op.ancho;
 	const H = op.alto;
 	const r = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-i', ruta, '-vf', `scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-'], {maxBuffer: 2 * 1024 * 1024 * 1024});
-	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ENOENT') throw fallo('medir los saltos de imagen', 'no encuentro ffmpeg en el PATH', 'instala ffmpeg (brew install ffmpeg, lo corres tú)', 2);
-	if (r.status !== 0) throw fallo('medir los saltos de imagen', `ffmpeg salió con código ${r.status ?? r.signal} con ${basename(ruta)}`, 'revisa proyectos/_logs/fallos.log y avísame', 1, {stderr: r.stderr?.toString().slice(-2000)});
+	if (r.error && (r.error as NodeJS.ErrnoException).code === 'ENOENT') throw fallo('измерить скачки изображения', 'ffmpeg не найден в PATH', 'установите ffmpeg (npx tsx herramientas/instalar.ts)', 2);
+	if (r.status !== 0) throw fallo('измерить скачки изображения', `ffmpeg завершился с кодом ${r.status ?? r.signal} на ${basename(ruta)}`, 'посмотрите proyectos/_logs/fallos.log и напишите мне', 1, {stderr: r.stderr?.toString().slice(-2000)});
 	const buf = r.stdout as Buffer;
 	const tam = W * H;
 	const n = Math.floor(buf.length / tam);
@@ -1296,9 +1296,9 @@ export function leerParesAceptados(ruta = join(RAIZ, 'pruebas', 'pares.json')): 
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch {
-		throw fallo('leer los pares crudo ↔ publicado', `no pude leer ${paraMostrar(ruta)}`, 'corre npx tsx herramientas/emparejar.ts', 2);
+		throw fallo('прочитать пары исходник ↔ публикация', `не удалось прочитать ${paraMostrar(ruta)}`, 'запустите npx tsx herramientas/emparejar.ts', 2);
 	}
-	if (!Array.isArray(datos)) throw fallo('leer los pares crudo ↔ publicado', `${paraMostrar(ruta)} no es una lista`, 'vuelve a correr npx tsx herramientas/emparejar.ts', 2);
+	if (!Array.isArray(datos)) throw fallo('прочитать пары исходник ↔ публикация', `${paraMostrar(ruta)} — не список`, 'снова запустите npx tsx herramientas/emparejar.ts', 2);
 	return datos
 		.filter((p): p is ParAceptado & {aceptado: boolean} => typeof p === 'object' && p !== null && (p as {aceptado?: unknown}).aceptado === true && typeof (p as {publicado_mp4?: unknown}).publicado_mp4 === 'string')
 		.map((p) => ({crudo: p.crudo, shortCode: p.shortCode, publicado_mp4: p.publicado_mp4}));
@@ -1309,7 +1309,7 @@ export function cargarLado(slug: string, proyectos = DIR_PROYECTOS): Lado & {fps
 	const dir = dirProyecto(slug, proyectos);
 	const rutaT = join(dir, 'transcripcion.json');
 	if (!existsSync(rutaT)) {
-		throw fallo('calibrar los cortes', `falta proyectos/${slug}/transcripcion.json`, 'corre primero npx tsx pruebas/integracion/f6-calibrar.ts (hace la ingesta y la transcripción de cada par)', 2);
+		throw fallo('откалибровать нарезку', `нет proyectos/${slug}/transcripcion.json`, 'сначала запустите npx tsx pruebas/integracion/f6-calibrar.ts (он делает ингест и транскрипцию каждой пары)', 2);
 	}
 	const palabras = leerTranscripcion(rutaT);
 	const wav = leerWav(join(dir, 'audio16k.wav'), 16000);
@@ -1446,24 +1446,24 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 	const dirDetalle = op.detalle ?? join(RAIZ, 'out', 'f6-calibracion');
 	mkdirSync(dirDetalle, {recursive: true});
 	const aceptados = leerParesAceptados(rutaPares);
-	if (aceptados.length === 0) throw fallo('calibrar los cortes', `${paraMostrar(rutaPares)} no trae ningún par aceptado con su mp4 publicado`, 'corre npx tsx herramientas/emparejar.ts o dame un par a mano', 2);
+	if (aceptados.length === 0) throw fallo('откалибровать нарезку', `в ${paraMostrar(rutaPares)} нет принятой пары с опубликованным mp4`, 'запустите npx tsx herramientas/emparejar.ts или дайте мне пару вручную', 2);
 
 	// 1. Reconstrucción de tu edición por par.
 	const resultados: ResultadoPar[] = [];
 	for (const p of aceptados) {
 		const slugs = slugsDelPar(p.crudo, p.shortCode);
 		const nombre = basename(p.crudo, extname(p.crudo));
-		avisar(`Par ${nombre} → ${p.shortCode}: reconstruyendo tu edición…`);
+		avisar(`Пара ${nombre} → ${p.shortCode}: восстанавливаю ваш монтаж…`);
 		const crudo = cargarLado(slugs.crudo, proyectos);
 		const publicado = cargarLado(slugs.publicado, proyectos);
-		if (!existsSync(p.publicado_mp4)) throw fallo('calibrar los cortes', `no encuentro tu reel publicado ${p.publicado_mp4}`, 'revisa que el archivo siga en su lugar (solo se lee)', 2);
+		if (!existsSync(p.publicado_mp4)) throw fallo('откалибровать нарезку', `не нахожу ваш опубликованный рилс ${p.publicado_mp4}`, 'проверьте, что файл на месте (он только читается)', 2);
 		const difs = op.video === false ? null : difsDeVideo(p.publicado_mp4);
 		const duracionPublicadoS = publicado.duracionS;
 		const suya = reconstruirEdicion({crudo, publicado, difs, fps: publicado.fps, duracionPublicadoS});
 		resultados.push({par: `${nombre}→${p.shortCode}`, crudo: p.crudo, publicado: p.publicado_mp4, shortCode: p.shortCode, slugs, datos: {par: `${nombre}→${p.shortCode}`, crudo, suya}, video: difs !== null, fps: publicado.fps});
 		avisar(
-			`  velocidad ${suya.velocidad.factor ?? 'N/A'} (n=${suya.velocidad.n}) · ${suya.segmentos.length} tramos, ${suya.cortes.length} cortes (${suya.cortes.filter((c) => c.metodo === 'video').length} por salto de imagen) · ` +
-				`${suya.duracionSinAcelerarS.toFixed(2)} s sin acelerar → ${duracionPublicadoS.toFixed(2)} s publicado`,
+			`  скорость ${suya.velocidad.factor ?? 'N/A'} (n=${suya.velocidad.n}) · отрезков ${suya.segmentos.length}, склеек ${suya.cortes.length} (по скачку изображения: ${suya.cortes.filter((c) => c.metodo === 'video').length}) ·` +
+				`${suya.duracionSinAcelerarS.toFixed(2)} с без ускорения → ${duracionPublicadoS.toFixed(2)} с в публикации`,
 		);
 	}
 	const datos = resultados.map((r) => r.datos);
@@ -1795,7 +1795,7 @@ async function main(): Promise<void> {
 			},
 		}));
 	} catch (error) {
-		throw fallo('leer los argumentos', error instanceof Error ? error.message.split('\n')[0] : 'no entendí los argumentos', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', error instanceof Error ? error.message.split('\n')[0] : 'не понял аргументы', `используйте ${USO}`, 2);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);

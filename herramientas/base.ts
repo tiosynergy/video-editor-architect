@@ -114,17 +114,17 @@ export function leerCortesConVelocidad(ruta: string): CortesLeidos {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-			throw fallo('leer los cortes', `no existe ${ruta}`, 'genera cortes.json con la etapa de cortes o quita --cortes', 2);
+			throw fallo('прочитать нарезку', `нет файла ${ruta}`, 'создайте cortes.json этапом нарезки или уберите --cortes', 2);
 		}
-		throw fallo('leer los cortes', `${nombre} no es JSON válido`, `revisa ${ruta}`, 2, error);
+		throw fallo('прочитать нарезку', `${nombre} — некорректный JSON`, `проверьте ${ruta}`, 2, error);
 	}
 	const r = CortesEsquema.safeParse(datos);
 	if (!r.success) {
 		const primero = r.error.issues[0];
 		throw fallo(
-			'leer los cortes',
-			`${nombre} no trae "keep": [{"desde", "hasta"}] en segundos (${primero?.path.join('.') || 'raíz'}: ${primero?.message ?? 'inválido'})`,
-			`revisa ${ruta}`,
+			'прочитать нарезку',
+			`в ${nombre} нет "keep": [{"desde", "hasta"}] в секундах (${primero?.path.join('.') || 'корень'}: ${primero?.message ?? 'некорректно'})`,
+			`проверьте ${ruta}`,
 			2,
 			r.error.issues,
 		);
@@ -132,9 +132,9 @@ export function leerCortesConVelocidad(ruta: string): CortesLeidos {
 	const velocidad = r.data.velocidad;
 	if (velocidad !== undefined && !esVelocidadValida(velocidad)) {
 		throw fallo(
-			'leer los cortes',
-			`${nombre} trae "velocidad": ${JSON.stringify(velocidad)}, que no es un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX}`,
-			'vuelve a correr npx tsx herramientas/cortes.ts <slug> (con --velocidad F si quieres otra)',
+			'прочитать нарезку',
+			`в ${nombre} указано "velocidad": ${JSON.stringify(velocidad)}, а это не число от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX}`,
+			'снова запустите npx tsx herramientas/cortes.ts <slug> (с --velocidad F, если нужна другая скорость)',
 			2,
 		);
 	}
@@ -152,16 +152,16 @@ export type VelocidadBase = {factor: number; origen: string};
  */
 export function resolverVelocidad(pedida: number | undefined, cortes: {ruta: string; velocidad: number | null} | null, slug = '<slug>'): VelocidadBase {
 	if (pedida !== undefined && !esVelocidadValida(pedida)) {
-		throw fallo('leer los argumentos', `--velocidad tiene que ser un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX} (me llegó ${String(pedida)})`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--velocidad должен быть числом от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX} (получено ${String(pedida)})`, `используйте ${USO}`, 2);
 	}
 	if (cortes) {
 		const deCortes = cortes.velocidad ?? 1;
 		if (pedida !== undefined && Math.abs(pedida - deCortes) > 1e-9) {
 			const nombre = relative(RAIZ, cortes.ruta).startsWith('..') ? cortes.ruta : relative(RAIZ, cortes.ruta);
 			throw fallo(
-				`generar la base de ${slug} a ×${pedida}`,
-				`${nombre} se armó para ×${deCortes}${cortes.velocidad === null ? ' (es de antes de la velocidad)' : ''} y los tiempos de transcripcion-base.json y de los subtítulos ya están en esa velocidad`,
-				`corre primero npx tsx herramientas/cortes.ts ${slug} (con --aplicar-texto si aprobaste el texto) --velocidad ${pedida} y luego base.ts sin --velocidad`,
+				`собрать базу ${slug} на ×${pedida}`,
+				`${nombre} собран для ×${deCortes}${cortes.velocidad === null ? ' (он сделан до поддержки скорости)' : ''}, и тайминги в transcripcion-base.json и субтитрах уже в этой скорости`,
+				`сначала запустите npx tsx herramientas/cortes.ts ${slug} (с --aplicar-texto, если вы утвердили текст) --velocidad ${pedida}, потом base.ts без --velocidad`,
 				2,
 			);
 		}
@@ -210,13 +210,13 @@ export function cuantizarTramos(
 ): TramoCuadros[] {
 	tramos.forEach((t, i) => {
 		if (!Number.isFinite(t.desde) || !Number.isFinite(t.hasta) || t.desde < 0 || !(t.hasta > t.desde)) {
-			throw fallo('armar los tramos', `el tramo ${i + 1} (${t.desde}–${t.hasta} s) no es válido`, 'revisa que cada tramo cumpla 0 ≤ desde < hasta', 2);
+			throw fallo('собрать отрезки', `отрезок ${i + 1} (${t.desde}–${t.hasta} с) некорректен`, 'проверьте, что у каждого отрезка 0 ≤ desde < hasta', 2);
 		}
 		if (i > 0 && t.desde < tramos[i - 1].hasta - 1e-9) {
 			throw fallo(
-				'armar los tramos',
-				`el tramo ${i + 1} empieza en ${t.desde} s, antes de que termine el anterior (${tramos[i - 1].hasta} s)`,
-				'ordena los tramos y quita los encimados',
+				'собрать отрезки',
+				`отрезок ${i + 1} начинается на ${t.desde} с, раньше конца предыдущего (${tramos[i - 1].hasta} с)`,
+				'отсортируйте отрезки и уберите пересекающиеся',
 				2,
 			);
 		}
@@ -237,7 +237,7 @@ export function cuantizarTramos(
 		else unidos.push(tramo);
 	}
 	if (unidos.length === 0) {
-		throw fallo('armar los tramos', 'no queda ningún tramo de al menos un cuadro dentro del clip', 'revisa --desde/--hasta o los keep de cortes.json', 2);
+		throw fallo('собрать отрезки', 'внутри клипа не осталось ни одного отрезка длиной хотя бы в кадр', 'проверьте --desde/--hasta или keep в cortes.json', 2);
 	}
 	return unidos;
 }
@@ -247,7 +247,7 @@ export const totalCuadros = (tramos: TramoCuadros[]): number => tramos.reduce((s
 /** Velocidad como texto para ffmpeg: el mismo double que usan los tiempos (sin notación exponencial). */
 export function textoVelocidad(velocidad: number): string {
 	if (!esVelocidadValida(velocidad)) {
-		throw fallo('armar el filtro de la base', `la velocidad ${String(velocidad)} no es un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX}`, 'revisa de dónde salió (cortes.json o --velocidad)', 2);
+		throw fallo('собрать фильтр базы', `скорость ${String(velocidad)} — не число от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX}`, 'проверьте, откуда она взялась (cortes.json или --velocidad)', 2);
 	}
 	return String(velocidad);
 }
@@ -469,18 +469,18 @@ export function resolverEncuadre(
 	const visible = {ancho_visible: sondeo.video.anchoVisible, alto_visible: sondeo.video.altoVisible};
 	const sha = enc.original.sha256;
 	if (sha !== undefined && sha !== original.sha256) {
-		throw fallo('aplicar el encuadre', `${nombre} se calculó para otro original (su sha256 no es el del crudo de este proyecto)`, 'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug> o usa --sin-encuadre', 2);
+		throw fallo('применить кадрирование', `${nombre} рассчитан для другого оригинала (его sha256 не совпадает с исходником проекта)`, 'пересчитайте его через npx tsx herramientas/encuadre.ts <slug> или используйте --sin-encuadre', 2);
 	}
 	if (enc.original.ancho_visible !== visible.ancho_visible || enc.original.alto_visible !== visible.alto_visible) {
 		throw fallo(
-			'aplicar el encuadre',
-			`${nombre} es para un cuadro de ${enc.original.ancho_visible}×${enc.original.alto_visible} y el original se ve de ${visible.ancho_visible}×${visible.alto_visible}`,
-			'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug> o usa --sin-encuadre',
+			'применить кадрирование',
+			`${nombre} рассчитан на кадр ${enc.original.ancho_visible}×${enc.original.alto_visible}, а оригинал выглядит как ${visible.ancho_visible}×${visible.alto_visible}`,
+			'пересчитайте его через npx tsx herramientas/encuadre.ts <slug> или используйте --sin-encuadre',
 			2,
 		);
 	}
 	const problemas = problemasRecorte(enc.recorte, visible);
-	if (problemas.length > 0) throw fallo('aplicar el encuadre', `el recorte de ${nombre} no sirve: ${problemas.join('; ')}`, 'vuelve a calcularlo con npx tsx herramientas/encuadre.ts <slug>', 2);
+	if (problemas.length > 0) throw fallo('применить кадрирование', `кадрирование в ${nombre} не подходит: ${problemas.join('; ')}`, 'пересчитайте его через npx tsx herramientas/encuadre.ts <slug>', 2);
 	const identidad = esIdentidad(enc.recorte, visible);
 	return {ruta: nombre, recorte: identidad ? null : enc.recorte, escala_efectiva: identidad ? 1 : enc.escala_efectiva, identidad};
 }
@@ -500,11 +500,11 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	// Primero lo barato: argumentos y cortes.json, antes de leer el original completo.
 	for (const [nombre, valor] of [['--desde', opciones.desde], ['--hasta', opciones.hasta]] as const) {
 		if (valor !== undefined && (!Number.isFinite(valor) || valor < 0)) {
-			throw fallo('leer los argumentos', `${nombre} tiene que ser un número de segundos ≥ 0`, `usa ${USO}`, 2);
+			throw fallo('прочитать аргументы', `${nombre} должен быть числом секунд ≥ 0`, `используйте ${USO}`, 2);
 		}
 	}
 	if (opciones.desde !== undefined && opciones.hasta !== undefined && !(opciones.hasta > opciones.desde)) {
-		throw fallo('leer los argumentos', '--hasta tiene que ser mayor que --desde', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', '--hasta должен быть больше --desde', `используйте ${USO}`, 2);
 	}
 	const rutaCortes = opciones.cortes ? resolve(opciones.cortes) : null;
 	const leidos = rutaCortes ? leerCortesConVelocidad(rutaCortes) : null;
@@ -518,20 +518,20 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 
 	const manifest = leerManifest(slug, proyectos);
 	if (!manifest?.original || manifest.etapas.ingesta?.estado !== 'terminada') {
-		throw fallo(`generar la base de ${slug}`, 'ese proyecto todavía no pasa por la ingesta', `corre primero npx tsx herramientas/ingesta.ts <ruta-crudo> --slug ${slug}`, 2);
+		throw fallo(`собрать базу ${slug}`, 'этот проект ещё не прошёл ингест', `сначала запустите npx tsx herramientas/ingesta.ts <путь-к-исходнику> --slug ${slug}`, 2);
 	}
 	const original = manifest.original.ruta;
 	if (!existsSync(original)) {
-		throw fallo(`generar la base de ${slug}`, `ya no encuentro el original en ${original}`, 'regrésalo a esa ruta o vuelve a correr la ingesta con la nueva', 2);
+		throw fallo(`собрать базу ${slug}`, `оригинала больше нет по пути ${original}`, 'верните его на место или снова запустите ингест с новым путём', 2);
 	}
 
 	// El original tiene que ser el mismo que registró la ingesta (mismo sha256).
 	const entradas: ArchivoHash[] = [await hashearArchivo(original)];
 	if (entradas[0].sha256 !== manifest.original.sha256) {
 		throw fallo(
-			`generar la base de ${slug}`,
-			'el original cambió desde la ingesta (su sha256 ya no es el mismo)',
-			`si es el crudo correcto, vuelve a correr la ingesta de ${basename(original)} con --slug ${slug} --forzar`,
+			`собрать базу ${slug}`,
+			'оригинал изменился после ингеста (sha256 другой)',
+			`если это правильный исходник, снова запустите ингест ${basename(original)} с --slug ${slug} --forzar`,
 			2,
 		);
 	}
@@ -549,9 +549,9 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	if (opciones.tramosEsperados && !mismosTramos(opciones.tramosEsperados, tramos)) {
 		const antes = opciones.tramosEsperados.reduce((s, [i, f]) => s + (f - i), 0);
 		throw fallo(
-			`generar la base de ${slug}`,
-			`con esos cortes los tramos salen distintos a los de la base anterior (${tramos.length} tramos y ${totalCuadros(tramos)} cuadros del crudo contra ${opciones.tramosEsperados.length} y ${antes})`,
-			`corre tú npx tsx herramientas/base.ts ${slug} con los mismos --cortes/--desde/--hasta de antes y --encuadre`,
+			`собрать базу ${slug}`,
+			`с этой нарезкой отрезки отличаются от прошлой базы (${tramos.length} отрезков и ${totalCuadros(tramos)} кадров исходника против ${opciones.tramosEsperados.length} и ${antes})`,
+			`сами запустите npx tsx herramientas/base.ts ${slug} с теми же --cortes/--desde/--hasta, что и раньше, и --encuadre`,
 			2,
 			{esperados: opciones.tramosEsperados, calculados: tramos},
 		);
@@ -595,7 +595,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	try {
 		const filtro = construirFiltro(tramos, {video: sondeo.video.indice, audio: sondeo.audio!.indice}, encuadre?.recorte ?? null, F, lienzo);
 		await correrFfmpeg(argumentosBase(original, temporal, filtro), {
-			que: `generar la base de ${slug}`,
+			que: `собрать базу ${slug}`,
 			duracionTotal: cuadrosEsperados / FPS,
 			alProgreso: opciones.alProgreso,
 		});
@@ -608,7 +608,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	const verificacion = verificarBase(await sondear(temporal), cuadrosEsperados, lienzo);
 	if (!verificacion.ok) {
 		registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros, extra: {verificacion}}, proyectos);
-		throw fallo(`verificar la base de ${slug}`, verificacion.problemas.join('; '), `revisa ${relative(RAIZ, temporal)} y avísame`, 1, verificacion);
+		throw fallo(`проверить базу ${slug}`, verificacion.problemas.join('; '), `посмотрите ${relative(RAIZ, temporal)} и напишите мне`, 1, verificacion);
 	}
 	renameSync(temporal, destino);
 
@@ -671,7 +671,7 @@ function numeroDeArgumento(nombre: string, valor: string | undefined): number | 
 	if (valor === undefined) return undefined;
 	const n = Number(valor);
 	if (valor.trim() === '' || !Number.isFinite(n) || n < 0) {
-		throw fallo('leer los argumentos', `${nombre} tiene que ser un número de segundos ≥ 0 (me llegó "${valor}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `${nombre} должен быть числом секунд ≥ 0 (получено "${valor}")`, `используйте ${USO}`, 2);
 	}
 	return n;
 }
@@ -681,7 +681,7 @@ export function velocidadDeArgumento(valor: string | undefined): number | undefi
 	if (valor === undefined) return undefined;
 	const n = Number(valor);
 	if (valor.trim() === '' || !esVelocidadValida(n)) {
-		throw fallo('leer los argumentos', `--velocidad tiene que ser un número de ${VELOCIDAD_MIN} a ${VELOCIDAD_MAX} (me llegó "${valor}")`, `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', `--velocidad должен быть числом от ${VELOCIDAD_MIN} до ${VELOCIDAD_MAX} (получено "${valor}")`, `используйте ${USO}`, 2);
 	}
 	return n;
 }
@@ -707,17 +707,17 @@ async function main(): Promise<void> {
 	} catch (error) {
 		const mensaje = error instanceof Error ? error.message : String(error);
 		const desconocida = /Unknown option '([^']+)'/.exec(mensaje);
-		throw fallo('leer los argumentos', desconocida ? `no conozco la opción ${desconocida[1]}` : 'los argumentos no tienen la forma esperada', `usa ${USO}`, 2, mensaje);
+		throw fallo('прочитать аргументы', desconocida ? `неизвестная опция ${desconocida[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
 		console.log(`Uso: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {
-		throw fallo('empezar la base', posicionales.length === 0 ? 'falta el slug del proyecto' : 'me pasaste más de un slug', `usa ${USO}`, 2);
+		throw fallo('начать сборку базы', posicionales.length === 0 ? 'не указан slug проекта' : 'указано больше одного slug', `используйте ${USO}`, 2);
 	}
 	if (valores.encuadre !== undefined && valores['sin-encuadre']) {
-		throw fallo('leer los argumentos', '--encuadre y --sin-encuadre no van juntos', `usa ${USO}`, 2);
+		throw fallo('прочитать аргументы', '--encuadre и --sin-encuadre нельзя использовать вместе', `используйте ${USO}`, 2);
 	}
 
 	let siguiente = 0.2;
@@ -734,7 +734,7 @@ async function main(): Promise<void> {
 			const n = tramos.length;
 			const segundos = totalCuadros(tramos) / FPS;
 			const acelerada = velocidad === 1 ? `${segundos.toFixed(2)} s` : `${segundos.toFixed(2)} s a ×${velocidad} = ${(cuadrosDeLaBase(tramos, velocidad) / FPS).toFixed(2)} s`;
-			console.log(`Generando base de ${posicionales[0]}: ${n} tramo${n === 1 ? '' : 's'}, ${acelerada} → ${valores['4k'] ? LIENZO_4K.join('×') : `${ANCHO}×${ALTO}`} a ${FPS} fps…`);
+			console.log(`Собираю базу ${posicionales[0]}: отрезков: ${n}${n === 1 ? '' : ''}, ${acelerada} → ${valores['4k'] ? LIENZO_4K.join('×') : `${ANCHO}×${ALTO}`} при ${FPS} fps…`);
 		},
 		alProgreso: (fraccion) => {
 			while (fraccion >= siguiente - 1e-9 && siguiente < 1 - 1e-9) {

@@ -55,10 +55,10 @@ const SELECTOR_PELIGROSO = /[{};<>\n\r\\]/;
 /** Revisa un selector (no puede cerrar la regla CSS ni meter otra). Código 2 si trae {, }, ;, <, >, \ o saltos. */
 export function revisarSelector(selector: unknown, origen = 'ocultar.json'): string {
 	if (typeof selector !== 'string' || !selector.trim()) {
-		throw fallo(`leer ${origen}`, 'trae un selector vacío o que no es texto', 'deja solo selectores CSS como ".llave" o "#token"', 2);
+		throw fallo(`прочитать ${origen}`, 'содержит пустой или нетекстовый селектор', 'оставьте только CSS-селекторы вроде ".llave" или "#token"', 2);
 	}
 	if (SELECTOR_PELIGROSO.test(selector)) {
-		throw fallo(`leer ${origen}`, `el selector «${selector.slice(0, 60)}» trae caracteres no permitidos ({ } ; < > \\ o saltos de línea)`, 'deja solo el selector CSS, sin reglas', 2);
+		throw fallo(`прочитать ${origen}`, `в селекторе «${selector.slice(0, 60)}» недопустимые символы ({ } ; < > \\ или переводы строк)`, 'оставьте только CSS-селектор, без правил', 2);
 	}
 	return selector.trim();
 }
@@ -72,10 +72,10 @@ export function leerSelectores(dirDemo: string): string[] {
 		try {
 			datos = JSON.parse(readFileSync(ruta, 'utf8'));
 		} catch (error) {
-			throw fallo('leer ocultar.json', `${ruta} no es JSON válido`, 'escríbelo como ["#selector", ".otro"]', 2, error);
+			throw fallo('прочитать ocultar.json', `${ruta} — некорректный JSON`, 'запишите его как ["#selector", ".otro"]', 2, error);
 		}
 		const lista = Array.isArray(datos) ? datos : (datos as {selectores?: unknown})?.selectores;
-		if (!Array.isArray(lista)) throw fallo('leer ocultar.json', 'no es una lista de selectores', 'escríbelo como ["#selector", ".otro"]', 2);
+		if (!Array.isArray(lista)) throw fallo('прочитать ocultar.json', 'это не список селекторов', 'запишите его как ["#selector", ".otro"]', 2);
 		for (const s of lista) propios.push(revisarSelector(s));
 	}
 	return [...new Set([...SELECTORES_POR_DEFECTO, ...propios])];
@@ -384,7 +384,7 @@ export function taparEnPng(ruta: string, cajas: ReadonlyArray<{x: number; y: num
 		.join(',');
 	const tmp = `${ruta}.tapando.png`;
 	const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-i', ruta, '-vf', filtros, '-frames:v', '1', tmp], {encoding: 'utf8'});
-	if (r.status !== 0) throw fallo('tapar el secreto en la captura', `ffmpeg salió con ${r.status}`, 'borra esa captura y no la abras; avísame', 1, r.stderr);
+	if (r.status !== 0) throw fallo('закрыть секрет на снимке', `ffmpeg завершился с ${r.status}`, 'удалите этот снимок и не открывайте его; напишите мне', 1, r.stderr);
 	renameSync(tmp, ruta);
 }
 
@@ -446,10 +446,10 @@ export function leerRevision(dirDemo: string): Revision | null {
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
 	} catch (error) {
-		throw fallo('leer revision.json', `${ruta} no es JSON válido`, 'vuelve a grabar o escanear la demo', 2, error);
+		throw fallo('прочитать revision.json', `${ruta} — некорректный JSON`, 'запишите или просканируйте демо заново', 2, error);
 	}
 	const r = Revision.safeParse(datos);
-	if (!r.success) throw fallo('leer revision.json', `${ruta} no cumple el formato`, 'vuelve a grabar o escanear la demo', 2, r.error.issues);
+	if (!r.success) throw fallo('прочитать revision.json', `${ruta} не соответствует формату`, 'запишите или просканируйте демо заново', 2, r.error.issues);
 	return r.data;
 }
 
@@ -508,10 +508,10 @@ export function registrarEscaneo(dirDemo: string, escaneo: ResultadoEscaneo, rut
  */
 export function aprobarRevision(dirDemo: string, quien = 'creador'): Revision {
 	const r = leerRevision(dirDemo);
-	if (!r) throw fallo('aprobar la revisión', 'la demo no tiene revision.json', 'graba o escanea la demo primero', 2);
+	if (!r) throw fallo('одобрить проверку', 'у демо нет revision.json', 'сначала запишите или просканируйте демо', 2);
 	const vigente = estadoRevision(dirDemo);
 	if (vigente.estado === 'BLOQUEADA' && /cambió|sin escanear/.test(vigente.motivo)) {
-		throw fallo('aprobar la revisión', vigente.motivo, 'vuelve a grabar o escanear antes de aprobar', 2);
+		throw fallo('одобрить проверку', vigente.motivo, 'запишите или просканируйте заново перед одобрением', 2);
 	}
 	const fuentes = r.fuentes.filter((f) => existsSync(join(dirDemo, f.archivo)));
 	const aprobados: Record<string, string> = {};

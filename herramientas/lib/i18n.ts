@@ -8,7 +8,7 @@
  * `rutaCreador()`). Si no hay creador.json, o no dice nada válido, se usa español: así la salida es idéntica
  * a la de siempre.
  *
- * Orden: idioma fijado con `fijarIdioma()` (pruebas) > `creador.json` → `idioma` > 'es'.
+ * Orden: idioma fijado con `fijarIdioma()` (pruebas) > `EDITOR_IDIOMA` (entorno; CI y pruebas) > `creador.json` → `idioma` > 'ru'.
  *
  * No usa `leerCreador()` a propósito: si creador.json está mal, leerCreador lanza un fallo, y fallo.ts traduce su
  * mensaje con este módulo (se llamarían en círculo). Aquí solo se lee `idioma`, tolerante a un archivo roto.
@@ -22,6 +22,12 @@ import {ARCHIVO_CREADOR, rutaCreador} from './creador.ts';
 
 export const IDIOMAS = ['es', 'en', 'ru'] as const;
 export type Idioma = (typeof IDIOMAS)[number];
+
+/**
+ * Idioma por defecto de este fork: ruso. Los textos de detalle de las herramientas están escritos en ruso, así que
+ * el marco ("Не получилось …") también va en ruso cuando creador.json no dice nada.
+ */
+export const IDIOMA_POR_DEFECTO: Idioma = 'ru';
 
 export const esIdioma = (x: unknown): x is Idioma => typeof x === 'string' && (IDIOMAS as readonly string[]).includes(x);
 
@@ -190,10 +196,12 @@ export function leerIdiomaDe(ruta: string): Idioma | null {
 	}
 }
 
-/** Idioma del creador: 'es' por defecto. `raiz` cambia la carpeta donde se busca creador.json (pruebas). */
+/** Idioma del creador: 'ru' por defecto. `raiz` cambia la carpeta donde se busca creador.json (pruebas). */
 export function idioma(raiz?: string): Idioma {
 	if (fijado) return fijado;
-	return leerIdiomaDe(raiz ? join(raiz, ARCHIVO_CREADOR) : rutaCreador()) ?? 'es';
+	const delEntorno = process.env.EDITOR_IDIOMA?.trim();
+	if (esIdioma(delEntorno)) return delEntorno;
+	return leerIdiomaDe(raiz ? join(raiz, ARCHIVO_CREADOR) : rutaCreador()) ?? IDIOMA_POR_DEFECTO;
 }
 
 /** Texto de una clave con sus {variables}. Una variable que falta se deja tal cual ({x}). */
