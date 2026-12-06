@@ -1455,7 +1455,7 @@ export function construirEstilo(stats: readonly EstadisticasReel[], extra: Extra
 	const otraCuenta = delDueno ? c.reels.filter((r) => r.mp4 !== null && /comp_|competid/i.test(r.mp4)).length : c.reels.length;
 	const top10 = c.top10.map((t) => ({rank: t.rank, shortCode: t.shortCode, puntaje: t.puntaje, mp4_local: !!t.mp4 && extra.mp4Existe(t.mp4), falta: t.mp4 && extra.mp4Existe(t.mp4) ? null : (t.falta ?? 'нет локального mp4')}));
 	const corpus = {
-		reels: medida(c.reels.length, c.reels.length, 'style/corpus.json (tools/style/corpus.ts)', {unidad: 'shortCodes tuyos', repetidos}),
+		reels: medida(c.reels.length, c.reels.length, 'style/corpus.json (tools/style/corpus.ts)', {unidad: 'ваши shortCodes', repetidos}),
 		de_otra_cuenta: medida(otraCuenta, c.reels.length, `style/corpus.json: владелец ${esperado.username}${esperado.id ? ` / ${esperado.id}` : ''} и пути к mp4`, {unidad: 'рилсы другого аккаунта'}),
 		comp: medida(comp, c.reels.length, 'style/corpus.json', {unidad: 'shortCodes comp_* (видео конкурентов)'}),
 		en_ranking: medida(c.ranking.n, c.reels.length, 'style/corpus.json → ranking', {unidad: 'рилсы, которым ≥ 14 дней на момент снимка, с просмотрами', mediana_puntaje: c.ranking.mediana_puntaje}),

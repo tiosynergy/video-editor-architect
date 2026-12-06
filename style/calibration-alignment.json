@@ -1,6 +1,6 @@
 {
 	"_nota": {
-		"es": "Calibración técnica del motor (no es estilo): alineador forzado elegido y su corrección k. Ojo con la licencia del modelo (uso no comercial). No depende del creador.",
+		"es": "Техническая калибровка движка (не стиль): выбранный принудительный выравниватель и его поправка k. Внимание к лицензии модели (некоммерческое использование). От автора не зависит.",
 		"en": "Engine technical calibration (not style): chosen forced aligner and its k correction. Mind the model license (non-commercial use). It does not depend on the creator."
 	},
 	"variante": "a",
@@ -23,10 +23,10 @@
 	},
 	"n_minimo": 40,
 	"respaldo_whisper": {
-		"regla": "sin letras alineables, o score < score_minimo y |inicio − Whisper| > max_desvio_s",
+		"regla": "нет букв для выравнивания, или score < score_minimo и |начало − Whisper| > max_desvio_s",
 		"score_minimo": 0.01,
 		"max_desvio_s": 0.3
 	},
-	"convencion_tiempo": "d = primer cuadro de la primera letra × 20 ms; h = (último cuadro de la última letra + 1) × 20 ms",
-	"percentiles": "interpolación lineal entre rangos"
+	"convencion_tiempo": "d = первый кадр первой буквы × 20 мс; h = (последний кадр последней буквы + 1) × 20 мс",
+	"percentiles": "линейная интерполяция между рангами"
 }

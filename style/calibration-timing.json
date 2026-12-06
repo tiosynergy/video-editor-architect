@@ -1,6 +1,6 @@
 {
 	"_nota": {
-		"es": "Calibración técnica del motor (no es estilo): cómo se toma el inicio de cada palabra de whisper-cli large-v3 (t_dtw × 10 − k). Se midió con grabaciones de voz contra silencedetect; no depende del creador. Si cambias de modelo de whisper, vuelve a calibrarla.",
+		"es": "Техническая калибровка движка (не стиль): как берётся начало каждого слова whisper-cli large-v3 (t_dtw × 10 − k). Измерено на записях голоса против silencedetect; от автора не зависит. Если смените модель whisper, откалибруйте заново.",
 		"en": "Engine technical calibration (not style): how the start of each word from whisper-cli large-v3 is taken (t_dtw × 10 − k). Measured on voice recordings against silencedetect; it does not depend on the creator. Recalibrate if you change the whisper model."
 	},
 	"metodo": "t_dtw",
@@ -17,5 +17,5 @@
 	"n_minimo": 40,
 	"umbral_silencedetect": "-35dB",
 	"pausa_min_s": 0.25,
-	"percentiles": "interpolación lineal entre rangos"
+	"percentiles": "линейная интерполяция между рангами"
 }
