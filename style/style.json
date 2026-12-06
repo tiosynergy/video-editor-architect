@@ -317,7 +317,7 @@
 			"n": 0,
 			"fuente": "supuesto (общий шаблон: отправная точка, в ваших рилсах не измерено / generic template: starting point, not measured on your reels)",
 			"falta": "не измерено в ваших рилсах: /learn-style заменит / not measured on your reels: /learn-style replaces it",
-			"unidad": "líneas",
+			"unidad": "строки",
 			"p10": 2,
 			"p90": 2
 		},

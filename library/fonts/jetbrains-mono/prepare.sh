@@ -27,13 +27,13 @@ URL_BASE="https://raw.githubusercontent.com/google/fonts/$COMMIT/ofl/jetbrainsmo
 TEMPORAL="${TMPDIR:-/tmp}/cev-jetbrains-mono-$$"
 
 fallo() {
-	echo "No pude preparar JetBrains Mono: $1. Siguiente paso: $2." >&2
+	echo "Не получилось подготовить JetBrains Mono: $1. Следующий шаг: $2." >&2
 	rm -rf "$TEMPORAL"
 	exit "${3:-1}"
 }
 
 if [ ! -x "$FONTTOOLS" ]; then
-	fallo "no encontré fonttools en .venv/bin" "recrea el .venv del proyecto con uv (fonttools y skia-pathops)" 2
+	fallo "не нашёл fonttools в .venv/bin" "пересоздайте .venv проекта через uv (fonttools и skia-pathops)" 2
 fi
 
 sha() {
@@ -41,9 +41,9 @@ sha() {
 }
 
 bajar() { # url destino sha256
-	curl -sS --fail --max-time 180 -o "$2" "$1" || fallo "no se pudo bajar $1" "revisa tu conexión (el sandbox deja raw.githubusercontent.com)" 3
+	curl -sS --fail --max-time 180 -o "$2" "$1" || fallo "не удалось скачать $1" "проверьте соединение (песочница пускает на raw.githubusercontent.com)" 3
 	real=$(sha "$2")
-	[ "$real" = "$3" ] || fallo "$(basename "$2") llegó con sha256 $real y esperaba $3" "no la uses; avísame para revisar el commit de google/fonts" 3
+	[ "$real" = "$3" ] || fallo "$(basename "$2") пришёл с sha256 $real, а ожидался $3" "не используйте его; напишите мне, чтобы проверить коммит google/fonts" 3
 }
 
 instanciar() { # variable salida sha256 ejes...
@@ -53,10 +53,10 @@ instanciar() { # variable salida sha256 ejes...
 	shift 3
 	"$FONTTOOLS" varLib.instancer -q --static --remove-overlaps --no-recalc-timestamp --update-name-table \
 		-o "$TEMPORAL/$(basename "$salida")" "$variable" "$@" ||
-		fallo "fonttools no pudo instanciar $(basename "$salida")" "revisa que el .venv traiga skia-pathops" 1
+		fallo "fonttools не смог создать $(basename "$salida")" "проверьте, что в .venv есть skia-pathops" 1
 	real=$(sha "$TEMPORAL/$(basename "$salida")")
 	if [ "$real" != "$esperado" ]; then
-		fallo "$(basename "$salida") salió con sha256 $real y esperaba $esperado" \
+		fallo "$(basename "$salida") получился с sha256 $real, а ожидался $esperado" \
 			"si cambiaste de versión de fonttools, revisa la terminal en un still y actualiza src/style/terminal.ts y library/licenses/terminal.md" 1
 	fi
 	mv "$TEMPORAL/$(basename "$salida")" "$salida"
@@ -79,4 +79,4 @@ instanciar "$TEMPORAL/jetbrains-mono.ttf" "$DESTINO/JetBrainsMono-Bold.ttf" \
 mv "$TEMPORAL/OFL.txt" "$DESTINO/OFL.txt"
 
 rm -rf "$TEMPORAL"
-echo "Listo: 3 instancias y OFL.txt en library/fonts/jetbrains-mono/ (commit $COMMIT de google/fonts)."
+echo "Готово: 3 начертания и OFL.txt в library/fonts/jetbrains-mono/ (коммит $COMMIT из google/fonts)."

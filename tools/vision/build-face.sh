@@ -35,4 +35,4 @@ if ! swiftc -O -parse-as-library -module-cache-path "$CACHE" "$FUENTE" -o "$SALI
 fi
 mv -f "$SALIDA.tmp" "$SALIDA"
 fin=$(date +%s)
-echo "Listo: tools/bin/face ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"
+echo "Готово: tools/bin/face ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"

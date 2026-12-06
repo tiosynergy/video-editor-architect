@@ -38,5 +38,5 @@ for nombre in "${nombres[@]}"; do
 		exit 1
 	fi
 	fin=$(date +%s)
-	echo "Listo: tools/bin/$nombre ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"
+	echo "Готово: tools/bin/$nombre ($(( fin - inicio )) s, $(swiftc --version 2>&1 | head -1 | sed -E 's/.*(Swift version [0-9.]+).*/\1/'))"
 done

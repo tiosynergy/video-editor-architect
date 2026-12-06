@@ -37,7 +37,7 @@
 		"por_minuto": {
 			"valor": 10,
 			"n": 0,
-			"fuente": "decisión de arranque, no medida"
+			"fuente": "стартовое решение, не измерено"
 		},
 		"con_emoji": 0,
 		"prompt_tecleado": true,
