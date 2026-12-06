@@ -142,8 +142,8 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
 /** Convierte el error de una línea de align.py ("No pude alinear: X. Siguiente paso: Y.") en un FalloEditor. */
 function falloDePython(stderr: string, codigo: number | null): Error {
 	const lineas = stderr.split('\n').map((l) => l.trim()).filter(Boolean);
-	const ultima = [...lineas].reverse().find((l) => l.startsWith('No pude alinear:')) ?? lineas.at(-1) ?? '';
-	const m = /^No pude alinear: (.*)\. Siguiente paso: (.*?)\.?$/su.exec(ultima);
+	const ultima = [...lineas].reverse().find((l) => /^(No pude alinear|Не получилось выровнять):/.test(l)) ?? lineas.at(-1) ?? '';
+	const m = /^(?:No pude alinear|Не получилось выровнять): (.*)\. (?:Siguiente paso|Следующий шаг): (.*?)\.?$/su.exec(ultima);
 	const cod: CodigoFallo = codigo === 2 || codigo === 3 ? codigo : 1;
 	if (m) return fallo('выровнять', m[1], m[2], cod, {stderr: stderr.slice(-4000)});
 	return fallo('выровнять', `align.py завершился с кодом ${codigo ?? 'неизвестно'}`, 'посмотрите projects/_logs/failures.log и напишите мне', cod, {stderr: stderr.slice(-4000)});

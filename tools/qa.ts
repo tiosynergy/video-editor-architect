@@ -468,7 +468,7 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 		stills: stills.length,
 		bloqueantesFallan,
 		tiempos_s: tiempos,
-		resumen: `QA de ${slug} v${version}: ${fraseConteo(conteo)} → ${rel(join(dir, 'report.md'))}`,
+		resumen: `QA ${slug} v${version}: ${fraseConteo(conteo)} → ${rel(join(dir, 'report.md'))}`,
 	};
 }
 
@@ -481,7 +481,7 @@ export function registrarVeredicto(slug: string, version: number, veredicto: 'si
 		throw fallo(`записать ваш вердикт по v${version}`, 'у этой версии ещё нет A/B с видео бок о бок', `сначала запустите npx tsx tools/qa.ts ${slug} --version ${version}`, 2);
 	}
 	const checks = seccion.checks.map((c) =>
-		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'sí' : 'no', fuente: `автор, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
+		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'да' : 'нет', fuente: `автор, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
 	);
 	return fraseConteo(actualizarReporte(slug, version, 'ab', {...seccion, generado_en: undefined, checks}, proyectos).conteo);
 }

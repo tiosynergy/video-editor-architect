@@ -73,18 +73,18 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
 /** Qué es cada categoría (para el informe y para quien dirige). */
 export const CATEGORIAS_SFX: Record<string, string> = {
-	pop: 'pop corto (aparece un sticker)',
-	burbuja: 'burbuja con el tono que sube',
-	pluck: 'cuerda pulsada corta',
-	brillo: 'tintineo, campanita o destello brillante',
-	blip: 'blip tonal de interfaz (uno o dos tonos)',
-	clic: 'clic de botón o mouse',
-	toque: 'golpecito suave (madera, ficha, golpe sordo corto)',
-	whoosh: 'whoosh o swoosh de aire o de interfaz',
-	impacto: 'golpe grave de énfasis',
-	tecla: 'tecla o tecleo',
-	glitch: 'glitch digital',
-	especial: 'efectos largos o de gag que se ponen a mano en sfx_extra (error, notificación, vibración); el tecleo largo lo pone el director solo en las tarjetas prompt (lib/director/typing.ts)',
+	pop: 'короткий поп (появляется стикер)',
+	burbuja: 'пузырёк с поднимающимся тоном',
+	pluck: 'короткий щипок струны',
+	brillo: 'звон, колокольчик или яркая искра',
+	blip: 'тональный блип интерфейса (один-два тона)',
+	clic: 'клик кнопки или мыши',
+	toque: 'мягкий стук (дерево, фишка, короткий глухой удар)',
+	whoosh: 'вжух воздуха или интерфейса',
+	impacto: 'низкий акцентный удар',
+	tecla: 'клавиша или печать',
+	glitch: 'цифровой глитч',
+	especial: 'длинные или шуточные эффекты, их ставят вручную в sfx_extra (ошибка, уведомление, вибрация); длинную печать режиссёр ставит сам только на карточки-промпты (lib/director/typing.ts)',
 };
 
 /**
@@ -252,7 +252,7 @@ export const HistorialSfxEsquema = z.object({
 export type HistorialSfx = z.infer<typeof HistorialSfxEsquema>;
 export const HISTORIAL_VACIO: HistorialSfx = {
 	version: 1,
-	nota: 'Lo escribe tools/sfx/pick.ts --guardar-historial: qué SFX sonaron en cada video, para no repetir entre videos.',
+	nota: 'Пишет tools/sfx/pick.ts --guardar-historial: какие SFX звучали в каждом видео, чтобы не повторяться между видео.',
 	videos: [],
 };
 
@@ -302,17 +302,17 @@ export function problemasDelCatalogo(cat: Catalogo): string[] {
 	for (const a of cat.archivos) {
 		if (ids.has(a.id)) problemas.push(`id repetido: ${a.id}`);
 		ids.add(a.id);
-		if (a.variante_de !== null && a.semitonos === 0) problemas.push(`${a.id} es variante pero tiene 0 semitonos`);
-		if (a.variante_de === null && a.semitonos !== 0) problemas.push(`${a.id} es original pero tiene ${a.semitonos} semitonos`);
+		if (a.variante_de !== null && a.semitonos === 0) problemas.push(`${a.id} — вариант, но сдвиг 0 полутонов`);
+		if (a.variante_de === null && a.semitonos !== 0) problemas.push(`${a.id} — оригинал, но сдвиг ${a.semitonos} полутонов`);
 	}
 	for (const a of cat.archivos) {
-		if (a.variante_de !== null && !ids.has(a.variante_de)) problemas.push(`${a.id} es variante de ${a.variante_de}, que no está en el catálogo`);
+		if (a.variante_de !== null && !ids.has(a.variante_de)) problemas.push(`${a.id} — вариант ${a.variante_de}, которого нет в каталоге`);
 	}
 	for (const tipo of TIPOS_EVENTO) {
 		for (const c of cat.eventos[tipo]) {
 			const conteo = contarFuentes(cat.archivos, c);
 			if (!conteo.cumple) {
-				problemas.push(`la categoría "${c}" está en el mapeo de ${tipo} con ${conteo.cuentan} fuentes que cuentan (mínimo ${REGLAS_SFX.min_fuentes})`);
+				problemas.push(`категория "${c}" в сопоставлении для ${tipo}, но засчитанных источников ${conteo.cuentan} (минимум ${REGLAS_SFX.min_fuentes})`);
 			}
 		}
 	}
@@ -378,7 +378,7 @@ export const enteroEntre = (rnd: () => number, a: number, b: number): number => 
 
 /** Elige con pesos (todos ≥ 0; si todos son 0, uniforme). */
 export function elegirConPeso<T>(rnd: () => number, opciones: T[], peso: (x: T) => number): T {
-	if (opciones.length === 0) throw new Error('elegirConPeso: no hay opciones');
+	if (opciones.length === 0) throw new Error('elegirConPeso: нет вариантов');
 	const pesos = opciones.map((o) => Math.max(0, peso(o)));
 	const total = pesos.reduce((s, p) => s + p, 0);
 	if (!(total > 0)) return opciones[Math.floor(rnd() * opciones.length)];
@@ -405,13 +405,13 @@ export type EstiloSfx = {
 	eventos_por_video: Metrica<[number, number]>;
 };
 
-const FALTA_ESTILO = 'falta style/style.json → sfx (Fase 2)';
+const FALTA_ESTILO = 'нет style/style.json → sfx (этап 2)';
 
 export const ESTILO_SFX_SUPUESTO: EstiloSfx = {
-	prob_silencio: {valor: 0.2, p10: 0.1, p90: 0.3, n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: % de eventos sin SFX en tus reels (onsets)`},
-	offset_cuadros: {valor: [-2, 0], n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: arranque del SFX contra el primer cuadro visible`},
-	ganancia_db: {valor: [-14, -8], variacion_db: 2, n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: nivel del SFX contra tu voz`},
-	eventos_por_video: {valor: [12, 30], n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: stickers + tarjetas + inserts + zooms por video`},
+	prob_silencio: {valor: 0.2, p10: 0.1, p90: 0.3, n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: % событий без SFX в ваших рилсах (onsets)`},
+	offset_cuadros: {valor: [-2, 0], n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: начало SFX относительно первого видимого кадра`},
+	ganancia_db: {valor: [-14, -8], variacion_db: 2, n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: уровень SFX относительно голоса`},
+	eventos_por_video: {valor: [12, 30], n: 0, fuente: 'supuesto', falta: `${FALTA_ESTILO}: стикеры + карточки + вставки + зумы на видео`},
 };
 
 const numeroFinito = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -431,7 +431,7 @@ export function estiloSfxDesde(estilo: unknown): {estilo: EstiloSfx; notas: stri
 	const salida: EstiloSfx = JSON.parse(JSON.stringify(ESTILO_SFX_SUPUESTO));
 	const sfx = estilo && typeof estilo === 'object' ? (estilo as Record<string, unknown>).sfx : undefined;
 	if (!sfx || typeof sfx !== 'object') {
-		notas.push('style.json no trae `sfx`: uso los supuestos (n = 0)');
+		notas.push('в style.json нет `sfx`: беру допущения (n = 0)');
 		return {estilo: salida, notas};
 	}
 	const s = sfx as Record<string, Record<string, unknown> | undefined>;
@@ -444,19 +444,19 @@ export function estiloSfxDesde(estilo: unknown): {estilo: EstiloSfx; notas: stri
 		const p90 = Math.min(numeroFinito(ps.p90) ? ps.p90 : 0.95, ps.valor + 0.1, 0.95);
 		if (p10 <= ps.valor && ps.valor <= p90) {
 			salida.prob_silencio = {valor: ps.valor, p10, p90, n: enteroN(ps), fuente: textoFuente(ps), falta: null};
-			if (!numeroFinito(ps.p10) || !numeroFinito(ps.p90)) notas.push('prob_silencio sin p10/p90 medidos: uso valor ± 0.1');
+			if (!numeroFinito(ps.p10) || !numeroFinito(ps.p90)) notas.push('у prob_silencio нет измеренных p10/p90: беру значение ± 0.1');
 		} else {
-			notas.push(`prob_silencio incoherente (p10 ${p10}, valor ${ps.valor}, p90 ${p90}): uso el supuesto`);
+			notas.push(`prob_silencio несогласован (p10 ${p10}, значение ${ps.valor}, p90 ${p90}): беру допущение`);
 		}
 	} else {
-		notas.push('prob_silencio sin valor medido (N/A): uso el supuesto 0.2 [0.1, 0.3]; pregúntale al creador una vez');
+		notas.push('у prob_silencio нет измеренного значения (N/A): беру допущение 0.2 [0.1, 0.3]; спросите автора один раз');
 	}
 
 	const oc = s.offset_cuadros;
 	if (oc && parFinito(oc.valor) && Number.isInteger(oc.valor[0]) && Number.isInteger(oc.valor[1]) && oc.valor[0] >= -6 && oc.valor[1] <= 6) {
 		salida.offset_cuadros = {valor: [oc.valor[0], oc.valor[1]], n: enteroN(oc), fuente: textoFuente(oc), falta: null};
 	} else {
-		notas.push('offset_cuadros sin valor medido: uso el supuesto [−2, 0]');
+		notas.push('у offset_cuadros нет измеренного значения: беру допущение [−2, 0]');
 	}
 
 	const g = s.ganancia_db;
@@ -464,14 +464,14 @@ export function estiloSfxDesde(estilo: unknown): {estilo: EstiloSfx; notas: stri
 		const variacion = numeroFinito(g.variacion_db) && g.variacion_db >= 0 ? g.variacion_db : ESTILO_SFX_SUPUESTO.ganancia_db.variacion_db;
 		salida.ganancia_db = {valor: [g.valor[0], g.valor[1]], variacion_db: variacion, n: enteroN(g), fuente: textoFuente(g), falta: null};
 	} else {
-		notas.push('ganancia_db sin valor medido: uso el supuesto [−14, −8] ±2 dB bajo la voz');
+		notas.push('у ganancia_db нет измеренного значения: беру допущение [−14, −8] ±2 дБ ниже голоса');
 	}
 
 	const ev = s.eventos_por_video;
 	if (ev && parFinito(ev.valor) && ev.valor[0] >= 1) {
 		salida.eventos_por_video = {valor: [Math.round(ev.valor[0]), Math.round(ev.valor[1])], n: enteroN(ev), fuente: textoFuente(ev), falta: null};
 	} else {
-		notas.push('eventos_por_video sin valor medido: la simulación usa el supuesto 12–30');
+		notas.push('у eventos_por_video нет измеренного значения: симуляция берёт допущение 12–30');
 	}
 	return {estilo: salida, notas};
 }
@@ -496,7 +496,7 @@ export function mapeoDesdeEstilo(estilo: unknown): Record<TipoEvento, string[]> 
 
 /** Lee style/style.json si existe; si no, los supuestos. */
 export function leerEstiloSfx(ruta = RUTA_ESTILO): {estilo: EstiloSfx; notas: string[]} {
-	if (!existsSync(ruta)) return {estilo: JSON.parse(JSON.stringify(ESTILO_SFX_SUPUESTO)), notas: [`no existe ${basename(ruta)}: uso los supuestos (n = 0)`]};
+	if (!existsSync(ruta)) return {estilo: JSON.parse(JSON.stringify(ESTILO_SFX_SUPUESTO)), notas: [`нет ${basename(ruta)}: беру допущения (n = 0)`]};
 	try {
 		return estiloSfxDesde(JSON.parse(readFileSync(ruta, 'utf8')));
 	} catch (error) {

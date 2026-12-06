@@ -248,7 +248,7 @@ describe('conteo de fuentes y mapeo (sin salida de escape)', () => {
 
 	it('un catálogo que mapea una categoría con 4 fuentes no se usa (código 2) y elegirSfx tampoco lo acepta', () => {
 		const cat = catalogoFalso({clic: {reales: 2, sintesis: 2}, brillo: {reales: 5, sintesis: 0}}, {sticker: ['clic', 'brillo']});
-		expect(problemasDelCatalogo(cat)[0]).toMatch(/"clic".*4 fuentes/);
+		expect(problemasDelCatalogo(cat)[0]).toMatch(/"clic".*засчитанных источников 4/);
 		const ruta = join(tmp, 'catalogo-malo.json');
 		writeFileSync(ruta, JSON.stringify(cat));
 		let error: unknown;
@@ -259,7 +259,7 @@ describe('conteo de fuentes y mapeo (sin salida de escape)', () => {
 		}
 		expect(error).toBeInstanceOf(FalloEditor);
 		expect((error as FalloEditor).codigo).toBe(2);
-		expect(() => elegirSfx([{id: 'k1', tipo: 'sticker', t: 1}], {catalogo: cat, semilla: 1})).toThrow(/4 fuentes/);
+		expect(() => elegirSfx([{id: 'k1', tipo: 'sticker', t: 1}], {catalogo: cat, semilla: 1})).toThrow(/засчитанных источников 4/);
 	});
 });
 

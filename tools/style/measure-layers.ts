@@ -360,10 +360,10 @@ export function ocrImagenes(imgs: Imagen[], op: {hilos?: number; modo?: 'fast' |
 		});
 		oc.on('close', (codigo) => {
 			if (codigo !== 0) {
-				const desde = err.lastIndexOf('No pude ');
+				const desde = Math.max(err.lastIndexOf('No pude '), err.lastIndexOf('Не получилось '));
 				const frase = desde >= 0 ? err.slice(desde).split('\n')[0].trim() : `ocr salió con ${codigo}`;
 				const siguiente = motor.motor === 'vision' ? 'запустите эту команду вне песочницы (она исключена) и, если не поможет, пересоберите tools/bin/ocr' : motor.comoInstalar;
-				return rechazar(fallo('прочитать текст через OCR', frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, ''), siguiente, codigo === 2 ? 2 : 1, {args, err}));
+				return rechazar(fallo('прочитать текст через OCR', frase.replace(/^(No pude|Не получилось) [^:]*: /, '').replace(/\. (Siguiente paso|Следующий шаг):.*$/, ''), siguiente, codigo === 2 ? 2 : 1, {args, err}));
 			}
 			if (lineas.length !== imgs.length) return rechazar(fallo('прочитать текст через OCR', `вернул ${lineas.length} чтений на ${imgs.length} изображений`, `${motor.comoInstalar} и напишите мне`, 1));
 			resolver(
@@ -563,7 +563,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 		const {candidatos, descartados} = detector.detectar(rgb, 3, true);
 		rastreador.agregar(n, candidatos);
 		for (const d of descartados as CandidatoDescartado[]) {
-			if (d.motivo.startsWith('tamaño') || d.motivo.startsWith('toca el borde')) continue;
+			if (d.motivo.startsWith('размер вне диапазона') || d.motivo.startsWith('касается края')) continue;
 			const k = d.motivo.replace(/\s*\(.*$/, '');
 			descartesPorMotivo[k] = (descartesPorMotivo[k] ?? 0) + 1;
 		}

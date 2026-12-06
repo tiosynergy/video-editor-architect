@@ -175,14 +175,14 @@ type ModuloMedir = {medirSubtitulos: (mp4: string) => Promise<unknown> | unknown
 
 /** Carga tools/style/measure.ts si ya existe; null si todavía no (con el motivo). */
 export async function cargarMedir(ruta = RUTA_MEDIR): Promise<{modulo: ModuloMedir | null; motivo?: string}> {
-	if (!existsSync(ruta)) return {modulo: null, motivo: 'todavía no existe tools/style/measure.ts (lo construye otra pieza de la Fase 1)'};
+	if (!existsSync(ruta)) return {modulo: null, motivo: 'tools/style/measure.ts ещё нет (его делает другая часть этапа 1)'};
 	try {
 		const modulo = (await import(pathToFileURL(ruta).href)) as Partial<ModuloMedir>;
-		if (typeof modulo.medirSubtitulos !== 'function') return {modulo: null, motivo: 'tools/style/measure.ts no exporta medirSubtitulos(mp4)'};
+		if (typeof modulo.medirSubtitulos !== 'function') return {modulo: null, motivo: 'tools/style/measure.ts не экспортирует medirSubtitulos(mp4)'};
 		return {modulo: modulo as ModuloMedir};
 	} catch (error) {
 		registrarDetalle(error);
-		return {modulo: null, motivo: `no pude cargar tools/style/measure.ts (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`};
+		return {modulo: null, motivo: `не удалось загрузить tools/style/measure.ts (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`};
 	}
 }
 
@@ -208,7 +208,7 @@ export function checksSubtitulos(render: ResumenSubtitulos | null, publicado: Re
 		const n = Math.min(de(render), de(publicado));
 		return Number.isFinite(n) ? n : null;
 	};
-	const faltan = (que: string) => motivo ?? `measure.ts no devolvió ${que} de alguno de los dos videos`;
+	const faltan = (que: string) => motivo ?? `measure.ts не вернул ${que} для одного из двух видео`;
 	const par = (campo: keyof ResumenSubtitulos) => [numeroDe(render?.[campo]), numeroDe(publicado?.[campo])] as const;
 
 	const [yR, yP] = par('y_p50');
@@ -223,11 +223,11 @@ export function checksSubtitulos(render: ResumenSubtitulos | null, publicado: Re
 	const dG = gR !== null && gP !== null ? Math.abs(gR - gP) : null;
 	const r1 = (x: number) => Math.round(x * 10) / 10;
 	return [
-		crearCheck({id: 'ab.y', nombre: 'Y del subtítulo (p50) vs publicado', nivel: 'estetico', pasa: dY === null ? null : dY <= CRITERIOS_AB.deltaYpx, valor: dY === null ? null : `|ΔY| ${r1(dY)} px (${r1(yR as number)} vs ${r1(yP as number)})`, criterio: `|ΔY| ≤ ${CRITERIOS_AB.deltaYpx} px (base 1920)`, n: nDe('y'), fuente, ...(dY === null ? {nota: faltan('y_p50')} : {})}),
-		crearCheck({id: 'ab.alto_mayuscula', nombre: 'Alto de mayúscula (p50) vs publicado', nivel: 'estetico', pasa: dA === null ? null : dA <= CRITERIOS_AB.altoMayusculaRelativo, valor: dA === null ? null : `${r1(dA * 100)} % (${r1(aR as number)} vs ${r1(aP as number)} px)`, criterio: `±${CRITERIOS_AB.altoMayusculaRelativo * 100} %`, n: nDe('alto_mayuscula'), fuente, ...(dA === null ? {nota: faltan('alto_mayuscula_p50')} : {})}),
-		crearCheck({id: 'ab.color_texto', nombre: 'Color del texto vs publicado', nivel: 'estetico', pasa: dT === null ? null : dT <= CRITERIOS_AB.deltaEMaximo, valor: dT === null ? null : `ΔE2000 ${r1(dT)}`, criterio: `ΔE2000 ≤ ${CRITERIOS_AB.deltaEMaximo}`, n: nDe('color'), fuente, ...(dT === null ? {nota: faltan('color_texto')} : {})}),
-		crearCheck({id: 'ab.color_borde', nombre: 'Color del borde vs publicado', nivel: 'estetico', pasa: dB === null ? null : dB <= CRITERIOS_AB.deltaEMaximo, valor: dB === null ? null : `ΔE2000 ${r1(dB)}`, criterio: `ΔE2000 ≤ ${CRITERIOS_AB.deltaEMaximo}`, n: nDe('color'), fuente, ...(dB === null ? {nota: faltan('color_borde')} : {})}),
-		crearCheck({id: 'ab.grosor_borde', nombre: 'Grosor del borde (p50) vs publicado', nivel: 'estetico', pasa: dG === null ? null : dG <= CRITERIOS_AB.grosorPx, valor: dG === null ? null : `|Δ| ${r1(dG)} px (${r1(gR as number)} vs ${r1(gP as number)})`, criterio: `±${CRITERIOS_AB.grosorPx} px`, n: nDe('grosor_borde'), fuente, ...(dG === null ? {nota: faltan('grosor_borde_p50')} : {})}),
+		crearCheck({id: 'ab.y', nombre: 'Y субтитра (p50) против опубликованного', nivel: 'estetico', pasa: dY === null ? null : dY <= CRITERIOS_AB.deltaYpx, valor: dY === null ? null : `|ΔY| ${r1(dY)} px (${r1(yR as number)} vs ${r1(yP as number)})`, criterio: `|ΔY| ≤ ${CRITERIOS_AB.deltaYpx} px (base 1920)`, n: nDe('y'), fuente, ...(dY === null ? {nota: faltan('y_p50')} : {})}),
+		crearCheck({id: 'ab.alto_mayuscula', nombre: 'Высота заглавной (p50) против опубликованного', nivel: 'estetico', pasa: dA === null ? null : dA <= CRITERIOS_AB.altoMayusculaRelativo, valor: dA === null ? null : `${r1(dA * 100)} % (${r1(aR as number)} vs ${r1(aP as number)} px)`, criterio: `±${CRITERIOS_AB.altoMayusculaRelativo * 100} %`, n: nDe('alto_mayuscula'), fuente, ...(dA === null ? {nota: faltan('alto_mayuscula_p50')} : {})}),
+		crearCheck({id: 'ab.color_texto', nombre: 'Цвет текста против опубликованного', nivel: 'estetico', pasa: dT === null ? null : dT <= CRITERIOS_AB.deltaEMaximo, valor: dT === null ? null : `ΔE2000 ${r1(dT)}`, criterio: `ΔE2000 ≤ ${CRITERIOS_AB.deltaEMaximo}`, n: nDe('color'), fuente, ...(dT === null ? {nota: faltan('color_texto')} : {})}),
+		crearCheck({id: 'ab.color_borde', nombre: 'Цвет обводки против опубликованного', nivel: 'estetico', pasa: dB === null ? null : dB <= CRITERIOS_AB.deltaEMaximo, valor: dB === null ? null : `ΔE2000 ${r1(dB)}`, criterio: `ΔE2000 ≤ ${CRITERIOS_AB.deltaEMaximo}`, n: nDe('color'), fuente, ...(dB === null ? {nota: faltan('color_borde')} : {})}),
+		crearCheck({id: 'ab.grosor_borde', nombre: 'Толщина обводки (p50) против опубликованного', nivel: 'estetico', pasa: dG === null ? null : dG <= CRITERIOS_AB.grosorPx, valor: dG === null ? null : `|Δ| ${r1(dG)} px (${r1(gR as number)} vs ${r1(gP as number)})`, criterio: `±${CRITERIOS_AB.grosorPx} px`, n: nDe('grosor_borde'), fuente, ...(dG === null ? {nota: faltan('grosor_borde_p50')} : {})}),
 	];
 }
 
@@ -246,13 +246,13 @@ export function checkDuracion(render_s: number, publicado_s: number): Check {
 	const rel = Math.abs(render_s - publicado_s) / publicado_s;
 	return crearCheck({
 		id: 'ab.duracion',
-		nombre: 'Duración vs publicado',
+		nombre: 'Длительность против опубликованного',
 		nivel: 'estetico',
 		pasa: rel <= CRITERIOS_AB.duracionRelativa,
 		valor: `${render_s.toFixed(2)} s vs ${publicado_s.toFixed(2)} s (${(rel * 100).toFixed(1)} %)`,
 		criterio: `±${CRITERIOS_AB.duracionRelativa * 100} %`,
 		n: null,
-		fuente: 'ffprobe (duración del contenedor)',
+		fuente: 'ffprobe (длительность контейнера)',
 	});
 }
 
@@ -276,8 +276,8 @@ export function checkTexto(c: ComparacionTexto | null, nota?: string): Check {
 		valor: sim === null ? null : Math.round(sim * 1000) / 1000,
 		criterio: `≥ ${CRITERIOS_AB.similitudMinima}`,
 		n: c ? c.palabras_publicado : null,
-		fuente: 'whisper-cli large-v3 (-l <idioma de la voz>, sin DTW), referencia = publicado',
-		...(sim === null ? {nota: nota ?? 'no hubo texto que comparar'} : {}),
+		fuente: 'whisper-cli large-v3 (-l <язык речи>, без DTW), эталон = опубликованный',
+		...(sim === null ? {nota: nota ?? 'не было текста для сравнения'} : {}),
 	});
 }
 
@@ -415,7 +415,7 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 
 	let texto: ComparacionTexto | null = null;
 	if (op.transcribir === false) {
-		checks.push(checkTexto(null, 'se pidió sin transcripción'));
+		checks.push(checkTexto(null, 'запрошено без транскрипции'));
 	} else {
 		try {
 			texto = await cronometro('texto', () => {
@@ -432,8 +432,8 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 
 	let subtitulos: ResultadoAB['subtitulos'] = {disponible: false};
 	if (op.ocr === false) {
-		subtitulos = {disponible: false, motivo: 'se pidió sin OCR'};
-		checks.push(...checksSubtitulos(null, null, 'se pidió sin OCR'));
+		subtitulos = {disponible: false, motivo: 'запрошено без OCR'};
+		checks.push(...checksSubtitulos(null, null, 'запрошено без OCR'));
 	} else {
 		const {modulo, motivo} = await cargarMedir();
 		if (!modulo) {
@@ -463,20 +463,20 @@ export async function compararAB(op: OpcionesAB): Promise<ResultadoAB> {
 				return (await ladoALado({render: op.render, publicado: op.publicado, salida: op.salidaLadoALado, dirTrabajo: op.dirTrabajo, etiquetas: [`render v${op.version}`, `publicado ${op.shortCode ?? ''}`.trim()]})).ruta;
 			});
 		} catch (error) {
-			notas.push(`No salió el video lado a lado: ${motivoDe(error)}`);
+			notas.push(`Видео бок о бок не получилось: ${motivoDe(error)}`);
 		}
 	}
 	checks.push(
 		crearCheck({
 			id: 'ab.veredicto',
-			nombre: 'Tu veredicto en el lado a lado',
+			nombre: 'Ваш вердикт по видео бок о бок',
 			nivel: 'estetico',
 			pasa: null,
 			valor: null,
-			criterio: '"sí" en al menos 1 par',
+			criterio: '"да" хотя бы в 1 паре',
 			n: null,
-			fuente: rutaLado ? basename(rutaLado) : 'sin video lado a lado',
-			nota: 'pendiente: míralo y regístralo con qa.ts <slug> --version N --veredicto si|no',
+			fuente: rutaLado ? basename(rutaLado) : 'нет видео бок о бок',
+			nota: 'ждёт: посмотрите и запишите через qa.ts <slug> --version N --veredicto si|no',
 		}),
 	);
 

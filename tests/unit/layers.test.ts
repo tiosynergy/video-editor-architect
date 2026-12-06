@@ -166,9 +166,9 @@ describe('DetectorTarjetas', () => {
 		expect(c.relleno).toBeGreaterThan(0.97);
 		expect(c.oscuro).toBeGreaterThan(0.9);
 		const motivos = descartados.map((d) => d.motivo).join(' | ');
-		expect(motivos).toMatch(/casi cuadrada/);
-		expect(motivos).toMatch(/toca el borde/);
-		expect(motivos).toMatch(/sin texto/);
+		expect(motivos).toMatch(/почти квадратная/);
+		expect(motivos).toMatch(/касается края/);
+		expect(motivos).toMatch(/нет текста/);
 	});
 
 	it('descarta una caja de blanco no puro (pared o ropa clara) y una con mucho color adentro', () => {
@@ -181,8 +181,8 @@ describe('DetectorTarjetas', () => {
 		const {candidatos, descartados} = detector(img).detectar(img.px, 3, true);
 		expect(candidatos).toHaveLength(0);
 		const motivos = descartados.map((d) => d.motivo).join(' | ');
-		expect(motivos).toMatch(/no es puro/);
-		expect(motivos).toMatch(/no es texto oscuro|color|casi vacía/);
+		expect(motivos).toMatch(/белый не чистый/);
+		expect(motivos).toMatch(/не тёмный текст|цвета|почти без белого/);
 	});
 
 	it('acepta una tarjeta de 2 renglones (una caja por renglón, el de abajo más angosto) y da sus 2 bandas', () => {
@@ -238,8 +238,8 @@ describe('bandasRectas y formaDeBandas', () => {
 	it('renglones desalineados o muy separados no son una tarjeta', () => {
 		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 10, x1: 90, y0: 12, y1: 22}])).toBeNull();
 		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 0, x1: 60, y0: 12, y1: 22}])).toBeNull(); // alineada a la izquierda
-		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 50, x1: 90, y0: 12, y1: 22}])).toMatch(/desalineados/);
-		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 10, x1: 90, y0: 30, y1: 40}])).toMatch(/unión/);
+		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 50, x1: 90, y0: 12, y1: 22}])).toMatch(/не выровнены/);
+		expect(formaDeBandas([{x0: 0, x1: 100, y0: 0, y1: 10}, {x0: 10, x1: 90, y0: 30, y1: 40}])).toMatch(/перемычка/);
 	});
 });
 
