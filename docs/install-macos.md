@@ -1,6 +1,6 @@
 # Install on macOS
 
-[Español](instalar-macos.es.md) · [Windows](install-windows.md)
+[Español](install-macos.es.md) · [Windows](install-windows.md)
 
 Checked on 2026-10-11. Versions in parentheses are what Homebrew offered that day. Sources in [research-sources.md](research-sources.md).
 

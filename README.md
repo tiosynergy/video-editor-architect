@@ -1,289 +1,285 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="assets/hero-dark-static.svg">
-    <source media="(prefers-color-scheme: light) and (prefers-reduced-motion: reduce)" srcset="assets/hero-light-static.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
-    <img alt="Video Editor Architect: entrenas tu estilo de edición y Claude edita tus reels con él" src="assets/hero-dark.svg" width="100%">
+    <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="assets/hero-dark-en-static.svg">
+    <source media="(prefers-color-scheme: light) and (prefers-reduced-motion: reduce)" srcset="assets/hero-light-en-static.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark-en.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/hero-light-en.svg">
+    <img alt="Video Editor Architect: вы обучаете свой стиль монтажа, а Claude монтирует им ваши рилсы" src="assets/hero-dark-en.svg" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="#inicio-rápido"><img src="https://img.shields.io/badge/Claude_Code-Agente-D97757?style=for-the-badge&logo=claude&logoColor=white&labelColor=0B0F14" alt="Agente para Claude Code"></a>
+  <a href="#быстрый-старт"><img src="https://img.shields.io/badge/Claude_Code-Agent-D97757?style=for-the-badge&logo=claude&logoColor=white&labelColor=0B0F14" alt="Агент Claude Code"></a>
   <a href="https://www.remotion.dev"><img src="https://img.shields.io/badge/Remotion-4-8AA4C8?style=for-the-badge&labelColor=0B0F14" alt="Remotion 4"></a>
-  <a href="#requisitos"><img src="https://img.shields.io/badge/macOS_·_Windows-E6EDF3?style=for-the-badge&labelColor=0B0F14" alt="macOS y Windows"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-22C55E?style=for-the-badge&labelColor=0B0F14" alt="Licencia MIT"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/Idioma-Espa%C3%B1ol-FF6B4A?style=for-the-badge&labelColor=0B0F14" alt="Español"></a>
+  <a href="#требования"><img src="https://img.shields.io/badge/macOS_·_Windows-E6EDF3?style=for-the-badge&labelColor=0B0F14" alt="macOS и Windows"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge&labelColor=0B0F14" alt="Лицензия MIT"></a>
+  <a href="README.es.md"><img src="https://img.shields.io/badge/Idioma-Espa%C3%B1ol-0B0F14?style=for-the-badge" alt="Español"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/Lang-English-0B0F14?style=for-the-badge" alt="English"></a>
-  <a href="README.ru.md"><img src="https://img.shields.io/badge/%D0%AF%D0%B7%D1%8B%D0%BA-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-0B0F14?style=for-the-badge" alt="Русский"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/%D0%AF%D0%B7%D1%8B%D0%BA-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-FF6B4A?style=for-the-badge&labelColor=0B0F14" alt="Русский"></a>
 </p>
 
-<p align="center"><b>Entrena tu estilo. Claude edita tus reels.</b></p>
+<p align="center"><b>Обучите свой стиль. Claude смонтирует ваши рилсы.</b></p>
 
 <p align="center">
-Video Editor Architect es un editor de reels que corres con Claude Code. Entrenas <b>tu</b> estilo de edición (subtítulos, tarjetas de palabra clave, ritmo, cortes, sonido) a partir de tus reels o de los creadores que te gustan. Luego Claude edita tus crudos con él: decide qué sale en pantalla y cuándo, los scripts hacen las cuentas y <a href="https://www.remotion.dev">Remotion</a> renderiza el MP4. Si publicas reels seguido y ya te cansaste de explicarle a cada editor cómo te gustan, es para ti.
+Video Editor Architect — редактор рилсов, который вы запускаете через Claude Code. Вы обучаете <b>свой</b> стиль монтажа (субтитры, карточки с ключевыми словами, темп, склейки, звук) по своим рилсам или по авторам, которые вам нравятся. Потом Claude монтирует им ваши исходники: он решает, что и когда появляется на экране, детерминированные скрипты считают, а <a href="https://www.remotion.dev">Remotion</a> рендерит MP4. Если вы часто выкладываете рилсы и устали объяснять каждому монтажёру, как вам нравится, — это для вас.
 </p>
 
 <p align="center">
-  <a href="#así-se-ve">Así se ve</a> ·
-  <a href="#inicio-rápido">Inicio rápido</a> ·
-  <a href="#qué-hace">Qué hace</a> ·
-  <a href="#requisitos">Requisitos</a> ·
-  <a href="#cómo-se-guarda-tu-estilo">Tu estilo</a> ·
-  <a href="#skills">Skills</a> ·
-  <a href="#llaves-y-gastos">Llaves y gastos</a> ·
-  <a href="#preguntas-frecuentes">FAQ</a> ·
-  <a href="#acerca-de">Acerca de</a>
+  <a href="#как-это-выглядит">Как это выглядит</a> ·
+  <a href="#быстрый-старт">Быстрый старт</a> ·
+  <a href="#что-он-делает">Что он делает</a> ·
+  <a href="#требования">Требования</a> ·
+  <a href="#как-хранится-ваш-стиль">Ваш стиль</a> ·
+  <a href="#навыки">Навыки</a> ·
+  <a href="#ключи-и-расходы">Ключи и расходы</a> ·
+  <a href="#вопросы-и-ответы">Вопросы</a> ·
+  <a href="#об-авторе">Об авторе</a>
 </p>
 
 ---
 
-## Así se ve
+## Как это выглядит
 
-Escribes `/start` y el agente te lleva paso a paso, una pregunta a la vez. Así arranca (recortado):
+Вы пишете `/start` (или «начать»), и агент настройки ведёт вас по одному вопросу за раз. Начало выглядит так (сокращено):
 
 ```text
-Tú        /start
+Вы        /start
 
-Claude    ¿En qué idioma prefieres que trabajemos: español o inglés?
+Claude    На каком языке работаем: русский, español или English?
 
-Tú        Español.
+Вы        Русский.
 
-Claude    Reviso tu instalación con el doctor (solo lectura).
-          ✓ Node 24 · ✓ ffmpeg · ✓ whisper.cpp y sus modelos · ✗ yt-dlp
-          Falta yt-dlp, que sirve para bajar tus reels gratis. Córrelo así
-          y me avisas:  brew install yt-dlp
+Claude    Проверяю установку через doctor (только чтение).
+          ✓ Node 24 · ✓ ffmpeg · ✓ whisper.cpp и его модели · ✗ yt-dlp
+          Не хватает yt-dlp; он бесплатно скачивает ваши рилсы. Выполните
+          и скажите, когда будет готово:  winget install --source winget --id yt-dlp.yt-dlp
 
-Tú        Listo.
+Вы        Готово.
 
-Claude    El doctor ya sale completo. ¿Cómo quieres que te llame?
+Claude    Doctor весь зелёный. Как к вам обращаться?
           ...
 
-Claude    ¿De dónde sale tu estilo?
-          a) De tus reels publicados (gratis con yt-dlp o una carpeta de MP4)
-          b) De creadores que tú nombres como referencia
-          c) Empezar con neutral-base y entrenar después
+Claude    На каком языке вы говорите в роликах: русский, украинский,
+          испанский, английский или определять автоматически?
 
-Tú        a, de mis reels.
+Вы        Украинский.
 
-Claude    Va. Los bajo con yt-dlp desde tu perfil y mido subtítulos, tarjetas,
-          ritmo, encuadre y sonido. Te enseño un resumen con cada número y
-          su n, y luego me pasas un crudo para el primer reel.
+Claude    Откуда берём стиль?
+          а) Ваши опубликованные рилсы (бесплатно через yt-dlp или папку MP4)
+          б) Авторы, которых вы назовёте образцом
+          в) Начать с neutral-base и обучить позже
+
+Вы        а, мои рилсы.
+
+Claude    Понял. Скачаю их из вашего профиля через yt-dlp и измерю
+          субтитры, карточки, темп, кадрирование и звук. Вы получите сводку,
+          где у каждого числа есть n, а потом дадите мне исходник
+          для первого рилса.
 ```
 
-Si algo cuesta dinero, Claude te dice cuánto y espera tu "sí" en ese mismo turno.
+Если что-то стоит денег, Claude называет сумму и ждёт вашего «да» в том же сообщении.
 
-## Inicio rápido
+## Быстрый старт
 
-**Antes:** Node.js 24, Git y Claude Code con tu cuenta. Las guías de [macOS](docs/install-macos.es.md) y [Windows](docs/install-windows.es.md) explican cada uno.
+**Сначала:** Node.js 24, Git и Claude Code со входом в ваш аккаунт. Каждый пункт описан в руководствах для [macOS](docs/install-macos.md) и [Windows](docs/install-windows.ru.md).
 
-Clona el repo y entra:
+Склонируйте репозиторий и зайдите в него:
 
 ```bash
-git clone https://github.com/Hainrixz/video-editor-architect.git mi-editor
-cd mi-editor
+git clone https://github.com/tiosynergy/video-editor-architect.git my-editor
+cd my-editor
 npm ci
-npm run setup          # te muestra el plan: qué falta y cómo se instala
-npm run setup -- --yes # con tu sí, lo instala
+npm run setup          # показывает план: чего не хватает и как это ставится
+npm run setup -- --yes # с вашего «да» устанавливает
 claude
 ```
 
-Dentro de Claude Code escribe `/start`.
+Внутри Claude Code напишите `/start` (или просто «начать»).
 
-`npm run setup` solo instala lo que falta en tu sistema (macOS o Windows): ffmpeg, whisper.cpp y sus modelos, uv y Python, yt-dlp, Chromium y las fuentes. Nunca usa `sudo` ni toca tus llaves; lo que pide contraseña te lo da para que lo corras tú. Después, `npx tsx tools/doctor.ts` confirma que todo está.
+`npm run setup` ставит только то, чего не хватает вашей системе (macOS или Windows): ffmpeg, whisper.cpp и его модели, uv и Python, yt-dlp, Chromium и шрифты. Он никогда не использует `sudo` и не трогает ваши ключи; всё, что требует пароля, печатается, чтобы вы выполнили сами. После этого `npx tsx tools/doctor.ts` подтвердит, что всё на месте.
 
-## Qué hace
+## Что он делает
 
-### Entrena tu estilo
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-style-static.svg">
-  <img alt="Tres reels se leen y llenan un perfil de estilo que pasa de en-prueba a aprobado" src="assets/banner-style.svg" width="100%">
-</picture>
-
-Tú eliges de dónde sale: tus reels publicados (`/learn-style`), creadores que tú nombres (`/train-style`) o `neutral-base` para editar hoy y entrenar después. El resultado es un perfil en `style/styles/<id>/` que empieza `en-prueba` y pasa a `aprobado` cuando tú lo dices. Lo que no se pudo medir queda como `N/A`, con lo que falta.
-
-### Cortes sin aires
+### Обучает ваш стиль
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cuts-static.svg">
-  <img alt="Se tachan la repetición, la muletilla y el aire, se aprueba el texto y lo demás se junta" src="assets/banner-cuts.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-style-en-static.svg">
+  <img alt="Три рилса читаются и заполняют профиль стиля, который переходит из проверки в одобренный" src="assets/banner-style-en.svg" width="100%">
 </picture>
 
-whisper.cpp transcribe tu crudo en tu compu y Claude te propone el texto sin silencios ni tomas repetidas. Tú lo apruebas antes de cortar nada. Si tu estilo lo pide, la toma se acelera sin cambiar el tono de tu voz. El original no se toca.
+Вы выбираете, откуда он берётся: ваши опубликованные рилсы (`/learn-style`), авторы, которых вы назвали (`/train-style`), или `neutral-base`, чтобы смонтировать сегодня, а обучить позже. Результат — профиль в `style/styles/<id>/`, который начинается как `en-prueba` (проверка) и становится `aprobado` (одобрен), когда вы так скажете. Всё, что не удалось измерить, остаётся `N/A` с пометкой, чего не хватает.
 
-### Subtítulos y tarjetas
+### Склейки без пустот
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitles-static.svg">
-  <img alt="Subtítulo palabra por palabra, tarjeta de palabra clave y un prompt que se escribe solo" src="assets/banner-subtitles.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-cuts-en-static.svg">
+  <img alt="Повтор, слово-паразит и пауза вычёркиваются, текст утверждается, остальное смыкается" src="assets/banner-cuts-en.svg" width="100%">
 </picture>
 
-Subtítulos de 2–3 palabras con el tamaño y la posición de tu estilo, y tarjetas de palabra clave con lo que dices, literal. Cuando dices "le pides a Claude…", aparece una tarjeta de prompt que se escribe sola para que la gente la copie.
+whisper.cpp расшифровывает исходник на вашем компьютере (русский, украинский, испанский, английский), и Claude предлагает текст без пауз и повторных дублей. Вы утверждаете его, прежде чем что-то будет вырезано. Если стиль просит, дубль ускоряется без изменения высоты голоса. Оригинал никогда не трогается.
 
-### El director
+### Субтитры и карточки
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-director-static.svg">
-  <img alt="Pistas de sticker, SFX, insert y demo que se llenan; un meme sale porque el perfil dice sin memes" src="assets/banner-director.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-subtitles-en-static.svg">
+  <img alt="Субтитр по словам, карточка с ключевым словом и промпт, который печатается сам" src="assets/banner-subtitles-en.svg" width="100%">
 </picture>
 
-Claude decide qué entra y cuándo: logos y stickers de tu biblioteca, efectos de sonido sin repetir, tus capturas y demos de pantalla grabadas con `/record-demo`. Lo que decide va en `director-notes.json`, y tu perfil gana cuando choca con el borrador.
+Субтитры по 2–3 слова с размером и положением из вашего стиля и карточки с ключевыми словами — дословно то, что вы говорите. Когда вы говорите «попросите Claude…», карточка с промптом печатается сама, чтобы зрители могли её скопировать. Для кириллицы используйте шрифт с кириллицей (TikTok Sans или Inter); это проверяет правило R14.
 
-### Render y revisión
+### Режиссёр
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-render-static.svg">
-  <img alt="Render a final-v1.mp4, sonoridad a −14 LUFS y validación de zona segura, tiempos y encimados" src="assets/banner-render.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-director-en-static.svg">
+  <img alt="Дорожки стикеров, SFX, вставок и демо заполняются; мем убирается, потому что профиль запрещает мемы" src="assets/banner-director-en.svg" width="100%">
 </picture>
 
-Remotion renderiza a 1440×2560 (y en 4K si tu crudo es 4K) a −14 LUFS / −1.5 dBTP. Antes, `validate.ts` revisa la edición con reglas fijas y te dice "cumple X de Y reglas (Z N/A)"; después, QA con hojas de contacto.
+Claude решает, что и когда появляется: логотипы и стикеры из вашей библиотеки, звуковые эффекты без повторов, ваши скриншоты и демо экрана, записанные через `/record-demo`. Его решения идут в `director-notes.json`, а ваш профиль главнее, если он расходится с черновиком.
 
-### Aprende de tus correcciones
+### Рендер и проверка
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-learn-static.svg">
-  <img alt="Un pedido de ajuste crea edit-v3.json sin tocar la v2 y queda literal en el historial del perfil" src="assets/banner-learn.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-render-en-static.svg">
+  <img alt="Рендер в final-v1.mp4, громкость −14 LUFS и проверка безопасной зоны, таймингов и наложений" src="assets/banner-render-en.svg" width="100%">
 </picture>
 
-Con `/adjust "<qué cambiar>"` sale una versión nueva (la anterior queda de solo lectura). Si es una preferencia general, se guarda en tu perfil con tus palabras y la fecha, así el siguiente reel ya arranca con ella.
+Remotion рендерит в 1440×2560 (и в 4K, если исходник в 4K) при −14 LUFS / −1.5 dBTP. Перед этим `validate.ts` проверяет монтаж по фиксированным правилам и сообщает «выполнено X из Y правил (Z N/A)»; после — QA с контактными листами.
 
-## Requisitos
+### Учится на ваших правках
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-learn-en-static.svg">
+  <img alt="Запрос на правку создаёт edit-v3.json, не трогая v2, и дословно сохраняется в истории профиля" src="assets/banner-learn-en.svg" width="100%">
+</picture>
+
+`/adjust "<что поменять>"` делает новую версию (предыдущая остаётся только для чтения). Если это общее предпочтение, оно попадает в ваш профиль вашими словами и с датой, так что следующий рилс уже начинается с него.
+
+## Требования
 
 | | macOS | Windows |
 |---|---|---|
-| Guía de instalación | [docs/install-macos.es.md](docs/install-macos.es.md) | [docs/install-windows.es.md](docs/install-windows.es.md) |
-| Node.js | 24 o más nuevo | 24 o más nuevo |
-| También | ffmpeg, whisper.cpp, Python con uv, Chrome | ffmpeg, whisper.cpp, Python con uv, Chrome |
-| Claude Code | sí | sí |
-| Cara y OCR | Apple Vision | Python (RapidOCR + MediaPipe en el `.venv` de uv) |
-| Sandbox de Claude Code | sí | no en Windows nativo (sí en WSL2) |
+| Руководство по установке | [docs/install-macos.md](docs/install-macos.md) | [docs/install-windows.ru.md](docs/install-windows.ru.md) |
+| Node.js | 24 или новее | 24 или новее |
+| Ещё нужно | ffmpeg, whisper.cpp, Python с uv, Chrome | ffmpeg, whisper.cpp, Python с uv, Chrome |
+| Claude Code | да | да |
+| Отслеживание лица и OCR | Apple Vision | Python (RapidOCR + MediaPipe в `.venv` от uv) |
+| Песочница Claude Code | да | нет на обычной Windows (да в WSL2) |
 
-En Windows nativo las reglas del repo siguen valiendo, pero no hay sandbox que las haga cumplir. Si tus modelos de whisper viven en otra carpeta, las guías explican `EDITOR_WHISPER_MODELO`, `EDITOR_VAD_MODELO`, `EDITOR_VAD_CLI` y `EDITOR_MODELOS`.
+На обычной Windows правила репозитория действуют, но песочницы, которая их обеспечивает, нет. Если модели whisper лежат в другой папке, руководства объясняют `EDITOR_WHISPER_MODELO`, `EDITOR_VAD_MODELO`, `EDITOR_VAD_CLI` и `EDITOR_MODELOS`.
 
-## Cómo se guarda tu estilo
+## Как хранится ваш стиль
 
-Cada estilo es una carpeta en `style/styles/<id>/`:
+Каждый стиль — папка в `style/styles/<id>/`:
 
-- `profile.md`: las reglas en palabras normales, lo que nunca va, los números de referencia (cada uno con su n y su fuente) y el historial de tus correcciones, literal y con fecha.
-- `profile.json`: los mismos valores para el código, con una sección `motor` (velocidad, aires, zona segura, subtítulos, tarjetas, stickers y sonido).
-- `learnings.md`: qué funcionó y qué no al entrenarlo.
-- `sources.json`: los reels y perfiles de donde salió.
+- `profile.md`: правила простыми словами, что никогда не допускается, эталонные числа (у каждого n и источник) и история ваших правок, дословно и с датой.
+- `profile.json`: те же значения для кода, с разделом `motor` (скорость, вырезание пауз, безопасная зона, субтитры, карточки, стикеры и звук).
+- `learnings.md`: что сработало и что нет во время обучения.
+- `sources.json`: рилсы и профили, по которым он выучен.
 
-El registro es `style/styles/styles.json`. Puedes tener varios estilos; si no nombras uno al editar, Claude te pregunta cuál. Tu perfil (`creator.json`), tus estilos y `STATUS.md` se versionan en **tu** repo privado. Más en [style/styles/README.md](style/styles/README.md).
+Реестр — `style/styles/styles.json`. Стилей может быть несколько; если при монтаже вы не назовёте стиль, Claude спросит какой. Ваш профиль (`creator.json`), стили и `STATUS.md` предназначены для коммита в **ваш** приватный репозиторий. Подробнее в [style/styles/README.md](style/styles/README.md).
 
-## Lo que este repo NO trae
+Папки и файлы называются по-английски (`tools/` — инструменты, `projects/` — проекты, `style/` — стили, `library/` — библиотека); флаги скриптов и ключи JSON остались испанскими. Claude всё равно говорит с вами по-русски: для этого в `creator.json` стоит `"idioma": "ru"`. Язык речи в роликах задаётся отдельно: `"idioma_voz"` (`ru`, `uk`, `es`, `en` или `auto`).
 
-Ni videos, ni stickers, ni efectos de sonido, ni memes, ni logos, ni archivos de fuentes. Cada quien pone los suyos y anota la licencia de cada archivo en [library/LICENSES.md](library/LICENSES.md). Las fuentes OFL se bajan de Google Fonts con un script. Tampoco trae el estilo de nadie: el tuyo sale de tus reels o de los creadores que tú nombres.
+## Чего в репозитории НЕТ
 
-## Skills
+Никаких видео, стикеров, звуковых эффектов, мемов, логотипов и файлов шрифтов. Вы добавляете свои и записываете лицензию каждого файла в [library/LICENSES.md](library/LICENSES.md). Шрифты OFL скачиваются с Google Fonts скриптом. Чужого стиля тоже нет: ваш берётся из ваших рилсов или из авторов, которых вы назвали.
 
-| Comando | Qué hace |
+## Навыки
+
+| Команда | Что делает |
 |---|---|
-| `/start` | Configuración guiada y primer reel |
-| `/edit` (o "edita este video") | Edita un crudo de principio a fin con un estilo |
-| `/adjust` | Aplica tus correcciones a un reel ya editado en una versión nueva |
-| `/learn-style` | Aprende tu estilo de tus reels publicados |
-| `/train-style` | Entrena un estilo nuevo a partir de creadores que tú nombres |
-| `/sfx` | Maneja tu biblioteca de efectos de sonido |
-| `/stickers` | Logos de marca y tus propios stickers en PNG |
-| `/record-demo` | Graba una demo de pantalla web para usarla como insert |
+| `/start` (или «начать») | Пошаговая настройка и первый рилс |
+| `/edit` (или «смонтируй это видео») | Монтирует исходник от начала до конца в выбранном стиле |
+| `/adjust` (или «поправь…») | Применяет ваши правки к смонтированному рилсу как новую версию |
+| `/learn-style` (или «выучи мой стиль») | Учит ваш стиль по вашим опубликованным рилсам |
+| `/train-style` (или «обучи стиль как у @x») | Обучает новый стиль по авторам, которых вы назвали |
+| `/sfx` | Управляет вашей библиотекой звуковых эффектов |
+| `/stickers` | Логотипы брендов и ваши собственные PNG-стикеры |
+| `/record-demo` (или «запиши демо») | Записывает демо веб-экрана для вставки в рилс |
 
-## Comandos en la terminal
+## Команды в терминале
 
-Cada herramienta también se corre con comandos en inglés desde una sola entrada (las banderas en español de los scripts siguen funcionando):
+Все инструменты можно запускать английскими командами через одну точку входа (испанские флаги скриптов тоже продолжают работать):
 
 ```bash
-npx tsx tools/reel.ts --help                      # lista de comandos
-npx tsx tools/reel.ts edit crudo.mp4              # = tools/edit.ts
+npx tsx tools/reel.ts --help                      # список команд
+npx tsx tools/reel.ts edit raw.mp4                # = tools/edit.ts
 npx tsx tools/reel.ts edit --slug s --approve-text
+npx tsx tools/reel.ts transcribe s --language uk
 npx tsx tools/reel.ts render s --version 2 --draft
 npm run reel -- validate projects/s/edit-v1.json
 ```
 
-La tabla completa de comandos y banderas está en `tools/lib/commands.ts`. Las carpetas y archivos del proyecto (`projects/`, `edit-vN.json`) conservan su nombre.
+Флаги тоже английские: `--yes`, `--yes-spend=<сумма>`, `--approve-text`, `--draft`, `--final`, `--output`, `--language`, `--speed`. Полная таблица — в `tools/lib/commands.ts`. Папки и файлы проекта (`projects/`, `edit-vN.json`) называются по-прежнему.
 
-## Habilidades de diseño y video
+## Навыки для дизайна и видео
 
-Ninguna viene dentro del repo: cada una se instala aparte, con su licencia. En [docs/skills.es.md](docs/skills.es.md) está para qué sirve cada una y cómo instalarla:
+Ни один из них не входит в репозиторий: каждый ставится отдельно, со своей лицензией. В [docs/skills.md](docs/skills.md) сказано, для чего каждый и как его поставить:
 
-- **Skills oficiales de Remotion**, para subtítulos, animación y render.
-- **UI UX Pro Max**, para paletas y tipografía de subtítulos, tarjetas y titular.
-- **Skills de Emil Kowalski**, para que las animaciones se sientan bien (curvas, tiempos).
-- **BRAG**, para el video de lanzamiento de un proyecto.
-- **Motion Architect**, para motion graphics completos con storyboard.
+- **Официальные навыки Remotion** — субтитры, анимация и рендер.
+- **UI UX Pro Max** — палитры и шрифты для субтитров, карточек и заголовков.
+- **Навыки Эмиля Ковальски** — чтобы анимация ощущалась правильно (кривые, тайминг).
+- **BRAG** — для видео запуска проекта.
+- **Motion Architect** — для полноценной моушн-графики со сторибордом.
 
-Vienen anotadas en `.claude/settings.json`, pero no se instalan solas: confía en la carpeta y corre `claude plugin install <nombre>@video-editor-architect --scope project` por cada una que quieras.
+Они объявлены в `.claude/settings.json`, но сами не ставятся: доверьтесь папке и выполните `claude plugin install <имя>@video-editor-architect --scope project` для каждого нужного.
 
-## Llaves y gastos
+## Ключи и расходы
 
 > [!WARNING]
-> **Claude nunca lee, imprime ni te pide tus llaves.** Van en `~/.config/claude-editor/.env` y las escribes tú. `npx tsx tools/doctor.ts` solo dice si cada una está.
+> **Claude никогда не читает, не печатает и не запрашивает ваши ключи.** Они лежат в `~/.config/claude-editor/.env`, который пишете вы. `npx tsx tools/doctor.ts` только сообщает, есть ли каждый из них.
 
-Transcribir, cortar y renderizar no cuesta nada aparte de tu plan de Claude: corre en tu compu. Lo opcional que cuesta (Apify para bajar reels con sus métricas, Gemini para analizar contenido) necesita tu sí en el mismo turno, con el costo dicho antes, y los scripts no corren sin `--si-gasto=<monto>`.
+Расшифровка, нарезка и рендер ничего не стоят сверх вашего тарифа Claude: они идут на вашем компьютере. Необязательные платные части (Apify, чтобы получить рилсы с метриками, Gemini для анализа содержания) требуют вашего «да» в том же сообщении, с заранее названной стоимостью, а скрипты отказываются работать без `--si-gasto=<сумма>`.
 
-## Licencia de Remotion
+## Лицензия Remotion
 
 > [!NOTE]
-> Remotion es gratis para personas, organizaciones sin fines de lucro, evaluación y empresas de hasta 3 personas. Las empresas de 4 o más necesitan la Company License de Remotion. Como `render.ts` llama a `renderMedia()`, el render automático puede contar como "automation" en sus términos: consúltalo con Remotion si te aplica. Detalles en [docs/remotion.es.md](docs/remotion.es.md).
+> Remotion бесплатен для частных лиц, некоммерческих организаций, ознакомления и компаний до 3 человек. Компаниям от 4 человек нужна Remotion Company License. Поскольку `render.ts` вызывает `renderMedia()`, автоматический рендер может считаться «автоматизацией» по их условиям: уточните у Remotion, касается ли это вас. Подробности в [docs/remotion.md](docs/remotion.md).
 
-## Preguntas frecuentes
+## Вопросы и ответы
 
-**¿Necesito saber programar?**
-No. `/start` te guía y te explica cada paso. Lo técnico que haces es instalar Claude Code y pegar unos comandos.
+**Нужно ли уметь программировать?**
+Нет. `/start` ведёт вас и объясняет каждый шаг. Техническая часть — установить Claude Code и вставить несколько команд.
 
-**¿Mis videos salen de mi compu?**
-La transcripción (whisper.cpp) y el render (Remotion) corren en tu compu. Lo que Claude lee para dirigir, como el texto y las hojas de contacto, pasa por tu sesión de Claude Code.
+**Уходят ли мои видео с компьютера?**
+Расшифровка (whisper.cpp) и рендер (Remotion) идут на вашем компьютере. То, что Claude читает для режиссуры, например расшифровка и контактные листы, проходит через вашу сессию Claude Code.
 
-**¿Funciona en Windows?**
-Sí. La cara y el OCR corren con Python en lugar de Apple Vision, y en Windows nativo no hay sandbox (en WSL2 sí). La [guía de Windows](docs/install-windows.es.md) explica las diferencias.
+**Работает ли на Windows?**
+Да. Отслеживание лица и OCR работают на Python вместо Apple Vision, а на обычной Windows нет песочницы (в WSL2 есть). Различия описаны в [руководстве для Windows](docs/install-windows.ru.md).
 
-**¿Puedo tener más de un estilo?**
-Sí. Cada uno vive en su carpeta y se registra en `styles.json`. Al editar, Claude te pregunta cuál usar si no lo nombras.
+**Понимает ли он русскую и украинскую речь?**
+Да: модель whisper large-v3 многоязычная. Укажите язык в `creator.json` → `idioma_voz`. Есть ограничения: OCR (RapidOCR) читает только латиницу, а часть эвристик режиссёра (выбор ключевых слов для карточек) пока настроена на испанский.
 
-**¿Publica por mí?**
-No. Te entrega el MP4 final (`output/final-vN.mp4`) y tú decides dónde subirlo.
+**Можно ли иметь несколько стилей?**
+Да. Каждый живёт в своей папке и зарегистрирован в `styles.json`. При монтаже Claude спросит, какой использовать, если вы его не назвали.
 
-**¿Y si no me gusta algo del reel?**
-Pídelo con `/adjust`. Sale una versión nueva y la anterior se queda como estaba.
+**Публикует ли он за меня?**
+Нет. Он отдаёт готовый MP4 (`output/final-vN.mp4`), а куда его выложить, решаете вы.
 
-## Contribuir
+**Что если мне что-то не нравится в рилсе?**
+Попросите через `/adjust`. Вы получите новую версию, а предыдущая останется как была.
 
-Issues y PRs en español o inglés. Si tocas el motor, corre `npx vitest run` y `npx tsc --noEmit` antes de abrir el PR. Nunca subas videos, llaves ni datos de tus reels.
+## Участие
 
-## Acerca de
+Issues и PR — на английском или испанском. Если вы меняете движок, перед PR запустите `npx vitest run` и `npx tsc --noEmit`. Никогда не коммитьте видео, ключи и данные своих рилсов.
+
+## Об авторе
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-series-static.svg">
-  <img alt="La serie Architect: Jarvis Architect, Motion Architect y Video Editor Architect" src="assets/banner-series.svg" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-series-en-static.svg">
+  <img alt="Серия Architect: Jarvis Architect, Motion Architect и Video Editor Architect" src="assets/banner-series-en.svg" width="100%">
 </picture>
 
-Video Editor Architect es parte de la serie Architect de [tododeia](https://tododeia.com), junto con [Jarvis Architect](https://github.com/Hainrixz/jarvis-architect) y [Motion Architect](https://github.com/Hainrixz/motion-architect). Lo hizo Enrique Rocha ([@soyenriquerocha](https://www.instagram.com/soyenriquerocha)).
+Video Editor Architect входит в серию Architect от [tododeia](https://tododeia.com) вместе с [Jarvis Architect](https://github.com/Hainrixz/jarvis-architect) и [Motion Architect](https://github.com/Hainrixz/motion-architect). Автор — Энрике Роча ([@soyenriquerocha](https://www.instagram.com/soyenriquerocha)). Оригинальный репозиторий: [Hainrixz/video-editor-architect](https://github.com/Hainrixz/video-editor-architect).
 
-Nació de su propio editor de reels: el motor es el mismo con el que edita los suyos, sin sus datos.
+Он вырос из его собственного редактора рилсов: движок тот же, которым он монтирует свои рилсы, только без его данных.
 
-## Licencia
+## Лицензия
 
-[MIT](LICENSE). Úsalo, cámbialo, compártelo.
+[MIT](LICENSE). Используйте, меняйте, делитесь.
 
 ---
 
 <p align="center">
-  Hecho por <a href="https://tododeia.com">tododeia.com</a> · <a href="https://www.instagram.com/soyenriquerocha">@soyenriquerocha</a>
+  Сделано <a href="https://tododeia.com">tododeia.com</a> · <a href="https://www.instagram.com/soyenriquerocha">@soyenriquerocha</a>
 </p>
-
-<p align="center">
-  <a href="https://star-history.com/#Hainrixz/video-editor-architect&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Hainrixz/video-editor-architect&type=Date&theme=dark">
-      <img alt="Historial de estrellas de Video Editor Architect" src="https://api.star-history.com/svg?repos=Hainrixz/video-editor-architect&type=Date" width="600">
-    </picture>
-  </a>
-</p>
-
-<!-- marca-agua:inicio -->
-
----
-
-<sub>Hecho por **Enrique Rocha (@soyenriquerocha)** · [tododeia.com](https://www.tododeia.com)⁠​‌‌​​‌​‌​‌‌‌​​‌​​​‌​‌‌​‌​​‌‌​​‌​​‌‌​​‌‌​​​‌‌​​‌​​​‌‌‌​​‌​​‌‌‌​​​​​‌‌​‌‌‌​​‌‌‌​​‌​​‌‌​‌‌‌⁠</sub>
-<!-- marca-agua:fin -->

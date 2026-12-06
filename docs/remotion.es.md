@@ -41,8 +41,8 @@ Lo que pide Remotion (documentación, 2026-10-11): Node 16+ o Bun 1.0.3+. Esta p
 
 **Chrome Headless Shell.** Remotion lo baja solo a `node_modules/.remotion/chrome-headless-shell/<plataforma>/` la primera vez que renderiza (macOS x64/arm64, Windows x64, Linux x64/arm64). Puedes bajarlo antes con `npx remotion browser ensure`. No funciona dentro del sandbox de Claude Code en macOS; por eso los comandos de render están en `excludedCommands`.
 
-**FFmpeg.** Remotion 4 trae su propio FFmpeg chico (la documentación de la CLI dice que es de la línea 7.1; la guía de migración a v4.0 todavía dice 6.0) y FFprobe dentro de `@remotion/renderer`, y los llamas con `npx remotion ffmpeg` y `npx remotion ffprobe`. Solo entiende los códecs que usa Remotion (H.264, H.265, VP8, VP9, ProRes). Las demás herramientas de la plantilla (ingesta, cortes, video base, loudness, QA) llaman al `ffmpeg` y `ffprobe` **del sistema**, así que igual tienes que instalarlos: lee [instalar-macos.es.md](instalar-macos.es.md) e [instalar-windows.es.md](instalar-windows.es.md).
+**FFmpeg.** Remotion 4 trae su propio FFmpeg chico (la documentación de la CLI dice que es de la línea 7.1; la guía de migración a v4.0 todavía dice 6.0) y FFprobe dentro de `@remotion/renderer`, y los llamas con `npx remotion ffmpeg` y `npx remotion ffprobe`. Solo entiende los códecs que usa Remotion (H.264, H.265, VP8, VP9, ProRes). Las demás herramientas de la plantilla (ingesta, cortes, video base, loudness, QA) llaman al `ffmpeg` y `ffprobe` **del sistema**, así que igual tienes que instalarlos: lee [install-macos.es.md](install-macos.es.md) e [install-windows.es.md](install-windows.es.md).
 
 ## Skills de Remotion para agentes
 
-Remotion publica skills oficiales para agentes (`npx skills add remotion-dev/skills`). No vienen en este repo. Lee [habilidades.es.md](habilidades.es.md).
+Remotion publica skills oficiales para agentes (`npx skills add remotion-dev/skills`). No vienen en este repo. Lee [skills.es.md](skills.es.md).

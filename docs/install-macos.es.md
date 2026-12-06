@@ -1,6 +1,6 @@
 # Instalar en macOS
 
-[English](install-macos.md) · [Windows](instalar-windows.es.md)
+[English](install-macos.md) · [Windows](install-windows.es.md)
 
 Revisado el 2026-10-11. Las versiones entre paréntesis son las que tenía Homebrew ese día. Fuentes en [research-sources.md](research-sources.md).
 
@@ -148,4 +148,4 @@ npx tsx tools/doctor.ts
 claude
 ```
 
-Acepta el aviso de confianza de la carpeta y luego instala los plugins recomendados: [habilidades.es.md](habilidades.es.md).
+Acepta el aviso de confianza de la carpeta y luego instala los plugins recomendados: [skills.es.md](skills.es.md).

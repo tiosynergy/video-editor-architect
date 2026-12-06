@@ -1,6 +1,6 @@
 # Instalar en Windows
 
-[English](install-windows.md) · [macOS](instalar-macos.es.md)
+[English](install-windows.md) · [macOS](install-macos.es.md)
 
 Revisado el 2026-10-11. Fuentes en [research-sources.md](research-sources.md). Los comandos son para **PowerShell**. Abre una terminal **nueva** después de cada instalación para que se actualice el PATH.
 
@@ -155,7 +155,7 @@ npx tsx tools/doctor.ts
 claude
 ```
 
-Acepta el aviso de confianza de la carpeta y luego instala los plugins recomendados: [habilidades.es.md](habilidades.es.md). Ojo: HyperFrames y BRAG no dicen oficialmente si soportan Windows (sin verificar), y el instalador de Motion Architect solo es para macOS y Linux.
+Acepta el aviso de confianza de la carpeta y luego instala los plugins recomendados: [skills.es.md](skills.es.md). Ojo: HyperFrames y BRAG no dicen oficialmente si soportan Windows (sin verificar), y el instalador de Motion Architect solo es para macOS y Linux.
 
 ## Qué cambia respecto a macOS
 

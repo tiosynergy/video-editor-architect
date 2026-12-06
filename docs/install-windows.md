@@ -1,6 +1,6 @@
 # Install on Windows
 
-[Español](instalar-windows.es.md) · [Русский](ustanovka-windows.ru.md) · [macOS](install-macos.md)
+[Español](install-windows.es.md) · [Русский](install-windows.ru.md) · [macOS](install-macos.md)
 
 Checked on 2026-10-11. Sources in [research-sources.md](research-sources.md). Commands are for **PowerShell**. Open a **new** terminal after each install so the PATH updates.
 
