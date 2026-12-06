@@ -94,13 +94,13 @@ describe('empalmar', () => {
 		const dudosa = alternativa.map((p) => ({...p, p: 0.5}));
 		const r = empalmar(base, zona, dudosa);
 		expect(r.revision.aplicada).toBe(false);
-		expect(r.revision.motivo).toBe('la alternativa no es más confiable');
+		expect(r.revision.motivo).toBe('альтернатива не надёжнее');
 	});
 
 	it('no cambia nada sin anclas a los dos lados', () => {
 		const r = empalmar(base, zona, frase('otra cosa completamente distinta', 28.6));
 		expect(r.revision.aplicada).toBe(false);
-		expect(r.revision.motivo).toBe('sin palabras ancla a los dos lados');
+		expect(r.revision.motivo).toBe('нет опорных слов с обеих сторон');
 	});
 });
 

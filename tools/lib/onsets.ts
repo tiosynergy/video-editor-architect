@@ -39,7 +39,7 @@ export const FS_ONSETS = 44100;
 /** FFT compleja in situ (radix-2, iterativa). `re.length` debe ser potencia de 2. */
 export function fft(re: Float64Array, im: Float64Array): void {
 	const n = re.length;
-	if (n !== im.length || (n & (n - 1)) !== 0) throw new Error(`fft: tamaño ${n} no es potencia de 2`);
+	if (n !== im.length || (n & (n - 1)) !== 0) throw new Error(`fft: размер ${n} — не степень 2`);
 	for (let i = 1, j = 0; i < n; i++) {
 		let bit = n >> 1;
 		for (; j & bit; bit >>= 1) j ^= bit;

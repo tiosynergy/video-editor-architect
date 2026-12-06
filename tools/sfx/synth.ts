@@ -210,9 +210,9 @@ export function argsSintesis(r: Receta, salida: string): string[] {
 export function sintetizar(r: Receta, salida: string): void {
 	mkdirSync(resolve(salida, '..'), {recursive: true});
 	const p = spawnSync('ffmpeg', argsSintesis(r, salida), {encoding: 'utf8'});
-	if (p.error) throw fallo(`sintetizar ${r.id}`, `не удалось запустить ffmpeg (${p.error.message})`, 'установите ffmpeg (npx tsx tools/install.ts) и попробуйте снова', 2, p.error);
+	if (p.error) throw fallo(`синтезировать ${r.id}`, `не удалось запустить ffmpeg (${p.error.message})`, 'установите ffmpeg (npx tsx tools/install.ts) и попробуйте снова', 2, p.error);
 	if (p.status !== 0 || !existsSync(salida) || statSync(salida).size <= 44) {
-		throw fallo(`sintetizar ${r.id}`, `ffmpeg упал (${p.stderr.trim().split('\n').pop() ?? p.status})`, 'проверьте выражение рецепта в tools/sfx/synth.ts', 1, {args: argsSintesis(r, salida), stderr: p.stderr});
+		throw fallo(`синтезировать ${r.id}`, `ffmpeg упал (${p.stderr.trim().split('\n').pop() ?? p.status})`, 'проверьте выражение рецепта в tools/sfx/synth.ts', 1, {args: argsSintesis(r, salida), stderr: p.stderr});
 	}
 }
 

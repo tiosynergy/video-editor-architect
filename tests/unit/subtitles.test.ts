@@ -457,7 +457,7 @@ describe.runIf(HAY_FUENTES)('agrupador: monolíneas de 2–3 palabras (decisión
 		const chica = agruparSubtitulos(palabras, tramo, estilo, {...PARAMETROS_POR_DEFECTO, anchoTopePx: 145}, medidorFalso(10));
 		expect(textos(chica.subtitulos)).toEqual(['podemos mejorar']);
 		expect(chica.subtitulos[0].caja?.escala).toBeCloseTo(0.956, 3);
-		expect(chica.avisos.join(' ')).toContain('achicada');
+		expect(chica.avisos.join(' ')).toContain('в масштабе 0.956');
 		// Sin tope habría que achicar a 0.923: aunque el estilo permita 0.91, nunca baja de 0.95 y se parte.
 		const parte = agruparSubtitulos(palabras, tramo, estilo, {...PARAMETROS_POR_DEFECTO, escalaMin: 0.91}, medidorFalso(10));
 		expect(textos(parte.subtitulos)).toEqual(['podemos', 'mejorar']);
@@ -586,7 +586,7 @@ describe.runIf(HAY_FUENTES)('agrupador: tiempos', () => {
 		const v = [{ini: 36, fin: 38}, {ini: 38, fin: 57}];
 		const avisos = estirarDestellos(g, v);
 		expect(v).toEqual([{ini: 36, fin: 40}, {ini: 40, fin: 57}]);
-		expect(avisos[0]).toMatch(/duraba 2 cuadros: el siguiente entra 2 cuadros después/);
+		expect(avisos[0]).toContain('длился бы 2 кадр(а): следующий входит на 2 кадр(а) позже');
 		// Con hueco entre los dos (el siguiente arranca tras una pausa) no se toca.
 		const v2 = [{ini: 36, fin: 38}, {ini: 45, fin: 57}];
 		expect(estirarDestellos(g, v2)).toEqual([]);
@@ -640,8 +640,8 @@ describe.runIf(HAY_FUENTES)('generarSubtitulos (projects/<slug>/subtitles.json)'
 		expect(archivo.estilo).toMatchObject({fuente: 'tiktok-sans', peso: 600, ancho_max: 864});
 		expect(archivo.fuente).toMatchObject({archivo: 'library/fonts/tiktok-sans/TikTokSans-SemiBold.ttf'});
 		expect(archivo.origen.keep).toBe('cuts.json');
-		expect(archivo.origen.ancho_max).toContain('supuesto');
-		expect(archivo.avisos.join(' ')).toContain('sin mini-estilo');
+		expect(archivo.origen.ancho_max).toContain('допущение');
+		expect(archivo.avisos.join(' ')).toContain('нет mini-style');
 		// Los términos salen de library/vocabulary.json del repo (los del creador; vacío en la plantilla).
 		expect(archivo.parametros.terminos_sin_partir).toEqual(leerTerminos(join(RAIZ, 'library', 'vocabulary.json')).terminos);
 		// Entra tal cual en una EDL válida con la duración de la base.
@@ -663,7 +663,7 @@ describe.runIf(HAY_FUENTES)('generarSubtitulos (projects/<slug>/subtitles.json)'
 		const dos = await generarSubtitulos({slug: s, proyectos, estilo: null});
 		expect(dos.subtitulos.every((x) => x.palabras.length >= 2)).toBe(true);
 		expect(dos.parametros).toMatchObject({minPalabras: 2, maxPalabras: 3});
-		expect(r.avisos.join(' ')).toContain('no sé cuánto dura la base');
+		expect(r.avisos.join(' ')).toContain('не знаю длительность базы');
 	});
 
 	it('usa el mini-estilo: Y, ancho máximo, p10 de duración y alto de mayúscula (N/A → por defecto, con aviso)', async () => {

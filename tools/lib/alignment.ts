@@ -145,8 +145,8 @@ function falloDePython(stderr: string, codigo: number | null): Error {
 	const ultima = [...lineas].reverse().find((l) => l.startsWith('No pude alinear:')) ?? lineas.at(-1) ?? '';
 	const m = /^No pude alinear: (.*)\. Siguiente paso: (.*?)\.?$/su.exec(ultima);
 	const cod: CodigoFallo = codigo === 2 || codigo === 3 ? codigo : 1;
-	if (m) return fallo('alinear', m[1], m[2], cod, {stderr: stderr.slice(-4000)});
-	return fallo('alinear', `align.py завершился с кодом ${codigo ?? 'неизвестно'}`, 'посмотрите projects/_logs/failures.log и напишите мне', cod, {stderr: stderr.slice(-4000)});
+	if (m) return fallo('выровнять', m[1], m[2], cod, {stderr: stderr.slice(-4000)});
+	return fallo('выровнять', `align.py завершился с кодом ${codigo ?? 'неизвестно'}`, 'посмотрите projects/_logs/failures.log и напишите мне', cod, {stderr: stderr.slice(-4000)});
 }
 
 /** Lee y valida el JSON de align.py contra las palabras que se le mandaron. */
@@ -155,13 +155,13 @@ function leerSalida(rutaJson: string, esperadas: number): SalidaAlineador {
 	try {
 		datos = JSON.parse(readFileSync(rutaJson, 'utf8')) as SalidaAlineador;
 	} catch {
-		throw fallo('alinear', `align.py не оставил читаемый JSON в ${rutaJson}`, 'запустите снова; если повторится, напишите мне', 1);
+		throw fallo('выровнять', `align.py не оставил читаемый JSON в ${rutaJson}`, 'запустите снова; если повторится, напишите мне', 1);
 	}
 	if (!Array.isArray(datos.palabras) || datos.palabras.length !== esperadas) {
-		throw fallo('alinear', `align.py вернул слов: ${datos.palabras?.length ?? 0}, а отправлено: ${esperadas}`, 'напишите мне: текст и результат не совпадают', 1);
+		throw fallo('выровнять', `align.py вернул слов: ${datos.palabras?.length ?? 0}, а отправлено: ${esperadas}`, 'напишите мне: текст и результат не совпадают', 1);
 	}
 	datos.palabras.forEach((p, j) => {
-		if (p.i !== j) throw fallo('alinear', `у слова ${j} от align.py i = ${p.i}`, 'напишите мне: порядок результата не совпадает', 1);
+		if (p.i !== j) throw fallo('выровнять', `у слова ${j} от align.py i = ${p.i}`, 'напишите мне: порядок результата не совпадает', 1);
 	});
 	return datos;
 }
@@ -192,7 +192,7 @@ export function combinar(
 			dAlineador: a?.d ?? null,
 			dWhisper: w.d,
 		});
-		if (!a || !a.alineada || a.d === null || a.h === null) return respaldo('sin letras alineables');
+		if (!a || !a.alineada || a.d === null || a.h === null) return respaldo('нет букв для выравнивания');
 		const d = a.d - k;
 		const desvio = d - w.d;
 		if ((a.score ?? 0) < scoreMinimo && Math.abs(desvio) > maxDesvioS) {
@@ -227,11 +227,11 @@ export function combinar(
  * Lanza un FalloEditor con una frase en español si algo falla (2: input/instalación, 3: descarga).
  */
 export function alinear(wav: string, palabras: PalabraEntrada[], opciones: OpcionesAlineacion = {}): ResultadoAlineacion {
-	if (!existsSync(wav)) throw fallo('alinear', `нет аудио ${wav}`, 'сначала запустите ингест проекта', 2);
-	if (palabras.length === 0) throw fallo('alinear', 'в транскрипции нет слов', 'сначала запустите transcribe.ts', 2);
+	if (!existsSync(wav)) throw fallo('выровнять', `нет аудио ${wav}`, 'сначала запустите ингест проекта', 2);
+	if (palabras.length === 0) throw fallo('выровнять', 'в транскрипции нет слов', 'сначала запустите transcribe.ts', 2);
 	palabras.forEach((p, j) => {
 		if (!Number.isFinite(p.d) || !Number.isFinite(p.h)) {
-			throw fallo('alinear', `у слова ${j} ("${p.t}") нет таймингов Whisper`, 'снова запустите transcribe.ts', 2);
+			throw fallo('выровнять', `у слова ${j} ("${p.t}") нет таймингов Whisper`, 'снова запустите transcribe.ts', 2);
 		}
 	});
 	const python = opciones.python ?? rutaPython();
@@ -266,9 +266,9 @@ export function alinear(wav: string, palabras: PalabraEntrada[], opciones: Opcio
 		if (r.error) {
 			const codigo = (r.error as NodeJS.ErrnoException).code;
 			if (codigo === 'ETIMEDOUT') {
-				throw fallo('alinear', `align.py работал дольше ${Math.round((opciones.timeoutMs ?? 1_800_000) / 60_000)} мин`, 'попробуйте --dispositivo mps или аудио короче', 1);
+				throw fallo('выровнять', `align.py работал дольше ${Math.round((opciones.timeoutMs ?? 1_800_000) / 60_000)} мин`, 'попробуйте --dispositivo mps или аудио короче', 1);
 			}
-			throw fallo('alinear', `не удалось запустить ${python} (${codigo ?? r.error.message})`, 'проверьте, что .venv существует и работает', 2);
+			throw fallo('выровнять', `не удалось запустить ${python} (${codigo ?? r.error.message})`, 'проверьте, что .venv существует и работает', 2);
 		}
 		if (r.status !== 0) throw falloDePython(r.stderr ?? '', r.status);
 		const crudo = leerSalida(rutaJson, palabras.length);

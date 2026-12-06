@@ -133,7 +133,7 @@ export function ajustar(op: {slug: string; desde?: number; proyectos?: string}):
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const slug = validarSlug(op.slug);
 	const dir = dirProyecto(slug, proyectos);
-	if (!existsSync(dir)) throw fallo(`ajustar ${slug}`, `нет папки projects/${slug}`, 'проверьте slug (папку в projects/)', 2);
+	if (!existsSync(dir)) throw fallo(`поправить ${slug}`, `нет папки projects/${slug}`, 'проверьте slug (папку в projects/)', 2);
 	const desde = elegirVersion(dir, op.desde);
 	const nueva = desde + 1;
 	const rutaDesde = rutaEdicion(dir, desde);
@@ -155,9 +155,9 @@ export function ajustar(op: {slug: string; desde?: number; proyectos?: string}):
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {desde: {type: 'string'}, json: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('ajustar', 'не указан slug проекта', `используйте ${USO}`, 2);
+	if (!slug) throw fallo('поправить', 'не указан slug проекта', `используйте ${USO}`, 2);
 	const desde = values.desde === undefined ? undefined : Number(values.desde);
-	if (desde !== undefined && !(Number.isInteger(desde) && desde >= 1)) throw fallo('ajustar', `--desde должен быть целым числом ≥ 1 (получено "${values.desde}")`, `используйте ${USO}`, 2);
+	if (desde !== undefined && !(Number.isInteger(desde) && desde >= 1)) throw fallo('поправить', `--desde должен быть целым числом ≥ 1 (получено "${values.desde}")`, `используйте ${USO}`, 2);
 
 	const r = ajustar({slug, desde});
 	const relNueva = relative(RAIZ, r.ruta);

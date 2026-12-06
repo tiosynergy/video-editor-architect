@@ -264,12 +264,12 @@ describe.runIf(HAY_REGLAS)('validate.ts: reglas', () => {
 			const h = de(validarEdicion(edl({stickers: [sticker('k1', 1, 2, 1376, {asset: P('sin-alfa.png')})]}), OP), 'alfa');
 			expect(h).toHaveLength(1);
 			expect(h[0].numero).toBe('R5');
-			expect(h[0].detalle).toMatch(/esquinas con alfa 255\/255\/255\/255/);
+			expect(h[0].detalle).toMatch(/альфа в углах 255\/255\/255\/255/);
 		});
 		it('con alfa pero sin borde blanco tampoco pasa', () => {
 			const h = de(validarEdicion(edl({stickers: [sticker('k1', 1, 2, 1376, {asset: P('sin-borde.png')})]}), OP), 'R5');
 			expect(h).toHaveLength(1);
-			expect(h[0].detalle).toMatch(/no tiene borde tipo sticker/);
+			expect(h[0].detalle).toMatch(/нет обводки как у стикера/);
 		});
 	});
 
@@ -285,7 +285,7 @@ describe.runIf(HAY_REGLAS)('validate.ts: reglas', () => {
 		it('un SFX de sticker fuera de −2…0 cuadros falla', () => {
 			const r = validarEdicion(edl({stickers: [sticker('k1', 1, 2, 1376, {sfx: sfx(0, 2)}), sticker('k2', 3, 4, 1376, {sfx: sfx(1)}), sticker('k3', 5, 6, 1376)]}), sinArchivos);
 			expect(de(r, 'R6')).toHaveLength(1);
-			expect(de(r, 'R6')[0].detalle).toMatch(/arranca a 2 cuadros/);
+			expect(de(r, 'R6')[0].detalle).toMatch(/начинается через 2 кадров/);
 		});
 		it('sin ningún SFX elegido no se revisa el silencio (N/A con aviso)', () => {
 			const r = validarEdicion(edl({stickers: [sticker('k1', 1, 2, 1376), sticker('k2', 3, 4, 1376)]}), sinArchivos);
@@ -337,11 +337,11 @@ describe.runIf(HAY_REGLAS)('validate.ts: reglas', () => {
 			const necesita = prepararTerminal(ajustesDeDemo(demo)).duracion;
 			const corta = de(validarEdicion(edl({inserts: [insert({...pc, tipo: 'demo', asset: P('demo.terminal.json'), desde: 1, hasta: 1.5})]}), OP), 'R10');
 			expect(corta).toHaveLength(1);
-			expect(corta[0].detalle).toMatch(/la terminal necesita/);
+			expect(corta[0].detalle).toMatch(/терминалу нужно/);
 			expect(de(validarEdicion(edl({inserts: [insert({...pc, tipo: 'demo', asset: P('demo.terminal.json'), desde: 0.5, hasta: Math.min(10, 0.5 + necesita + 0.1)})]}), OP), 'R10')).toHaveLength(0);
 			const mala = de(validarEdicion(edl({inserts: [insert({...pc, tipo: 'demo', asset: P('mala.terminal.json'), desde: 1, hasta: 3})]}), OP), 'R10');
 			expect(mala.length).toBeGreaterThan(0);
-			expect(mala[0].detalle).toMatch(/no cumple su contrato/);
+			expect(mala[0].detalle).toMatch(/не выполняет свой контракт/);
 		});
 
 		it('pantalla: usable y con el trim dentro de la toma pasa; pasarse de la toma o sin revisión falla', () => {

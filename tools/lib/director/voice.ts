@@ -77,24 +77,24 @@ export function reglasDeVoz(md: string): ReglaVoz[] {
 			const frase = m[1].trim();
 			if (!frase) continue;
 			if (/^[!?¡¿.]+$/.test(frase)) {
-				agregar({id: 'signos-repetidos', nivel: 'falla', descripcion: `signos de más ("${frase}")`, re: /([!¡?¿])\1{1,}/});
+				agregar({id: 'signos-repetidos', nivel: 'falla', descripcion: `лишние знаки ("${frase}")`, re: /([!¡?¿])\1{1,}/});
 				continue;
 			}
 			if (/\b[XY]\b/.test(frase)) {
-				agregar({id: `patron:${normalizar(frase)}`, nivel: 'falla', descripcion: `el tic "${frase}"`, re: plantillaARegex(frase)});
+				agregar({id: `patron:${normalizar(frase)}`, nivel: 'falla', descripcion: `речевой штамп "${frase}"`, re: plantillaARegex(frase)});
 				continue;
 			}
 			const n = normalizar(frase).replace(/[¿?¡!.,]/g, '').trim();
 			if (n.split(/\s+/).length > 6) continue; // ejemplos largos (hooks y CTAs de otra sección) no son prohibiciones
 			// Entre palabra y palabra puede ir puntuación ("rápido, fácil y poderoso").
-			agregar({id: `frase:${n}`, nivel: 'falla', descripcion: `"${frase}" (voice.md: Prohibido)`, re: new RegExp(`(^|[^\\p{L}])${escapar(n).replace(/\s+/g, '[\\s,;:]+')}(?=$|[^\\p{L}])`, 'iu')});
+			agregar({id: `frase:${n}`, nivel: 'falla', descripcion: `"${frase}" (voice.md: запрещено)`, re: new RegExp(`(^|[^\\p{L}])${escapar(n).replace(/\s+/g, '[\\s,;:]+')}(?=$|[^\\p{L}])`, 'iu')});
 		}
 		const ln = normalizar(linea);
-		if (ln.includes('mayusculas')) agregar({id: 'mayusculas', nivel: 'falla', descripcion: 'MAYÚSCULAS gritando (una palabra de 5+ letras toda en mayúsculas)', re: /(?<![\p{L}])[\p{Lu}]{5,}(?![\p{L}])/u});
-		if (ln.includes('em-dash') || ln.includes('em dash') || linea.includes('—')) agregar({id: 'em-dash', nivel: 'falla', descripcion: 'em-dash decorativo (—)', re: /—/});
-		if (ln.includes('emoji')) agregar({id: 'emoji', nivel: 'falla', descripcion: 'emoji dentro del texto', re: /\p{Extended_Pictographic}/u});
-		if (ln.includes('preguntas-gancho') || ln.includes('preguntas gancho')) agregar({id: 'pregunta-hueca', nivel: 'falla', descripcion: 'pregunta-gancho hueca ("¿Listo para…?")', re: /¿\s*(est[aá]s\s+)?list[oa]s?\s+para\b/iu});
-		if (ln.includes('adjetivos')) agregar({id: 'tres-adjetivos', nivel: 'aviso', descripcion: 'posible stack de 3 adjetivos ("a, b y c"): revísalo', re: /(?<![\p{L}])\p{L}+,\s*\p{L}+\s+y\s+\p{L}+(?![\p{L}])/u});
+		if (ln.includes('mayusculas')) agregar({id: 'mayusculas', nivel: 'falla', descripcion: 'КРИК ЗАГЛАВНЫМИ (слово от 5 букв целиком заглавными)', re: /(?<![\p{L}])[\p{Lu}]{5,}(?![\p{L}])/u});
+		if (ln.includes('em-dash') || ln.includes('em dash') || linea.includes('—')) agregar({id: 'em-dash', nivel: 'falla', descripcion: 'декоративное длинное тире (—)', re: /—/});
+		if (ln.includes('emoji')) agregar({id: 'emoji', nivel: 'falla', descripcion: 'эмодзи внутри текста', re: /\p{Extended_Pictographic}/u});
+		if (ln.includes('preguntas-gancho') || ln.includes('preguntas gancho')) agregar({id: 'pregunta-hueca', nivel: 'falla', descripcion: 'пустой вопрос-хук («Готовы к…?»)', re: /¿\s*(est[aá]s\s+)?list[oa]s?\s+para\b/iu});
+		if (ln.includes('adjetivos')) agregar({id: 'tres-adjetivos', nivel: 'aviso', descripcion: 'возможно, три прилагательных подряд («a, b и c»): проверьте', re: /(?<![\p{L}])\p{L}+,\s*\p{L}+\s+y\s+\p{L}+(?![\p{L}])/u});
 	}
 	return reglas;
 }

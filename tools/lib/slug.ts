@@ -12,4 +12,4 @@ export function esSlugValido(slug: string): boolean {
 	return PATRON_SLUG.test(slug) && !SLUGS_RESERVADOS.has(slug);
 }
 
-export const REGLA_SLUG = 'solo minúsculas, números, "_" y "-" (máximo 80; p. ej. 2026-10-03-tema)';
+export const REGLA_SLUG = 'только строчные латинские буквы, цифры, "_" и "-" (до 80 символов; например, 2026-10-03-tema)';

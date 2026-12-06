@@ -48,10 +48,10 @@ export const MetricaEsquema = z
 		falta: z.string().min(1).nullable(),
 	})
 	.superRefine((m, ctx) => {
-		if (m.valor === NA && !m.falta) ctx.addIssue({code: 'custom', path: ['falta'], message: 'un N/A tiene que decir qué falta'});
-		if (m.valor !== NA && typeof m.valor === 'number' && !Number.isFinite(m.valor)) ctx.addIssue({code: 'custom', path: ['valor'], message: 'el valor no es un número finito'});
+		if (m.valor === NA && !m.falta) ctx.addIssue({code: 'custom', path: ['falta'], message: 'у N/A должно быть сказано, чего не хватает'});
+		if (m.valor !== NA && typeof m.valor === 'number' && !Number.isFinite(m.valor)) ctx.addIssue({code: 'custom', path: ['valor'], message: 'значение — не конечное число'});
 		if (m.valor !== NA && m.n === 0 && !esFuenteSupuesta(m.fuente)) {
-			ctx.addIssue({code: 'custom', path: ['n'], message: `un valor con n = 0 tiene que ser un supuesto (fuente "${m.fuente}")`});
+			ctx.addIssue({code: 'custom', path: ['n'], message: `значение с n = 0 должно быть допущением (источник "${m.fuente}")`});
 		}
 	});
 

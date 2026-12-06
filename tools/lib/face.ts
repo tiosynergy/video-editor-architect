@@ -1466,7 +1466,7 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 				// cara ya imprime "No pude …. Siguiente paso: …." en español; macOS a veces pega sus avisos antes.
 				const desde = errVc.lastIndexOf('No pude ');
 				const frase = desde >= 0 ? errVc.slice(desde).split('\n')[0].trim() : undefined;
-				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `cara salió con ${codigoVc}`;
+				const motivo = frase ? frase.replace(/^No pude [^:]*: /, '').replace(/\. Siguiente paso:.*$/, '') : `cara завершился с кодом ${codigoVc}`;
 				const siguiente = frase?.match(/Siguiente paso: (.*)\.$/)?.[1] ?? 'посмотрите projects/_logs/failures.log и напишите мне';
 				rechazar(fallo(que, motivo, siguiente, codigoVc === 2 ? 2 : 1, {argsCara, stderr: errVc}));
 				return;

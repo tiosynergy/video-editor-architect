@@ -138,8 +138,8 @@ export function ubicarHerramientas(): Herramientas {
 	const modelo = rutaModeloWhisper('whisper');
 	const modeloVad = rutaModeloWhisper('vad');
 	for (const [que, ruta, dep] of [
-		['el modelo de whisper large-v3', modelo, 'modelo-whisper'],
-		['el modelo VAD silero', modeloVad, 'modelo-vad'],
+		['модель whisper large-v3', modelo, 'modelo-whisper'],
+		['модель VAD silero', modeloVad, 'modelo-vad'],
 	] as const) {
 		if (!existsSync(ruta)) {
 			throw fallo('транскрибировать', `не нашёл ${que} в ${ruta}`, comoInstalar(dep), 2);
@@ -484,7 +484,7 @@ export function ajustarPorEnergia(rutaWav: string, palabras: PalabraFinal[], cal
 
 /** Lee el método y la k de style/calibration-timing.json; si no existe: offsets, k = 0. */
 export function leerCalibracion(ruta = join(RAIZ, 'style', 'calibration-timing.json')): Calibracion {
-	if (!existsSync(ruta)) return {metodo: 'offsets', k_ms: 0, fuente: 'por defecto (sin style/calibration-timing.json)'};
+	if (!existsSync(ruta)) return {metodo: 'offsets', k_ms: 0, fuente: 'по умолчанию (нет style/calibration-timing.json)'};
 	let datos: {metodo?: unknown; k_ms?: unknown};
 	try {
 		datos = JSON.parse(readFileSync(ruta, 'utf8'));
@@ -657,16 +657,16 @@ export function empalmar(
 		},
 	});
 	const zonaBase = base.slice(zona.i0, zona.i1 + 1);
-	if (!izq || !der) return sinCambio('sin palabras ancla a los dos lados', zonaBase, alternativa);
+	if (!izq || !der) return sinCambio('нет опорных слов с обеих сторон', zonaBase, alternativa);
 	const tramoBase = ventana.slice(izq[0] + 1, der[0]);
 	const tramoAlt = alternativa.slice(izq[1] + 1, der[1]);
-	if (tramoAlt.length === 0) return sinCambio('la alternativa no trae palabras entre las anclas', tramoBase, tramoAlt);
+	if (tramoAlt.length === 0) return sinCambio('в альтернативе нет слов между опорами', tramoBase, tramoAlt);
 	const r = sinCambio('', tramoBase, tramoAlt);
 	if (tramoBase.map((p) => normalizarPalabra(p.t)).join(' ') === tramoAlt.map((p) => normalizarPalabra(p.t)).join(' ')) {
 		return {...r, revision: {...r.revision, motivo: 'mismo texto'}};
 	}
 	if (r.revision.p_alternativa < r.revision.p_original + par.ventajaMinP) {
-		return {...r, revision: {...r.revision, motivo: 'la alternativa no es más confiable'}};
+		return {...r, revision: {...r.revision, motivo: 'альтернатива не надёжнее'}};
 	}
 	const inicio = a + izq[0] + 1;
 	const fin = a + der[0];

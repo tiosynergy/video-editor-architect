@@ -677,9 +677,9 @@ describe('archivo face.json y mensajes de la CLI', () => {
 	it('avisa si hay cara en menos del 80 % de los cuadros (sin fallar)', () => {
 		const c = construirCara(lineas(90, 3, (n) => (n < 45 ? [caraVision({x: 0.3, y: 0.3, w: 0.4})] : [])), meta(90));
 		expect(c.resumen.cobertura).toBeLessThan(0.8);
-		expect(avisosCara(c).some((a) => a.includes('solo hay cara en el'))).toBe(true);
+		expect(avisosCara(c).some((a) => a.includes('лицо есть только в'))).toBe(true);
 		const vacia = construirCara(lineas(30, 3, () => []), meta(30));
-		expect(avisosCara(vacia).some((a) => a.includes('sandbox'))).toBe(true);
-		expect(resumenZooms(vacia, [])).toContain('ninguno');
+		expect(avisosCara(vacia).some((a) => a.includes('песочниц'))).toBe(true);
+		expect(resumenZooms(vacia, [])).toContain('нет');
 	});
 });

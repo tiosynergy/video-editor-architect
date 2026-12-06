@@ -382,7 +382,7 @@ export function tecleoDeTarjetas(tarjetas: readonly TarjetaEdl[], op: OpcionesTe
 	const prompts = tarjetas.filter((t) => t.variante === 'prompt');
 	if (prompts.length === 0) return {tecleos, avisos};
 	if (!op.archivo) {
-		avisos.push('no encontré tu tecleo en library/sfx/catalog.json (categoría "especial", "typing on the keyboard"): los prompts van sin sonido de teclas; corre npx tsx tools/sfx/catalog.ts');
+		avisos.push('не нашёл ваш звук печати в library/sfx/catalog.json (категория "especial", "typing on the keyboard"): промпты идут без звука клавиш; запустите npx tsx tools/sfx/catalog.ts');
 		return {tecleos, avisos};
 	}
 	const maxCuadros = Math.floor(op.archivo.duracion_s * 30);
@@ -391,12 +391,12 @@ export function tecleoDeTarjetas(tarjetas: readonly TarjetaEdl[], op: OpcionesTe
 	for (const t of prompts) {
 		const c = cuadrosDeTecleo(t, tarjetas, op.estilo);
 		if (!c) {
-			avisos.push(`tarjeta prompt ${t.id}: no se escribe letra por letra (entrada "${t.entrada}"), así que va sin tecleo`);
+			avisos.push(`карточка prompt ${t.id}: не печатается по буквам (entrada "${t.entrada}"), поэтому без звука печати`);
 			continue;
 		}
 		let duracion = c.duracion;
 		if (duracion > maxCuadros) {
-			avisos.push(`tarjeta prompt ${t.id}: tarda ${duracion} cuadros en escribirse y tu tecleo dura ${maxCuadros}; suena completo y acaba antes (pártelo en dos tarjetas)`);
+			avisos.push(`карточка prompt ${t.id}: печатается ${duracion} кадров, а ваш звук печати длится ${maxCuadros}; он звучит целиком и заканчивается раньше (разделите на две карточки)`);
 			duracion = maxCuadros;
 		}
 		tecleos.set(t.id, {asset: op.archivo.archivo, ganancia_db: ganancia, offset_frames: c.offset, variante: op.archivo.semitonos === 0 ? 0 : op.archivo.semitonos > 0 ? 1 : 2, duracion_frames: duracion});

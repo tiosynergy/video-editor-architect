@@ -169,7 +169,7 @@ describe('doctor por sistema', () => {
 			expect(items).not.toContain('swiftc');
 			expect(items).not.toContain('Pantalla Retina');
 			expect(items).toContain('ffmpeg');
-			expect(items).toContain('Visión (OCR, cara, silueta)');
+			expect(items).toContain('Vision (OCR, лицо, силуэт)');
 			expect(items).toContain('yt-dlp');
 			expect(filtrosRequeridos(s)).not.toContain('scale_vt');
 		}

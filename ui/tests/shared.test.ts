@@ -38,6 +38,14 @@ describe('proposed-text.md', () => {
 		expect(t.discarded[0]).toMatchObject({n: 1, text: 'Привіт, сьогодні покажу', from: '0.50 s', to: '1.80 s', reason: 'toma repetida'});
 	});
 
+	it('reads the Russian titles that cuts.ts writes now', () => {
+		const ru = PROPUESTO.replace('## Guion', '## Текст').replace('## Frases descartadas', '## Отброшенные фразы').replace('toma repetida', 'повторный дубль');
+		const t = parseProposedText(ru);
+		expect(t.script).toBe('Привіт, сьогодні покажу три інструменти.\n\nПерший це Claude.');
+		expect(t.discarded[0]).toMatchObject({n: 1, reason: 'повторный дубль'});
+		expect(parseProposedText(replaceScript(ru, 'Перший це Claude.')).script).toBe('Перший це Claude.');
+	});
+
 	it('replaces only the Guion section', () => {
 		const out = replaceScript(PROPUESTO, 'Перший це Claude.');
 		const t = parseProposedText(out);
@@ -112,6 +120,9 @@ describe('validation output', () => {
 	it('reads seconds', () => {
 		expect(secondsIn('en 3.2 s')).toBe(3.2);
 		expect(secondsIn('sin tiempo')).toBeNull();
+		expect(secondsIn('лицо закрыто при t=4.5 с')).toBe(4.5);
+		expect(secondsIn('в 2,5 с')).toBe(2.5);
+		expect(secondsIn('без времени')).toBeNull();
 	});
 });
 

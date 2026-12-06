@@ -239,7 +239,7 @@ export async function analizarReel(video: string, op: OpcionesReel = {}): Promis
 	const t0 = performance.now();
 	const s = await sondear(video);
 	const fps = s.video.fpsReal;
-	if (!(fps > 0)) throw fallo(`analizar ${basename(video)}`, 'ffprobe не сообщает fps', 'проверьте, что видео целое', 2);
+	if (!(fps > 0)) throw fallo(`проанализировать ${basename(video)}`, 'ffprobe не сообщает fps', 'проверьте, что видео целое', 2);
 	const total = s.video.cuadros ?? Math.round(s.duracion * fps);
 	const franja = op.franja ?? FRANJA_SUBTITULOS;
 	const r = await capasDeVideo(video, {fps, totalCuadros: total, franja, alProgreso: op.alProgreso});

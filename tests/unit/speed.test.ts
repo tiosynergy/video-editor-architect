@@ -554,11 +554,11 @@ describe('cuts.ts: velocidad por defecto de tu calibración', () => {
 	it('usa la mediana medida si está marcada consistente; si no, ×1 (y dice por qué)', () => {
 		const v = resolverVelocidadCortes(undefined, cal({mediana: 1.0963, consistente: true, n_pares: 4, n_tramos: 37, min: 1.05, max: 1.15}));
 		expect(v.factor).toBe(1.0963);
-		expect(v.fuente).toContain('n = 37 tramos de habla en 4 pares');
+		expect(v.fuente).toContain('n = 37 отрезков речи, пар: 4');
 		expect(resolverVelocidadCortes(undefined, cal({mediana: 1.0963, consistente: false})).factor).toBe(1);
 		expect(resolverVelocidadCortes(undefined, cal({mediana: null, consistente: true})).factor).toBe(1);
 		expect(resolverVelocidadCortes(undefined, cal({mediana: 3, consistente: true})).factor).toBe(1);
-		expect(resolverVelocidadCortes(undefined, cal(null)).fuente).toContain('no trae la velocidad');
+		expect(resolverVelocidadCortes(undefined, cal(null)).fuente).toContain('нет измеренной скорости');
 		expect(resolverVelocidadCortes(undefined, null).factor).toBe(1);
 	});
 
@@ -692,7 +692,7 @@ describe('cuts.ts: transcript-base.json en la base acelerada', () => {
 		expect(leerManifest(slug, proyectos)!.etapas.cortes.parametros.velocidad).toBe(F);
 		// El texto que apruebas dice la velocidad.
 		const md = readFileSync(join(proyectos, slug, 'proposed-text.md'), 'utf8');
-		expect(md).toContain('a ×1.15');
+		expect(md).toContain('на ×1.15');
 	});
 
 	it('sin --velocidad usa la calibración consistente que está junto a la carpeta de proyectos', async () => {

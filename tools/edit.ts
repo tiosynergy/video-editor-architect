@@ -133,7 +133,7 @@ function paso4(r: Registro, version: number): void {
 
 function resumenTiempos(r: Registro): string {
 	const total = r.etapas.reduce((a, e) => a + e.duracion_s, 0);
-	return `${r.etapas.length} etapas en ${total.toFixed(1)} s (detalle en projects/${r.slug}/edit.json)`;
+	return `этапов: ${r.etapas.length} за ${total.toFixed(1)} с (подробно в projects/${r.slug}/edit.json)`;
 }
 
 async function main(): Promise<void> {
@@ -157,11 +157,11 @@ async function main(): Promise<void> {
 		throw fallo('прочитать опции', (error as Error).message, `используйте: ${USO}`, 2);
 	}
 	const slug = v.slug as string | undefined;
-	if (slug !== undefined && !esSlugValido(slug)) throw fallo('editar', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
+	if (slug !== undefined && !esSlugValido(slug)) throw fallo('смонтировать', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 
 	if (v.todo) {
 		const crudo = pos[0];
-		if (!crudo) throw fallo('editar', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
+		if (!crudo) throw fallo('смонтировать', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
 		const r = await paso1(crudo, slug);
 		paso2(r, null);
 		const version = paso3(r);
@@ -170,7 +170,7 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (v['aprobar-texto']) {
-		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
+		if (!slug) throw fallo('смонтировать', 'не указан --slug', `используйте: ${USO}`, 2);
 		const archivo = pos[0] ?? null;
 		const r = leerRegistro(slug);
 		paso2(r, archivo);
@@ -178,23 +178,23 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (v.borrador) {
-		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
+		if (!slug) throw fallo('смонтировать', 'не указан --slug', `используйте: ${USO}`, 2);
 		const r = leerRegistro(slug);
 		const version = paso3(r);
 		console.log(`\n⏸ Контрольная точка (проверка): черновик в projects/${slug}/output/draft-v${version}.mp4, контактные листы в projects/${slug}/qa/. Если всё в порядке: npx tsx tools/edit.ts --slug ${slug} --final --version ${version}`);
 		return;
 	}
 	if (v.final) {
-		if (!slug) throw fallo('editar', 'не указан --slug', `используйте: ${USO}`, 2);
+		if (!slug) throw fallo('смонтировать', 'не указан --slug', `используйте: ${USO}`, 2);
 		const r = leerRegistro(slug);
 		const version = v.version ? Number(v.version) : versionMasAlta(slug);
-		if (!Number.isInteger(version) || version < 1) throw fallo('editar', `версия "${v.version}" некорректна`, 'используйте --version N с целым числом', 2);
+		if (!Number.isInteger(version) || version < 1) throw fallo('смонтировать', `версия "${v.version}" некорректна`, 'используйте --version N с целым числом', 2);
 		paso4(r, version);
 		console.log(`\n✔ Listo: projects/${slug}/output/final-v${version}.mp4 · ${resumenTiempos(r)}`);
 		return;
 	}
 	const crudo = pos[0];
-	if (!crudo) throw fallo('editar', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
+	if (!crudo) throw fallo('смонтировать', 'не указан путь к исходнику', `используйте: ${USO}`, 2);
 	const r = await paso1(crudo, slug);
 	console.log(`\n⏸ Контрольная точка (текст): посмотрите projects/${r.slug}/proposed-text.md (${relative(RAIZ, join(dirDe(r.slug), 'proposed-text.md'))}). Если утверждаете как есть: npx tsx tools/edit.ts --slug ${r.slug} --aprobar-texto; если правите: … --aprobar-texto <файл>`);
 }
@@ -205,7 +205,7 @@ if (esPrincipal(import.meta.url)) {
 			await main();
 		} catch (error) {
 			if (error instanceof FalloEditor) throw error;
-			throw fallo('editar', (error as Error).message ?? String(error), 'посмотрите сообщение и запустите снова', 1, error);
+			throw fallo('смонтировать', (error as Error).message ?? String(error), 'посмотрите сообщение и запустите снова', 1, error);
 		}
 	});
 }

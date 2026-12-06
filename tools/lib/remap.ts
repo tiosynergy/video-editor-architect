@@ -50,7 +50,7 @@ export type TramoBase = Tramo & {tramo: number};
 /** Holgura para aceptar un borde como "en el cuadro": cubre errores de punto flotante, no medio cuadro. */
 const HOLGURA_S = 1e-6;
 
-const QUE = 'remapear los tiempos';
+const QUE = 'пересчитать время';
 const SIGUIENTE_KEEP = 'проверьте шаг, который собрал keep[] (нарезка или события), и запустите его снова';
 const SIGUIENTE_TIEMPO = 'проверьте, откуда взялось это время (транскрипция, события или EDL)';
 
@@ -70,7 +70,7 @@ type TramoInterno = {
 
 /** Redondea un tiempo al cuadro de 30 fps más cercano. */
 export function cuantizar(t: number): number {
-	revisarTiempo(t, 't', 'cuantizar el tiempo');
+	revisarTiempo(t, 't', 'квантовать время');
 	return Math.round(t * FPS) / FPS + 0; // el + 0 convierte -0 en 0
 }
 
@@ -133,7 +133,7 @@ export function remapearIntervalo(keep: readonly Tramo[], a: number, b: number, 
  */
 export function aCrudo(keep: readonly Tramo[], tBase: number, velocidad = 1): number {
 	const tramos = preparar(keep, velocidad);
-	revisarTiempo(tBase, 'tBase', 'pasar un tiempo de la base al crudo');
+	revisarTiempo(tBase, 'tBase', 'перевести время из базы в исходник');
 	const ultimo = tramos[tramos.length - 1];
 	if (tBase < -HOLGURA_S || tBase > ultimo.finBase + HOLGURA_S) {
 		throw fallo(
@@ -177,7 +177,7 @@ function preparar(keep: readonly Tramo[], velocidad = 1): TramoInterno[] {
 		if (anterior) {
 			const textoAnterior = `${seg(anterior.desde)}–${seg(anterior.hasta)}`;
 			if (cuadroDesde < anterior.cuadroDesde) {
-				const porque = `el tramo ${i} (${texto}) va antes que el tramo ${i - 1} (${textoAnterior}) y keep[] tiene que ir en orden`;
+				const porque = `отрезок ${i} (${texto}) идёт раньше отрезка ${i - 1} (${textoAnterior}), а keep[] должен идти по порядку`;
 				throw fallo(QUE, porque, SIGUIENTE_KEEP, 1);
 			}
 			if (cuadroDesde < anterior.cuadroHasta) {

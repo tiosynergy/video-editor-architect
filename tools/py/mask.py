@@ -39,9 +39,9 @@ def leer_opciones(argv: list[str]) -> dict:
 		elif x == '--calidad':
 			a.valor(x)
 		else:
-			salir_con_fallo('leer las opciones', f'no conozco {x}', 'uso: mask.py --ancho N --alto N [--calidad accurate|balanced|fast]', 2)
+			salir_con_fallo('прочитать опции', f'no conozco {x}', 'uso: mask.py --ancho N --alto N [--calidad accurate|balanced|fast]', 2)
 	if o['ancho'] <= 0 or o['alto'] <= 0:
-		salir_con_fallo('leer las opciones', 'faltan --ancho y --alto', 'pásalos con el tamaño de los cuadros', 2)
+		salir_con_fallo('прочитать опции', 'faltan --ancho y --alto', 'pásalos con el tamaño de los cuadros', 2)
 	return o
 
 
@@ -52,7 +52,7 @@ def main() -> None:
 		import mediapipe as mp  # noqa: PLC0415
 		from mediapipe.tasks.python import BaseOptions, vision  # noqa: PLC0415
 	except ImportError:
-		salir_con_fallo('separar a la persona', 'falta mediapipe en el .venv', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
+		salir_con_fallo('отделить человека от фона', 'falta mediapipe en el .venv', 'corre uv pip install --python <python del .venv> -r tools/py/requirements.txt', 2)
 	try:
 		segmentador = vision.ImageSegmenter.create_from_options(
 			vision.ImageSegmenterOptions(
@@ -65,7 +65,7 @@ def main() -> None:
 	except SystemExit:
 		raise
 	except Exception as e:
-		salir_con_fallo('separar a la persona', f'MediaPipe no arrancó ({str(e)[:160]})', 'reinstala las dependencias de tools/py/requirements.txt', 1)
+		salir_con_fallo('отделить человека от фона', f'MediaPipe no arrancó ({str(e)[:160]})', 'reinstala las dependencias de tools/py/requirements.txt', 1)
 	ancho, alto = o['ancho'], o['alto']
 	bytes_cuadro = ancho * alto * 4
 	salida = sys.stdout.buffer

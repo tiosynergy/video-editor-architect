@@ -2,7 +2,7 @@ import type {Finding, Layer, RuleState, ValidationResult} from './types';
 
 /** First "12.3 s" / "en 4,5 s" in a message, as seconds. */
 export function secondsIn(text: string): number | null {
-	const m = /(\d+(?:[.,]\d+)?)\s*s\b/.exec(text);
+	const m = /(\d+(?:[.,]\d+)?)\s*[sс](?![\p{L}\p{N}])/u.exec(text); // «с» (рус.) и «s» (старые сообщения)
 	return m ? Number(m[1].replace(',', '.')) : null;
 }
 

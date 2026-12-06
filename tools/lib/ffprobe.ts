@@ -259,7 +259,7 @@ export async function ffprobeJson(ruta: string): Promise<FfprobeCrudo> {
 		if (e.code === 'ENOENT') {
 			throw fallo('проверить видео', 'ffprobe не найден в PATH', 'установите ffmpeg (npx tsx tools/install.ts) и попробуйте снова', 2, e);
 		}
-		const motivo = (e.stderr ?? '').trim().split('\n').pop() || 'formato no reconocido';
+		const motivo = (e.stderr ?? '').trim().split('\n').pop() || 'формат не распознан';
 		throw fallo(`прочитать ${nombre}`, `ffprobe не смог его открыть (${motivo})`, 'проверьте, что видео целое, а не скопировано наполовину', 2, e);
 	}
 	try {
@@ -337,7 +337,7 @@ export function correrFfmpeg(args: string[], opciones: OpcionesFfmpeg): Promise<
 				resolver();
 				return;
 			}
-			const ultima = errores.trim().split('\n').pop()?.trim() || (senal ? `señal ${senal}` : `código ${codigo}`);
+			const ultima = errores.trim().split('\n').pop()?.trim() || (senal ? `сигнал ${senal}` : `код ${codigo}`);
 			rechazar(fallo(opciones.que, `ffmpeg завершился с ошибкой (${ultima})`, 'посмотрите projects/_logs/failures.log и напишите мне', 1, {args, stderr: errores}));
 		});
 	});

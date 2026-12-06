@@ -56,8 +56,8 @@ export const NotasEsquema = z.object({
 					entrada: z.enum(['corte', 'pop', 'escritura']).optional(),
 					...Momento,
 				})
-				.refine((t) => t.variante === 'prompt' || t.texto.length <= 48, {message: 'solo las tarjetas "prompt" pasan de 48 caracteres'})
-				.refine((t) => t.variante !== 'prompt' || !t.grupo, {message: 'un prompt no va en grupo (las listas son de tarjetas normales); si es largo se parte solo en tarjetas seguidas'}),
+				.refine((t) => t.variante === 'prompt' || t.texto.length <= 48, {message: 'длиннее 48 символов бывают только карточки "prompt"'})
+				.refine((t) => t.variante !== 'prompt' || !t.grupo, {message: 'prompt не идёт в grupo (списки — из обычных карточек); если он длинный, сам делится на карточки подряд'}),
 		)
 		.default([]),
 	stickers_forzados: z.array(z.object({asset: z.string().min(1).optional(), id_catalogo: z.string().min(1).optional(), ancho: z.number().positive().optional(), ...Momento})).default([]),
@@ -101,13 +101,13 @@ export type Notas = z.infer<typeof NotasEsquema>;
 /** Valida director-notes.json. Devuelve las notas o la lista de problemas en español. */
 export function leerNotas(datos: unknown): {notas: Notas | null; problemas: string[]; avisos: string[]} {
 	const r = NotasEsquema.safeParse(datos);
-	if (!r.success) return {notas: null, problemas: r.error.issues.map((i) => `${i.path.join('.') || '(raíz)'}: ${i.message}`), avisos: []};
+	if (!r.success) return {notas: null, problemas: r.error.issues.map((i) => `${i.path.join('.') || '(корень)'}: ${i.message}`), avisos: []};
 	const conocidas = new Set(Object.keys(NotasEsquema.shape));
 	const avisos =
 		typeof datos === 'object' && datos !== null
 			? Object.keys(datos)
 					.filter((k) => !conocidas.has(k) && !k.startsWith('_'))
-					.map((k) => `director-notes.json trae "${k}", que no conozco: lo ignoro (los comentarios van en llaves que empiezan con "_")`)
+					.map((k) => `в director-notes.json есть "${k}", такого ключа я не знаю: пропускаю (комментарии пишут в ключах, начинающихся с "_")`)
 			: [];
 	for (const f of r.data.tarjetas_forzadas) {
 		const aviso = avisoPalabrasForzada(f);
@@ -124,7 +124,7 @@ export function avisoPalabrasForzada(f: {texto: string; variante?: string}): str
 	if (f.variante === 'prompt') return null;
 	const n = contarPalabras(f.texto);
 	if (n <= MAX_PALABRAS_TARJETA) return null;
-	return `tarjeta forzada "${f.texto.replace(/\n/g, ' ')}": tiene ${n} palabras y tus tarjetas van de 2 a ${MAX_PALABRAS_TARJETA} (solo las "prompt" pasan de ${MAX_PALABRAS_TARJETA}); acórtala en director-notes.json o ponle "variante": "prompt" si es un prompt`;
+	return `принудительная карточка "${f.texto.replace(/\n/g, ' ')}": в ней ${n} слов, а ваши карточки — от 2 до ${MAX_PALABRAS_TARJETA} (больше ${MAX_PALABRAS_TARJETA} бывает только у "prompt"); сократите её в director-notes.json или поставьте "variante": "prompt", если это промпт`;
 }
 
 // ───────────────────────── tipos del plan ─────────────────────────
@@ -224,7 +224,7 @@ export type Plan = {
 export function modoDeCerca(cara: ContextoLayout['cara'], estilo: EstiloDirector): Omit<ModoCerca, 'demos' | 'sin_demo'> {
 	const m = estilo.encuadre.alto_cara;
 	const umbral = m.valor !== null && m.p90 !== undefined ? m.p90 : null;
-	const fuente = m.valor === null ? m.nota : `p90 del alto de cara de tus reels (${m.fuente}; n = ${m.n})`;
+	const fuente = m.valor === null ? m.nota : `p90 высоты лица в ваших рилсах (${m.fuente}; n = ${m.n})`;
 	const altos = (cara?.cuadros ?? [])
 		.map((c) => c.cara?.h)
 		.filter((h): h is number => typeof h === 'number' && h > 0)
@@ -325,7 +325,7 @@ export function quitarPorTexto(candidatos: readonly Candidato[], quitar: readonl
 			const q = c.sticker ? pide(c.sticker.concepto, true) : null;
 			if (q) {
 				usados.add(q);
-				descartes.push({t: r2(c.t), palabra: c.palabra, que: `sticker (${c.sticker!.concepto})`, motivo: `quitado por director-notes.json ("${q}")`});
+				descartes.push({t: r2(c.t), palabra: c.palabra, que: `стикер (${c.sticker!.concepto})`, motivo: `убрано через director-notes.json ("${q}")`});
 			} else salida.push(c);
 			continue;
 		}
@@ -338,7 +338,7 @@ export function quitarPorTexto(candidatos: readonly Candidato[], quitar: readonl
 			if (quedan.length === c.items.length) salida.push(c);
 			else {
 				const fuera = c.items.filter((it) => !quedan.includes(it)).map((it) => `"${it.texto}"`);
-				descartes.push({t: r2(c.t), palabra: c.palabra, que: `de la lista: ${fuera.join(', ')}`, motivo: 'quitado por director-notes.json'});
+				descartes.push({t: r2(c.t), palabra: c.palabra, que: `из списка: ${fuera.join(', ')}`, motivo: 'убрано через director-notes.json'});
 				if (quedan.length >= 2) salida.push({...c, items: quedan, i0: quedan[0].i0, t: quedan[0].t});
 			}
 			continue;
@@ -346,10 +346,10 @@ export function quitarPorTexto(candidatos: readonly Candidato[], quitar: readonl
 		const q = c.texto ? pide(c.texto, false) : null;
 		if (q) {
 			usados.add(q);
-			descartes.push({t: r2(c.t), palabra: c.palabra, que: `tarjeta "${c.texto!.replace(/\n/g, ' / ')}"`, motivo: `quitado por director-notes.json ("${q}")`});
+			descartes.push({t: r2(c.t), palabra: c.palabra, que: `карточка "${c.texto!.replace(/\n/g, ' / ')}"`, motivo: `убрано через director-notes.json ("${q}")`});
 		} else salida.push(c);
 	}
-	for (const q of textos) if (!usados.has(q)) avisos.push(`director-notes.json pide quitar "${q}", pero ningún candidato de este borrador dice eso`);
+	for (const q of textos) if (!usados.has(q)) avisos.push(`director-notes.json просит убрать "${q}", но ни один кандидат этого черновика такого не содержит`);
 	return salida;
 }
 
@@ -409,28 +409,28 @@ export function planear(e: EntradasPlan): Plan {
 		const forzado = notas?.titular;
 		const borrador = forzado === undefined ? borradorTitular(palabras) : null;
 		const intentos: Array<{texto: string; nota: string}> = [];
-		if (forzado === null) titularInfo.origen = 'director-notes.json pide no llevar titular';
+		if (forzado === null) titularInfo.origen = 'director-notes.json просит обойтись без заголовка';
 		else if (forzado !== undefined) {
 			const texto = typeof forzado === 'string' ? forzado : forzado.texto;
 			intentos.push({texto, nota: 'director-notes.json'});
 			titularInfo.origen = 'director-notes.json';
 		} else if (borrador) {
-			intentos.push({texto: borrador.texto, nota: `borrador del gancho (${r2(borrador.origen.t0)}–${r2(borrador.origen.t1)} s: «${borrador.origen.frase}»)`});
-			if (borrador.un_renglon) intentos.push({texto: borrador.un_renglon, nota: 'borrador de un renglón (2 no caben arriba de tu cabeza)'});
+			intentos.push({texto: borrador.texto, nota: `черновик из хука (${r2(borrador.origen.t0)}–${r2(borrador.origen.t1)} с: «${borrador.origen.frase}»)`});
+			if (borrador.un_renglon) intentos.push({texto: borrador.un_renglon, nota: 'черновик в одну строку (две не помещаются над головой)'});
 			titularInfo.borrador = true;
 			titularInfo.origen = intentos[0].nota;
 		}
 		for (const intento of intentos) {
 			const rev = e.voz ? revisarTitular(intento.texto, e.voz) : null;
 			if (rev && rev.prohibidas.length > 0) {
-				titularInfo.avisos.push(`"${intento.texto.replace('\n', ' / ')}" trae ${rev.prohibidas.map((x) => x.descripcion).join(', ')} (voice.md): no lo uso`);
+				titularInfo.avisos.push(`в "${intento.texto.replace('\n', ' / ')}" есть ${rev.prohibidas.map((x) => x.descripcion).join(', ')} (voice.md): не использую`);
 				continue;
 			}
 			const c = colocarTitular({texto: intento.texto, t0: 0, t1: duracion}, ctx);
 			titularInfo.avisos.push(...c.avisos);
 			if (!c.cabe) continue;
 			if (typeof forzado === 'object' && forzado?.caja) {
-				titularInfo.avisos.push('director-notes.json trae caja para el titular: se usa tal cual (validate.ts revisa que no toque tu cabeza)');
+				titularInfo.avisos.push('в director-notes.json задан блок для заголовка: используется как есть (validate.ts проверит, что он не задевает голову)');
 			}
 			titular = {texto: intento.texto, desde: 0, hasta: duracion, caja: typeof forzado === 'object' && forzado?.caja ? forzado.caja : c.caja, tapaCabeza: true};
 			cajaTitular = c.visible;
@@ -439,7 +439,7 @@ export function planear(e: EntradasPlan): Plan {
 			titularInfo.revision = rev;
 			break;
 		}
-		if (intentos.length > 0 && !titular) avisos.push('el titular no cabe arriba de tu cabeza ni en un renglón: va sin titular (escríbelo más corto en director-notes.json)');
+		if (intentos.length > 0 && !titular) avisos.push('заголовок не помещается над головой даже в одну строку: идёт без заголовка (напишите короче в director-notes.json)');
 	}
 
 	// ── Agenda: inserts y capas forzadas primero ──
@@ -455,7 +455,7 @@ export function planear(e: EntradasPlan): Plan {
 	const cerca: ModoCerca = {...cercaBase, demos: [], sin_demo: []};
 	if (cerca.activo) {
 		avisos.push(
-			`modo de cerca: tu cara mide ${cerca.alto_cara_p50} px de alto (p50 de ${cerca.n_cuadros} cuadros) y el p90 de tus reels es ${cerca.umbral} px. Priorizo las demos en los momentos de acción; tarjetas y stickers siguen a su ritmo, encima de tu barba cuando no caben debajo de la barbilla`,
+			`крупный план: высота вашего лица ${cerca.alto_cara_p50} px (p50 по ${cerca.n_cuadros} кадрам), а p90 ваших рилсов — ${cerca.umbral} px. В моменты действия в приоритете демо; карточки и стикеры идут в своём темпе, поверх бороды, когда не помещаются под подбородком`,
 		);
 	}
 
@@ -466,27 +466,27 @@ export function planear(e: EntradasPlan): Plan {
 	const durDemo = (d: {duracion: number}) => Math.max(0.5, Math.min(d.duracion, estilo.insert.duracion_p90.valor));
 	if (cerca.activo) {
 		const quitadas = (e.demosDisponibles ?? []).filter((d) => assetQuitado(d.asset, notas?.quitar ?? []));
-		for (const d of quitadas) descartes.push({t: 0, palabra: '', que: `demo ${d.asset}`, motivo: `quitada por director-notes.json ("${assetQuitado(d.asset, notas?.quitar ?? [])}"): no se propone ni reserva lugar`});
+		for (const d of quitadas) descartes.push({t: 0, palabra: '', que: `демо ${d.asset}`, motivo: `убрано через director-notes.json ("${assetQuitado(d.asset, notas?.quitar ?? [])}"): не предлагается и места не занимает`});
 		const libres = (e.demosDisponibles ?? []).filter((d) => !pedidosInsert.some((x) => x.asset === d.asset) && !quitadas.includes(d));
-		for (const d of (e.demosDisponibles ?? []).filter((x) => !x.usable)) avisos.push(`hay una demo en ${d.asset} pero no se puede usar: ${d.motivo}`);
+		for (const d of (e.demosDisponibles ?? []).filter((x) => !x.usable)) avisos.push(`есть демо ${d.asset}, но его нельзя использовать: ${d.motivo}`);
 		const momentos = momentosDemo(palabras);
 		const pares: EmparejeDemo[] = emparejarDemos(momentos, libres);
 		for (const par of pares) {
 			const dur = durDemo(par.demo);
 			pedidosInsert.push({asset: par.demo.asset, tipo: 'demo', layout: 'pantalla-completa', desde: par.momento.t, duracion: dur, eventos: par.demo.eventos, trim_desde: trimDeDemo(par.demo, dur)});
-			propuestas.set(par.demo.asset, `modo de cerca: demo grabada que empareja con «${par.momento.frase}» (${par.momento.accion}; en común: ${par.comunes.join(', ')})`);
+			propuestas.set(par.demo.asset, `крупный план: записанное демо совпадает с «${par.momento.frase}» (${par.momento.accion}; общее: ${par.comunes.join(', ')})`);
 			cerca.demos.push({t: r2(par.momento.t), accion: par.momento.accion, frase: par.momento.frase, asset: par.demo.asset, comunes: par.comunes, id: null});
 		}
 		cerca.sin_demo = momentos.filter((m) => !pares.some((p) => p.momento.t === m.t));
-		if (pares.length) avisos.push(`modo de cerca: propongo ${pares.length} demo(s) a pantalla completa (${pares.map((p) => `${p.demo.asset} en ${r2(p.momento.t)} s`).join('; ')}), ${r2(estilo.insert.duracion_p90.valor)} s como máximo (p90 de tus inserts): decide tú en director-notes.json`);
+		if (pares.length) avisos.push(`крупный план: предлагаю полноэкранных демо: ${pares.length} (${pares.map((p) => `${p.demo.asset} на ${r2(p.momento.t)} с`).join('; ')}), не дольше ${r2(estilo.insert.duracion_p90.valor)} с (p90 ваших вставок): решайте в director-notes.json`);
 	} else if (e.demo && !pedidosInsert.some((x) => x.asset === e.demo!.asset) && !assetQuitado(e.demo.asset, notas?.quitar ?? [])) {
-		if (!e.demo.usable) avisos.push(`hay una demo en ${e.demo.asset} pero no se puede usar: ${e.demo.motivo}`);
+		if (!e.demo.usable) avisos.push(`есть демо ${e.demo.asset}, но его нельзя использовать: ${e.demo.motivo}`);
 		else {
 			const momento = momentosDemo(palabras)[0];
 			if (momento) {
 				pedidosInsert.push({asset: e.demo.asset, tipo: 'demo', layout: 'pantalla-completa', desde: momento.t, duracion: Math.min(e.demo.duracion, 4), eventos: e.demo.eventos, trim_desde: 0});
-				propuestas.set(e.demo.asset, 'demo grabada para este proyecto (propuesta)');
-				avisos.push(`propongo la demo ${e.demo.asset} en ${r2(momento.t)} s («${momento.frase}», ${momento.accion}) a pantalla completa, 4 s como máximo: decide tú en director-notes.json`);
+				propuestas.set(e.demo.asset, 'демо, записанное для этого проекта (предложение)');
+				avisos.push(`предлагаю демо ${e.demo.asset} на ${r2(momento.t)} с («${momento.frase}», ${momento.accion}) на весь экран, не дольше 4 с: решайте в director-notes.json`);
 			}
 		}
 	}
@@ -504,13 +504,13 @@ export function planear(e: EntradasPlan): Plan {
 	pedidosInsert.forEach((p, n) => {
 		const desde = resolverDesde(palabras, p);
 		if (!desde) {
-			avisos.push(`insert ${p.asset}: no encontré su momento (${p.desde_palabra ?? p.desde}); no entra`);
+			avisos.push(`вставка ${p.asset}: не нашёл её момент (${p.desde_palabra ?? p.desde}); не входит`);
 			return;
 		}
 		const s = desde.t;
 		const tipo = p.tipo ?? (p.motion || p.asset.startsWith('motion:') ? 'motion' : p.asset.endsWith('.terminal.json') || p.asset.startsWith('demos/') ? 'demo' : /\.(png|jpe?g|webp)$/i.test(p.asset) ? 'imagen' : 'video');
 		if (p.layout === 'flotante' && tipo !== 'motion') {
-			avisos.push(`insert ${p.asset}: el layout "flotante" es solo para motion graphics (asset "motion:<nombre>"); no entra`);
+			avisos.push(`вставка ${p.asset}: раскладка "flotante" только для моушн-графики (asset "motion:<имя>"); не входит`);
 			return;
 		}
 		const medio = e.medio?.(p.asset) ?? null;
@@ -523,11 +523,11 @@ export function planear(e: EntradasPlan): Plan {
 			else if (tipo === 'imagen') hasta = s + 3;
 			else if (medio?.duracion) hasta = s + Math.min(medio.duracion - (p.trim_desde ?? 0), 6);
 			else hasta = s + 3;
-			avisos.push(`insert ${p.asset}: sin hasta ni duración; uso ${r2(hasta - s)} s (${p.asset.endsWith('.terminal.json') ? 'lo que pide su guion' : 'supuesto'})`);
+			avisos.push(`вставка ${p.asset}: нет ни hasta, ни duracion; беру ${r2(hasta - s)} с (${p.asset.endsWith('.terminal.json') ? 'сколько просит её сценарий' : 'допущение'})`);
 		}
 		hasta = Math.min(hasta, duracion);
 		if (!(hasta > s)) {
-			avisos.push(`insert ${p.asset}: termina antes de empezar; no entra`);
+			avisos.push(`вставка ${p.asset}: заканчивается раньше, чем начинается; не входит`);
 			return;
 		}
 		const origenAvisos: string[] = [];
@@ -540,7 +540,7 @@ export function planear(e: EntradasPlan): Plan {
 		else if (medio && medio.ancho > 0) aspecto = medio.alto / medio.ancho;
 		else {
 			aspecto = 9 / 16;
-			origenAvisos.push('no pude leer su proporción: supongo 16:9');
+			origenAvisos.push('не удалось прочитать пропорции: считаю 16:9');
 		}
 		// Ancho por defecto: el de cada componente (terminal 960, demo 1000 horizontal o 900 vertical; Reel.tsx) o el medido (770).
 		const anchoPorTipo = tipo === 'motion' ? TARJETA_MOTION.ancho : esTerminal ? 960 : tipo === 'demo' ? ((p.encuadre ?? 'horizontal') === 'horizontal' ? 1000 : 900) : undefined;
@@ -548,7 +548,7 @@ export function planear(e: EntradasPlan): Plan {
 		origenAvisos.push(...c.avisos);
 		let texto = p.texto ?? null;
 		if (texto && p.layout === 'tarjeta' && !c.tapaCabeza) {
-			origenAvisos.push(`su texto ("${texto}") iría encima de tu cara (Insert.tsx lo pone a la altura de las tarjetas): lo quito; ponlo como tarjeta antes o después`);
+			origenAvisos.push(`её текст ("${texto}") лёг бы на лицо (Insert.tsx ставит его на высоте карточек): убираю; сделайте его карточкой до или после`);
 			texto = null;
 		}
 		const caja = c.caja ? (tipo === 'demo' ? {x: c.caja.x, y: c.caja.y, w: c.caja.w, h: c.caja.h} : {x: c.caja.x, y: c.caja.y, w: c.caja.w}) : undefined;
@@ -570,7 +570,7 @@ export function planear(e: EntradasPlan): Plan {
 			...(tipo === 'motion' && p.motion ? {motion: conPista(p.motion, s, hasta)} : {}),
 		};
 		const choca = cabeEnAgenda(agenda, {s, dmin: hasta - s}, 0);
-		if (choca) avisos.push(`insert ${p.asset} se encima con otro insert (${choca}): lo dejo, pero revísalo`);
+		if (choca) avisos.push(`вставка ${p.asset} накладывается на другую вставку (${choca}): оставляю, но проверьте`);
 		reservar({
 			bloque: {clave: insert.id, s, dmin: hasta - s, edes: hasta, tipo: 'insert'},
 			cand: null,
@@ -589,7 +589,7 @@ export function planear(e: EntradasPlan): Plan {
 	for (const f of notas?.tarjetas_forzadas ?? []) {
 		const d = resolverDesde(palabras, f);
 		if (!d) {
-			avisos.push(`tarjeta forzada "${f.texto}": no encontré su momento; no entra`);
+			avisos.push(`принудительная карточка "${f.texto}": не нашёл её момент; не входит`);
 			continue;
 		}
 		if (f.grupo) {
@@ -618,8 +618,8 @@ export function planear(e: EntradasPlan): Plan {
 				const tFinVoz = tiempoDeCaracter(al.puntos, rangos.at(-1)!.B);
 				const fin = f.hasta ?? Math.min(duracion, tFinVoz + LECTURA_PROMPT_S);
 				if (f.hasta !== undefined && f.hasta - tFinVoz < LECTURA_PROMPT_S - 1e-9)
-					avisos.push(`prompt "${f.texto.slice(0, 40)}…": terminas de dictarlo en ${r2(tFinVoz)} s y la tarjeta se va en ${r2(f.hasta)} s, así que queda completo ${r2(Math.max(0, f.hasta - tFinVoz))} s (para leerlo pide ${LECTURA_PROMPT_S} s): alarga su "hasta" en director-notes.json si cabe`);
-				if (al.emparejadas < al.palabras.length) avisos.push(`prompt "${f.texto.slice(0, 40)}…": ${al.palabras.length - al.emparejadas} de ${al.palabras.length} palabras no están en tu voz (${al.palabras.filter((p) => p.d === null).map((p) => `"${p.w}"`).join(', ')}); se escriben parejo entre sus vecinas`);
+					avisos.push(`промпт "${f.texto.slice(0, 40)}…": вы заканчиваете диктовать на ${r2(tFinVoz)} с, а карточка уходит на ${r2(f.hasta)} с, так что целиком он виден ${r2(Math.max(0, f.hasta - tFinVoz))} с (для чтения нужно ${LECTURA_PROMPT_S} с): увеличьте его "hasta" в director-notes.json, если есть место`);
+				if (al.emparejadas < al.palabras.length) avisos.push(`промпт "${f.texto.slice(0, 40)}…": ${al.palabras.length - al.emparejadas} из ${al.palabras.length} слов нет в вашей речи (${al.palabras.filter((p) => p.d === null).map((p) => `"${p.w}"`).join(', ')}); печатаются равномерно между соседними`);
 				partes.forEach((texto, k) => {
 					const s = r3(inicios[k]);
 					const edes = k === partes.length - 1 ? fin : inicios[k + 1];
@@ -628,9 +628,9 @@ export function planear(e: EntradasPlan): Plan {
 						cand: null,
 						tarjetas: [{texto, t: s, variante: 'prompt', entrada: f.entrada, alineacion: {al, A: rangos[k].A, B: rangos[k].B}}],
 						origen: 'notas',
-						motivo: `${partes.length > 1 ? `director-notes.json (prompt largo, parte ${k + 1} de ${partes.length})` : 'director-notes.json (tarjeta forzada)'}, escrito al compás de tu voz (${al.emparejadas} de ${al.palabras.length} palabras)`,
+						motivo: `${partes.length > 1 ? `director-notes.json (длинный промпт, часть ${k + 1} из ${partes.length})` : 'director-notes.json (принудительная карточка)'}, печатается в такт вашей речи (${al.emparejadas} из ${al.palabras.length} слов)`,
 						alternativas: [],
-						palabra: partes.length > 1 && k > 0 ? `${palabraF} (parte ${k + 1})` : palabraF,
+						palabra: partes.length > 1 && k > 0 ? `${palabraF} (часть ${k + 1})` : palabraF,
 						frase: '',
 					});
 				});
@@ -640,7 +640,7 @@ export function planear(e: EntradasPlan): Plan {
 			const total = tiempos.reduce((a, b) => a + b, 0);
 			const fin = f.hasta ?? (partes.length > 1 ? d.t + total : d.t + Math.max(tP50, dminTarjeta(f.texto), total));
 			const escala = partes.length > 1 ? (fin - d.t) / total : 1;
-			if (partes.length > 1 && f.hasta !== undefined && escala < 1 - 1e-9) avisos.push(`prompt "${f.texto.slice(0, 40)}…": en ${r2(fin - d.t)} s no alcanza a escribirse y leerse en ${partes.length} tarjetas (pide ${r2(total)} s); se escribe más rápido`);
+			if (partes.length > 1 && f.hasta !== undefined && escala < 1 - 1e-9) avisos.push(`промпт "${f.texto.slice(0, 40)}…": за ${r2(fin - d.t)} с не успевает напечататься и прочитаться в ${partes.length} карточках (нужно ${r2(total)} с); печатается быстрее`);
 			let s0 = d.t;
 			partes.forEach((texto, k) => {
 				const edes = k === partes.length - 1 ? fin : s0 + tiempos[k] * escala;
@@ -649,9 +649,9 @@ export function planear(e: EntradasPlan): Plan {
 					cand: null,
 					tarjetas: [{texto, t: s0, variante: 'prompt', entrada: f.entrada}],
 					origen: 'notas',
-					motivo: partes.length > 1 ? `director-notes.json (prompt largo, parte ${k + 1} de ${partes.length})` : 'director-notes.json (tarjeta forzada)',
+					motivo: partes.length > 1 ? `director-notes.json (длинный промпт, часть ${k + 1} из ${partes.length})` : 'director-notes.json (принудительная карточка)',
 					alternativas: [],
-					palabra: partes.length > 1 && k > 0 ? `${palabraF} (parte ${k + 1})` : palabraF,
+					palabra: partes.length > 1 && k > 0 ? `${palabraF} (часть ${k + 1})` : palabraF,
 					frase: '',
 				});
 				s0 = edes;
@@ -665,7 +665,7 @@ export function planear(e: EntradasPlan): Plan {
 			cand: null,
 			tarjetas: [{texto: f.texto, t: d.t, variante: f.variante, entrada: f.entrada}],
 			origen: 'notas',
-			motivo: 'director-notes.json (tarjeta forzada)',
+			motivo: 'director-notes.json (принудительная карточка)',
 			alternativas: [],
 			palabra: palabraF,
 			frase: '',
@@ -681,7 +681,7 @@ export function planear(e: EntradasPlan): Plan {
 			cand: null,
 			tarjetas: miembros.map((m) => ({texto: m.f.texto, t: m.d.t, variante: m.f.variante, entrada: m.f.entrada})),
 			origen: 'notas',
-			motivo: `director-notes.json (lista forzada "${grupo}")`,
+			motivo: `director-notes.json (принудительный список "${grupo}")`,
 			alternativas: [],
 			palabra: miembros.map((m) => m.f.texto).join(' / '),
 			frase: '',
@@ -691,7 +691,7 @@ export function planear(e: EntradasPlan): Plan {
 		const d = resolverDesde(palabras, f);
 		const entrada = e.catalogos.mascotas.find((c) => c.id === f.id_catalogo || c.archivo === f.asset) ?? e.catalogos.logos.find((c) => c.id === f.id_catalogo || c.archivo === f.asset) ?? e.catalogos.ia?.find((c) => c.id === f.id_catalogo || c.archivo === f.asset);
 		if (!d || !entrada) {
-			avisos.push(`sticker forzado ${f.id_catalogo ?? f.asset}: ${!d ? 'no encontré su momento' : 'no está en los catálogos'}; no entra`);
+			avisos.push(`принудительный стикер ${f.id_catalogo ?? f.asset}: ${!d ? 'не нашёл его момент' : 'его нет в каталогах'}; не входит`);
 			continue;
 		}
 		const edes = f.hasta ?? d.t + sP50;
@@ -705,7 +705,7 @@ export function planear(e: EntradasPlan): Plan {
 			// Un logo forzado sin ancho puede achicarse hasta el piso de logos (en tomas de cerca, la zona libre es chica).
 			anchoMinSticker: esLogo ? anchoMinimoLogo(estilo) : undefined,
 			origen: 'notas',
-			motivo: 'director-notes.json (sticker forzado)',
+			motivo: 'director-notes.json (принудительный стикер)',
 			alternativas: [],
 			palabra: typeof f.desde_palabra === 'string' ? f.desde_palabra : d.i0 !== null && d.i0 >= 0 ? palabras[d.i0].t : `${r2(d.t)} s`,
 			frase: '',
@@ -752,38 +752,38 @@ export function planear(e: EntradasPlan): Plan {
 	const quien = (clave: string): string => {
 		const x = elegidos.find((y) => y.bloque.clave === clave);
 		if (!x) return clave;
-		const que = x.insert ? `insert ${x.insert.asset}` : x.opciones ? 'sticker' : x.tarjetas && x.tarjetas.length > 1 ? 'lista' : `tarjeta "${x.tarjetas?.[0]?.texto ?? ''}"`;
-		return `${que} «${x.palabra}» (${r2(x.bloque.s)} s)`;
+		const que = x.insert ? `вставка ${x.insert.asset}` : x.opciones ? 'стикер' : x.tarjetas && x.tarjetas.length > 1 ? 'список' : `карточка "${x.tarjetas?.[0]?.texto ?? ''}"`;
+		return `${que} «${x.palabra}» (${r2(x.bloque.s)} с)`;
 	};
 	for (let c = siguienteCandidato(); c; c = siguienteCandidato()) {
 		const s = c.t + desfase;
-		const que = c.tipo === 'sticker' ? `sticker (${c.sticker!.concepto})` : c.tipo === 'lista' ? `lista: ${c.items!.map((i) => i.texto).join(' / ')}` : `tarjeta "${c.texto}"`;
+		const que = c.tipo === 'sticker' ? `стикер (${c.sticker!.concepto})` : c.tipo === 'lista' ? `список: ${c.items!.map((i) => i.texto).join(' / ')}` : `карточка "${c.texto}"`;
 		const descartar = (motivo: string) => descartes.push({t: r2(c.t), palabra: c.palabra, que, motivo});
 		if (c.puntaje <= 0) {
-			descartar('pesa 0 (concepto muy repetido)');
+			descartar('вес 0 (понятие слишком часто повторяется)');
 			continue;
 		}
 		if (c.tipo === 'sticker') {
 			if (nStickers >= objetivoS) {
-				descartar(`ya hay ${nStickers} stickers (ritmo objetivo ${objetivoS} en ${r2(duracion)} s)`);
+				descartar(`стикеров уже ${nStickers} (целевой темп ${objetivoS} на ${r2(duracion)} с)`);
 				continue;
 			}
 			const dmin = sP10;
 			const edes = Math.min(duracion, s + sP50);
 			if (s + dmin > duracion) {
-				descartar('no alcanza a durar antes del final');
+				descartar('не успевает продержаться до конца');
 				continue;
 			}
 			const choca = cabeEnAgenda(agenda, {s, dmin}, sep);
 			if (choca) {
-				descartar(`choca con ${quien(choca)}: van en la misma banda, una a la vez, ≥ ${sep} s entre inicios`);
+				descartar(`пересекается с ${quien(choca)}: они в одной полосе, по одному, ≥ ${sep} с между началами`);
 				continue;
 			}
 			// Contexto: lo que dijiste en ±1.5 s (sin palabras de función) también cuenta para elegir la mascota.
 			const contexto = palabras.filter((p) => Math.abs(p.d - c.t) <= 1.5).map((p) => normalizar(limpiar(p.t))).filter((w) => w.length > 2);
 			const opciones = opcionesSticker(c.sticker!, e.catalogos, e.semilla, contexto);
 			if (opciones.length === 0) {
-				descartar('no hay sticker en el catálogo con esas etiquetas');
+				descartar('в каталоге нет стикера с такими метками');
 				continue;
 			}
 			// Logo de marca (su primera mención): puede achicarse hasta el piso de logos antes de quitarse; si cabe, la
@@ -792,7 +792,7 @@ export function planear(e: EntradasPlan): Plan {
 			const caben = opciones.filter((o) => colocarSticker({id: c.clave, t0: s, t1: edes, png: o.png, escalaMax: escalaMaxSticker('pop', null, ctx.estiloSticker), anchoMinimo: anchoMin}, ctx).caja);
 			if (caben.length === 0) {
 				const prueba = colocarSticker({id: c.clave, t0: s, t1: edes, png: opciones[0].png, anchoMinimo: anchoMin}, ctx);
-				descartar(`ninguna de sus ${opciones.length} opciones cabe: ${prueba.avisos.join('; ')}`);
+				descartar(`ни один из ${opciones.length} вариантов не помещается: ${prueba.avisos.join('; ')}`);
 				continue;
 			}
 			reservar({
@@ -812,26 +812,26 @@ export function planear(e: EntradasPlan): Plan {
 		// Tarjeta o lista
 		const items = c.tipo === 'lista' ? c.items!.map((i) => ({texto: i.texto, t: i.t + desfase})) : [{texto: c.texto!, t: s}];
 		if (nTarjetas + items.length > objetivoT) {
-			descartar(`ya hay ${nTarjetas} tarjetas (ritmo objetivo ${objetivoT} en ${r2(duracion)} s)`);
+			descartar(`карточек уже ${nTarjetas} (целевой темп ${objetivoT} на ${r2(duracion)} с)`);
 			continue;
 		}
 		const ultimo = items.at(-1)!;
 		const dmin = ultimo.t - s + dminTarjeta(ultimo.texto);
 		const edes = Math.min(duracion, ultimo.t + Math.max(tP50, dminTarjeta(ultimo.texto)));
 		if (s + dmin > duracion) {
-			descartar('no alcanza a durar antes del final');
+			descartar('не успевает продержаться до конца');
 			continue;
 		}
 		const choca = cabeEnAgenda(agenda, {s, dmin}, sep);
 		if (choca) {
-			descartar(`choca con ${quien(choca)}: van en la misma banda, una a la vez, ≥ ${sep} s entre inicios`);
+			descartar(`пересекается с ${quien(choca)}: они в одной полосе, по одному, ≥ ${sep} с между началами`);
 			continue;
 		}
 		let modoLista: Elegido['modoLista'] = null;
 		if (c.tipo === 'lista') {
 			const l = colocarLista({id: c.clave, t0: s, t1: edes, textos: items.map((i) => i.texto)}, ctx);
 			if (l.modo === 'secuencial') {
-				descartar(`la lista no cabe debajo de tu barbilla ni apilada ni en fila (${l.avisos.join('; ')})`);
+				descartar(`список не помещается под подбородком ни столбиком, ни в ряд (${l.avisos.join('; ')})`);
 				continue;
 			}
 			modoLista = l.modo;
@@ -858,12 +858,12 @@ export function planear(e: EntradasPlan): Plan {
 	});
 	const quitar = new Set((notas?.quitar ?? []).filter((q) => ID_DEL_BORRADOR.test(q)));
 	const existentes = new Set(ids.flat());
-	for (const id of quitar) if (!existentes.has(id)) avisos.push(`director-notes.json pide quitar "${id}", pero no existe en este borrador`);
-	if (quitar.size > 0) avisos.push(`director-notes.json quita por id (${[...quitar].join(', ')}): los ids se recorren si cambia el borrador; quitar por texto ("Minutos", "sticker:dinero") es estable`);
+	for (const id of quitar) if (!existentes.has(id)) avisos.push(`director-notes.json просит убрать "${id}", но в этом черновике его нет`);
+	if (quitar.size > 0) avisos.push(`director-notes.json убирает по id (${[...quitar].join(', ')}): id сдвигаются, если черновик меняется; убирать по тексту ("Минуты", "sticker:dinero") надёжнее`);
 	const vivos: Array<{x: Elegido; ids: string[]}> = [];
 	elegidos.forEach((x, k) => {
 		const quedan = ids[k].filter((id) => !quitar.has(id));
-		if (quedan.length < ids[k].length) descartes.push({t: r2(x.bloque.s), palabra: x.palabra, que: ids[k].filter((id) => quitar.has(id)).join(', '), motivo: 'quitado por director-notes.json'});
+		if (quedan.length < ids[k].length) descartes.push({t: r2(x.bloque.s), palabra: x.palabra, que: ids[k].filter((id) => quitar.has(id)).join(', '), motivo: 'убрано через director-notes.json'});
 		if (quedan.length === 0) return;
 		if (x.tarjetas && quedan.length < ids[k].length) {
 			const tarjetasQuedan = x.tarjetas.filter((_, q) => !quitar.has(ids[k][q]));
@@ -896,7 +896,7 @@ export function planear(e: EntradasPlan): Plan {
 			const alcanza = largo === null || (ins.trim_desde ?? 0) + (siguiente - ins.desde) <= largo - 1 / 30 + 1e-9;
 			if (siguiente < Infinity && hueco > 1e-6 && hueco <= HUECO_PARPADEO_S + 1e-9 && alcanza) ins.hasta = r3(Math.min(siguiente, duracion));
 			inserts.push(ins);
-			decisiones.push({id: ins.id, tipo: 'insert', t: ins.desde, hasta: ins.hasta, palabra: x.palabra, frase: x.frase, que: `${ins.tipo} ${ins.asset} (${ins.layout}${ins.tapaCabeza ? ', tapa la cabeza' : ''})`, motivo: x.motivo, alternativas: [], avisos: origenAvisos, origen: x.origen});
+			decisiones.push({id: ins.id, tipo: 'insert', t: ins.desde, hasta: ins.hasta, palabra: x.palabra, frase: x.frase, que: `${ins.tipo} ${ins.asset} (${ins.layout}${ins.tapaCabeza ? ', закрывает голову' : ''})`, motivo: x.motivo, alternativas: [], avisos: origenAvisos, origen: x.origen});
 			return;
 		}
 		if (x.opciones) {
@@ -908,7 +908,7 @@ export function planear(e: EntradasPlan): Plan {
 			const enOrden = [...x.opciones.filter((o) => !usados.has(o.id)), ...x.opciones.filter((o) => usados.has(o.id))];
 			for (const o of enOrden) {
 				if (o.pose && poseAnterior && o.pose === poseAnterior) {
-					avisosK.push(`${o.id} repetiría la pose "${o.pose}" del sticker anterior`);
+					avisosK.push(`${o.id} повторил бы позу "${o.pose}" предыдущего стикера`);
 					continue;
 				}
 				const c = colocarSticker({id, t0, t1: fin, png: o.png, anchoDeseado: x.anchoSticker, anchoMinimo: x.anchoMinSticker}, ctx);
@@ -929,7 +929,7 @@ export function planear(e: EntradasPlan): Plan {
 					const c = colocarSticker({id: stickers[u.k].id, t0: u.t0, t1: u.fin, png: o.png, anchoDeseado: u.x.anchoSticker, anchoMinimo: u.x.anchoMinSticker}, ctx);
 					if (!c.caja) continue;
 					stickers[u.k] = {...stickers[u.k], asset: o.archivo, mascota: o.pose ? {pose: o.pose, ojos: o.ojos ?? 'normales', anim: 'ninguna'} : null, caja: c.caja};
-					decisiones[u.d] = {...decisiones[u.d], que: `${o.id} (${o.nota})`, avisos: [`cambiado para que ${id} no repita pose`, ...c.avisos]};
+					decisiones[u.d] = {...decisiones[u.d], que: `${o.id} (${o.nota})`, avisos: [`заменён, чтобы ${id} не повторял позу`, ...c.avisos]};
 					poseAnterior = o.pose ?? null;
 					usados.add(o.id);
 					break;
@@ -944,7 +944,7 @@ export function planear(e: EntradasPlan): Plan {
 				}
 			}
 			if (!elegido) {
-				descartes.push({t: r2(t0), palabra: x.palabra, que: `sticker ${id}`, motivo: `al acomodarlo ya no hubo opción: ${avisosK.join('; ')}`});
+				descartes.push({t: r2(t0), palabra: x.palabra, que: `стикер ${id}`, motivo: `при размещении не осталось вариантов: ${avisosK.join('; ')}`});
 				return;
 			}
 			stickers.push({
@@ -963,7 +963,7 @@ export function planear(e: EntradasPlan): Plan {
 			poseAnterior = elegido.o.pose ?? null;
 			usados.add(elegido.o.id);
 			const final = elegido;
-			decisiones.push({id, tipo: 'sticker', t: r3(t0), hasta: fin, palabra: x.palabra, frase: x.frase, que: `${final.o.id} (${final.o.nota})`, motivo: x.motivo, alternativas: x.alternativas.filter((a) => a !== final.o.id), avisos: [...avisosK.filter((a) => a.includes('repetiría')), ...final.avisos], origen: x.origen});
+			decisiones.push({id, tipo: 'sticker', t: r3(t0), hasta: fin, palabra: x.palabra, frase: x.frase, que: `${final.o.id} (${final.o.nota})`, motivo: x.motivo, alternativas: x.alternativas.filter((a) => a !== final.o.id), avisos: [...avisosK.filter((a) => a.includes('повторил бы')), ...final.avisos], origen: x.origen});
 			ultimoSticker = {k: stickers.length - 1, d: decisiones.length - 1, x, t0, fin, poseAntes};
 			return;
 		}
@@ -972,7 +972,7 @@ export function planear(e: EntradasPlan): Plan {
 			const id = misIds[0];
 			const t = colocarTarjeta({t0: items[0].t, t1: fin, texto: items[0].texto, variante: items[0].variante}, ctx);
 			if (!t.caja) {
-				descartes.push({t: r2(items[0].t), palabra: x.palabra, que: `tarjeta "${items[0].texto}"`, motivo: t.avisos.join('; ')});
+				descartes.push({t: r2(items[0].t), palabra: x.palabra, que: `карточка "${items[0].texto}"`, motivo: t.avisos.join('; ')});
 				return;
 			}
 			const entrada = items[0].entrada ?? (items[0].variante === 'prompt' ? 'escritura' : 'corte');
@@ -980,13 +980,13 @@ export function planear(e: EntradasPlan): Plan {
 			// Horario de escritura al compás de tu voz (acotado a lo que de verdad dura la tarjeta).
 			const escritura = ali && entrada === 'escritura' ? horarioDeParte(ali.al, ali.A, ali.B, r3(items[0].t), fin) : undefined;
 			tarjetas.push({id, desde: r3(items[0].t), hasta: fin, texto: items[0].texto, caja: t.caja, grupo: null, variante: items[0].variante ?? 'normal', entrada, ...(escritura ? {escritura} : {}), tapaCabeza: false, sfx: null});
-			decisiones.push({id, tipo: 'tarjeta', tipo_palabra: x.cand?.tipo_palabra, t: r3(items[0].t), hasta: fin, palabra: x.palabra, frase: x.frase, que: `tarjeta "${items[0].texto.replace(/\n/g, ' / ')}"${t.renglones > 1 ? ` (${t.renglones} renglones)` : ''}`, motivo: x.motivo, alternativas: x.alternativas, avisos: t.avisos, origen: x.origen});
+			decisiones.push({id, tipo: 'tarjeta', tipo_palabra: x.cand?.tipo_palabra, t: r3(items[0].t), hasta: fin, palabra: x.palabra, frase: x.frase, que: `карточка "${items[0].texto.replace(/\n/g, ' / ')}"${t.renglones > 1 ? ` (строк: ${t.renglones})` : ''}`, motivo: x.motivo, alternativas: x.alternativas, avisos: t.avisos, origen: x.origen});
 			return;
 		}
 		if (items.length === 0) return;
 		const l = colocarLista({t0: items[0].t, t1: fin, textos: items.map((i) => i.texto)}, ctx);
 		if (l.modo === null || l.modo === 'secuencial') {
-			descartes.push({t: r2(items[0].t), palabra: x.palabra, que: `lista: ${items.map((i) => i.texto).join(' / ')}`, motivo: l.avisos.join('; ')});
+			descartes.push({t: r2(items[0].t), palabra: x.palabra, que: `список: ${items.map((i) => i.texto).join(' / ')}`, motivo: l.avisos.join('; ')});
 			return;
 		}
 		ng++;
@@ -998,15 +998,15 @@ export function planear(e: EntradasPlan): Plan {
 			const c = l.cajas[k];
 			tarjetas.push({id: misIds[k], desde: r3(it.t), hasta: fin, texto: it.texto, caja: {x: conFila ? BASE_X : c.x, y: c.y, escala: c.escala}, grupo, ...(conFila ? {fila: c.fila} : {}), variante: 'normal', entrada: it.entrada ?? 'corte', tapaCabeza: false, sfx: null});
 		});
-		const modoTexto = l.modo === 'arbol' ? 'en árbol (1 arriba y las demás lado a lado)' : l.modo === 'fila' ? 'en fila, lado a lado' : 'en columna';
-		decisiones.push({id: misIds.join(', '), tipo: 'tarjeta', tipo_palabra: 'lista', t: r3(items[0].t), hasta: fin, palabra: x.palabra, frase: x.frase, que: `lista ${modoTexto} (${grupo}): ${items.map((i) => `"${i.texto}"`).join(', ')}`, motivo: x.motivo, alternativas: x.alternativas, avisos: l.avisos, origen: x.origen});
+		const modoTexto = l.modo === 'arbol' ? 'деревом (1 сверху, остальные рядом)' : l.modo === 'fila' ? 'в ряд, рядом' : 'столбиком';
+		decisiones.push({id: misIds.join(', '), tipo: 'tarjeta', tipo_palabra: 'lista', t: r3(items[0].t), hasta: fin, palabra: x.palabra, frase: x.frase, que: `список ${modoTexto} (${grupo}): ${items.map((i) => `"${i.texto}"`).join(', ')}`, motivo: x.motivo, alternativas: x.alternativas, avisos: l.avisos, origen: x.origen});
 	});
 
 	// Alternativas para Claude: lo que se descartó en ese mismo momento ("también se pudo: tarjeta "Gratis"").
 	for (const d of decisiones) {
 		// Solo lo que sí se podía poner (lo que chocó con esta capa o no entró por el ritmo), no lo que no cabe.
-		const mismas = descartes.filter((x) => x.t >= d.t - 0.3 && x.t < d.hasta && /^choca con|ritmo objetivo/.test(x.motivo)).map((x) => x.que);
-		for (const que of [...new Set(mismas)].slice(0, 3)) if (!d.alternativas.includes(que)) d.alternativas.push(`también se pudo: ${que}`);
+		const mismas = descartes.filter((x) => x.t >= d.t - 0.3 && x.t < d.hasta && /^пересекается с|целевой темп/.test(x.motivo)).map((x) => x.que);
+		for (const que of [...new Set(mismas)].slice(0, 3)) if (!d.alternativas.includes(que)) d.alternativas.push(`можно было и: ${que}`);
 	}
 	const tarjetasF = tarjetas;
 	const stickersF = stickers;
@@ -1073,7 +1073,7 @@ export function desenfoques(tarjetas: Edicion['tarjetas'], estilo: EstiloDirecto
 		if (elegidos.some((x) => Math.abs(x.desde - b.desde) < 30)) continue;
 		elegidos.push(b);
 	}
-	if (elegidos.length) avisos.push(`desenfoque de énfasis en ${elegidos.length} momento(s) con tarjetas (tu estilo: ${f.valor}/min; radio ${INTENSIDAD_DESENFOQUE} px, supuesto)`);
+	if (elegidos.length) avisos.push(`размытие для акцента: моментов с карточками — ${elegidos.length} (ваш стиль: ${f.valor}/мин; радиус ${INTENSIDAD_DESENFOQUE} px, допущение)`);
 	return elegidos
 		.sort((a, b) => a.desde - b.desde)
 		.map((x, k) => ({id: `e${k + 1}`, tipo: 'desenfoque' as const, desde: x.desde, hasta: x.hasta, intensidad: INTENSIDAD_DESENFOQUE}));

@@ -128,7 +128,7 @@ describe('catálogo de emojis', () => {
 			const c = CONCEPTOS_STICKER.find((x) => x.id === id)!;
 			const o = opcionesSticker({concepto: id, etiquetas: c.etiquetas, marca: null, logo: false}, cat, 's');
 			expect(o.length, id).toBeGreaterThan(0);
-			expect(o[0].nota).toMatch(/^emoji animado /);
+			expect(o[0].nota).toMatch(/^анимированный эмодзи /);
 		}
 	});
 

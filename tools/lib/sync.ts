@@ -186,11 +186,11 @@ export function mapeoDesdeTramos(tramosCuadros: ReadonlyArray<readonly [number, 
 }
 
 export const MOTIVOS_EXCLUSION = {
-	sinConsenso: 'silencedetect y el flujo no coinciden a ±25 ms',
-	enCorte: 'el arranque cae en un tramo que se cortó',
-	sinPalabra: 'no hay palabra de subtítulo después de la pausa',
-	palabraRepetida: 'otra pausa posterior cae en la misma palabra (cuenta la última)',
-	noEmpieza: 'el subtítulo más cercano no empieza con la primera palabra tras la pausa',
+	sinConsenso: 'silencedetect и поток не совпадают в пределах ±25 мс',
+	enCorte: 'начало речи попадает в вырезанный отрезок',
+	sinPalabra: 'после паузы нет слова субтитра',
+	palabraRepetida: 'более поздняя пауза попадает на то же слово (считается последняя)',
+	noEmpieza: 'ближайший субтитр не начинается с первого слова после паузы',
 } as const;
 export type MotivoExclusion = keyof typeof MOTIVOS_EXCLUSION;
 
@@ -289,7 +289,7 @@ export function estadisticaSincronia(errores: readonly number[], nMinimo: number
 	const N = errores.length;
 	const [a, b] = SINCRONIA.ventanaMs;
 	if (N === 0) {
-		return {N, p50_ms: null, p95_ms: null, mediana_error_ms: null, ventana95_ms: null, dentro_pct: null, ventana_ms: SINCRONIA.ventanaMs, pasa: null, nota: 'no hubo ningún arranque de consenso emparejado con un subtítulo'};
+		return {N, p50_ms: null, p95_ms: null, mediana_error_ms: null, ventana95_ms: null, dentro_pct: null, ventana_ms: SINCRONIA.ventanaMs, pasa: null, nota: 'ни одно согласованное начало речи не совпало с субтитром'};
 	}
 	const abs = errores.map(Math.abs);
 	const p50 = r1(percentil(abs, 0.5));
@@ -304,7 +304,7 @@ export function estadisticaSincronia(errores: readonly number[], nMinimo: number
 		ventana_ms: SINCRONIA.ventanaMs,
 		pasa: N >= nMinimo ? p50 <= SINCRONIA.criterio.p50_ms && p95 <= SINCRONIA.criterio.p95_ms : null,
 	};
-	if (N < nMinimo) est.nota = `N = ${N} es menor que ${nMinimo}: el p95 no es estable y el criterio queda N/A`;
+	if (N < nMinimo) est.nota = `N = ${N} меньше ${nMinimo}: p95 нестабилен, критерий N/A`;
 	return est;
 }
 
@@ -363,7 +363,7 @@ function duracionAudio(ruta: string): number {
 export function extraerAudio16k(video: string, salida: string): void {
 	correrFfmpegSincrono(
 		['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', video, '-map', '0:a:0', '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', String(SINCRONIA.frecuencia), '-c:a', 'pcm_s16le', '-f', 'wav', salida],
-		'extraer el audio para medir la sincronía',
+		'извлечь звук для замера синхронности',
 		'stderr',
 	);
 }
@@ -383,8 +383,8 @@ export type ResultadoSincronia = EstadisticaSinc & {
 };
 
 export const DESCRIPCION_VERDAD =
-	`consenso: fin de pausa de silencedetect (n=${SINCRONIA.silencedetect.umbral}, d=${SINCRONIA.silencedetect.duracionMinS} s) que coincide a ±${SINCRONIA.consensoMs} ms ` +
-	`con el arranque por flujo espectral (aspectralstats flux, Hann ${SINCRONIA.flujo.ventana} muestras a 16 kHz, +${SINCRONIA.flujo.sobreMedianaDb} dB sobre la mediana de la pausa)`;
+	`согласие: конец паузы по silencedetect (n=${SINCRONIA.silencedetect.umbral}, d=${SINCRONIA.silencedetect.duracionMinS} с), совпадающий в пределах ±${SINCRONIA.consensoMs} мс ` +
+	`с началом по спектральному потоку (aspectralstats flux, Hann ${SINCRONIA.flujo.ventana} отсчётов на 16 кГц, +${SINCRONIA.flujo.sobreMedianaDb} дБ над медианой паузы)`;
 
 /**
  * Mide la sincronía de los subtítulos sobre un WAV de 16 kHz mono (ver el encabezado del módulo).

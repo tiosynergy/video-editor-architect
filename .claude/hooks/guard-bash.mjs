@@ -36,7 +36,7 @@ function negar(motivo) {
 			hookSpecificOutput: {
 				hookEventName: 'PreToolUse',
 				permissionDecision: 'deny',
-				permissionDecisionReason: `Bloqueado por el hook del editor: ${motivo}.`,
+				permissionDecisionReason: `Заблокировано хуком редактора: ${motivo}.`,
 			},
 		}),
 	);
@@ -145,13 +145,13 @@ export function revisar(comandoOriginal) {
 	if (typeof comandoOriginal !== 'string') return null;
 	const comando = quitarHeredocsInofensivos(comandoOriginal);
 	const escribePlaywright = /(>|>>|\btee\b|\bcp\b|\bmv\b|\bln\b|\bmkdir\b|\btouch\b)[^;&|\n]*\.playwright(\/|\s|$)/;
-	if (escribePlaywright.test(comando)) return 'no se escribe en .playwright/ (su config podría volver persistente la sesión)';
+	if (escribePlaywright.test(comando)) return 'в .playwright/ не пишем (его конфиг может сделать сессию постоянной)';
 	if (!/playwright-cli/.test(comando)) return null;
 
 	// Sustitución de comandos con playwright-cli adentro: no se puede revisar con seguridad.
 	const subshells = [...comando.matchAll(/\$\(([^)]*)\)|`([^`]*)`/g)].map((m) => m[1] ?? m[2] ?? '');
 	if (subshells.some((s) => /playwright-cli/.test(s))) {
-		return 'playwright-cli dentro de $(…) o `…` no se permite; córrelo directo con npx playwright-cli';
+		return 'playwright-cli внутри $(…) или `…` запрещён; запускайте напрямую через npx playwright-cli';
 	}
 
 	const segmentos = dividirSegmentos(comando);
@@ -161,7 +161,7 @@ export function revisar(comandoOriginal) {
 		let k = 0;
 		while (k < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[k])) {
 			if (VARIABLES_PROHIBIDAS.test(tokens[k]) && !VARIABLE_PERMITIDA.test(tokens[k])) {
-				return `la variable ${tokens[k].split('=')[0]} no se permite con playwright-cli`;
+				return `переменная ${tokens[k].split('=')[0]} запрещена с playwright-cli`;
 			}
 			k++;
 		}
@@ -176,7 +176,7 @@ export function revisar(comandoOriginal) {
 		if (base(cmd) !== 'playwright-cli') {
 			// playwright-cli aparece como argumento de otro programa.
 			if (INTERPRETES.has(base(tokens[k] ?? ''))) {
-				return `playwright-cli pasado a "${base(tokens[k])}" no se permite; córrelo directo con npx playwright-cli`;
+				return `playwright-cli через "${base(tokens[k])}" запрещён; запускайте напрямую через npx playwright-cli`;
 			}
 			continue; // solo es texto (echo, printf, grep, git…)
 		}
@@ -192,16 +192,16 @@ export function revisar(comandoOriginal) {
 				i += 2;
 				continue;
 			}
-			return `la opción ${t.split('=')[0]} no se permite con playwright-cli`;
+			return `опция ${t.split('=')[0]} запрещена с playwright-cli`;
 		}
 		const verbo = tokens[i];
-		if (!verbo) return 'falta el verbo de playwright-cli';
+		if (!verbo) return 'не указана команда playwright-cli';
 		if (!VERBOS_PERMITIDOS.has(verbo)) {
-			return `el verbo "${verbo}" no está en la lista blanca (${[...VERBOS_PERMITIDOS].join(', ')})`;
+			return `команды "${verbo}" нет в белом списке (${[...VERBOS_PERMITIDOS].join(', ')})`;
 		}
 		for (const t of tokens.slice(i + 1)) {
-			if (OPCIONES_PROHIBIDAS.test(t)) return `la opción ${t.split('=')[0]} no se permite (perfil, config o sesión persistente)`;
-			if (/^--?(path|file)=?/i.test(t) && verbo !== 'screenshot') return `la opción ${t.split('=')[0]} solo se permite en screenshot`;
+			if (OPCIONES_PROHIBIDAS.test(t)) return `опция ${t.split('=')[0]} запрещена (профиль, конфиг или постоянная сессия)`;
+			if (/^--?(path|file)=?/i.test(t) && verbo !== 'screenshot') return `опция ${t.split('=')[0]} разрешена только в screenshot`;
 		}
 	}
 	return null;

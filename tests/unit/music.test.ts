@@ -55,7 +55,7 @@ describe('elegirMusica', () => {
 		expect(elegirMusica('r1', dir, notas({musica: {asset: 'p/r1/music/otra.mp3', duck_db: 6}}), avisos)).toMatchObject({asset: 'p/r1/music/otra.mp3', duck_db: 6});
 		writeFileSync(join(dir, 'music', 'pista2.wav'), '');
 		expect(elegirMusica('r1', dir, null, avisos)).toBeNull();
-		expect(avisos.at(-1)).toContain('2 pistas');
+		expect(avisos.at(-1)).toContain('треков: 2');
 	});
 	it('la EDL acepta musica opcional', () => {
 		expect(EdicionBase.shape.musica.safeParse(undefined).success).toBe(true);

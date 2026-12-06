@@ -136,7 +136,7 @@ describe('prompts dictados en ucraniano y ruso', () => {
 describe('demos y stickers en cirílico', () => {
 	it('acciones de pantalla', () => {
 		const a = momentosDemo(palabrasDe('відкриваєш сайт і натискаєш кнопку. потім копіюєш посилання.', 0.5)).map((m) => m.accion);
-		expect(a).toEqual(['abrir', 'dar clic', 'copiar la liga']);
+		expect(a).toEqual(['открыть', 'нажать', 'скопировать ссылку']);
 	});
 	it('conceptos con las etiquetas del catálogo', () => {
 		const p = palabrasDe('і це безкоштовно.');

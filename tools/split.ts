@@ -62,7 +62,7 @@ function gancho(f: Frase): {puntos: number; razones: string[]} {
 	}
 	if (palabras.length <= 12) {
 		puntos += 0.5;
-		razones.push('frase corta');
+		razones.push('короткая фраза');
 	}
 	return {puntos, razones};
 }
@@ -83,8 +83,8 @@ export function proponerTrozos(p: readonly P[], o: Partial<OpcionesTrozos> = {})
 			const cierre = b.pausaDespues >= op.pausa_s ? 0.5 : 0;
 			// Más cerca del centro del rango pesa un poco más (ni al límite corto ni al largo).
 			const centro = 0.3 * (1 - Math.abs(dur - (op.min_s + op.max_s) / 2) / ((op.max_s - op.min_s) / 2 || 1));
-			const razones = [...g.razones, ...(cierre ? ['cierra en una pausa'] : [])];
-			cands.push({desde: a.d, hasta: b.h, puntaje: Math.round((1 + g.puntos + cierre + centro) * 1000) / 1000, motivo: razones.join(', ') || 'frases completas', primera: a.texto});
+			const razones = [...g.razones, ...(cierre ? ['заканчивается на паузе'] : [])];
+			cands.push({desde: a.d, hasta: b.h, puntaje: Math.round((1 + g.puntos + cierre + centro) * 1000) / 1000, motivo: razones.join(', ') || 'целые фразы', primera: a.texto});
 		}
 	});
 	const elegidos: Cand[] = [];
@@ -107,19 +107,19 @@ export function proponerTrozos(p: readonly P[], o: Partial<OpcionesTrozos> = {})
 export const nombreTrozo = (n: number): string => `parte-${String(n).padStart(2, '0')}.mov`;
 
 export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Partial<OpcionesTrozos>; proyectos?: string}): Promise<{trozos: Trozo[]; rutaJson: string; rutaMd: string; cortados: string[]}> {
-	if (!esSlugValido(o.slug)) throw fallo('trocear', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
+	if (!esSlugValido(o.slug)) throw fallo('нарезать', `"${o.slug}" — некорректный slug`, REGLA_SLUG, 2);
 	const proyectos = o.proyectos ?? DIR_PROYECTOS;
 	const dir = join(proyectos, o.slug);
 	const rutaTr = join(dir, 'transcript.json');
-	if (!existsSync(rutaTr)) throw fallo('trocear', `нет projects/${o.slug}/transcript.json`, `запустите npx tsx tools/transcribe.ts ${o.slug}`, 2);
+	if (!existsSync(rutaTr)) throw fallo('нарезать', `нет projects/${o.slug}/transcript.json`, `запустите npx tsx tools/transcribe.ts ${o.slug}`, 2);
 	const palabras = ((JSON.parse(readFileSync(rutaTr, 'utf8')) as {palabras?: P[]}).palabras ?? []).filter((x) => typeof x?.t === 'string' && Number.isFinite(x.d) && Number.isFinite(x.h));
 	const op = {...OPCIONES_TROZOS, ...Object.fromEntries(Object.entries(o.opciones ?? {}).filter(([, v]) => v !== undefined))} as OpcionesTrozos;
-	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('trocear', `некорректные опции (min ${op.min_s}, max ${op.max_s}, количество ${op.cantidad})`, 'используйте --min < --max и --cantidad ≥ 1', 2);
+	if (!(op.min_s > 0 && op.max_s > op.min_s && op.cantidad >= 1)) throw fallo('нарезать', `некорректные опции (min ${op.min_s}, max ${op.max_s}, количество ${op.cantidad})`, 'используйте --min < --max и --cantidad ≥ 1', 2);
 	const trozos = proponerTrozos(palabras, op);
 	const rutaJson = join(dir, 'chunks.json');
 	const rutaMd = join(dir, 'chunks.md');
 	writeFileSync(rutaJson, `${JSON.stringify({version: 1, generado_por: 'tools/split.ts', slug: o.slug, opciones: op, trozos}, null, '\t')}\n`);
-	const md = [`# Trozos de ${o.slug}`, '', `${trozos.length} trozo(s) de ${op.min_s}–${op.max_s} s (pediste hasta ${op.cantidad}).`, '', '| # | Desde | Hasta | Dura | Abre con | Por qué |', '|---|---|---|---|---|---|', ...trozos.map((t) => `| ${t.n} | ${t.desde.toFixed(2)} | ${t.hasta.toFixed(2)} | ${t.duracion.toFixed(1)} s | ${t.primera_frase.replace(/\|/g, '\\|').slice(0, 90)} | ${t.motivo} |`), ''].join('\n');
+	const md = [`# Куски ${o.slug}`, '', `Кусков: ${trozos.length}, по ${op.min_s}–${op.max_s} с (вы просили до ${op.cantidad}).`, '', '| # | С | До | Длится | Начинается с | Почему |', '|---|---|---|---|---|---|', ...trozos.map((t) => `| ${t.n} | ${t.desde.toFixed(2)} | ${t.hasta.toFixed(2)} | ${t.duracion.toFixed(1)} s | ${t.primera_frase.replace(/\|/g, '\\|').slice(0, 90)} | ${t.motivo} |`), ''].join('\n');
 	writeFileSync(rutaMd, md);
 	const cortados: string[] = [];
 	if (o.cortar && trozos.length) {
@@ -129,7 +129,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 		mkdirSync(dirTrozos, {recursive: true});
 		for (const t of trozos) {
 			const ruta = join(dirTrozos, nombreTrozo(t.n));
-			await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t.desde), '-i', original, '-t', String(t.duracion), '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-movflags', '+faststart', ruta], {que: `cortar el trozo ${t.n}`});
+			await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t.desde), '-i', original, '-t', String(t.duracion), '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-movflags', '+faststart', ruta], {que: `вырезать кусок ${t.n}`});
 			cortados.push(ruta);
 		}
 	}
@@ -139,7 +139,7 @@ export async function trocear(o: {slug: string; cortar?: boolean; opciones?: Par
 async function main(): Promise<void> {
 	const {values, positionals} = parseArgs({allowPositionals: true, options: {min: {type: 'string'}, max: {type: 'string'}, cantidad: {type: 'string'}, cortar: {type: 'boolean', default: false}}});
 	const slug = positionals[0];
-	if (!slug) throw fallo('trocear', 'не указан slug', `используйте ${USO}`, 2);
+	if (!slug) throw fallo('нарезать', 'не указан slug', `используйте ${USO}`, 2);
 	const num = (x: string | undefined): number | undefined => (x === undefined ? undefined : Number(x));
 	const r = await trocear({slug, cortar: values.cortar, opciones: {min_s: num(values.min), max_s: num(values.max), cantidad: num(values.cantidad)} as Partial<OpcionesTrozos>});
 	for (const t of r.trozos) console.log(`${t.n}. ${t.desde.toFixed(1)}–${t.hasta.toFixed(1)} s (${t.duracion.toFixed(0)} s): «${t.primera_frase.slice(0, 70)}» · ${t.motivo}`);

@@ -80,7 +80,7 @@ describe('decisión de zona de un estilo', () => {
 		expect(ancho.zona_ui.izquierda.valor).toBe(135);
 		expect(ancho.zona_ui.derecha.valor).toBe(945);
 		expect(ancho.zona_ui.arriba.valor).toBe(220);
-		expect(ancho.zona_ui.derecha.nota).toMatch(/medido 966.2/);
+		expect(ancho.zona_ui.derecha.nota).toMatch(/измерено 966.2/);
 	});
 
 	it('la zona neutra del motor deja lo medido tal cual (ancho máximo = zona cian) y protege la boca', () => {

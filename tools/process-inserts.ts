@@ -4,7 +4,7 @@
 /**
  * process-inserts.ts — Fase 4: tu material (capturas y B-roll) listo para la edición.
  *
- *   npx tsx tools/process-inserts.ts <slug> <archivo|carpeta>… [--sin-ocr] [--forzar]
+ *   npx tsx tools/process-inserts.ts <slug> <файл|папка>… [--sin-ocr] [--forzar]
  *   npx tsx tools/process-inserts.ts <slug> --escanear [--todas]   OCR de las capturas que falten
  *   npx tsx tools/process-inserts.ts <slug> --aprobar <id>          lo corres TÚ tras revisar una captura bloqueada
  *   npx tsx tools/process-inserts.ts <slug>                         estado de los inserts del proyecto
@@ -28,31 +28,31 @@ import {correr, esPrincipal, fallo} from './lib/failure.ts';
 import {aprobarInsert, dirInserts, escanearPendientes, estadoInsert, listarMetas, procesarInserts, type MetaInsert} from './lib/inserts.ts';
 import {RAIZ, validarSlug} from './lib/manifest.ts';
 
-const USO = 'npx tsx tools/process-inserts.ts <slug> <archivo|carpeta>… [--sin-ocr] [--forzar] · <slug> --escanear · <slug> --aprobar <id>';
+const USO = 'npx tsx tools/process-inserts.ts <slug> <файл|папка>… [--sin-ocr] [--forzar] · <slug> --escanear · <slug> --aprobar <id>';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** Una línea por insert: qué es, cómo quedó y si puede entrar a la edición. */
 export function lineaDeInsert(meta: MetaInsert, estado: {estado: string; motivo: string; usable: boolean}, extra = ''): string {
 	const medida = `${meta.ancho}×${meta.alto}`;
-	const rot = meta.rotacion_original !== 0 ? ` · venía rotado ${meta.rotacion_original}°` : '';
+	const rot = meta.rotacion_original !== 0 ? ` · был повёрнут на ${meta.rotacion_original}°` : '';
 	if (meta.tipo === 'video') {
-		return `${estado.usable ? '✔' : '✖'} ${meta.id} (video) ${medida} · ${meta.duracion_s} s · ${meta.fps} fps · ${meta.tiene_audio ? 'con audio' : 'sin audio'}${rot} → ${meta.asset}${extra}`;
+		return `${estado.usable ? '✔' : '✖'} ${meta.id} (видео) ${medida} · ${meta.duracion_s} s · ${meta.fps} fps · ${meta.tiene_audio ? 'со звуком' : 'без звука'}${rot} → ${meta.asset}${extra}`;
 	}
 	const color = meta.detalle.color as {perfil_origen?: string; convertido_a_srgb?: boolean} | undefined;
 	const perfil = color?.perfil_origen ? ` · ${color.perfil_origen}${color.convertido_a_srgb ? ' → sRGB' : ''}` : '';
-	return `${estado.usable ? '✔' : '✖'} ${meta.id} (imagen) ${medida}${perfil}${rot} · OCR: ${estado.estado} → ${meta.asset}${extra}`;
+	return `${estado.usable ? '✔' : '✖'} ${meta.id} (изображение) ${medida}${perfil}${rot} · OCR: ${estado.estado} → ${meta.asset}${extra}`;
 }
 
 function avisosDe(meta: MetaInsert): string[] {
-	const salida = meta.avisos.map((a) => `    aviso: ${a}`);
+	const salida = meta.avisos.map((a) => `    внимание: ${a}`);
 	if (meta.revision.estado === 'BLOQUEADA') {
-		salida.push(`    BLOQUEADA: ${meta.revision.motivo}. No la abras ni la uses hasta que la revise el creador.`);
-		for (const h of meta.revision.hallazgos) salida.push(`      ${h.tipo} ${h.muestra} en (${h.caja.x}, ${h.caja.y}) ${h.caja.w}×${h.caja.h} px`);
-		if (meta.revision.siguiente_paso) salida.push(`    Siguiente paso: ${meta.revision.siguiente_paso}.`);
+		salida.push(`    ЗАБЛОКИРОВАНО: ${meta.revision.motivo}. Не открывайте и не используйте, пока автор не проверит.`);
+		for (const h of meta.revision.hallazgos) salida.push(`      ${h.tipo} ${h.muestra} в (${h.caja.x}, ${h.caja.y}) ${h.caja.w}×${h.caja.h} px`);
+		if (meta.revision.siguiente_paso) salida.push(`    Следующий шаг: ${meta.revision.siguiente_paso}.`);
 	} else if (meta.revision.estado === 'SIN_ESCANEAR') {
-		salida.push(`    SIN_ESCANEAR: ${meta.revision.motivo}.`);
-		if (meta.revision.siguiente_paso) salida.push(`    Siguiente paso: ${meta.revision.siguiente_paso}.`);
+		salida.push(`    НЕ ПРОСКАНИРОВАНО: ${meta.revision.motivo}.`);
+		if (meta.revision.siguiente_paso) salida.push(`    Следующий шаг: ${meta.revision.siguiente_paso}.`);
 	}
 	return salida;
 }
@@ -108,7 +108,7 @@ async function main(): Promise<void> {
 	let sinEscanear = 0;
 	for (const r of resultados) {
 		const estado = estadoInsert(dir, r.meta);
-		console.log(lineaDeInsert(r.meta, estado, r.reutilizado ? ' (ya estaba)' : ` (${r2(r.segundos)} s)`));
+		console.log(lineaDeInsert(r.meta, estado, r.reutilizado ? ' (уже был)' : ` (${r2(r.segundos)} s)`));
 		for (const l of avisosDe(r.meta)) console.log(l);
 		if (r.meta.revision.estado === 'BLOQUEADA') bloqueadas++;
 		if (r.meta.revision.estado === 'SIN_ESCANEAR') sinEscanear++;

@@ -31,7 +31,7 @@ type TitularMin = {texto: string; desde: number; hasta: number; caja?: {x: numbe
 export function elegirMomento(e: {titular: TitularMin; cara: CaraConsultable | null; duracion: number; t?: number | null}): {t: number; motivo: string} {
 	const tope = (x: number): number => Math.round(Math.min(Math.max(0, x), Math.max(0, e.duracion - 0.05)) * 1000) / 1000;
 	if (typeof e.t === 'number' && Number.isFinite(e.t)) return {t: tope(e.t), motivo: '--t'};
-	if (e.titular && e.titular.hasta > e.titular.desde) return {t: tope((e.titular.desde + e.titular.hasta) / 2), motivo: `centro del titular «${e.titular.texto.replace(/\n/g, ' / ')}»`};
+	if (e.titular && e.titular.hasta > e.titular.desde) return {t: tope((e.titular.desde + e.titular.hasta) / 2), motivo: `середина заголовка «${e.titular.texto.replace(/\n/g, ' / ')}»`};
 	if (e.cara) {
 		let mejor: {t: number; d: number} | null = null;
 		for (const c of e.cara.cuadros) {
@@ -39,9 +39,9 @@ export function elegirMomento(e: {titular: TitularMin; cara: CaraConsultable | n
 			const d = Math.abs(c.cara.x + c.cara.w / 2 - 540) + Math.abs(c.cara.y + c.cara.h / 2 - 760) * 0.5;
 			if (!mejor || d < mejor.d - 1e-9) mejor = {t: c.t, d};
 		}
-		if (mejor) return {t: tope(mejor.t), motivo: 'cara más centrada de los primeros 3 s'};
+		if (mejor) return {t: tope(mejor.t), motivo: 'самое центрированное лицо за первые 3 с'};
 	}
-	return {t: tope(1), motivo: 'sin titular ni cara: 1 s'};
+	return {t: tope(1), motivo: 'нет ни заголовка, ни лица: 1 с'};
 }
 
 /** ¿El titular se sale del recorte 3:4 de la cuadrícula? null si no hay caja medida. */
@@ -76,9 +76,9 @@ export async function hacerPortada(o: {slug: string; version: number; t?: number
 	const portada = join(dir, 'output', `portada-v${version}.jpg`);
 	const cuadricula = join(dir, 'output', `portada-v${version}-cuadricula.jpg`);
 	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(t), '-i', video, '-frames:v', '1', '-vf', 'scale=1080:1920:flags=lanczos', '-q:v', '2', portada], {que: 'сделать обложку'});
-	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', portada, '-vf', `crop=1080:1440:0:${CUADRICULA.y0}`, '-q:v', '2', cuadricula], {que: 'recortar la vista de cuadrícula'});
+	await correrFfmpeg(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', portada, '-vf', `crop=1080:1440:0:${CUADRICULA.y0}`, '-q:v', '2', cuadricula], {que: 'обрезать вид для сетки профиля'});
 	const avisos: string[] = [];
-	if (titularFueraDeCuadricula(titular)) avisos.push(`el titular se sale del recorte 3:4 de la cuadrícula (y ${CUADRICULA.y0}–${CUADRICULA.y1}): en tu perfil se verá cortado; súbelo o bájalo hacia el centro o elige otro cuadro con --t`);
+	if (titularFueraDeCuadricula(titular)) avisos.push(`заголовок выходит за обрезку 3:4 для сетки (y ${CUADRICULA.y0}–${CUADRICULA.y1}): в профиле он будет обрезан; сдвиньте его к центру или выберите другой кадр через --t`);
 	return {portada, cuadricula, t, motivo, avisos};
 }
 
@@ -91,7 +91,7 @@ async function main(): Promise<void> {
 	if (t !== null && !Number.isFinite(t)) throw fallo('сделать обложку', '--t — не число', `используйте ${USO}`, 2);
 	const r = await hacerPortada({slug, version, t});
 	console.log(`Обложка на ${r.t} с (${r.motivo}): ${relative(RAIZ, r.portada)} · сетка 3:4: ${relative(RAIZ, r.cuadricula)}`);
-	for (const a of r.avisos) console.log(`  aviso: ${a}`);
+	for (const a of r.avisos) console.log(`  внимание: ${a}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

@@ -246,7 +246,7 @@ export function prepararSincronia(opciones: {
 			fuente: 'original',
 			audio16k: audioCrudo,
 			mapeo: mapeoDesdeTramos(tramos as TramosManifest, velocidad),
-			...(velocidad !== 1 ? {nota: `la base va a ×${velocidad}: los arranques del crudo se pasan a la base con sus tramos y divididos entre ${velocidad}`} : {}),
+			...(velocidad !== 1 ? {nota: `база на ×${velocidad}: начала слов из исходника переносятся на базу по отрезкам и делятся на ${velocidad}`} : {}),
 		};
 	}
 	const fuente: FuenteSincronia = pedida === 'final' ? 'final' : 'base';
@@ -261,14 +261,14 @@ export function prepararSincronia(opciones: {
 /** Sección "sincronia" del reporte. Pura. */
 export function seccionSincronia(r: ResultadoSincronia, diagnostico: ResultadoSincronia | null, rel: (p: string) => string) {
 	const fmt = (x: number | null) => (x === null ? 'N/A' : `${x} ms`);
-	const nombreFuente = {original: 'audio del crudo (audio16k.wav) pasado a la base con sus tramos', base: 'audio de la base', final: 'audio del MP4 final'}[r.fuente];
+	const nombreFuente = {original: 'звук исходника (audio16k.wav), перенесённый на базу по отрезкам', base: 'звук базы', final: 'звук итогового MP4'}[r.fuente];
 	const check = crearCheck({
 		id: 'sincronia.consenso',
-		nombre: 'Sincronía de subtítulos (verdad de consenso)',
+		nombre: 'Синхронность субтитров (по консенсусу)',
 		nivel: 'estetico',
 		pasa: r.pasa,
 		valor: r.N === 0 ? null : `p50 ${fmt(r.p50_ms)} · p95 ${fmt(r.p95_ms)}`,
-		criterio: `p50 ≤ ${SINCRONIA.criterio.p50_ms} ms y p95 ≤ ${SINCRONIA.criterio.p95_ms} ms (N ≥ ${SINCRONIA.nMinimo})`,
+		criterio: `p50 ≤ ${SINCRONIA.criterio.p50_ms} мс и p95 ≤ ${SINCRONIA.criterio.p95_ms} мс (N ≥ ${SINCRONIA.nMinimo})`,
 		n: r.N,
 		fuente: `${nombreFuente}; ${r.verdad}`,
 		...(r.nota ? {nota: r.nota} : {}),
@@ -278,21 +278,21 @@ export function seccionSincronia(r: ResultadoSincronia, diagnostico: ResultadoSi
 		.map(([k, n]) => `${n}: ${MOTIVOS_EXCLUSION[k]}`)
 		.join(' · ');
 	const detalle = [
-		`Fuente: ${nombreFuente} (${rel(r.audio)}, ${r.duracion_s} s). Pausas ≥ ${SINCRONIA.silencedetect.duracionMinS} s: ${r.pausas}; arranques: ${r.arranques}; con consenso: ${r.consenso}; emparejados (N): ${r.N}.`,
-		`Error = desde del subtítulo − arranque. p50 |error| ${fmt(r.p50_ms)}, p95 ${fmt(r.p95_ms)}, mediana con signo ${fmt(r.mediana_error_ms)}, dentro de ${r.ventana_ms[0]}…+${r.ventana_ms[1]} ms: ${r.dentro_pct === null ? 'N/A' : `${r.dentro_pct} %`}.`,
-		`Excluidos: ${exc || 'ninguno'}.`,
+		`Источник: ${nombreFuente} (${rel(r.audio)}, ${r.duracion_s} с). Пауз ≥ ${SINCRONIA.silencedetect.duracionMinS} с: ${r.pausas}; начал речи: ${r.arranques}; с консенсусом: ${r.consenso}; сопоставлено (N): ${r.N}.`,
+		`Ошибка = начало субтитра − начало речи. p50 |ошибки| ${fmt(r.p50_ms)}, p95 ${fmt(r.p95_ms)}, медиана со знаком ${fmt(r.mediana_error_ms)}, в пределах ${r.ventana_ms[0]}…+${r.ventana_ms[1]} мс: ${r.dentro_pct === null ? 'N/A' : `${r.dentro_pct} %`}.`,
+		`Исключено: ${exc || 'ничего'}.`,
 	];
 	if (r.peores.length > 0) {
-		detalle.push(`Peores: ${r.peores.map((p) => `${p.subtitulo} "${p.palabra}" ${p.error_ms} ms (arranque ${p.arranque_s} s)`).join(' · ')}.`);
+		detalle.push(`Худшие: ${r.peores.map((p) => `${p.subtitulo} "${p.palabra}" ${p.error_ms} мс (начало ${p.arranque_s} с)`).join(' · ')}.`);
 	}
 	if (diagnostico) {
 		detalle.push(
-			`Diagnóstico (no cuenta): con el audio de la ${diagnostico.fuente} salen N = ${diagnostico.N}, p50 ${fmt(diagnostico.p50_ms)}, p95 ${fmt(diagnostico.p95_ms)} (${diagnostico.pausas} pausas ≥ ${SINCRONIA.silencedetect.duracionMinS} s, ${diagnostico.consenso} con consenso).`,
+			`Диагностика (не учитывается): по звуку ${diagnostico.fuente} N = ${diagnostico.N}, p50 ${fmt(diagnostico.p50_ms)}, p95 ${fmt(diagnostico.p95_ms)} (пауз ≥ ${SINCRONIA.silencedetect.duracionMinS} с: ${diagnostico.pausas}, с консенсусом: ${diagnostico.consenso}).`,
 		);
 	}
-	detalle.push('La re-transcripción solo alerta; la aprobación final de la sincronía es tu veredicto en el lado a lado.');
+	detalle.push('Повторная транскрипция только предупреждает; окончательно синхронность одобряете вы, глядя на сравнение бок о бок.');
 	return {
-		titulo: 'Sincronía de subtítulos',
+		titulo: 'Синхронность субтитров',
 		checks: [check],
 		detalle,
 		datos: {
@@ -368,7 +368,7 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 	// 1. Verificación
 	const cuadrosEsperados = Math.max(1, Math.round(edicion.duracion_s * FPS));
 	const esperado: Esperado = op.borrador ? {ancho: 720, alto: 1280, cuadros: cuadrosEsperados} : {ancho: 1440, alto: 2560, cuadros: cuadrosEsperados};
-	const verificacion = await medir('verificacion', async () => verificarVideo(await sondear(video), esperado, `ffprobe de output/${nombreVideo}`));
+	const verificacion = await medir('verificacion', async () => verificarVideo(await sondear(video), esperado, `ffprobe по output/${nombreVideo}`));
 
 	// 2. Stills + hojas de contacto
 	const pedidos = op.tiempos?.length ? stillsDeTiempos(op.tiempos, cuadrosEsperados) : stillsDeSubtitulos(edicion.subtitulos, cuadrosEsperados);
@@ -381,10 +381,10 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 	const detalleQa = [
 		`Video: output/${nombreVideo} (${verificacion.datos.ancho}×${verificacion.datos.alto}, ${verificacion.datos.cuadros ?? '?'} cuadros).`,
 		stills.length
-			? `Stills: ${stills.length} (${op.tiempos?.length ? 'tiempos pedidos' : 'inicio y mitad de cada subtítulo'}) en ${rel(join(dirQa, 'stills'))}; hojas de contacto: ${hojas.map(rel).join(', ')}.`
-			: 'Stills: ninguno (la EDL no trae subtítulos y no pasaste --tiempos).',
+			? `Кадры: ${stills.length} (${op.tiempos?.length ? 'заданные моменты' : 'начало и середина каждого субтитра'}) в ${rel(join(dirQa, 'stills'))}; контактные листы: ${hojas.map(rel).join(', ')}.`
+			: 'Кадры: нет (в EDL нет субтитров и не задан --tiempos).',
 	];
-	actualizarReporte(slug, version, op.borrador ? 'qa-borrador' : 'qa', {titulo: op.borrador ? 'QA del borrador' : 'QA del MP4 final', checks: verificacion.checks, tiempos_s: {verificacion: tiempos.verificacion, stills: tiempos.stills}, detalle: detalleQa, datos: {verificacion: verificacion.datos, stills: stills.map((s) => ({cuadro: s.cuadro, etiqueta: s.etiqueta, ruta: rel(s.ruta)})), hojas: hojas.map(rel)}}, proyectos);
+	actualizarReporte(slug, version, op.borrador ? 'qa-borrador' : 'qa', {titulo: op.borrador ? 'QA черновика' : 'QA итогового MP4', checks: verificacion.checks, tiempos_s: {verificacion: tiempos.verificacion, stills: tiempos.stills}, detalle: detalleQa, datos: {verificacion: verificacion.datos, stills: stills.map((s) => ({cuadro: s.cuadro, etiqueta: s.etiqueta, ruta: rel(s.ruta)})), hojas: hojas.map(rel)}}, proyectos);
 
 	// 3. Sincronía
 	if (op.sincronia !== false && edicion.subtitulos.length > 0) {
@@ -414,9 +414,9 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 			const par = op.publicado ? {shortCode: basename(op.publicado).replace(/\.[^.]+$/, ''), publicado_mp4: op.publicado} : crudo ? parDelCrudo(crudo) : null;
 			if (!par) {
 				actualizarReporte(slug, version, 'ab', {
-					titulo: 'A/B contra el reel publicado',
-					checks: [crearCheck({id: 'ab.par', nombre: 'Reel publicado para comparar', nivel: 'estetico', pasa: null, valor: null, criterio: 'par aceptado en tests/pairs.json o --publicado', n: null, fuente: 'tests/pairs.json', nota: 'este proyecto no tiene reel publicado con qué comparar'})],
-					detalle: ['Sin A/B: el crudo de este proyecto no tiene par aceptado en tests/pairs.json (pásale --publicado <mp4> si existe).'],
+					titulo: 'A/B с опубликованным рилсом',
+					checks: [crearCheck({id: 'ab.par', nombre: 'Опубликованный рилс для сравнения', nivel: 'estetico', pasa: null, valor: null, criterio: 'принятая пара в tests/pairs.json или --publicado', n: null, fuente: 'tests/pairs.json', nota: 'у этого проекта нет опубликованного рилса для сравнения'})],
+					detalle: ['Без A/B: у исходника этого проекта нет принятой пары в tests/pairs.json (передайте --publicado <mp4>, если он есть).'],
 				}, proyectos);
 				return;
 			}
@@ -432,12 +432,12 @@ export async function correrQa(op: OpcionesQa): Promise<ResultadoQa> {
 			const t = r.texto;
 			const detalle = [
 				`Publicado: ${par.shortCode} (${r.publicado.duracion_s} s) · render: ${r.render.duracion_s} s.`,
-				t ? `Texto: 1 − WER ${t.similitud === null ? 'N/A' : t.similitud.toFixed(3)} (WER ${t.wer ?? 'N/A'}; ${t.palabras_render} palabras del render, ${t.palabras_publicado} del publicado).` : 'Texto: N/A.',
-				r.subtitulos.disponible ? 'Subtítulos: medidos con OCR (tools/style/measure.ts).' : `Subtítulos: N/A (${r.subtitulos.motivo ?? 'sin OCR'}).`,
-				r.lado_a_lado ? `Lado a lado: ${rel(r.lado_a_lado)} (izquierda: render con su audio; derecha: publicado).` : 'Lado a lado: no salió.',
+				t ? `Текст: 1 − WER ${t.similitud === null ? 'N/A' : t.similitud.toFixed(3)} (WER ${t.wer ?? 'N/A'}; слов в рендере ${t.palabras_render}, в опубликованном ${t.palabras_publicado}).` : 'Текст: N/A.',
+				r.subtitulos.disponible ? 'Субтитры: измерены через OCR (tools/style/measure.ts).' : `Субтитры: N/A (${r.subtitulos.motivo ?? 'без OCR'}).`,
+				r.lado_a_lado ? `Бок о бок: ${rel(r.lado_a_lado)} (слева рендер со своим звуком, справа опубликованный).` : 'Бок о бок: не получилось.',
 				...r.notas,
 			];
-			actualizarReporte(slug, version, 'ab', {titulo: `A/B contra el reel publicado (${par.shortCode})`, checks: r.checks, tiempos_s: r.tiempos_s, detalle, datos: {publicado: r.publicado, render: r.render, texto: r.texto, subtitulos: r.subtitulos, lado_a_lado: r.lado_a_lado ? rel(r.lado_a_lado) : null}}, proyectos);
+			actualizarReporte(slug, version, 'ab', {titulo: `A/B с опубликованным рилсом (${par.shortCode})`, checks: r.checks, tiempos_s: r.tiempos_s, detalle, datos: {publicado: r.publicado, render: r.render, texto: r.texto, subtitulos: r.subtitulos, lado_a_lado: r.lado_a_lado ? rel(r.lado_a_lado) : null}}, proyectos);
 		});
 	}
 
@@ -481,7 +481,7 @@ export function registrarVeredicto(slug: string, version: number, veredicto: 'si
 		throw fallo(`записать ваш вердикт по v${version}`, 'у этой версии ещё нет A/B с видео бок о бок', `сначала запустите npx tsx tools/qa.ts ${slug} --version ${version}`, 2);
 	}
 	const checks = seccion.checks.map((c) =>
-		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'sí' : 'no', fuente: `el creador, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
+		c.id === 'ab.veredicto' ? {...c, estado: veredicto === 'si' ? ('PASA' as const) : ('FALLA' as const), valor: veredicto === 'si' ? 'sí' : 'no', fuente: `автор, ${new Date().toISOString().slice(0, 10)} (${c.fuente})`, nota: undefined} : c,
 	);
 	return fraseConteo(actualizarReporte(slug, version, 'ab', {...seccion, generado_en: undefined, checks}, proyectos).conteo);
 }

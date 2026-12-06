@@ -76,7 +76,7 @@ export function elegirMusica(slug: string, dir: string, notas: Notas | null, avi
 	if (notas?.musica) {
 		const r = Musica.safeParse(notas.musica);
 		if (!r.success) {
-			avisos.push(`director-notes.json → musica no tiene la forma de src/schema/edl.ts → Musica (${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}): va sin música`);
+			avisos.push(`director-notes.json → musica не по форме src/schema/edl.ts → Musica (${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}): идёт без музыки`);
 			return null;
 		}
 		return r.data;
@@ -85,7 +85,7 @@ export function elegirMusica(slug: string, dir: string, notas: Notas | null, avi
 	if (!existsSync(carpeta)) return null;
 	const pistas = readdirSync(carpeta).filter((n) => !n.startsWith('.') && EXT_MUSICA.test(n)).sort();
 	if (pistas.length === 1) return Musica.parse({asset: `p/${slug}/music/${pistas[0]}`});
-	if (pistas.length > 1) avisos.push(`hay ${pistas.length} pistas en projects/${slug}/music/: elige una en director-notes.json → musica ({"asset": "p/${slug}/music/${pistas[0]}"})`);
+	if (pistas.length > 1) avisos.push(`в projects/${slug}/music/ треков: ${pistas.length}; выберите один в director-notes.json → musica ({"asset": "p/${slug}/music/${pistas[0]}"})`);
 	return null;
 }
 
@@ -206,24 +206,24 @@ export type ResultadoDirector = {plan: Plan; direccion: Record<string, unknown>;
 export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: boolean; forzar?: boolean; proyectos?: string; escribir?: boolean}): Promise<ResultadoDirector> {
 	const proyectos = op.proyectos ?? DIR_PROYECTOS;
 	const slug = op.slug;
-	if (!esSlugValido(slug)) throw fallo('dirigir', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
+	if (!esSlugValido(slug)) throw fallo('подготовить режиссуру', `"${slug}" — некорректный slug`, `используйте ${REGLA_SLUG}`, 2);
 	const dir = join(proyectos, slug);
-	if (!existsSync(dir)) throw fallo('dirigir', `нет папки projects/${slug}`, 'проверьте slug', 2);
+	if (!existsSync(dir)) throw fallo('подготовить режиссуру', `нет папки projects/${slug}`, 'проверьте slug', 2);
 	const semilla = op.semilla ?? slug;
 	const avisos: string[] = [];
 
 	// Transcript sobre la base cortada.
 	const rutaTb = join(dir, 'transcript-base.json');
-	if (!existsSync(rutaTb)) throw fallo('dirigir', `нет projects/${slug}/transcript-base.json`, `сначала запустите npx tsx tools/cuts.ts ${slug} (и утвердите текст)`, 2);
-	const tb = leerJson(rutaTb, 'прочитать транскрипцию', `vuelve a correr cuts.ts ${slug}`) as {palabras?: Palabra[]; duracion_base_s?: number};
+	if (!existsSync(rutaTb)) throw fallo('подготовить режиссуру', `нет projects/${slug}/transcript-base.json`, `сначала запустите npx tsx tools/cuts.ts ${slug} (и утвердите текст)`, 2);
+	const tb = leerJson(rutaTb, 'прочитать транскрипцию', `снова запустите cuts.ts ${slug}`) as {palabras?: Palabra[]; duracion_base_s?: number};
 	const palabras = (tb.palabras ?? []).filter((p) => typeof p.t === 'string' && Number.isFinite(p.d) && Number.isFinite(p.h));
-	if (palabras.length === 0) throw fallo('dirigir', 'в транскрипции нет слов', `снова запустите cuts.ts ${slug}`, 2);
+	if (palabras.length === 0) throw fallo('подготовить режиссуру', 'в транскрипции нет слов', `снова запустите cuts.ts ${slug}`, 2);
 
 	// Duración: la de la base verificada (como armar-edl) o la de la transcripción.
 	let duracion = typeof tb.duracion_base_s === 'number' ? tb.duracion_base_s : palabras.at(-1)!.h;
 	const rutaManifest = join(dir, 'manifest.json');
 	if (existsSync(rutaManifest)) {
-		const m = leerJson(rutaManifest, 'прочитать manifest', `vuelve a correr base.ts ${slug}`) as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
+		const m = leerJson(rutaManifest, 'прочитать manifest', `снова запустите base.ts ${slug}`) as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
 		const cuadros = m.etapas?.base?.verificacion?.cuadros;
 		if (typeof cuadros === 'number' && cuadros > 0) duracion = Math.round((cuadros / 30) * 1e6) / 1e6;
 	}
@@ -234,15 +234,15 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	let cara: Cara | null = null;
 	if (existsSync(rutaCara)) {
 		const leida = leerCara(rutaCara);
-		if (Math.abs(leida.duracion_s - duracion) > 2 / 30) avisos.push(`face.json dura ${leida.duracion_s} s y la base ${duracion} s: es de otra base; corre npx tsx tools/face.ts ${slug} --forzar (mientras, no sé dónde va tu cabeza)`);
+		if (Math.abs(leida.duracion_s - duracion) > 2 / 30) avisos.push(`face.json длится ${leida.duracion_s} с, а база ${duracion} с: он от другой базы; запустите npx tsx tools/face.ts ${slug} --forzar (пока я не знаю, где ваша голова)`);
 		else cara = leida;
-	} else avisos.push(`no hay face.json: no sé dónde va tu cabeza; corre npx tsx tools/face.ts ${slug} antes de dirigir (sin él, validate.ts deja R1 y R4 en N/A)`);
+	} else avisos.push(`нет face.json: я не знаю, где ваша голова; запустите npx tsx tools/face.ts ${slug} перед режиссурой (без него validate.ts оставит R1 и R4 в N/A)`);
 	const rutaSubs = join(dir, 'subtitles.json');
 	let franja = franjaDeEstilo(estilo);
 	if (existsSync(rutaSubs)) {
-		const subs = leerJson(rutaSubs, 'прочитать субтитры', `vuelve a correr subtitles.ts ${slug}`) as {subtitulos?: Array<{id: string; desde: number; hasta: number; palabras: Array<{i: number; t: string; d: number; h: number}>; caja?: {x: number; y: number}}>; estilo?: Record<string, unknown>};
+		const subs = leerJson(rutaSubs, 'прочитать субтитры', `снова запустите subtitles.ts ${slug}`) as {subtitulos?: Array<{id: string; desde: number; hasta: number; palabras: Array<{i: number; t: string; d: number; h: number}>; caja?: {x: number; y: number}}>; estilo?: Record<string, unknown>};
 		franja = franjaDeEdicion((subs.subtitulos ?? []) as never, {subtitulos: subs.estilo} as never, estilo.franja.margen.valor) ?? franja;
-	} else avisos.push(`no hay subtitles.json: uso la franja de subtítulos del estilo (${franja.y0}–${franja.y1})`);
+	} else avisos.push(`нет subtitles.json: беру полосу субтитров из стиля (${franja.y0}–${franja.y1})`);
 	// Estilos medidos de cada capa (style/style.json → config): el layout mide las cajas con las MISMAS fuentes y
 	// tamaños que dibuja el render (van en direction.json → estilos y armar-edl los pasa a la EDL).
 	const estilosMedidos = estilosDeEstiloJson();
@@ -256,13 +256,13 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	let notas: Notas | null = null;
 	const rutaNotas = join(dir, 'director-notes.json');
 	if (existsSync(rutaNotas)) {
-		const l = leerNotas(leerJson(rutaNotas, 'прочитать director-notes.json', 'corrige el JSON de las notas'));
+		const l = leerNotas(leerJson(rutaNotas, 'прочитать director-notes.json', 'исправьте JSON заметок'));
 		if (!l.notas) throw fallo('прочитать director-notes.json', l.problemas.join('; '), 'исправьте заметки (форма описана в tools/lib/director/plan.ts → NotasEsquema)', 2, l.problemas);
 		notas = l.notas;
 		avisos.push(...l.avisos);
 	}
 	const voz = leerVoz();
-	if (!voz) avisos.push(`no encontré voice.md (${rutaVoz() ?? 'creator.json → voz no dice dónde está'}): el titular no se revisa contra la lista "Prohibido"`);
+	if (!voz) avisos.push(`не нашёл voice.md (${rutaVoz() ?? 'в creator.json → voz не указано, где он'}): заголовок не проверяется по списку «Запрещено»`);
 
 	// Demo grabada para este proyecto.
 	const dirDemo = join(RAIZ, 'demos', slug);
@@ -302,7 +302,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		try {
 			vozLufs = medirVozLufs(`p/${slug}/base.mp4`).lufs;
 		} catch {
-			avisos.push(`no pude medir tu voz en la base: uso ${VOZ_LUFS_REFERENCIA.valor} LUFS (${VOZ_LUFS_REFERENCIA.fuente})`);
+			avisos.push(`не удалось измерить громкость голоса в базе: беру ${VOZ_LUFS_REFERENCIA.valor} LUFS (${VOZ_LUFS_REFERENCIA.fuente})`);
 		}
 		const eventos = [
 			...plan.stickers.map((s) => ({id: s.id, tipo: 'sticker' as const, t: s.desde})),
@@ -322,7 +322,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 			const sfx = tecleo.tecleos.get(t.id);
 			if (!sfx) continue;
 			t.sfx = sfx;
-			sfxResumen.push({id: t.id, tipo: 'tarjeta', t: t.desde, que: `tecleo (prompt) · ${sfx.asset.split('/').pop()} · ${sfx.ganancia_db} dB · desde la 1.ª letra (+${sfx.offset_frames} cuadros) · ${sfx.duracion_frames} cuadros (${(sfx.duracion_frames! / 30).toFixed(2)} s, lo que tarda en escribirse)`});
+			sfxResumen.push({id: t.id, tipo: 'tarjeta', t: t.desde, que: `печать (prompt) · ${sfx.asset.split('/').pop()} · ${sfx.ganancia_db} dB · с 1-й буквы (+${sfx.offset_frames} кадров) · ${sfx.duracion_frames} кадров (${(sfx.duracion_frames! / 30).toFixed(2)} с, столько печатается)`});
 		}
 		sfxResumen.sort((a, b) => a.t - b.t);
 	}
@@ -367,7 +367,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 			const edicion = armarEdicion(slug, dir);
 			validacion = validarEdicion(EdicionBase.parse(edicion), proyectos === DIR_PROYECTOS ? {} : {proyectos});
 		} catch (error) {
-			avisos.push(`no pude armar la edición para validarla: ${error instanceof Error ? error.message : String(error)}`);
+			avisos.push(`не удалось собрать монтаж для проверки: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 	const md = informeDireccion({
@@ -403,11 +403,11 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', m ? `неизвестная опция ${m[1]}` : 'аргументы не в ожидаемом виде', `используйте ${USO}`, 2, error);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	const slug = posicionales[0];
-	if (!slug) throw fallo('dirigir', 'не указан slug', `используйте ${USO}`, 2);
+	if (!slug) throw fallo('подготовить режиссуру', 'не указан slug', `используйте ${USO}`, 2);
 	const r = await dirigir({slug, semilla: valores.semilla, sinSfx: valores['sin-sfx'], forzar: valores.forzar});
 	if (valores.json) {
 		console.log(JSON.stringify({direccion: r.direccion, validacion: r.validacion && {reglas: r.validacion.reglas, hallazgos: r.validacion.hallazgos}}, null, '\t'));

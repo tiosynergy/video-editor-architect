@@ -670,7 +670,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 			const sel = args.opciones.get('--selector')!;
 			const loc = estudio.pagina.locator(sel).filter({visible: true}).first();
 			await loc.waitFor({state: 'visible', timeout: 15000}).catch(() => {
-				throw fallo('capturar', `не нашёл ${sel} на странице`, 'проверьте селектор через estudio explorar', 2);
+				throw fallo('снять кадр', `не нашёл ${sel} на странице`, 'проверьте селектор через estudio explorar', 2);
 			});
 			await loc.evaluate((el) => el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
 			await estudio.pagina.waitForTimeout(400);

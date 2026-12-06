@@ -123,20 +123,20 @@ export type OpcionesValidar = {
 };
 
 export const NOMBRES_REGLAS: Readonly<Record<string, string>> = {
-	R1: 'nada sobre tu boca, nariz ni ojos',
-	R2: 'franja de subtítulos libre',
-	R3: 'tapaCabeza por reel',
-	R4: 'inserts que no caben debajo de la barbilla',
-	R5: 'stickers con alfa y borde tipo sticker',
-	R6: 'SFX variados y offsets',
-	R7: 'duración mínima por palabra',
-	R8: 'titular sin palabras prohibidas',
-	R9: 'sin pose de sticker repetida',
-	R10: 'demos usables y completas',
-	R11: 'archivos y rutas',
-	R12: 'zona segura de Reels',
-	R13: 'texto vivo en su lugar',
-	R14: 'la fuente dibuja todas las letras',
+	R1: 'ничего поверх рта, носа и глаз',
+	R2: 'полоса субтитров свободна',
+	R3: 'tapaCabeza на рилс',
+	R4: 'вставки, которые не помещаются под подбородком',
+	R5: 'стикеры с альфой и обводкой как у стикера',
+	R6: 'разнообразные SFX и смещения',
+	R7: 'минимальная длительность на слово',
+	R8: 'заголовок без запрещённых слов',
+	R9: 'поза стикера не повторяется',
+	R10: 'демо пригодны и целиком',
+	R11: 'файлы и пути',
+	R12: 'безопасная зона Reels',
+	R13: 'живой текст на месте',
+	R14: 'шрифт рисует все буквы',
 };
 
 /** Resuelve una ruta de la EDL (relativa a public/) siguiendo symlinks. */
@@ -270,7 +270,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		for (const [donde, rel] of referidos) {
 			revisado('R11');
 			if (rel.startsWith('/') || rel.includes('..')) {
-				fallar('R11', 'ruta', donde, `"${rel}" debe ser relativa a public/ y sin ".."`);
+				fallar('R11', 'ruta', donde, `"${rel}" должен быть относительным к public/ и без ".."`);
 				continue;
 			}
 			const ruta = rutaEnPublic(rel);
@@ -291,23 +291,23 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			if (!existsSync(ruta)) continue; // ya lo marcó R11
 			revisado('R5');
 			if (!s.asset.toLowerCase().endsWith('.png')) {
-				fallar('R5', 'alfa', `stickers.${s.id}`, 'el sticker debe ser PNG con transparencia');
+				fallar('R5', 'alfa', `stickers.${s.id}`, 'стикер должен быть PNG с прозрачностью');
 				continue;
 			}
 			const info = pngs.get(s.asset) ?? leerSticker(ruta);
 			pngs.set(s.asset, info);
 			if (!info.verificacion) {
-				fallar('R5', 'alfa', `stickers.${s.id}`, `no se pudo leer el PNG (${info.error}): debe ser PNG con transparencia`);
+				fallar('R5', 'alfa', `stickers.${s.id}`, `не удалось прочитать PNG (${info.error}): нужен PNG с прозрачностью`);
 				continue;
 			}
 			const v = info.verificacion;
 			if (!v.esquinasTransparentes) {
-				fallar('R5', 'alfa', `stickers.${s.id}`, `esquinas con alfa ${v.alfaEsquinas.join('/')} (deben ser 0: fondo transparente)`);
+				fallar('R5', 'alfa', `stickers.${s.id}`, `альфа в углах ${v.alfaEsquinas.join('/')} (должна быть 0: прозрачный фон)`);
 				continue;
 			}
 			if (!v.ok) {
 				const peor = v.orilla.peor ? ` (p. ej. rgb(${v.orilla.peor.rgb.join(', ')}) en ${v.orilla.peor.x},${v.orilla.peor.y})` : '';
-				fallar('R5', 'R5', s.id, `no tiene borde tipo sticker: ${v.orilla.blancos} de ${v.orilla.total} píxeles de su orilla son blancos${peor} (${s.asset}, verificarSticker)`);
+				fallar('R5', 'R5', s.id, `нет обводки как у стикера: белых пикселей по краю ${v.orilla.blancos} из ${v.orilla.total}${peor} (${s.asset}, verificarSticker)`);
 			}
 		}
 		if (e.stickers.length === 0) na('R5', 'нет стикеров');
@@ -354,7 +354,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 	}
 
 	if (!conReglas) {
-		for (const id of ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8', 'R9', 'R10', 'R12', 'R13']) na(id, 'reglas apagadas (reglas = false)');
+		for (const id of ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8', 'R9', 'R10', 'R12', 'R13']) na(id, 'правила выключены (reglas = false)');
 		return {edicion: e, hallazgos, avisos, reglas: resumirReglas(estados), capas: []};
 	}
 
@@ -368,7 +368,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 	let fuenteCara = 'face.json';
 	if (opciones.cara !== undefined) {
 		cara = opciones.cara;
-		fuenteCara = 'cara dada';
+		fuenteCara = 'лицо задано';
 	} else {
 		const slug = slugDeBase(e.base);
 		const ruta = slug ? join(opciones.proyectos ?? join(RAIZ, 'projects'), slug, 'face.json') : null;
@@ -431,12 +431,12 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 	}
 
 	// ── R1: debajo de tu boca (zona protegida: boca, nariz y ojos) ──
-	if (!cara) na('R1', 'sin face.json: no sé dónde va tu cabeza');
+	if (!cara) na('R1', 'нет face.json: не знаю, где ваша голова');
 	else {
 		const estimada = !bocaMedida(cara);
 		if (estimada) {
 			avisos.push(`в ${fuenteCara} нет вашего рта (файл старше измерения рта): R1 оценивает его как подбородок − ${estilo.cabeza.factor_boca.valor} × высота лица; снова запустите npx tsx tools/face.ts <slug> --forzar, чтобы измерить через Vision`);
-			estados.get('R1')!.nota.push('boca estimada (face.json sin boca)');
+			estados.get('R1')!.nota.push('рот оценён (в face.json нет рта)');
 		}
 		for (const c of capas) {
 			if (c.tipo === 'titular') continue;
@@ -487,7 +487,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		revisado('R2');
 		const px = Math.min(c.caja.y1, franja.y1) - Math.max(c.caja.y0, franja.y0);
 		if (px > 0.5) {
-			fallar('R2', 'R2', c.id, `cruza la franja de subtítulos ${r1(px)} px (ocupa y=${c.caja.y0}–${c.caja.y1}; franja ${franja.y0}–${franja.y1}: ${franja.fuente})`);
+			fallar('R2', 'R2', c.id, `заходит на полосу субтитров на ${r1(px)} px (занимает y=${c.caja.y0}–${c.caja.y1}; полоса ${franja.y0}–${franja.y1}: ${franja.fuente})`);
 		}
 	}
 	if (estados.get('R2')!.revisados === 0 && estados.get('R2')!.fallas === 0) na('R2', 'нет слоёв');
@@ -500,12 +500,12 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		// Un motion flotante se revisa como capa (lo legible en la zona cian x 135–945, y 220–1600), no como insert amplio.
 		const clase = c.tipo === 'titular' || (c.tipo === 'insert' && ins?.layout !== 'flotante') ? 'amplia' : 'capa';
 		const fuera = fueraDeZona(c.caja, clase);
-		if (fuera.length) fallar('R12', 'R12', c.id, `${fuera.join('; ')} (zona segura de Reels: src/style/safe-zone.ts)`);
+		if (fuera.length) fallar('R12', 'R12', c.id, `${fuera.join('; ')} (безопасная зона Reels: src/style/safe-zone.ts)`);
 	}
 	for (const s of e.subtitulos) {
 		revisado('R12');
 		const fuera = fueraDeZona(redondearCaja(cajaVisibleSubtitulo(s, e.estilos)), 'subtitulo');
-		if (fuera.length) fallar('R12', 'R12', s.id, `subtítulo: ${fuera.join('; ')} (zona segura de Reels: src/style/safe-zone.ts)`);
+		if (fuera.length) fallar('R12', 'R12', s.id, `субтитр: ${fuera.join('; ')} (безопасная зона Reels: src/style/safe-zone.ts)`);
 	}
 	if (estados.get('R12')!.revisados === 0 && estados.get('R12')!.fallas === 0) na('R12', 'нет ни слоёв, ни субтитров');
 
@@ -530,11 +530,11 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			revisado('R13');
 			const caja = redondearCaja(cajaElemento(el));
 			const fuera = fueraDeZona(caja, 'capa');
-			if (fuera.length) fallar('R13', 'R13', el.id, `${el.tipo}: ${fuera.join('; ')} (zona segura de Reels: src/style/safe-zone.ts)`);
+			if (fuera.length) fallar('R13', 'R13', el.id, `${el.tipo}: ${fuera.join('; ')} (безопасная зона Reels: src/style/safe-zone.ts)`);
 			const detras = vaDetras(el) && vivo.persona !== null;
 			if (!detras && !pantallaCompleta(el.desde, el.hasta)) {
 				const p = peorEncime(caja, el.desde, el.hasta);
-				if (p) fallar('R13', 'R13', el.id, `${el.tipo} se encima con tu cara (${Math.round(p.px)} px² en t=${p.t} s; caja x ${caja.x0}–${caja.x1}, y ${caja.y0}–${caja.y1}; ${fuenteCara})`);
+				if (p) fallar('R13', 'R13', el.id, `${el.tipo} перекрывает лицо (${Math.round(p.px)} px² при t=${p.t} с; блок x ${caja.x0}–${caja.x1}, y ${caja.y0}–${caja.y1}; ${fuenteCara})`);
 			}
 		}
 		const op = vivo.subtitulos;
@@ -551,14 +551,14 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 				const alto = Math.max(...tams);
 				const caja = redondearCaja({x0: x - w / 2, x1: x + w / 2, y0: y - alto * VOCES.sans.alto_mayuscula, y1: y + alto * 0.28});
 				const fuera = fueraDeZona(caja, 'subtitulo');
-				if (fuera.length) fallar('R13', 'R13', s.id, `subtítulo vivo: ${fuera.join('; ')} (zona segura de Reels)`);
+				if (fuera.length) fallar('R13', 'R13', s.id, `живой субтитр: ${fuera.join('; ')} (безопасная зона Reels)`);
 				if (cara && !pantallaCompleta(s.desde, s.hasta)) {
 					const boca = peorBoca(cara, s.desde, s.hasta, zooms);
-					if (boca && caja.y0 < boca.y + margenBoca - 0.5) fallar('R13', 'R13', s.id, `subtítulo vivo arriba de tu boca: borde de arriba en y=${caja.y0} y la boca llega a ${boca.y} + ${margenBoca} en t=${boca.t} s (${fuenteCara})`);
+					if (boca && caja.y0 < boca.y + margenBoca - 0.5) fallar('R13', 'R13', s.id, `живой субтитр выше рта: верхний край на y=${caja.y0}, а рот доходит до ${boca.y} + ${margenBoca} при t=${boca.t} с (${fuenteCara})`);
 				}
 			}
 		}
-		if (estados.get('R13')!.revisados === 0 && estados.get('R13')!.fallas === 0) na('R13', 'texto vivo sin elementos ni subtítulos vivos');
+		if (estados.get('R13')!.revisados === 0 && estados.get('R13')!.fallas === 0) na('R13', 'в живом тексте нет ни элементов, ни живых субтитров');
 	}
 
 	// ── R3: tapaCabeza por reel ──
@@ -568,17 +568,17 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		const tapan = [...e.stickers, ...e.tarjetas].filter((x) => x.tapaCabeza).map((x) => x.id);
 		const p90 = estilo.tapa_cabeza_p90;
 		const maximo = p90.valor === null ? 1 : Math.floor(p90.valor + 1e-9);
-		const fuente = p90.valor === null ? 'p90 sin medir: máximo 1 por reel (plan, excepción 2)' : `p90 стиля (${textoMedida(p90)})`;
+		const fuente = p90.valor === null ? 'p90 не измерен: максимум 1 на рилс (план, исключение 2)' : `p90 стиля (${textoMedida(p90)})`;
 		revisado('R3');
-		if (tapan.length > maximo) fallar('R3', 'R3', tapan.join(', '), `${tapan.length} capas con tapaCabeza = true y el máximo es ${maximo} (${fuente}; el titular no cuenta)`);
-		else estados.get('R3')!.nota.push(`${tapan.length} de máx. ${maximo} (${fuente})`);
+		if (tapan.length > maximo) fallar('R3', 'R3', tapan.join(', '), `слоёв с tapaCabeza = true: ${tapan.length}, а максимум ${maximo} (${fuente}; заголовок не считается)`);
+		else estados.get('R3')!.nota.push(`${tapan.length} из макс. ${maximo} (${fuente})`);
 	}
 
 	// ── R4: inserts que no caben debajo de la barbilla ──
 	// Los memes (library/memes/) tapan tu cara a propósito, como en tus reels: R4 no aplica (src/style/memes.ts).
 	const insertsTarjeta = e.inserts.filter((x) => x.layout === 'tarjeta' && !esMeme(x.asset));
 	if (insertsTarjeta.length === 0) na('R4', e.inserts.some((x) => x.layout === 'tarjeta') ? 'есть только мемы-карточки (они закрывают лицо намеренно)' : 'нет вставок-карточек');
-	else if (!cara) na('R4', 'sin face.json: no sé cuánto cabe debajo de tu barbilla');
+	else if (!cara) na('R4', 'нет face.json: не знаю, сколько места под подбородком');
 	else {
 		const minimo = estilo.cabeza.ancho_legible_min.valor;
 		for (const ins of insertsTarjeta) {
@@ -629,7 +629,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			if (!s.sfx) continue;
 			revisado('R6');
 			if (s.sfx.offset_frames < o0 || s.sfx.offset_frames > o1) {
-				fallar('R6', 'R6', s.id, `su SFX arranca a ${s.sfx.offset_frames} cuadros de su primer cuadro visible (debe ir entre ${o0} y ${o1}; ${estiloSfx?.offset_cuadros.fuente ?? 'supuesto'})`);
+				fallar('R6', 'R6', s.id, `его SFX начинается через ${s.sfx.offset_frames} кадров от первого видимого кадра (должно быть от ${o0} до ${o1}; ${estiloSfx?.offset_cuadros.fuente ?? 'допущение'})`);
 			}
 		}
 		// Tecleos (regla del prompt): solo en tarjetas "prompt", del catálogo y sin pasarse de lo que dura el archivo.
@@ -644,7 +644,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			if (t.variante !== 'prompt') fallar('R6', 'R6', t.id, `у него обрезанный SFX (duracion_frames ${sfx.duracion_frames}), а печатают только промпты`);
 			const a = porArchivo.get(sfx.asset);
 			if (catalogo && !a) fallar('R6', 'R6', t.id, `его звука печати ${sfx.asset} нет в library/sfx/catalog.json`);
-			if (a && sfx.duracion_frames! > Math.floor(a.duracion_s * FPS) + 1) fallar('R6', 'R6', t.id, `su tecleo dura ${sfx.duracion_frames} cuadros y el archivo ${a.id} solo ${Math.floor(a.duracion_s * FPS)}`);
+			if (a && sfx.duracion_frames! > Math.floor(a.duracion_s * FPS) + 1) fallar('R6', 'R6', t.id, `звук печати длится ${sfx.duracion_frames} кадров, а файл ${a.id} — только ${Math.floor(a.duracion_s * FPS)}`);
 			if (!(sfx.ganancia_db <= 0 && sfx.ganancia_db >= -40)) fallar('R6', 'R6', t.id, `громкость печати ${sfx.ganancia_db} dB вне [−40, 0]`);
 		}
 		if (catalogo) {
@@ -670,7 +670,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 				if (dentro.length > 0) avisos.push('ни у одного события нет SFX из каталога: % тишины не проверяется (запустите tools/sfx/pick.ts или режиссёра без --sin-sfx)');
 			}
 			revisado('R6', conSonido);
-			for (const v of violaciones) fallar('R6', 'R6', v.evento ?? 'sfx', `${v.regla}: ${v.detalle} (library/sfx/catalog.json, ${estiloSfx?.prob_silencio.fuente ?? 'supuesto'})`);
+			for (const v of violaciones) fallar('R6', 'R6', v.evento ?? 'sfx', `${v.regla}: ${v.detalle} (library/sfx/catalog.json, ${estiloSfx?.prob_silencio.fuente ?? 'допущение'})`);
 		}
 		const s6 = estados.get('R6')!;
 		if (s6.revisados === 0 && s6.fallas === 0) na('R6', 'нет SFX для проверки');
@@ -685,23 +685,23 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			revisado('R7');
 			const necesita = r2(n * min.valor);
 			if (dura + 1 / FPS / 2 < necesita) {
-				fallar('R7', 'R7', id, `${que} "${texto.replace(/\n/g, ' / ')}" dura ${r2(dura)} s y necesita ${necesita} s (${n} palabras × ${min.valor} s; ${min.fuente})`);
+				fallar('R7', 'R7', id, `${que} "${texto.replace(/\n/g, ' / ')}" длится ${r2(dura)} с, а нужно ${necesita} с (${n} слов × ${min.valor} с; ${min.fuente})`);
 			}
 		};
-		if (e.titular) revisar('titular', e.titular.texto, e.titular.hasta - e.titular.desde, 'el titular');
+		if (e.titular) revisar('titular', e.titular.texto, e.titular.hasta - e.titular.desde, 'заголовок');
 		const visibles = cajasVisiblesTarjetas(e.tarjetas, estiloTarjeta);
 		for (const t of e.tarjetas) {
 			const v = visibles.find((x) => x.id === t.id);
 			const hasta = v ? v.hasta : t.hasta;
-			revisar(t.id, t.texto, (Math.round(hasta * FPS) - aCuadro(t.desde)) / FPS, 'la tarjeta');
+			revisar(t.id, t.texto, (Math.round(hasta * FPS) - aCuadro(t.desde)) / FPS, 'карточка');
 		}
-		for (const ins of e.inserts) if (ins.texto) revisar(ins.id, ins.texto, ins.hasta - ins.desde, 'el texto del insert');
+		for (const ins of e.inserts) if (ins.texto) revisar(ins.id, ins.texto, ins.hasta - ins.desde, 'текст вставки');
 		// Texto vivo: cada línea de un titular cuenta desde que entra (su `en`).
 		for (const el of e.texto_vivo?.elementos ?? []) {
-			if (el.tipo === 'titular') for (const [i, l] of el.lineas.entries()) revisar(`${el.id}.${i}`, l.texto, el.hasta - (l.en ?? el.desde), 'la línea del titular vivo');
-			else if (el.tipo === 'impacto') revisar(el.id, [el.arriba, el.texto].filter(Boolean).join(' '), el.hasta - el.desde, 'el impacto');
-			else if (el.tipo === 'nota') revisar(el.id, el.texto, el.hasta - el.desde, 'la nota');
-			else if (el.tipo === 'pildora' && (el.contenido.clase === 'texto' || el.contenido.clase === 'iconos')) revisar(el.id, el.contenido.texto, el.hasta - el.desde, 'la píldora');
+			if (el.tipo === 'titular') for (const [i, l] of el.lineas.entries()) revisar(`${el.id}.${i}`, l.texto, el.hasta - (l.en ?? el.desde), 'строка живого заголовка');
+			else if (el.tipo === 'impacto') revisar(el.id, [el.arriba, el.texto].filter(Boolean).join(' '), el.hasta - el.desde, 'акцент');
+			else if (el.tipo === 'nota') revisar(el.id, el.texto, el.hasta - el.desde, 'заметка');
+			else if (el.tipo === 'pildora' && (el.contenido.clase === 'texto' || el.contenido.clase === 'iconos')) revisar(el.id, el.contenido.texto, el.hasta - el.desde, 'плашка');
 		}
 		if (estados.get('R7')!.revisados === 0 && estados.get('R7')!.fallas === 0) na('R7', 'нет ни заголовка, ни карточек, ни текста вставок');
 	}
@@ -724,7 +724,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			for (const c of revisarVoz(e.titular.texto, reglasVoz)) {
 				if (c.nivel === 'aviso') avisos.push(`titular: ${c.descripcion} ("${c.texto}")`);
 				else {
-					fallar('R8', 'R8', 'titular', `trae ${c.descripcion}: "${c.texto}" (${fuenteVoz}, sección Prohibido)`);
+					fallar('R8', 'R8', 'titular', `есть ${c.descripcion}: "${c.texto}" (${fuenteVoz}, раздел «Запрещено»)`);
 				}
 			}
 		}
@@ -746,7 +746,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 				fallar('R9', 'R9', ordenados[i].id, `повторяет позу "${pose}" предыдущего стикера (${ordenados[i - 1].id}) (${rutaCatalogoMascota(RAIZ) ?? CATALOGO_MASCOTA})`);
 			}
 		}
-		if (conPose < 2) na('R9', 'menos de 2 stickers con pose');
+		if (conPose < 2) na('R9', 'меньше 2 стикеров с позой');
 	}
 
 	// ── R10: demos ──
@@ -774,12 +774,12 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 					continue;
 				}
 				const errores = erroresDemo(datos);
-				for (const x of errores) fallar('R10', 'R10', ins.id, `la demo de terminal no cumple su contrato: ${x} (${ins.asset}, src/style/terminal.ts)`);
+				for (const x of errores) fallar('R10', 'R10', ins.id, `демо терминала не выполняет свой контракт: ${x} (${ins.asset}, src/style/terminal.ts)`);
 				if (errores.length === 0) {
 					const demo = DemoTerminalEsquema.parse(datos);
 					const p = prepararTerminal({...ajustesDeDemo(demo), ancho: ins.caja?.w, alto: ins.caja?.h});
 					const dura = ins.hasta - ins.desde;
-					if (dura + 1 / FPS < p.duracion) fallar('R10', 'R10', ins.id, `dura ${r2(dura)} s y la terminal necesita ${r2(p.duracion)} s (retraso + guion + cola; ${ins.asset})`);
+					if (dura + 1 / FPS < p.duracion) fallar('R10', 'R10', ins.id, `длится ${r2(dura)} с, а терминалу нужно ${r2(p.duracion)} с (задержка + сценарий + хвост; ${ins.asset})`);
 				}
 			} else {
 				const dir = dirname(ruta);
@@ -789,8 +789,8 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 					const t = TomaDemo.safeParse(JSON.parse(readFileSync(rutaToma, 'utf8')));
 					if (t.success) {
 						const fin = ins.trim_desde + (ins.hasta - ins.desde);
-						if (fin > t.data.duracion_s + 1 / FPS) fallar('R10', 'R10', ins.id, `pide la toma hasta el segundo ${r2(fin)} (trim ${ins.trim_desde} + ${r2(ins.hasta - ins.desde)} s) y la toma dura ${r2(t.data.duracion_s)} s (take.json)`);
-					} else fallar('R10', 'R10', ins.id, 'take.json no tiene la forma esperada (src/style/demo.ts)');
+						if (fin > t.data.duracion_s + 1 / FPS) fallar('R10', 'R10', ins.id, `просит дубль до ${r2(fin)} с (trim ${ins.trim_desde} + ${r2(ins.hasta - ins.desde)} с), а дубль длится ${r2(t.data.duracion_s)} с (take.json)`);
+					} else fallar('R10', 'R10', ins.id, 'take.json не в ожидаемой форме (src/style/demo.ts)');
 				} else fallar('R10', 'R10', ins.id, `нет take.json рядом с ${ins.asset}`);
 			}
 		}

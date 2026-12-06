@@ -258,7 +258,7 @@ describe('descargas', () => {
 });
 
 describe('resumen y PATH', () => {
-	it('"listo X de Y (Z omitidos)"', () => {
+	it('"готово X из Y (пропущено Z)"', () => {
 		const p = armarPlan(entrada('linux', 'todo')).pasos;
 		const r: ResultadoPaso[] = [
 			{paso: p[0], estado: 'listo'},
@@ -266,8 +266,8 @@ describe('resumen y PATH', () => {
 			{paso: p[2], estado: 'omitido'},
 			{paso: p[3], estado: 'listo'},
 		];
-		expect(resumen(r)).toBe('listo 2 de 4 (2 omitidos)');
-		expect(resumen([...r, {paso: p[4], estado: 'fallo'}])).toBe('listo 2 de 5 (2 omitidos, 1 con fallo)');
+		expect(resumen(r)).toBe('готово 2 из 4 (пропущено 2)');
+		expect(resumen([...r, {paso: p[4], estado: 'fallo'}])).toBe('готово 2 из 5 (пропущено 2, с ошибкой 1)');
 	});
 
 	it('agrega las carpetas de winget o de ~/.local/bin si existen', () => {

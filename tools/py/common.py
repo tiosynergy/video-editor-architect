@@ -62,7 +62,7 @@ class Argumentos:
 
 	def valor(self, nombre: str) -> str:
 		if not self.args:
-			salir_con_fallo('leer los argumentos', f'a {nombre} le falta su valor', f'revisa el comando (ej. {self.ejemplo})', 2)
+			salir_con_fallo('прочитать аргументы', f'a {nombre} le falta su valor', f'revisa el comando (ej. {self.ejemplo})', 2)
 		return self.args.pop(0)
 
 	def numero(self, nombre: str) -> float:
@@ -70,9 +70,9 @@ class Argumentos:
 		try:
 			n = float(texto)
 		except ValueError:
-			salir_con_fallo('leer los argumentos', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
+			salir_con_fallo('прочитать аргументы', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
 		if n != n or n in (float('inf'), float('-inf')):
-			salir_con_fallo('leer los argumentos', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
+			salir_con_fallo('прочитать аргументы', f'{nombre} no es un número ({texto})', 'revisa el comando', 2)
 		return n
 
 

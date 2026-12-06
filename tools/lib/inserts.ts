@@ -572,7 +572,7 @@ function leerDescripcionIcc(t: Buffer | undefined): string | null {
 
 /** Lee un perfil ICC: descripción, espacio, matriz de colorantes (XYZ D50) y curvas rTRC/gTRC/bTRC. */
 export function leerIcc(icc: Buffer): PerfilColor {
-	if (icc.length < 132 || icc.toString('latin1', 36, 40) !== 'acsp') throw new Error('no es un perfil ICC');
+	if (icc.length < 132 || icc.toString('latin1', 36, 40) !== 'acsp') throw new Error('это не профиль ICC');
 	const espacio = icc.toString('latin1', 16, 20);
 	const pcs = icc.toString('latin1', 20, 24);
 	const n = icc.readUInt32BE(128);
@@ -629,7 +629,7 @@ export type Conversion = {
 };
 
 export function prepararConversion(p: PerfilColor): Conversion {
-	if (!p.matriz || !p.curvas) throw new Error('el perfil no es de matriz RGB');
+	if (!p.matriz || !p.curvas) throw new Error('профиль не матричный RGB');
 	const cache = new Map<Curva, Float32Array>();
 	const lut = (c: Curva) => {
 		let t = cache.get(c);
@@ -655,7 +655,7 @@ export type DecisionColor = {
  * Qué hacer con el color de una imagen. Orden: cICP/nclx (manda, como en PNG 3.ª edición), luego el ICC, luego el
  * chunk sRGB. Sin nada: se asume sRGB (como hacen los navegadores). Una imagen HDR (PQ o HLG) → código 2.
  */
-export function decidirColor(info: InfoColorOrigen, nombre = 'la imagen'): DecisionColor {
+export function decidirColor(info: InfoColorOrigen, nombre = 'изображение'): DecisionColor {
 	const sinConvertir = (perfil_origen: string, nota: string | null): DecisionColor => ({fuente: info.fuente, perfil_origen, convertido: false, nota, conversion: null});
 	const etiqueta = info.fuente === 'colr-nclx' ? 'nclx' : 'cICP';
 	if (info.cicp && (info.cicp.transferencia === 16 || info.cicp.transferencia === 18)) {
@@ -667,7 +667,7 @@ export function decidirColor(info: InfoColorOrigen, nombre = 'la imagen'): Decis
 		const {primarios, transferencia} = cicp;
 		const prim = PRIMARIOS_H273[primarios];
 		const curva = CURVAS_H273[transferencia];
-		if (!prim || !curva) return sinConvertir(`${etiqueta} ${primarios}/${transferencia}`, `códigos de color ${primarios}/${transferencia} desconocidos: se asume sRGB`);
+		if (!prim || !curva) return sinConvertir(`${etiqueta} ${primarios}/${transferencia}`, `неизвестные коды цвета ${primarios}/${transferencia}: считаю, что это sRGB`);
 		const perfil = perfilDePrimarios(prim.xy, curva.curva, `${prim.nombre} (${curva.nombre})`);
 		if (esSrgb(perfil)) return sinConvertir(`${prim.nombre} (${curva.nombre})`, null);
 		return {fuente: info.fuente, perfil_origen: `${prim.nombre} (${curva.nombre})`, convertido: true, nota: null, conversion: prepararConversion(perfil)};
@@ -680,18 +680,18 @@ export function decidirColor(info: InfoColorOrigen, nombre = 'la imagen'): Decis
 		try {
 			perfil = leerIcc(info.icc);
 		} catch {
-			return deIcc('ICC ilegible', 'el perfil ICC no se pudo leer: se asume sRGB');
+			return deIcc('ICC ilegible', 'профиль ICC не читается: считаю, что это sRGB');
 		}
-		const nombrePerfil = perfil.descripcion ?? 'ICC sin nombre';
+		const nombrePerfil = perfil.descripcion ?? 'ICC без имени';
 		if (perfil.espacio !== 'RGB ' || !perfil.matriz || !perfil.curvas) {
-			return deIcc(nombrePerfil, `perfil ${perfil.espacio.trim() || '?'} sin matriz RGB: los píxeles quedan como los entrega ffmpeg`);
+			return deIcc(nombrePerfil, `профиль ${perfil.espacio.trim() || '?'} без матрицы RGB: пиксели остаются такими, как их отдаёт ffmpeg`);
 		}
 		if (esSrgb(perfil)) return deIcc(nombrePerfil, null);
 		return {fuente, perfil_origen: nombrePerfil, convertido: true, nota: null, conversion: prepararConversion(perfil)};
 	}
 	if (info.srgb) return sinConvertir('sRGB (chunk sRGB)', null);
-	if (info.cicp) return sinConvertir(`${etiqueta} ${info.cicp.primarios}/${info.cicp.transferencia}`, 'códigos de color sin especificar: se asume sRGB');
-	return sinConvertir('sin perfil', 'sin perfil de color: se asume sRGB');
+	if (info.cicp) return sinConvertir(`${etiqueta} ${info.cicp.primarios}/${info.cicp.transferencia}`, 'коды цвета не указаны: считаю, что это sRGB');
+	return sinConvertir('без профиля', 'нет цветового профиля: считаю, что это sRGB');
 }
 
 // ───────────────────────── píxeles (puro) ─────────────────────────
@@ -701,16 +701,16 @@ export type Pam = {ancho: number; alto: number; profundidad: number; maxval: num
 /** Lee un PAM (P7) como el que escribe ffmpeg (-c:v pam). */
 export function leerPam(buf: Buffer): Pam {
 	const fin = buf.indexOf('ENDHDR\n');
-	if (buf.toString('latin1', 0, 3) !== 'P7\n' || fin < 0) throw new Error('no es un PAM');
+	if (buf.toString('latin1', 0, 3) !== 'P7\n' || fin < 0) throw new Error('это не PAM');
 	const cab = buf.toString('latin1', 3, fin);
 	const campo = (nombre: string) => {
 		const m = new RegExp(`^${nombre}\\s+(\\d+)\\s*$`, 'm').exec(cab);
-		if (!m) throw new Error(`al PAM le falta ${nombre}`);
+		if (!m) throw new Error(`в PAM нет ${nombre}`);
 		return Number(m[1]);
 	};
 	const pam = {ancho: campo('WIDTH'), alto: campo('HEIGHT'), profundidad: campo('DEPTH'), maxval: campo('MAXVAL'), datos: buf.subarray(fin + 7)};
 	const bytes = pam.ancho * pam.alto * pam.profundidad * (pam.maxval > 255 ? 2 : 1);
-	if (pam.datos.length < bytes) throw new Error(`el PAM trae ${pam.datos.length} bytes y deberían ser ${bytes}`);
+	if (pam.datos.length < bytes) throw new Error(`в PAM ${pam.datos.length} байт, а должно быть ${bytes}`);
 	pam.datos = pam.datos.subarray(0, bytes);
 	return pam;
 }
@@ -733,7 +733,7 @@ function tablaSalidaSrgb(): Uint8Array {
  * (Se decodifica a 8 bits y no a 16 porque swscale no pasa exacto de 8 a 16 bits: 255 → 65269, 200 → 51218.)
  */
 export function pixelesASrgb8(pam: Pam, conv: Conversion | null): {datos: Buffer; canales: 3 | 4} {
-	if (pam.profundidad !== 4 || pam.maxval !== 255) throw new Error(`se esperaba RGBA de 8 bits y llegó profundidad ${pam.profundidad}, máximo ${pam.maxval}`);
+	if (pam.profundidad !== 4 || pam.maxval !== 255) throw new Error(`ожидался 8-битный RGBA, а пришла глубина ${pam.profundidad}, максимум ${pam.maxval}`);
 	const d = pam.datos;
 	const n = pam.ancho * pam.alto;
 	let conAlfa = false;
@@ -923,16 +923,16 @@ export async function procesarVideo(origen: string, destino: string, s: Sondeo):
 	await correrFfmpeg(args, {que: `convertir ${basename(origen)}`});
 	const r = await sondear(destino);
 	const problemas: string[] = [];
-	if (r.video.codec !== 'h264' || r.video.pixFmt !== 'yuv420p') problemas.push(`salió ${r.video.codec} ${r.video.pixFmt}`);
+	if (r.video.codec !== 'h264' || r.video.pixFmt !== 'yuv420p') problemas.push(`получилось ${r.video.codec} ${r.video.pixFmt}`);
 	if (r.video.ancho !== ancho || r.video.alto !== alto) problemas.push(`mide ${r.video.ancho}×${r.video.alto} y no ${ancho}×${alto}`);
 	if (r.video.rFrameRate !== '30/1' || r.video.vfr) problemas.push(`va a ${r.video.rFrameRate} (promedio ${r.video.avgFrameRate})`);
-	if (r.video.rotacion !== 0) problemas.push(`quedó con rotación ${r.video.rotacion}°`);
-	if (s.audio && (!r.audio || r.audio.codec !== 'aac' || r.audio.sampleRate !== INSERTS.audio.muestreo)) problemas.push('perdió el audio o no quedó en AAC 48 kHz');
-	if (problemas.length) throw fallo(`verificar ${basename(destino)}`, problemas.join('; '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, r);
+	if (r.video.rotacion !== 0) problemas.push(`остался поворот ${r.video.rotacion}°`);
+	if (s.audio && (!r.audio || r.audio.codec !== 'aac' || r.audio.sampleRate !== INSERTS.audio.muestreo)) problemas.push('звук потерялся или не в AAC 48 кГц');
+	if (problemas.length) throw fallo(`проверить ${basename(destino)}`, problemas.join('; '), 'посмотрите projects/_logs/failures.log и напишите мне', 1, r);
 	const cuadros = r.video.cuadros ?? Math.round((r.video.duracion ?? r.duracion) * INSERTS.video.fps);
 	const avisos: string[] = [];
 	const prim = s.video.colorPrimaries;
-	if (prim && prim !== 'bt709' && prim !== 'unknown') avisos.push(`el original trae primarios ${prim}: se etiquetó BT.709 sin convertir la gama`);
+	if (prim && prim !== 'bt709' && prim !== 'unknown') avisos.push(`у оригинала первичные цвета ${prim}: помечено как BT.709 без перевода гаммы`);
 	return {
 		ancho,
 		alto,
@@ -963,7 +963,7 @@ export function procesarImagen(origen: string, destino: string): ResultadoImagen
 	const mosaico = formato === 'heif' ? mosaicoPrincipal(origen) : null;
 	const {rotacion, espejo} = (formato === 'heif' ? orientacionHeif(buf) : null) ?? orientacionDeImagen(origen, mosaico);
 	const pam = decodificarImagen(origen, mosaico);
-	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`reducir ${basename(origen)}`, `получилось ${pam.ancho}×${pam.alto}`, 'напишите мне', 1);
+	if (Math.max(pam.ancho, pam.alto) > INSERTS.imagen.lado_max) throw fallo(`уменьшить ${basename(origen)}`, `получилось ${pam.ancho}×${pam.alto}`, 'напишите мне', 1);
 	if (mosaico) {
 		// Una rejilla mal armada sale del tamaño de un mosaico (512×512): se compara contra el tamaño del grupo, ya girado
 		// según irot (ffmpeg aplica el giro al decodificar).
@@ -994,11 +994,11 @@ export type Escaner = (ruta: string, nombre: string) => Promise<ResultadoEscaneo
 
 export const sha256Sincrono = (ruta: string): string => createHash('sha256').update(readFileSync(ruta)).digest('hex');
 
-const comoEscanear = (slug: string) => `escanéala fuera del sandbox (Vision no corre dentro): npx tsx tools/process-inserts.ts ${slug} --escanear como comando excluido, o desde la etapa de assets de edit.ts`;
-const comoAprobar = (slug: string, id: string) => `mira la captura; si no hay nada privado, corre tú (no Claude): npx tsx tools/process-inserts.ts ${slug} --aprobar ${id}`;
+const comoEscanear = (slug: string) => `просканируйте её вне песочницы (Vision внутри не работает): npx tsx tools/process-inserts.ts ${slug} --escanear как исключённую команду или на этапе материалов в edit.ts`;
+const comoAprobar = (slug: string, id: string) => `посмотрите скриншот; если там нет ничего личного, запустите сами (не Claude): npx tsx tools/process-inserts.ts ${slug} --aprobar ${id}`;
 
 export function revisionNoAplica(): RevisionInsert {
-	return {estado: 'NO_APLICA', motivo: 'video: el OCR de secretos se corre en las capturas (imágenes)', escaneado_en: null, sha256: null, leidos: 0, hallazgos: [], aprobado_por: null, aprobado_en: null, siguiente_paso: null};
+	return {estado: 'NO_APLICA', motivo: 'видео: OCR на секреты проходит только для скриншотов (изображений)', escaneado_en: null, sha256: null, leidos: 0, hallazgos: [], aprobado_por: null, aprobado_en: null, siguiente_paso: null};
 }
 
 export function revisionSinEscanear(slug: string, motivo: string): RevisionInsert {
@@ -1019,16 +1019,16 @@ export async function revisarCaptura(ruta: string, op: {slug: string; id: string
 		// Si ya había un escaneo válido de este mismo archivo, un re-escaneo que no pudo correr no lo borra.
 		if (op.previa && op.previa.estado !== 'SIN_ESCANEAR' && op.previa.sha256 === sha256) return op.previa;
 		const motivo = error instanceof FalloEditor ? error.porque : error instanceof Error ? error.message.split('\n')[0] : String(error);
-		return revisionSinEscanear(op.slug, `Vision no pudo leerla (${motivo})`);
+		return revisionSinEscanear(op.slug, `Vision не смог её прочитать (${motivo})`);
 	}
 	const ahora = new Date().toISOString();
 	const hallazgos = r.hallazgos.map((h) => ({tipo: h.tipo, muestra: h.muestra, caja: {x: h.caja.x, y: h.caja.y, w: h.caja.w, h: h.caja.h}}));
 	if (hallazgos.length === 0) {
-		return {estado: 'LIMPIA', motivo: `OCR sin hallazgos (${r.leidos} lectura${r.leidos === 1 ? '' : 's'})`, escaneado_en: ahora, sha256, leidos: r.leidos, hallazgos: [], aprobado_por: null, aprobado_en: null, siguiente_paso: null};
+		return {estado: 'LIMPIA', motivo: `OCR ничего не нашёл (прочтений: ${r.leidos})`, escaneado_en: ahora, sha256, leidos: r.leidos, hallazgos: [], aprobado_por: null, aprobado_en: null, siguiente_paso: null};
 	}
 	if (op.previa?.estado === 'APROBADA' && op.previa.sha256 === sha256) return {...op.previa, escaneado_en: ahora, leidos: r.leidos, hallazgos};
 	const tipos = [...new Set(hallazgos.map((h) => h.tipo))].join(', ');
-	return {estado: 'BLOQUEADA', motivo: `el OCR encontró ${hallazgos.length} posible(s) secreto(s) (${tipos})`, escaneado_en: ahora, sha256, leidos: r.leidos, hallazgos, aprobado_por: null, aprobado_en: null, siguiente_paso: comoAprobar(op.slug, op.id)};
+	return {estado: 'BLOQUEADA', motivo: `OCR нашёл возможных секретов: ${hallazgos.length} (${tipos})`, escaneado_en: ahora, sha256, leidos: r.leidos, hallazgos, aprobado_por: null, aprobado_en: null, siguiente_paso: comoAprobar(op.slug, op.id)};
 }
 
 // ───────────────────────── carpeta de inserts ─────────────────────────
@@ -1086,11 +1086,11 @@ export type EstadoInsert = {estado: EstadoRevisionInsert | 'FALTA'; motivo: stri
 /** Estado vigente con lo que hay en disco: falta el archivo, cambió desde el escaneo, o lo que diga su revisión. */
 export function estadoInsert(dir: string, meta: MetaInsert): EstadoInsert {
 	const ruta = join(dir, meta.archivo);
-	if (!existsSync(ruta)) return {estado: 'FALTA', motivo: `no existe ${meta.archivo}`, usable: false};
+	if (!existsSync(ruta)) return {estado: 'FALTA', motivo: `нет файла ${meta.archivo}`, usable: false};
 	if (meta.tipo === 'video') return {estado: 'NO_APLICA', motivo: meta.revision.motivo, usable: true};
 	const r = meta.revision;
 	if (r.estado === 'LIMPIA' || r.estado === 'APROBADA') {
-		if (r.sha256 !== sha256Sincrono(ruta)) return {estado: 'BLOQUEADA', motivo: `${meta.archivo} cambió desde el escaneo`, usable: false};
+		if (r.sha256 !== sha256Sincrono(ruta)) return {estado: 'BLOQUEADA', motivo: `${meta.archivo} изменился после сканирования`, usable: false};
 		return {estado: r.estado, motivo: r.motivo, usable: true};
 	}
 	return {estado: r.estado, motivo: r.motivo, usable: false};
@@ -1110,7 +1110,7 @@ export function aprobarInsert(dir: string, id: string, quien = 'creador'): MetaI
 	if (sha256Sincrono(ruta) !== meta.revision.sha256) throw fallo(`одобрить ${id}`, `${meta.archivo} изменился после сканирования`, 'просканируйте его снова через --escanear и посмотрите ещё раз', 2);
 	if (meta.revision.estado !== 'BLOQUEADA') return meta;
 	const tipos = [...new Set(meta.revision.hallazgos.map((h) => h.tipo))].join(', ');
-	meta.revision = {...meta.revision, estado: 'APROBADA', motivo: `${meta.revision.hallazgos.length} hallazgo(s) (${tipos}) revisados y aprobados por ${quien}`, aprobado_por: quien, aprobado_en: new Date().toISOString(), siguiente_paso: null};
+	meta.revision = {...meta.revision, estado: 'APROBADA', motivo: `находок: ${meta.revision.hallazgos.length} (${tipos}), проверены и одобрены: ${quien}`, aprobado_por: quien, aprobado_en: new Date().toISOString(), siguiente_paso: null};
 	escribirMeta(dir, meta);
 	return meta;
 }
@@ -1255,7 +1255,7 @@ export async function procesarInserts(op: OpcionesProcesar): Promise<ResultadoIn
 				} else {
 					const r = procesarImagen(a.ruta, temporal);
 					renameSync(temporal, destino);
-					meta = {...base, ancho: r.ancho, alto: r.alto, duracion_s: null, fps: null, cuadros: null, tiene_audio: false, rotacion_original: r.rotacion, espejo: r.espejo, procesado_en: new Date().toISOString(), salida: {sha256: '', bytes: 0}, detalle: r.detalle, revision: revisionSinEscanear(slug, op.ocr === false ? 'se procesó con --sin-ocr' : 'todavía no pasa por el OCR'), avisos: r.avisos};
+					meta = {...base, ancho: r.ancho, alto: r.alto, duracion_s: null, fps: null, cuadros: null, tiene_audio: false, rotacion_original: r.rotacion, espejo: r.espejo, procesado_en: new Date().toISOString(), salida: {sha256: '', bytes: 0}, detalle: r.detalle, revision: revisionSinEscanear(slug, op.ocr === false ? 'обработано с --sin-ocr' : 'ещё не прошло OCR'), avisos: r.avisos};
 				}
 			} finally {
 				rmSync(temporal, {force: true});
@@ -1354,14 +1354,14 @@ export function cajaTarjeta(medida: {ancho: number; alto: number}, caja: Opcione
  * "duck" de un video sin audio.
  */
 export function insertParaEdicion(meta: MetaInsert, op: OpcionesInsertEdl): InsertEdl {
-	const que = `poner ${meta.id} en la edición`;
+	const que = `поставить ${meta.id} в монтаж`;
 	if (meta.tipo === 'imagen' && meta.revision.estado !== 'LIMPIA' && meta.revision.estado !== 'APROBADA') {
 		const bloqueada = meta.revision.estado === 'BLOQUEADA';
 		throw fallo(que, bloqueada ? `скриншот ЗАБЛОКИРОВАН: ${meta.revision.motivo}` : 'скриншот ещё не прошёл OCR на секреты', meta.revision.siguiente_paso ?? (bloqueada ? 'проверьте его сами и одобрите через --aprobar' : 'просканируйте его через --escanear вне песочницы'), 2);
 	}
 	if (!(op.hasta > op.desde)) throw fallo(que, `desde (${op.desde}) должен быть меньше hasta (${op.hasta})`, 'проверьте время', 2);
 	const trim = meta.tipo === 'video' ? (op.trim_desde ?? 0) : 0;
-	if (trim < 0) throw fallo(que, `trim_desde (${trim}) es negativo`, 'используйте 0 или больше', 2);
+	if (trim < 0) throw fallo(que, `trim_desde (${trim}) отрицательный`, 'используйте 0 или больше', 2);
 	if (meta.tipo === 'video' && meta.duracion_s !== null) {
 		const quedan = meta.duracion_s - trim;
 		if (op.hasta - op.desde > quedan + 1 / 30 + 1e-6) {
@@ -1414,16 +1414,16 @@ export function problemasDeInserts(edicion: Pick<Edicion, 'inserts'>, proyectos 
 			continue;
 		}
 		if (!meta) {
-			salida.push({regla: 'insert', donde, detalle: `falta inserts/${m[2]}.json: procésalo con process-inserts.ts`});
+			salida.push({regla: 'insert', donde, detalle: `нет inserts/${m[2]}.json: обработайте его через process-inserts.ts`});
 			continue;
 		}
 		const estado = estadoInsert(dir, meta);
-		if (!estado.usable) salida.push({regla: 'secretos', donde, detalle: `${meta.archivo} está ${estado.estado}: ${estado.motivo}`});
+		if (!estado.usable) salida.push({regla: 'secretos', donde, detalle: `${meta.archivo}: ${estado.estado} — ${estado.motivo}`});
 		if ((ins.tipo === 'video' || ins.tipo === 'imagen') && ins.tipo !== meta.tipo) salida.push({regla: 'insert', donde, detalle: `dice tipo "${ins.tipo}" y ${meta.archivo} es ${meta.tipo}`});
 		if (meta.tipo === 'video' && meta.duracion_s !== null && ins.trim_desde + (ins.hasta - ins.desde) > meta.duracion_s + 1 / 30 + 1e-6) {
-			salida.push({regla: 'insert', donde, detalle: `dura ${r2(ins.hasta - ins.desde)} s desde ${ins.trim_desde} s y el clip dura ${meta.duracion_s} s`});
+			salida.push({regla: 'insert', donde, detalle: `длится ${r2(ins.hasta - ins.desde)} с с ${ins.trim_desde} с, а клип длится ${meta.duracion_s} с`});
 		}
-		if (ins.audio.modo === 'duck' && !meta.tiene_audio) salida.push({regla: 'insert', donde, detalle: 'pide "duck" y el clip no trae audio'});
+		if (ins.audio.modo === 'duck' && !meta.tiene_audio) salida.push({regla: 'insert', donde, detalle: 'просит "duck", а в клипе нет звука'});
 	}
 	return salida;
 }

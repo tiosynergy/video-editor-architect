@@ -129,7 +129,7 @@ export function buscarNumero(obj: unknown, rutas: readonly string[], etiqueta: s
 	return null;
 }
 
-const supuesto = (valor: number, fuente: string, nota?: string): Medida => ({valor, n: 0, fuente: `supuesto: ${fuente}`, ...(nota ? {nota} : {})});
+const supuesto = (valor: number, fuente: string, nota?: string): Medida => ({valor, n: 0, fuente: `допущение: ${fuente}`, ...(nota ? {nota} : {})});
 const noMedida = (nota: string): NoMedida => ({valor: null, n: 0, fuente: 'N/A', nota});
 const esMedida = (m: Medida | NoMedida): m is Medida => m.valor !== null;
 
@@ -139,7 +139,7 @@ function elegir(estiloJson: unknown, rutasEstilo: readonly string[], agregado: u
 		const h = buscarNumero(estiloJson, rutasEstilo, 'style/style.json');
 		if (h === 'N/A') {
 			const r = respaldo();
-			return esMedida(r) ? {...r, nota: `style.json lo trae como N/A; uso ${r.fuente}`} : r;
+			return esMedida(r) ? {...r, nota: `в style.json это N/A; беру ${r.fuente}`} : r;
 		}
 		if (h) return h;
 	}
@@ -147,7 +147,7 @@ function elegir(estiloJson: unknown, rutasEstilo: readonly string[], agregado: u
 		const a = enRuta(agregado, `agregado.${llaveAgregado}`) as {mediana?: unknown; n?: unknown} | undefined;
 		if (a && typeof a.mediana === 'number' && Number.isFinite(a.mediana)) {
 			const n = typeof a.n === 'number' ? a.n : 0;
-			return {valor: a.mediana, n, fuente: `out/f2-overlays/aggregate.json: ${llaveAgregado} (overlays.ts, mediana por reel de tus reels publicados)`};
+			return {valor: a.mediana, n, fuente: `out/f2-overlays/aggregate.json: ${llaveAgregado} (overlays.ts, медиана по каждому из ваших опубликованных рилсов)`};
 		}
 	}
 	return respaldo();
@@ -155,7 +155,7 @@ function elegir(estiloJson: unknown, rutasEstilo: readonly string[], agregado: u
 
 const medidaCapa = (llave: string, nota?: string): Medida => {
 	const m = MEDICIONES_CAPAS[llave];
-	if (!m || typeof m.valor !== 'number') throw new Error(`MEDICIONES_CAPAS.${llave} no es un número`);
+	if (!m || typeof m.valor !== 'number') throw new Error(`MEDICIONES_CAPAS.${llave} не число`);
 	return {valor: m.valor, n: m.n, fuente: `src/style/layers.ts MEDICIONES_CAPAS.${llave} (${m.fuente})`, ...(nota ?? m.nota ? {nota: nota ?? m.nota} : {})};
 };
 
@@ -172,7 +172,7 @@ function cuantil(valores: number[], p: number): number {
 function deMini(mini: unknown, ruta: string): Medida | null {
 	const v = enRuta(mini, ruta) as {valor?: unknown; n?: unknown} | undefined;
 	if (!v || typeof v.valor !== 'number') return null;
-	return {valor: v.valor, n: typeof v.n === 'number' ? v.n : 0, fuente: `style/mini-style.json: ${ruta} (measure.ts, tus reels recientes)`};
+	return {valor: v.valor, n: typeof v.n === 'number' ? v.n : 0, fuente: `style/mini-style.json: ${ruta} (measure.ts, ваши недавние рилсы)`};
 }
 
 // ───────────────────────── armado ─────────────────────────
@@ -207,22 +207,22 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 
 	const tarjetasPorMin = M(
 		elegir(ej, ['densidades.tarjetas_por_min', 'tarjetas.por_min', 'tarjetas_por_min', 'ritmo.tarjetas_por_min', 'overlays.tarjetas_por_min'], ag, 'tarjetas_por_min', () =>
-			supuesto(8, 'pedido de la Fase 3 (~8 tarjetas/min)', 'no hay medida de tarjetas por minuto: corre overlays.ts sobre tus reels'),
+			supuesto(8, 'требование Фазы 3 (~8 карточек/мин)', 'нет замера карточек в минуту: запустите overlays.ts на своих рилсах'),
 		),
-		supuesto(8, 'pedido de la Fase 3 (~8 tarjetas/min)'),
+		supuesto(8, 'требование Фазы 3 (~8 карточек/мин)'),
 	);
 	const stickersPorMin = M(
 		elegir(ej, ['densidades.stickers_por_min', 'stickers.por_min', 'stickers_por_min', 'ritmo.stickers_por_min', 'overlays.stickers_por_min'], ag, 'stickers_por_min', () =>
-			supuesto(4, 'pedido de la Fase 3 (~4 stickers/min)', 'no hay medida de stickers por minuto: corre overlays.ts sobre tus reels'),
+			supuesto(4, 'требование Фазы 3 (~4 стикера/мин)', 'нет замера стикеров в минуту: запустите overlays.ts на своих рилсах'),
 		),
-		supuesto(4, 'pedido de la Fase 3 (~4 stickers/min)'),
+		supuesto(4, 'требование Фазы 3 (~4 стикера/мин)'),
 	);
 	const dur = (clase: 'tarjetas' | 'stickers', p: 'p10' | 'p50' | 'p90', respaldo: number): Medida =>
 		M(
 			elegir(ej, [`${clase}.duracion_s.${p}`, `${clase}.duracion.${p}`, `duracion_${clase}_${p}_s`, `densidades.duracion_${clase}_${p}_s`], ag, `duracion_${clase}_${p}_s`, () =>
-				supuesto(respaldo, `duración ${p} de ${clase} (sin medir)`),
+				supuesto(respaldo, `длительность ${p} для ${clase} (не измерено)`),
 			),
-			supuesto(respaldo, `duración ${p} de ${clase} (sin medir)`),
+			supuesto(respaldo, `длительность ${p} для ${clase} (не измерено)`),
 		);
 
 	// Ancho visible de los stickers (con su borde blanco): overlays (n = 10 reels) o MEDICIONES_CAPAS (n = 4 tiles).
@@ -231,9 +231,9 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 		elegir(ej, ['stickers.ancho_p10', 'stickers.ancho_px.p10', 'stickers.ancho.p10', 'ancho_sticker_p10_px'], ag, 'ancho_sticker_p10_px', () => ({
 			valor: Math.round(cuantil(anchosTiles, 0.1) * 10) / 10,
 			n: 4,
-			fuente: 'src/style/layers.ts MEDICIONES_CAPAS.sticker_ancho (tiles de 4 reels: 260, 300, 332, 356 → p10)',
+			fuente: 'src/style/layers.ts MEDICIONES_CAPAS.sticker_ancho (плитки из 4 рилсов: 260, 300, 332, 356 → p10)',
 		})),
-		supuesto(260, 'mínimo de los tiles medidos'),
+		supuesto(260, 'минимум измеренных плиток'),
 	);
 	const anchoP50 = M(
 		elegir(ej, ['stickers.ancho_p50', 'stickers.ancho_px.p50', 'stickers.ancho.p50', 'ancho_sticker_p50_px'], ag, 'ancho_sticker_p50_px', () => medidaCapa('sticker_ancho')),
@@ -241,15 +241,15 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 	);
 	// Centro y de los stickers: style.json (overlays.ts, n = 15) → agregado de overlays (n = 8) → supuesto del pedido.
 	const stickerY = M(
-		elegir(ej, ['stickers.centro_y', 'stickers.y', 'stickers.centro_y_p50'], ag, 'centro_y_sticker_p50_px', () => supuesto(1258, 'pedido del director v2 (≈ 1258 en tus reels)')),
-		supuesto(1258, 'pedido del director v2 (≈ 1258 en tus reels)'),
+		elegir(ej, ['stickers.centro_y', 'stickers.y', 'stickers.centro_y_p50'], ag, 'centro_y_sticker_p50_px', () => supuesto(1258, 'требование режиссёра v2 (≈ 1258 в ваших рилсах)')),
+		supuesto(1258, 'требование режиссёра v2 (≈ 1258 в ваших рилсах)'),
 	);
 
 	const tarjetaY = M(elegir(ej, ['tarjetas.y', 'tarjetas.y_p50', 'tarjeta.y', 'tarjeta_y'], null, null, () => medidaCapa('tarjeta_y')), medidaCapa('tarjeta_y'));
 	// Rango del centro de las tarjetas DENTRO de un reel (p10 y p90 de cada reel, mediana entre reels). Sin medida: el
 	// rango entre reels de la misma y, y si tampoco, la y sola (sin margen para moverlas).
 	const rangoY = (p: 'p10' | 'p90'): Medida => {
-		const h = elegir(ej, [`tarjetas.centro_y.${p}`], null, null, () => noMedida('sin rango'));
+		const h = elegir(ej, [`tarjetas.centro_y.${p}`], null, null, () => noMedida('нет диапазона'));
 		if (esMedida(h)) return h;
 		const v = tarjetaY[p];
 		return v !== undefined ? {valor: v, n: tarjetaY.n, fuente: `${tarjetaY.fuente} (${p} entre reels)`} : {...tarjetaY, nota: `sin ${p} medido: la y sola`};
@@ -258,16 +258,16 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 
 	// Franja de subtítulos: style.json → mini-style.json → el valor que usa subtitles.ts.
 	const franja = (campo: 'y_p10' | 'y_p90'): Medida => {
-		const r = elegir(ej, [`franja_subtitulos.${campo}`, `subtitulos.franja.${campo}`, `franja.${campo}`], null, null, () => deMini(mini, `franja.${campo}`) ?? supuesto(1498.5, 'y de subtítulos de projects/*/subtitles.json'));
-		return M(r, supuesto(1498.5, 'y de subtítulos'));
+		const r = elegir(ej, [`franja_subtitulos.${campo}`, `subtitulos.franja.${campo}`, `franja.${campo}`], null, null, () => deMini(mini, `franja.${campo}`) ?? supuesto(1498.5, 'y субтитров из projects/*/subtitles.json'));
+		return M(r, supuesto(1498.5, 'y субтитров'));
 	};
 	const altoMayuscula = M(
-		elegir(ej, ['franja_subtitulos.alto_mayuscula', 'subtitulos.alto_mayuscula_p50', 'subtitulos.alto_mayuscula'], null, null, () => deMini(mini, 'alto_mayuscula_p50') ?? supuesto(43, 'alto de mayúscula de subtítulos')),
-		supuesto(43, 'alto de mayúscula de subtítulos'),
+		elegir(ej, ['franja_subtitulos.alto_mayuscula', 'subtitulos.alto_mayuscula_p50', 'subtitulos.alto_mayuscula'], null, null, () => deMini(mini, 'alto_mayuscula_p50') ?? supuesto(43, 'высота заглавной буквы субтитров')),
+		supuesto(43, 'высота заглавной буквы субтитров'),
 	);
 	const borde = M(
-		elegir(ej, ['franja_subtitulos.borde', 'subtitulos.grosor_borde_p50', 'subtitulos.borde_px'], null, null, () => deMini(mini, 'grosor_borde_p50') ?? supuesto(3.94, 'borde de subtítulos')),
-		supuesto(3.94, 'borde de subtítulos'),
+		elegir(ej, ['franja_subtitulos.borde', 'subtitulos.grosor_borde_p50', 'subtitulos.borde_px'], null, null, () => deMini(mini, 'grosor_borde_p50') ?? supuesto(3.94, 'обводка субтитров')),
+		supuesto(3.94, 'обводка субтитров'),
 	);
 
 	// Zona UI: lo medido manda (tus textos viven dentro del 35 % de abajo de la guía de Meta).
@@ -277,60 +277,60 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 	const arribaMedido: Medida = {
 		valor: Math.round((titularMas - mayusculaTitular / 2 - contornoTitular) * 10) / 10,
 		n: 11,
-		fuente: 'tope del titular más alto de tus reels (MEDICIONES_CAPAS.titular_y: rango 259–461, menos media mayúscula de 47 y el contorno de 3.4)',
-		nota: 'más alto que el 14 % de la guía de Meta (269 px): manda lo medido',
+		fuente: 'верх самого высокого заголовка в ваших рилсах (MEDICIONES_CAPAS.titular_y: диапазон 259–461, минус половина заглавной 47 и обводка 3.4)',
+		nota: 'выше 14 % из руководства Meta (269 px): решает измеренное',
 	};
 	const zona = (rutas: string[], respaldo: Medida): Medida => M(elegir(ej, rutas, null, null, () => respaldo), respaldo);
 	const zonaUi = {
 		arriba: zona(['zona_ui.arriba', 'zona_ui.y0', 'zona_ui.top', 'zona_ui.y_min'], arribaMedido),
-		abajo: zona(['zona_ui.abajo', 'zona_ui.y1', 'zona_ui.bottom', 'zona_ui.y_max'], supuesto(1920 * 0.65, 'guía de Meta para Reels (35 % abajo)', 'tus subtítulos y tarjetas viven más abajo: no acota nada del layout')),
-		izquierda: zona(['zona_ui.izquierda', 'zona_ui.x0', 'zona_ui.left', 'zona_ui.x_min'], supuesto(1080 * 0.06, 'guía de Meta para Reels (6 % a los lados)')),
-		derecha: zona(['zona_ui.derecha', 'zona_ui.x1', 'zona_ui.right', 'zona_ui.x_max'], supuesto(1080 * 0.94, 'guía de Meta para Reels (6 % a los lados)')),
+		abajo: zona(['zona_ui.abajo', 'zona_ui.y1', 'zona_ui.bottom', 'zona_ui.y_max'], supuesto(1920 * 0.65, 'руководство Meta для Reels (35 % снизу)', 'ваши субтитры и карточки ниже: на раскладку не влияет')),
+		izquierda: zona(['zona_ui.izquierda', 'zona_ui.x0', 'zona_ui.left', 'zona_ui.x_min'], supuesto(1080 * 0.06, 'руководство Meta для Reels (6 % по бокам)')),
+		derecha: zona(['zona_ui.derecha', 'zona_ui.x1', 'zona_ui.right', 'zona_ui.x_max'], supuesto(1080 * 0.94, 'руководство Meta для Reels (6 % по бокам)')),
 	};
 
 	const tapa = elegir(ej, ['tapa_cabeza.p90', 'tapaCabeza.p90', 'frecuencia_tapa_cabeza.p90', 'excepciones.tapa_cabeza.p90', 'tapa_cabeza_por_reel.p90'], null, null, () =>
-		noMedida('no se midió cuántas capas tapan la cabeza por reel (overlays.ts + face.json en la Fase 2): máximo 1 por reel'),
+		noMedida('не измерено, сколько слоёв на рилс закрывают голову (overlays.ts + face.json в Фазе 2): максимум 1 на рилс'),
 	);
 	const desenfoque = elegir(ej, ['efectos.desenfoque_por_min', 'desenfoque.por_min', 'desenfoque_por_min'], null, null, () =>
-		noMedida('frecuencia de desenfoque sin medir (MEDICIONES_CAPAS.desenfoque_rampa solo mide la rampa, n = 1): no se usa'),
+		noMedida('частота размытия не измерена (MEDICIONES_CAPAS.desenfoque_rampa измеряет только нарастание, n = 1): не используется'),
 	);
 	const zooms = elegir(ej, ['zooms.por_min', 'zooms_por_min', 'zoom.por_min'], null, null, () =>
-		noMedida('en tus reels no se confirmó ningún zoom de edición (n = 3 reels con face.json, Fase 2): ninguno por defecto'),
+		noMedida('в ваших рилсах не подтвердился ни один монтажный зум (n = 3 рилса с face.json, Фаза 2): по умолчанию без зумов'),
 	);
 	const resaltado = elegir(ej, ['resaltado.valor', 'subtitulos.resaltado', 'resaltado_pct'], null, null, () => {
 		const r = enRuta(mini, 'resaltado') as {valor?: unknown; n?: unknown} | undefined;
 		if (r && typeof r.valor === 'number') return {valor: r.valor, n: typeof r.n === 'number' ? r.n : 0, fuente: 'style/mini-style.json: resaltado (8 reels, 726 eventos)'};
-		return noMedida('resaltado de subtítulos sin medir');
+		return noMedida('выделение в субтитрах не измерено');
 	});
 	const desfase = elegir(ej, ['capas.desfase_aparicion_s', 'tarjetas.desfase_s', 'desfase_aparicion_s'], null, null, () =>
-		noMedida('desfase entre tu palabra y la aparición de la capa sin medir: aparece al inicio de la palabra'),
+		noMedida('задержка между словом и появлением слоя не измерена: слой появляется в начале слова'),
 	);
 	const minPalabra = M(
 		elegir(ej, ['textos.min_por_palabra_s', 'min_por_palabra_s', 'titular.min_por_palabra_s', 'duracion_min_por_palabra_s'], null, null, () =>
-			supuesto(0.3, 'BRAG (~0.3 s por palabra leída)', 'tus reels mandan sobre esto cuando se mida'),
+			supuesto(0.3, 'BRAG (~0.3 с на прочитанное слово)', 'когда измерим, решать будут ваши рилсы'),
 		),
-		supuesto(0.3, 'BRAG (~0.3 s por palabra leída)'),
+		supuesto(0.3, 'BRAG (~0.3 с на прочитанное слово)'),
 	);
 	// Aire preferido debajo de la barbilla: lo que dejas en tus reels (p10 de tus capas) o el del plan.
 	const margenBarbilla = M(
-		elegir(ej, ['cabeza.margen_barbilla_px', 'cabeza.margen_barbilla'], null, null, () => supuesto(60, 'plan, Fase 3 (borde de arriba ≥ barbilla máx + 60 px)')),
-		supuesto(60, 'plan, Fase 3 (borde de arriba ≥ barbilla máx + 60 px)'),
+		elegir(ej, ['cabeza.margen_barbilla_px', 'cabeza.margen_barbilla'], null, null, () => supuesto(60, 'план, Фаза 3 (верхний край ≥ подбородок макс. + 60 px)')),
+		supuesto(60, 'план, Фаза 3 (верхний край ≥ подбородок макс. + 60 px)'),
 	);
 	// Alto de cara de tus reels recientes: style.json → style/framing.json (f6-encuadre, Apple Vision).
 	const altoCara = (() => {
 		const h = elegir(ej, ['encuadre.alto_cara'], null, null, () => {
 			const r = buscarNumero(e.encuadre ?? null, ['alto_cara'], 'style/framing.json');
-			return r && r !== 'N/A' ? r : noMedida('alto de cara de tus reels sin medir (style/framing.json): no se detecta el modo de cerca');
+			return r && r !== 'N/A' ? r : noMedida('высота лица в ваших рилсах не измерена (style/framing.json): крупный план не определяется');
 		});
 		return h;
 	})();
 	// Duración de tus inserts: p50 medido y su p90 (el de la misma métrica si no viene aparte). Sin medida: el
 	// supuesto del director v1 (una demo de 4 s como máximo).
 	const durInsert = (p: 'p50' | 'p90'): Medida => {
-		const respaldo = supuesto(p === 'p50' ? 1.4 : 4, 'director v1 (demo de 4 s como máximo)');
-		const propia = elegir(ej, [`inserts.duracion_s.${p}`], null, null, () => noMedida('sin medida'));
+		const respaldo = supuesto(p === 'p50' ? 1.4 : 4, 'режиссёр v1 (демо не длиннее 4 с)');
+		const propia = elegir(ej, [`inserts.duracion_s.${p}`], null, null, () => noMedida('нет замера'));
 		if (esMedida(propia)) return propia;
-		const p50 = elegir(ej, ['inserts.duracion_s.p50'], null, null, () => noMedida('sin medida'));
+		const p50 = elegir(ej, ['inserts.duracion_s.p50'], null, null, () => noMedida('нет замера'));
 		if (p === 'p90' && esMedida(p50) && p50.p90 !== undefined) return {valor: p50.p90, n: p50.n, fuente: `${p50.fuente} (su p90)`};
 		return respaldo;
 	};
@@ -340,7 +340,7 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 		if (t && typeof t.valor === 'object' && t.valor !== null && Object.values(t.valor).every((x) => typeof x === 'number')) {
 			return {valor: t.valor as Record<string, number>, n: typeof t.n === 'number' ? t.n : 0, fuente: `style/style.json: tarjetas.tipos_total${typeof t.fuente === 'string' ? ` (${t.fuente})` : ''}`};
 		}
-		return noMedida('tipos de tarjeta sin medir (style.json → tarjetas.tipos_total)');
+		return noMedida('типы карточек не измерены (style.json → tarjetas.tipos_total)');
 	})();
 
 	// Zona del estilo (profile.json → motor.zona) sobre lo medido: subtítulos, tarjetas y stickers bajan lo mismo, y la
@@ -358,7 +358,7 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 	const acotar = (m: Medida, lado: 'min' | 'max', limite: number): Medida => {
 		const v = lado === 'min' ? Math.max(m.valor, limite) : Math.min(m.valor, limite);
 		if (v === m.valor) return m;
-		const nota = `acotado a ${limite} (medido ${m.valor}) por la ${FUENTE_ZONA_SEGURA}`;
+		const nota = `ограничено до ${limite} (измерено ${m.valor}) по ${FUENTE_ZONA_SEGURA}`;
 		return {...m, valor: v, nota: m.nota ? `${m.nota}; ${nota}` : nota};
 	};
 	const zs = ZONA_SEGURA.capas;
@@ -377,13 +377,13 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 		ritmo: {
 			tarjetas_por_min: tarjetasPorMin,
 			stickers_por_min: stickersPorMin,
-			primera_capa_s: elegir(ej, ['ritmo.primera_capa_s'], ag, null, () => noMedida('primera capa sin medir (style.json → ritmo.primera_capa_s)')),
+			primera_capa_s: elegir(ej, ['ritmo.primera_capa_s'], ag, null, () => noMedida('первый слой не измерен (style.json → ritmo.primera_capa_s)')),
 		},
 		duracion: {
 			tarjeta: {p10: dur('tarjetas', 'p10', 0.63), p50: dur('tarjetas', 'p50', 0.78), p90: dur('tarjetas', 'p90', 1.49)},
 			sticker: {p10: dur('stickers', 'p10', 0.63), p50: dur('stickers', 'p50', 0.79), p90: dur('stickers', 'p90', 1.07)},
 		},
-		separacion_min_s: supuesto(0.8, 'pedido de la Fase 3 (separación mínima 0.8 s)'),
+		separacion_min_s: supuesto(0.8, 'требование Фазы 3 (минимальный интервал 0.8 с)'),
 		min_por_palabra_s: minPalabra,
 		desfase_aparicion_s: desfase,
 		sticker: {ancho_p10: anchoP10, ancho_p50: anchoP50, centro_y: bajar(stickerY)},
@@ -392,7 +392,7 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 			y_rango: {p10: bajar(rangoY('p10')), p90: bajar(rangoY('p90'))},
 			separacion_px: medidaCapa('tarjeta_separacion'),
 			escala_lista: medidaCapa('tarjeta_lista_escala'),
-			escala_min: {valor: 0.58, n: 4, fuente: 'mínimo del rango medido de escala de lista (MEDICIONES_CAPAS.tarjeta_lista_escala: 0.58–0.81)'},
+			escala_min: {valor: 0.58, n: 4, fuente: 'минимум измеренного диапазона масштаба списка (MEDICIONES_CAPAS.tarjeta_lista_escala: 0.58–0.81)'},
 		},
 		titular: {y: titularY},
 		insert: {
@@ -402,16 +402,16 @@ export function estiloDesde(e: EntradasEstilo = {}): EstiloDirector {
 			duracion_p50: durInsert('p50'),
 			duracion_p90: durInsert('p90'),
 		},
-		franja: {y_p10: bajar(franja('y_p10')), y_p90: bajar(franja('y_p90')), alto_mayuscula: altoMayuscula, borde, margen: supuesto(20, 'plan, layout (margen de la franja hasta medirlo)')},
+		franja: {y_p10: bajar(franja('y_p10')), y_p90: bajar(franja('y_p90')), alto_mayuscula: altoMayuscula, borde, margen: supuesto(20, 'план, раскладка (отступ полосы, пока не измерен)')},
 		zona_ui: zonaUi,
 		cabeza: {
 			margen_barbilla: margenBarbilla,
 			margen_boca: zonaEstilo?.puede_tapar_cara && zonaEstilo.margen_boca_px !== null
 				? supuesto(zonaEstilo.margen_boca_px, zonaEstilo.nota_cara)
-				: supuesto(MARGEN_BOCA_SUPUESTO, 'pedido del director v2 (borde de arriba ≥ boca máx + 12 px)', 'margen sin medir: en tus tomas de cerca las tarjetas y los logos quedan justo debajo de tu labio de abajo'),
-			factor_boca: supuesto(FACTOR_BOCA_SUPUESTO, 'pedido del director v2 (boca ≈ barbilla − 0.18 × alto de la cara si face.json no la trae)'),
-			margen_titular: supuesto(12, 'aire entre el titular y la coronilla'),
-			ancho_legible_min: supuesto(756, 'plan, excepción 1 (70 % de 1080 px)'),
+				: supuesto(MARGEN_BOCA_SUPUESTO, 'требование режиссёра v2 (верхний край ≥ рот макс. + 12 px)', 'отступ не измерен: в ваших крупных планах карточки и логотипы стоят сразу под нижней губой'),
+			factor_boca: supuesto(FACTOR_BOCA_SUPUESTO, 'требование режиссёра v2 (рот ≈ подбородок − 0.18 × высота лица, если в face.json нет рта)'),
+			margen_titular: supuesto(12, 'воздух между заголовком и макушкой'),
+			ancho_legible_min: supuesto(756, 'план, исключение 1 (70 % от 1080 px)'),
 		},
 		encuadre: {alto_cara: altoCara},
 		tipos_tarjeta: tipos,
@@ -429,7 +429,7 @@ function leerSiExiste(ruta: string, avisos: string[]): {datos: unknown; texto: s
 		const texto = readFileSync(ruta, 'utf8');
 		return {datos: JSON.parse(texto), texto};
 	} catch {
-		avisos.push(`${ruta.replace(`${RAIZ}`, '')} no es JSON válido: no lo uso`);
+		avisos.push(`${ruta.replace(`${RAIZ}`, '')} — невалидный JSON: не использую`);
 		return null;
 	}
 }
@@ -448,7 +448,7 @@ export function leerEstiloDirector(op: {raiz?: string} = {}): {estilo: EstiloDir
 	const ag = leerSiExiste(rutas.agregado, avisos);
 	const mini = leerSiExiste(rutas.mini, avisos);
 	const enc = leerSiExiste(rutas.encuadre, avisos);
-	if (!ej) avisos.push('no existe style/style.json: uso lo medido (overlays, MEDICIONES_CAPAS, mini-estilo) y supuestos marcados');
+	if (!ej) avisos.push('нет style/style.json: использую измеренное (overlays, MEDICIONES_CAPAS, mini-style) и помеченные допущения');
 	const fuentes = [ej ? 'style/style.json' : null, ag ? 'out/f2-overlays/aggregate.json' : null, mini ? 'style/mini-style.json' : null, enc ? 'style/framing.json' : null, 'src/style/layers.ts (MEDICIONES_CAPAS)'].filter((x): x is string => x !== null);
 	const estilo = estiloDesde({
 		estiloJson: ej?.datos ?? null,
