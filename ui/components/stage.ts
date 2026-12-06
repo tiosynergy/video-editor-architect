@@ -14,8 +14,10 @@ export function stepIndex(c: Checkpoint): number {
 	return i < 0 ? 0 : i;
 }
 
-export function stageTag(c: Checkpoint, failed: string | null): {text: string; type: 'red' | 'blue' | 'purple' | 'teal' | 'green' | 'gray'} {
+export function stageTag(c: Checkpoint, failed: string | null, stalled = false): {text: string; type: 'red' | 'blue' | 'purple' | 'teal' | 'green' | 'gray' | 'warm-gray'} {
 	if (failed) return {text: `ошибка: ${stageName(failed)}`, type: 'red'};
+	// Preparation that no job is running any more (the caller checks the jobs) was cut off, not "in progress".
+	if (c === null && stalled) return {text: 'подготовка прервана', type: 'warm-gray'};
 	switch (c) {
 		case 'texto':
 			return {text: 'ждёт: текст', type: 'blue'};

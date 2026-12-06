@@ -49,7 +49,7 @@ export default function ReelsPage() {
 			) : null}
 			<div className="rf-tiles">
 				{list.map((p) => {
-					const tag = stageTag(p.checkpoint, p.failedStage);
+					const tag = stageTag(p.checkpoint, p.failedStage, p.stalled && !busy.has(p.slug));
 					return (
 						<ClickableTile key={p.slug} href={`/reel/${p.slug}`}>
 							{p.latestVideo ? <video className="rf-tile-video" src={`${mediaUrl(p.latestVideo)}#t=0.5`} muted preload="metadata" /> : <div className="rf-tile-video" />}

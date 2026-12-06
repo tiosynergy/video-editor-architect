@@ -59,7 +59,7 @@ export function VersionsTab({project, selected, busy, onSelect, onNewVersion}: P
 					</Button>
 				) : null}
 				<p className="rf-muted" style={{fontSize: '0.8rem', margin: 0}}>
-					Правки словами («подвинь стикер ниже») пока делает Claude Code: <code>/adjust {project.slug}</code>. После этого здесь появится новая версия.
+					Правку своими словами («подвинь стикер ниже») пишите в панели «Правка словами» под плеером: она сделает новую версию, старая останется.
 				</p>
 			</div>
 

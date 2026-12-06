@@ -3,6 +3,7 @@ import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, StageRecord} from '@/lib/shared/types';
 import {parseProposedText} from '@/lib/shared/text';
+import {projectFailureMessages} from './failures';
 import {previewSources} from './preview';
 import {insideRepo, isValidSlug, projectDir, repoRoot} from './root';
 
@@ -77,6 +78,7 @@ function summary(slug: string): ProjectSummary {
 		updatedAt: latestMtime(dir),
 		latestVideo: media[0]?.path ?? null,
 		failedStage: !lastOk && failed ? failed.etapa : null,
+		stalled: (editar?.punto_de_control ?? null) === null && lastOk !== false,
 	};
 }
 
@@ -147,6 +149,7 @@ export function getProject(slug: string): ProjectDetail | null {
 	const proposedText: ProposedText | null = proposedRaw ? parseProposedText(proposedRaw) : null;
 	const notesRaw = readJson<{quitar?: string[]}>(join(dir, 'director-notes.json'));
 	const latest = versions.at(-1);
+	const lastStage = editar?.etapas?.at(-1);
 	let layersSource: string | null = null;
 	let edl: EdlLike | null = null;
 	if (latest !== undefined) {
@@ -171,5 +174,7 @@ export function getProject(slug: string): ProjectDetail | null {
 		duration: edl?.duracion_s ?? null,
 		qaReports: qaReports(dir),
 		previewSources: previewSources(slug, versions),
+		rawSource: typeof editar?.crudo === 'string' && editar.crudo ? editar.crudo : null,
+		failureMessages: lastStage && !lastStage.ok ? projectFailureMessages(slug, lastStage) : [],
 	};
 }

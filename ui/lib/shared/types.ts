@@ -13,6 +13,8 @@ export type ProjectSummary = {
 	/** Relative to the repository, e.g. projects/x/output/final-v2.mp4 */
 	latestVideo: string | null;
 	failedStage: string | null;
+	/** Preparation (before the text checkpoint) stopped without an error: the job was cut off, e.g. by a server restart. */
+	stalled: boolean;
 };
 
 export type MediaFile = {name: string; path: string; kind: 'final' | 'draft' | 'other'; version: number | null; bytes: number; mtime: string};
@@ -51,6 +53,10 @@ export type ProjectDetail = ProjectSummary & {
 	qaReports: {version: number; path: string; sheets: string[]}[];
 	/** Newest first: 'direccion' (when base.mp4 and direction.json exist), then v<latest> … v1. */
 	previewSources: PreviewSource[];
+	/** The raw video the reel was made from (edit.json → crudo): preparation can be started again from it. */
+	rawSource: string | null;
+	/** What the CLI wrote to failures.log about the last failed stage, oldest first. */
+	failureMessages: string[];
 };
 
 /** interrupted: the MG-Studio server stopped while the job was queued or running (restored from disk). */
