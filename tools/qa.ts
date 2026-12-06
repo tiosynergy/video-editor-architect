@@ -525,7 +525,7 @@ async function main(): Promise<void> {
 	});
 	console.log(r.resumen);
 	if (r.hojas.length) console.log(`Контактные листы: ${r.hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
-	console.log(`Tiempos: ${Object.entries(r.tiempos_s).map(([k, s]) => `${k} ${s.toFixed(1)} s`).join(' · ')}`);
+	console.log(`Время: ${Object.entries(r.tiempos_s).map(([k, s]) => `${k} ${s.toFixed(1)} s`).join(' · ')}`);
 	if (r.bloqueantesFallan > 0) {
 		throw fallo(`одобрить QA ${slug} v${r.version}`, `не проходят проверки, мешающие публикации: ${r.bloqueantesFallan}`, 'посмотрите раздел «Что мешает публикации» в report.md и отрендерьте снова', 1);
 	}

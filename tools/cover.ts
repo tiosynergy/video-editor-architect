@@ -21,7 +21,7 @@ import {correrFfmpeg} from './lib/ffprobe.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {esSlugValido, REGLA_SLUG} from './lib/slug.ts';
 
-const USO = 'npx tsx tools/cover.ts <slug> --version N [--t segundos]';
+const USO = 'npx tsx tools/cover.ts <slug> --version N [--t секунды]';
 
 /** Recorte 3:4 de la cuadrícula del perfil en la base 1080×1920: y de 240 a 1680. */
 export const CUADRICULA = {y0: (1920 - 1440) / 2, y1: (1920 + 1440) / 2};

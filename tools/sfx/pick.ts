@@ -527,7 +527,7 @@ export function leerOpcionesCli(argv: string[]): OpcionesCli {
 		const i = argv.findIndex((a) => a === nombre || a.startsWith(`${nombre}=`));
 		if (i < 0) return null;
 		const v = argv[i].includes('=') ? argv[i].split('=').slice(1).join('=') : argv[i + 1];
-		if (v === undefined || v.startsWith('--')) throw fallo('выбрать SFX', `у ${nombre} нет значения`, `escribe ${nombre} <valor>`, 2);
+		if (v === undefined || v.startsWith('--')) throw fallo('выбрать SFX', `у ${nombre} нет значения`, `напишите ${nombre} <значение>`, 2);
 		return v;
 	};
 	for (const a of argv) {
@@ -595,7 +595,7 @@ async function main(): Promise<void> {
 	const aviso = jsonEnStdout ? console.error : console.log;
 	const catalogo = leerCatalogo(resolve(op.catalogo));
 	const {estilo, notas} = leerEstiloSfx();
-	for (const n of notas) aviso(`Estilo: ${n}`);
+	for (const n of notas) aviso(`Стиль: ${n}`);
 
 	if (op.simular !== null) {
 		const semilla = op.semilla ?? '1';

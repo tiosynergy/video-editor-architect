@@ -374,7 +374,7 @@ async function main(): Promise<void> {
 		}
 		filas.push(f);
 		const kb = Math.round(statSync(join(RAIZ, f.animacion)).size / 1024);
-		console.log(`${e.emoji} ${f.id}: ${f.cuadros} cuadros (${f.duracion_s} s), ${f.ancho}×${f.alto}, borde ${f.borde_px} px, ${kb} KB · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+		console.log(`${e.emoji} ${f.id}: кадров ${f.cuadros} (${f.duracion_s} с), ${f.ancho}×${f.alto}, обводка ${f.borde_px} px, ${kb} KB · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 	}
 	rmSync(tmp, {recursive: true, force: true});
 	writeFileSync(rutaCat, `${JSON.stringify(filas, null, '\t')}\n`);

@@ -544,7 +544,7 @@ async function capturarViewport(pagina: Page, ruta: string): Promise<{ancho: num
 function reportarVentana(v: Ventana): void {
 	const objetivo = `${VIEWPORT.ancho}×${VIEWPORT.alto} a DPR ${DPR_OBJETIVO}`;
 	const real = `${v.viewport.ancho}×${v.viewport.alto} a DPR ${v.dpr}`;
-	console.log(`Ventana: ${v.nota}; viewport ${real}${v.exacta && v.dpr === DPR_OBJETIVO ? '' : ` (objetivo ${objetivo})`}.`);
+	console.log(`Окно: ${v.nota}; viewport ${real}${v.exacta && v.dpr === DPR_OBJETIVO ? '' : ` (цель ${objetivo})`}.`);
 	if (v.modo === 'forzado') console.log('Предупреждение: нет активного Retina-экрана, дубль использует --force-device-scale-factor=2.');
 }
 
@@ -664,7 +664,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 				permitido: (u) => urlPermitida(u, sitios),
 			});
 			await ejecutor(paso, 0);
-			console.log(`Paso: ${describirPaso(paso)}.`);
+			console.log(`Шаг: ${describirPaso(paso)}.`);
 		}
 		if (modo === 'captura' && args.opciones.has('--selector')) {
 			const sel = args.opciones.get('--selector')!;
@@ -692,7 +692,7 @@ async function explorarOCapturar(args: Args, modo: 'explorar' | 'captura'): Prom
 		}
 		const revision = registrarEscaneo(dir, escaneo, ruta);
 		const tamano = dims.ancho === VIEWPORT.ancho * DPR_OBJETIVO && dims.alto === VIEWPORT.alto * DPR_OBJETIVO ? '' : ` (objetivo ${VIEWPORT.ancho * DPR_OBJETIVO}×${VIEWPORT.alto * DPR_OBJETIVO})`;
-		console.log(`Captura ${dims.ancho}×${dims.alto}${tamano}: ${rel(ruta)}`);
+		console.log(`Снимок ${dims.ancho}×${dims.alto}${tamano}: ${rel(ruta)}`);
 		console.log(`Проверка: ${revision.estado} — ${revision.motivo}.`);
 	} finally {
 		await estudio.cerrar();
@@ -895,7 +895,7 @@ async function grabarCli(args: Args): Promise<void> {
 		reemplazar: args.banderas.has('--reemplazar'),
 		perfil: pruebaPerfil ? perfilDePrueba(pruebaPerfil) : undefined,
 	});
-	console.log(`Toma: ${rel(r.toma)} · eventos: ${rel(r.eventos)}`);
+	console.log(`Дубль: ${rel(r.toma)} · события: ${rel(r.eventos)}`);
 	console.log(`Запись: кадров ${r.estadistica.cuadros}, уникальных по времени ${r.estadistica.unicos_por_tiempo} (в среднем ${r.estadistica.fps_efectivos} в секунду, n = ${r.estadistica.duracion_s} с).`);
 	console.log(`Проверка: ${r.revision.estado} — ${r.revision.motivo}.`);
 	if (r.revision.estado === 'BLOQUEADA') console.log('Дубль ЗАБЛОКИРОВАН, пока вы сами его не проверите (см. review.json).');

@@ -867,7 +867,7 @@ async function main(): Promise<void> {
 		rehacer = new Set(pedidas as Etapa[]);
 	}
 	const {reels, avisos} = leerConjunto({reels: reelsPedidos});
-	for (const a of avisos) console.log(`Aviso: ${a}`);
+	for (const a of avisos) console.log(`Внимание: ${a}`);
 	if (!reels.length) throw fallo('собрать набор рилсов', 'ни одного из запрошенных рилсов нет в корпусе', 'проверьте shortCode в --reels', 2);
 	const t0 = performance.now();
 	let resumenes: ResumenReel[] = [];
@@ -900,7 +900,7 @@ export async function cerrarAprendizaje(reels: ReelConjunto[], op: {hojas: boole
 	console.log(`Стиль: рилсов ${r.stats.length} → измеренных метрик ${r.conteo.medidas}, допущений ${r.conteo.supuestos}, N/A ${r.conteo.na}. Моментов: ${r.momentos.length}.`);
 	if (op.hojas) {
 		const hojas = await armarHojas(r.stats, r.estilo, reels, (m) => console.log(m));
-		console.log(`Hojas: ${hojas.map((h) => `${h.archivo} (${Math.round(h.bytes / 1024)} KB)`).join(', ')}`);
+		console.log(`Листы: ${hojas.map((h) => `${h.archivo} (${Math.round(h.bytes / 1024)} KB)`).join(', ')}`);
 		await hojasVirales(reels, (m) => console.log(m));
 	}
 	const informe = ag.informeMarkdown(r.estilo, r.stats, ag.datosInforme(r.estilo, r.stats, reels));

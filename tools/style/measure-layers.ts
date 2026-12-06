@@ -855,7 +855,7 @@ export async function medirCapas(mp4: string, op: OpcionesCapas = {}): Promise<M
 	const listas = agruparListas(tarjetas.map((t) => ({id: t.id, nDesde: t.nDesde, nHasta: t.nHasta, cx: t.caja.x, cy: t.caja.y, w: t.caja.w, h: t.caja.h})));
 	for (const l of listas) for (const id of l.tarjetas) tarjetas.find((t) => t.id === id)!.lista = l.id;
 	marca('medir_tarjetas', tPaso);
-	avisar(`  ${tarjetas.length} tarjetas (${medidos.length} pedazos medidos, ${descartados.length} descartados), ${listas.length} listas`);
+	avisar(`  карточек ${tarjetas.length} (измерено кусков ${medidos.length}, отброшено ${descartados.length}), списков ${listas.length}`);
 
 	// 6) Titular.
 	tPaso = performance.now();
@@ -1143,7 +1143,7 @@ async function main(): Promise<void> {
 	writeFileSync(salida, `${JSON.stringify(m, null, '\t')}\n`);
 	if (values.hoja) {
 		const hojas = await hojaDeTarjetas(m, resolve(values.hoja));
-		console.log(`Hojas: ${hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
+		console.log(`Листы: ${hojas.map((h) => relative(RAIZ, h)).join(', ')}`);
 	}
 	const r = m.resumen;
 	const t = m.titular;
@@ -1151,7 +1151,7 @@ async function main(): Promise<void> {
 	console.log(t.presente ? `  заголовок (строк: ${t.n_lineas}): "${t.texto.replace(/\n/g, ' / ')}" · Y 1-й строки ${t.y_primera_linea} · высота заглавной ${t.lineas[0].alto_mayuscula} px · обводка ${t.lineas[0].contorno.grosor} px · тень ${t.lineas[0].halo?.sombra ? 'да' : 'нет'} · шрифт против субтитров: ${t.tipografia_vs_subtitulos.veredicto}` : `  нет заголовка (${t.motivo})`);
 	console.log(`  карточки: ${r.n} (${r.por_minuto}/мин) · длительность p50 ${r.duracion_s.p50} с · центр Y p50 ${r.centro_y.p50} · заглавная p50 ${r.alto_mayuscula_p50} px · отступы ${r.padding_h_p50}/${r.padding_v_p50} px · радиус p50 ${r.radio_p50} px · списков ${r.n_listas}`);
 	if (r.habla) console.log(`  речь: сдвиг p50 ${r.habla.desfase_cuadros.p50} кадров · дословно ${r.habla.pct_literal}% · пересказ ${r.habla.pct_parafraseo}% · без совпадения ${r.habla.pct_sin_coincidencia}%`);
-	console.log(`Tiempo: ${m.tiempos_s.total} s. Detalle: ${relative(RAIZ, salida)}`);
+	console.log(`Время: ${m.tiempos_s.total} с. Подробно: ${relative(RAIZ, salida)}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

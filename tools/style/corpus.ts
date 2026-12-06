@@ -1270,14 +1270,14 @@ async function main(): Promise<void> {
 			`с просмотрами и лайками: ${resumen.con_plays_y_likes}; с локальным mp4: ${resumen.con_mp4} (${res}).`,
 	);
 	console.log(
-		`Ranking: ${ranking.n} reels (fuera: ${Object.entries(resumen.fuera_de_ranking)
+		`Рейтинг: рилсов ${ranking.n} (вне рейтинга: ${Object.entries(resumen.fuera_de_ranking)
 			.map(([k, v]) => `${v} ${k}`)
-			.join(', ')}). Medianas: plays ${miles(ranking.mediana_plays)}, likes ${miles(ranking.mediana_likes)}.`,
+			.join(', ')}). Медианы: plays ${miles(ranking.mediana_plays)}, likes ${miles(ranking.mediana_likes)}.`,
 	);
 	console.log('Топ-10 за всё время:');
 	for (const t of top) {
 		const donde = t.mp4 ? `${t.resolucion} (${t.mp4_fuente})` : `НЕТ mp4: ${t.falta}`;
-		console.log(`  ${String(t.rank).padStart(2)}. ${t.shortCode}  puntaje ${t.puntaje?.toFixed(2)}  plays ${miles(t.plays ?? 0)}  ${donde}`);
+		console.log(`  ${String(t.rank).padStart(2)}. ${t.shortCode}  оценка ${t.puntaje?.toFixed(2)}  plays ${miles(t.plays ?? 0)}  ${donde}`);
 	}
 
 	if (values.muestra) {

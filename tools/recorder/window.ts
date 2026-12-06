@@ -529,8 +529,8 @@ async function revisarYResumir(op: Extract<OpcionesVentana, {modo: 'grabar'}>, r
 	writeFileSync(rutaJson, `${JSON.stringify(resumen, null, '\t')}\n`);
 	const v = res.video!;
 	console.log(
-		`Listo: ${relative(RAIZ, op.salida)} — ${sonda.cuadros} cuadros a ${sonda.rFrameRate} (CFR), ${sonda.w}×${sonda.h} ` +
-			`(ventana ${res.ventana?.w}×${res.ventana?.h} pt × ${res.escala}), ${v.segundos} s, ` +
+		`Готово: ${relative(RAIZ, op.salida)} — кадров ${sonda.cuadros} при ${sonda.rFrameRate} (CFR), ${sonda.w}×${sonda.h} ` +
+			`(окно ${res.ventana?.w}×${res.ventana?.h} pt × ${res.escala}), ${v.segundos} s, ` +
 			`${ocr ? `секретов нет в ${ocr.leidos} кадрах по OCR` : 'секреты не проверялись'}. Подробности: ${relative(RAIZ, rutaJson)}`,
 	);
 }

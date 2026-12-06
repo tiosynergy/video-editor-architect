@@ -78,7 +78,7 @@ export function lanzarOcr(args: readonly string[]): ChildProcessWithoutNullStrea
 /** Lee una línea JSON del motor de OCR ({i, t, cajas}); lanza si no tiene esa forma. */
 export function parsearLineaOcr(linea: string): LineaOcr {
 	const l = JSON.parse(linea) as LineaOcr;
-	if (!l || typeof l.i !== 'number' || !Array.isArray(l.cajas)) throw new Error('forma inesperada');
+	if (!l || typeof l.i !== 'number' || !Array.isArray(l.cajas)) throw new Error('неожиданная форма');
 	for (const c of l.cajas) {
 		if (typeof c.texto !== 'string' || ![c.confianza, c.x, c.y, c.w, c.h].every((n) => typeof n === 'number')) throw new Error('рамка неожиданной формы');
 	}

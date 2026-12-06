@@ -82,7 +82,7 @@ function principal(argv: string[]): void {
 	const img = ponerBorde(dibujarSvg(svg, PERFIL.ancho)).imagen;
 	const destino = join(DIR_LOGOS, `${v.id}-perfil-x.png`);
 	guardarPng(destino, img);
-	console.log(`Listo: ${relative(RAIZ, destino)} (${img.ancho}×${img.alto})`);
+	console.log(`Готово: ${relative(RAIZ, destino)} (${img.ancho}×${img.alto})`);
 }
 
 if (esPrincipal(import.meta.url)) correr(() => principal(process.argv.slice(2)));

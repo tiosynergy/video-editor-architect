@@ -373,7 +373,7 @@ function leerJson(ruta: string): unknown[] {
 
 async function main(): Promise<void> {
 	const rehacer = process.argv.includes('--rehacer');
-	console.log('Emparejar · crudo ↔ reel publicado\n');
+	console.log('Сопоставление · исходник ↔ опубликованный рилс\n');
 	requerirHandle(CREADOR, 'сопоставить исходники с рилсами');
 	if (!existsSync(CARPETA_CRUDOS)) {
 		throw fallo('найти ваши исходники', `нет папки ${corta(CARPETA_CRUDOS)}`, 'скажите, в какой папке ваши IMG_*.MOV', 2);
@@ -517,7 +517,7 @@ async function main(): Promise<void> {
 	for (const p of pares) {
 		const sim = p.similitud === null ? '   —  ' : p.similitud.toFixed(3);
 		console.log(
-			`  ${p.aceptado ? '✔' : '✖'} ${nombreCrudo(p.crudo).padEnd(9)} → ${p.shortCode.padEnd(12)} +${p.delta_horas.toFixed(2)} h  similitud ${sim}  ${p.motivo}`,
+			`  ${p.aceptado ? '✔' : '✖'} ${nombreCrudo(p.crudo).padEnd(9)} → ${p.shortCode.padEnd(12)} +${p.delta_horas.toFixed(2)} h  сходство ${sim}  ${p.motivo}`,
 		);
 	}
 	const probables = pares.filter((p) => p.probable);

@@ -821,8 +821,8 @@ async function main(): Promise<void> {
 		if (r.imagen) imagenes.push(r.imagen);
 		if (!values.json) {
 			const rel = relative(RAIZ, r.resultado.salida);
-			console.log(`${r.resultado.estado === 'saltado' ? 'Saltado' : 'Listo'}: ${rel} (${r.resultado.metodo}, ${r.resultado.ancho}×${r.resultado.alto}, borde ${r.resultado.grosor} px)`);
-			for (const aviso of r.resultado.avisos) console.log(`  Aviso: ${aviso}.`);
+			console.log(`${r.resultado.estado === 'saltado' ? 'Пропущено' : 'Готово'}: ${rel} (${r.resultado.metodo}, ${r.resultado.ancho}×${r.resultado.alto}, обводка ${r.resultado.grosor} px)`);
+			for (const aviso of r.resultado.avisos) console.log(`  Внимание: ${aviso}.`);
 		}
 	}
 	if (values.hoja && imagenes.length > 0) {

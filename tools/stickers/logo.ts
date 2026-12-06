@@ -567,13 +567,13 @@ async function main(): Promise<void> {
 			const de = m.origen.repo === 'simple-icons' ? `simple-icons/${m.origen.slug}` : `svgl/${m.origen.ruta}`;
 			console.log(`${m.id.padEnd(13)} ${m.nombre.padEnd(13)} ${de.padEnd(34)} ${m.porque}`);
 		}
-		for (const f of FUERA) console.log(`(fuera)       ${f.nombre.padEnd(13)} ${f.motivo}`);
+		for (const f of FUERA) console.log(`(вне)         ${f.nombre.padEnd(13)} ${f.motivo}`);
 		return;
 	}
 	const marcas = values.marcas?.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 	const {filas, catalogo} = generarLogos({marcas, sinRed: values['sin-red']});
 	console.log(`Готово: PNG логотипов: ${filas.length} в library/stickers/logos/ и их каталог (${relative(RAIZ, catalogo)}).`);
-	if (!marcas) for (const f of FUERA) console.log(`Fuera: ${f.nombre} (${f.motivo}).`);
+	if (!marcas) for (const f of FUERA) console.log(`Не входит: ${f.nombre} (${f.motivo}).`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

@@ -722,7 +722,7 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 		else {
 			revisado('R8');
 			for (const c of revisarVoz(e.titular.texto, reglasVoz)) {
-				if (c.nivel === 'aviso') avisos.push(`titular: ${c.descripcion} ("${c.texto}")`);
+				if (c.nivel === 'aviso') avisos.push(`заголовок: ${c.descripcion} ("${c.texto}")`);
 				else {
 					fallar('R8', 'R8', 'titular', `есть ${c.descripcion}: "${c.texto}" (${fuenteVoz}, раздел «Запрещено»)`);
 				}

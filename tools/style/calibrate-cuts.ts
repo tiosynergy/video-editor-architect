@@ -1484,7 +1484,7 @@ export async function calibrarCortes(op: OpcionesEtapa = {}): Promise<{calibraci
 		padsDePausa.length >= 5 && padAntesMedido !== null && padDespuesMedido !== null
 			? {huecoMinimoS: PARAMETROS_CORTES.huecoMinimoS, padAntesS: padAntesMedido, padDespuesS: padDespuesMedido}
 			: PARAMETROS_CORTES;
-	avisar(`Rejilla: ${REJILLA.huecoMinimoS.length * REJILLA.padAntesS.length * REJILLA.padDespuesS.length} combinaciones × ${datos.length} pares…`);
+	avisar(`Сетка: ${REJILLA.huecoMinimoS.length * REJILLA.padAntesS.length * REJILLA.padDespuesS.length} комбинаций × ${datos.length} пар…`);
 	const {mejor, todas} = buscarParametros(datos, REJILLA, PARAMETROS_CORTES, referencia);
 	const tomas = buscarTomas(datos);
 	const tomasCalibradas = tomasDistintas(tomas.mejor.tomas);
@@ -1798,7 +1798,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', error instanceof Error ? error.message.split('\n')[0] : 'не понял аргументы', `используйте ${USO}`, 2);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	const {calibracion, archivos} = await calibrarCortes({
@@ -1809,7 +1809,7 @@ async function main(): Promise<void> {
 		imagenes: !valores['sin-imagenes'],
 	});
 	console.log(resumenCalibracion(calibracion));
-	console.log(`Archivos: ${archivos.map(paraMostrar).join(', ')}`);
+	console.log(`Файлы: ${archivos.map(paraMostrar).join(', ')}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

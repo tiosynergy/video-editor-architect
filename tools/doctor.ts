@@ -584,7 +584,7 @@ async function main(): Promise<void> {
 	console.log(
 		`\nОбязательное: ${obligatorios.length - faltan.length} из ${obligatorios.length} ✔ · Предупреждения: ${avisos.filter((c) => c.ok).length} из ${avisos.length} ✔ (не влияют на код выхода)`,
 	);
-	for (const nota of notas) console.log(`Nota: ${nota}`);
+	for (const nota of notas) console.log(`Примечание: ${nota}`);
 	if (faltan.length) {
 		throw fallo(
 			'подготовить окружение',

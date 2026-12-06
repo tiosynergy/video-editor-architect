@@ -91,7 +91,7 @@ async function main(): Promise<void> {
 	const fuentes = Object.entries(reporte.por_fuente).map(([f, n]) => `${f} ${n}`).join(', ') || 'ninguna';
 	console.log(`${basename(ruta)}: онсетов ${reporte.n_onsets} за ${reporte.duracion_s} с (${reporte.onsets_por_min}/мин; ${fuentes}).`);
 	console.log(`  ${reporte.lateral.nota}.`);
-	console.log(`Tiempo: ${reporte.segundos} s. Detalle: ${relative(RAIZ, salida)}`);
+	console.log(`Время: ${reporte.segundos} с. Подробно: ${relative(RAIZ, salida)}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

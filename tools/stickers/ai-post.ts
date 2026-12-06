@@ -227,7 +227,7 @@ async function main(): Promise<void> {
 	catalogo = ponerFila(catalogo, fila);
 	guardarCatalogo(rutaCatalogo, catalogo);
 	if (values.json) console.log(JSON.stringify({catalogo: relative(RAIZ, rutaCatalogo), fila}));
-	else console.log(`Listo: ${fila.archivo} (${metodo}, ${fila.ancho}×${fila.alto}, borde ${fila.borde_px} px).`);
+	else console.log(`Готово: ${fila.archivo} (${metodo}, ${fila.ancho}×${fila.alto}, обводка ${fila.borde_px} px).`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

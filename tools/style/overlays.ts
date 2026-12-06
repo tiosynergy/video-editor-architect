@@ -370,7 +370,7 @@ async function main(): Promise<void> {
 	console.log(`${basename(video)}: событий ${rep.eventos.length} за ${rep.duracion_s} с (стикеров ${r.por_clase.sticker}, карточек ${r.por_clase.tarjeta}, вставок ${r.por_clase.insert}, прочего ${r.por_clase.otro}).`);
 	console.log(`  в минуту: стикеры ${r.stickers_por_min.valor} · карточки ${r.tarjetas_por_min.valor} · вставки ${r.inserts_por_min.valor}`);
 	console.log(`  с SFX ${r.pct_con_sfx.valor ?? 'N/A'} % (случайно ${r.pct_esperado_al_azar.valor ?? 'N/A'} %) · надёжно ${r.pct_con_sfx_confiable.valor ?? 'N/A'} % (случайно ${r.pct_esperado_al_azar_confiable.valor ?? 'N/A'} %)`);
-	console.log(`Tiempo: ${rep.segundos.total} s. Detalle: ${relative(RAIZ, rutas.overlays)}`);
+	console.log(`Время: ${rep.segundos.total} с. Подробно: ${relative(RAIZ, rutas.overlays)}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

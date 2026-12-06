@@ -1723,16 +1723,16 @@ async function main(): Promise<void> {
 		console.log(`${basename(video)}: событий ${m.n} за ${m.duracion_s.toFixed(1)} с (${m.fps} fps).`);
 		console.log(`  Y (центр, база 1920): p10 ${r.y_p10} · p50 ${r.y_p50} · p90 ${r.y_p90}`);
 		console.log(`  ширина p90 ${r.ancho_p90} px · высота заглавной p50 ${r.alto_mayuscula_p50} px · обводка p50 ${r.grosor_borde_p50} px`);
-		console.log(`  texto ${r.color_texto} · borde ${r.color_borde} (n=${r.n_por_metrica.color})`);
+		console.log(`  текст ${r.color_texto} · обводка ${r.color_borde} (n=${r.n_por_metrica.color})`);
 		const ref = m.estilo_referencia;
 		console.log(
 			`  эталон рилса: ${ref ? `${ref.color_texto}/${ref.color_borde} (${ref.origen === 'previa' ? 'из превью' : `n=${ref.n}`}, направленных строк ${ref.renglones_guiados}, со слитой обводкой ${ref.renglones_fundidos})` : 'N/A'}` +
-				` · previa: ${m.referencia_previa ? `${m.referencia_previa.fuente} (${m.referencia_previa.color_texto}/${m.referencia_previa.color_borde})` : 'ninguna'} · ${m.descartados.length} descartados`,
+				` · превью: ${m.referencia_previa ? `${m.referencia_previa.fuente} (${m.referencia_previa.color_texto}/${m.referencia_previa.color_borde})` : 'нет'} · отброшено ${m.descartados.length}`,
 		);
 		console.log(`  слов на событие p10/p50/p90: ${r.palabras_por_evento.p10}/${r.palabras_por_evento.p50}/${r.palabras_por_evento.p90}`);
 		console.log(`  длительность p10/p50/p90: ${r.duracion.p10}/${r.duracion.p50}/${r.duracion.p90} с · ЗАГЛАВНЫЕ ${r.mayusculas_pct}% · выделение ${r.resaltado_pct}%`);
 	}
-	console.log(`Tiempo: ${m.tiempos_s.total} s. Detalle: ${relative(RAIZ, salida)}`);
+	console.log(`Время: ${m.tiempos_s.total} с. Подробно: ${relative(RAIZ, salida)}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

@@ -70,7 +70,7 @@ import {duracionBase, esVelocidadValida, FPS, remapearIntervalo, validarKeep, VE
 import {detectarTomas, normalizarPalabra, OPCIONES_TOMAS, type Frase} from './lib/takes.ts';
 import {renombrarSeguro} from './lib/rename.ts';
 
-const USO = 'npx tsx tools/cuts.ts <slug> [--aplicar-texto <archivo>] [--sin-calibracion] [--velocidad F] [--hueco-minimo S]';
+const USO = 'npx tsx tools/cuts.ts <slug> [--aplicar-texto <файл>] [--sin-calibracion] [--velocidad F] [--hueco-minimo S]';
 
 export const ARCHIVOS = {
 	transcripcion: 'transcript.json',
@@ -224,7 +224,7 @@ export function leerVelocidadPreferida(ruta: string = rutaVelocidadPreferida()):
 	}
 	const r = VelocidadPreferidaEsquema.safeParse(datos);
 	if (!r.success || !esVelocidadValida(r.data.factor)) {
-		throw fallo('прочитать вашу фиксированную скорость', `${relativa(ruta)} necesita {"factor": ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к измеренной медиане', 2);
+		throw fallo('прочитать вашу фиксированную скорость', `${relativa(ruta)} должен быть {"factor": ${VELOCIDAD_MIN}–${VELOCIDAD_MAX}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к измеренной медиане', 2);
 	}
 	return {archivo: ruta, factor: r.data.factor, decision: r.data.decision};
 }
@@ -261,7 +261,7 @@ export function leerAires(ruta: string = rutaAires()): AiresPreferidos | null {
 	}
 	const r = AiresEsquema.safeParse(datos);
 	if (!r.success || !esAireValido(r.data.hueco_minimo_s)) {
-		throw fallo('прочитать ваши паузы', `${relativa(ruta)} necesita {"hueco_minimo_s": ${AIRES_MIN_S}–${AIRES_MAX_S}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к калибровке', 2);
+		throw fallo('прочитать ваши паузы', `${relativa(ruta)} должен быть {"hueco_minimo_s": ${AIRES_MIN_S}–${AIRES_MAX_S}, "decision": "…"}`, 'исправьте его или удалите, чтобы вернуться к калибровке', 2);
 	}
 	return {
 		archivo: ruta,
@@ -1887,7 +1887,7 @@ async function main(): Promise<void> {
 		throw fallo('прочитать аргументы', porque, `используйте ${USO}`, 2, mensaje);
 	}
 	if (valores.ayuda) {
-		console.log(`Uso: ${USO}`);
+		console.log(`Использование: ${USO}`);
 		return;
 	}
 	if (posicionales.length !== 1) {

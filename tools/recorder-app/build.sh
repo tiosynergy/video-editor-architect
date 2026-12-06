@@ -28,7 +28,7 @@ TEMPORAL="${TMPDIR:-/tmp}/cev-grabador-app-$$"
 ID=local.claude-editor.grabador-ventana
 
 fallo() {
-	echo "No pude armar GrabadorVentana: $1. Siguiente paso: $2." >&2
+	echo "Не получилось собрать GrabadorVentana: $1. Следующий шаг: $2." >&2
 	rm -rf "$TEMPORAL"
 	exit "${3:-1}"
 }

@@ -1451,7 +1451,7 @@ export function correrVision(op: OpcionesVision): Promise<{cuadros: CuadroVision
 			if (!linea.trim()) return;
 			try {
 				const l = JSON.parse(linea) as {i: number; t: number; caras: CaraVision[]};
-				if (typeof l.i !== 'number' || !Array.isArray(l.caras)) throw new Error('forma inesperada');
+				if (typeof l.i !== 'number' || !Array.isArray(l.caras)) throw new Error('неожиданная форма');
 				lineas.push(l);
 				op.alCuadro?.(lineas.length);
 			} catch (error) {
