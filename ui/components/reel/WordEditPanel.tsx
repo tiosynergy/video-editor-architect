@@ -2,8 +2,10 @@
 
 import {Button, DismissibleTag, InlineLoading, InlineNotification, TextArea} from '@carbon/react';
 import {MagicWand} from '@carbon/icons-react';
+import NextLink from 'next/link';
 import {useEffect, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
+import {needsLogin, type ClaudeConnection} from '@/lib/shared/claude-auth';
 import type {JobView, Layer} from '@/lib/shared/types';
 import {MAX_REQUEST} from '@/lib/shared/limits';
 import {formatTime} from '../stage';
@@ -35,20 +37,33 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 	const {jobs, setOpenLog} = useJobs();
 	const [text, setText] = useState('');
 	const [claude, setClaude] = useState<string | null | undefined>(undefined);
+	/** true / false from `claude auth status`, null when unknown. */
+	const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
 	// A ref, not the state: two clicks in one frame both see sending === false.
 	const sendingRef = useRef(false);
 
+	// Checked on mount and whenever the tab gets focus again: the creator may have signed in from Settings or a terminal.
 	useEffect(() => {
-		api<{version: string | null}>('/api/claude')
-			.then((r) => setClaude(r.version))
-			.catch(() => setClaude(null));
+		const check = () =>
+			api<ClaudeConnection>('/api/claude')
+				.then((r) => {
+					setClaude(r.version);
+					setLoggedIn(r.version && r.auth ? r.auth.loggedIn : null);
+				})
+				.catch(() => setClaude(null));
+		void check();
+		window.addEventListener('focus', check);
+		return () => window.removeEventListener('focus', check);
 	}, []);
+	const signedOut = loggedIn === false;
 
 	const maxText = maxTextFor(context);
 	const last: JobView | undefined = jobs.find((j) => j.slug === slug && j.command === 'claude-adjust');
 	const running = last && (last.status === 'running' || last.status === 'queued');
+	// Signed out now, or the last edit failed with Claude Code's "Not logged in": point to Settings.
+	const loginNeeded = signedOut || (loggedIn !== true && last?.status === 'failed' && last.logTail.some(needsLogin));
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
 
 	async function send() {
@@ -81,6 +96,13 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 			{claude === null ? (
 				<InlineNotification kind="warning" lowContrast hideCloseButton title="Claude Code не найден" subtitle="Установи Claude Code и проверь, что команда claude работает в терминале (или задай CLAUDE_BIN)." />
 			) : null}
+			{claude && loginNeeded ? (
+				<InlineNotification kind="warning" lowContrast hideCloseButton title="Claude Code не подключён">
+					<span>
+						Войдите аккаунтом Claude (можно через Google) в <NextLink href="/settings">Настройках</NextLink>, потом отправьте правку снова.
+					</span>
+				</InlineNotification>
+			) : null}
 			<TextArea
 				id="word-edit"
 				labelText={latest !== undefined ? `Что поменять в v${latest}` : 'Что поменять в режиссуре'}
@@ -99,7 +121,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 						? `Claude Code сделает v${latest + 1} из v${latest}, v${latest} останется как есть. Использует вашу подписку Claude.`
 						: 'Claude Code поправит заметки режиссёра и перезапустит его. Использует вашу подписку Claude.'}
 				</span>
-				<Button size="sm" renderIcon={MagicWand} disabled={busy || sending || text.trim().length < 3 || text.length > maxText || claude === null} onClick={() => void send()}>
+				<Button size="sm" renderIcon={MagicWand} disabled={busy || sending || text.trim().length < 3 || text.length > maxText || claude === null || signedOut} onClick={() => void send()}>
 					{latest !== undefined ? `Сделать v${latest + 1}` : 'Поправить режиссуру'}
 				</Button>
 			</div>
