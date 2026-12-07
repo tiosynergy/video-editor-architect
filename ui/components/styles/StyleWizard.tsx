@@ -20,15 +20,22 @@ import {useEffect, useMemo, useState} from 'react';
 import {api} from '@/components/JobsProvider';
 import {styleIdFrom} from '@/lib/shared/slug';
 import {styleName} from '@/lib/shared/style-labels';
-import {DEFAULT_FORM, NO_VA_OPTIONS, lines, validateStyleForm, type StyleForm} from '@/lib/shared/style';
+import {CORRECTION_LEVELS, CORRECTION_TEXT, DEFAULT_FORM, NO_VA_OPTIONS, lines, validateStyleForm, type CorrectionLevel, type StyleForm} from '@/lib/shared/style';
 import type {StyleEntry} from '@/lib/shared/types';
 
 const STEPS = [
 	{label: 'Основа', hint: 'название и с чего начать'},
 	{label: 'Референсы', hint: 'на кого равняемся'},
 	{label: 'Темп', hint: 'скорость и паузы'},
+	{label: 'Звук и картинка', hint: 'голос, свет, шум'},
 	{label: 'Текст и слои', hint: 'субтитры, карточки, зумы'},
 	{label: 'Проверка', hint: 'сохранить'},
+];
+
+const CORRECTIONS: Array<{key: 'corr_voz' | 'corr_imagen' | 'corr_ruido'; label: string; help: string}> = [
+	{key: 'corr_voz', label: 'Улучшение голоса', help: 'Срез гула, шумодав, мягкие «с/ш», ровная громкость фраз'},
+	{key: 'corr_imagen', label: 'Авто-свет и цвет', help: 'Чёрные и белые точки, экспозиция лица, тёплый или холодный оттенок лампы'},
+	{key: 'corr_ruido', label: 'Шум картинки и резкость', help: 'Убирает зерно в тёмной комнате и возвращает резкость после кадрирования'},
 ];
 
 const NO_VA_TEXT: Record<string, string> = {
@@ -174,6 +181,21 @@ export function StyleWizard({initial, styles}: Props) {
 
 				{step === 3 ? (
 					<>
+						<p className="rf-muted" style={{fontSize: '0.8rem', margin: 0}}>
+							Коррекции применяются при сборке базы ролика, до субтитров и слоёв. Свет и цвет подстраиваются под каждый исходник по замеру; тон кожи защищён: тёплый оттенок лица не «отбеливается».
+						</p>
+						{CORRECTIONS.map((c) => (
+							<Select key={c.key} id={`st-${c.key}`} labelText={c.label} helperText={c.help} value={f[c.key]} onChange={(e) => set(c.key, e.target.value as CorrectionLevel)}>
+								{CORRECTION_LEVELS.map((l) => (
+									<SelectItem key={l} value={l} text={CORRECTION_TEXT[l]} />
+								))}
+							</Select>
+						))}
+					</>
+				) : null}
+
+				{step === 4 ? (
+					<>
 						<div className="rf-row" style={{alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap'}}>
 							<NumberInput id="st-smin" label="Слов в субтитре: от" min={1} max={8} value={f.subs_min} onChange={(_e, {value}) => set('subs_min', Number(value))} />
 							<NumberInput id="st-smax" label="до" min={1} max={8} value={f.subs_max} onChange={(_e, {value}) => set('subs_max', Number(value))} />
@@ -207,7 +229,7 @@ export function StyleWizard({initial, styles}: Props) {
 					</>
 				) : null}
 
-				{step === 4 ? (
+				{step === 5 ? (
 					<>
 						<h3>{form.nombre || 'Без названия'}</h3>
 						<dl className="rf-summary">
@@ -232,6 +254,10 @@ export function StyleWizard({initial, styles}: Props) {
 							<dt>Слои в минуту</dt>
 							<dd>
 								карточки {form.tarjetas_por_min}, стикеры {form.stickers_por_min}, зумы {form.zooms_por_min}
+							</dd>
+							<dt>Коррекция</dt>
+							<dd>
+								голос {CORRECTION_TEXT[form.corr_voz]}, свет и цвет {CORRECTION_TEXT[form.corr_imagen]}, шум и резкость {CORRECTION_TEXT[form.corr_ruido]}
 							</dd>
 							<dt>Не бывает</dt>
 							<dd>{form.no_va.length ? form.no_va.map((x) => NO_VA_TEXT[x] ?? x).join(', ') : '—'}</dd>

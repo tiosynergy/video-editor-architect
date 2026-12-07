@@ -19,6 +19,7 @@ import {join, relative, sep} from 'node:path';
 import {z} from 'zod';
 import {GUIA_REELS, type DecisionZona} from '../../src/style/safe-zone.ts';
 import {leerCreador, RAIZ_CREADOR} from './creator.ts';
+import {CorreccionMotorEsquema} from './correction.ts';
 import {fallo} from './failure.ts';
 
 export const PATRON_ID_ESTILO = /^[a-z0-9][a-z0-9_-]*$/;
@@ -72,6 +73,8 @@ export const PerfilMotorEsquema = z.looseObject({
 	ritmo: RitmoMotorEsquema.nullable(),
 	/** Zooms del director (null: lo medido en style/style.json → zooms.por_min; sin medida, ninguno). */
 	zooms: ZoomsMotorEsquema.nullable().optional(),
+	/** Correcciones de la base: voz, luz y color, ruido (lib/correction.ts). null: ninguna, la base sale como siempre. */
+	correccion: CorreccionMotorEsquema.nullable().optional(),
 	decisiones: z.array(DecisionFechadaEsquema),
 });
 
@@ -88,6 +91,7 @@ export const PerfilMotorParcialEsquema = PerfilMotorEsquema.extend({
 	zona: ZonaMotorEsquema.partial().optional(),
 	ritmo: RitmoMotorEsquema.nullable().optional(),
 	zooms: ZoomsMotorEsquema.nullable().optional(),
+	correccion: CorreccionMotorEsquema.nullable().optional(),
 	decisiones: z.array(DecisionFechadaEsquema).optional(),
 });
 
@@ -117,6 +121,7 @@ export const MOTOR_NEUTRO: PerfilMotor = Object.freeze({
 	zona: ZONA_NEUTRA,
 	ritmo: null,
 	zooms: null,
+	correccion: null,
 	decisiones: [],
 	origen: {estilo: null, archivo: null, claves: []},
 }) as PerfilMotor;
@@ -155,13 +160,14 @@ export function leerPerfilMotor(opciones: {raiz?: string; estilo?: string} = {})
 		throw fallo('прочитать профиль стиля', `в ${rel(raiz, ruta)} раздел "motor" неправильной формы (${detalle})`, 'исправьте его (форма описана в tools/lib/style-profile.ts)', 2, r.error.issues);
 	}
 	const p = r.data;
-	const claves = (['velocidad', 'aires', 'zona', 'ritmo', 'zooms', 'decisiones'] as const).filter((k) => p[k] !== undefined);
+	const claves = (['velocidad', 'aires', 'zona', 'ritmo', 'zooms', 'correccion', 'decisiones'] as const).filter((k) => p[k] !== undefined);
 	return {
 		...base,
 		...(p.velocidad !== undefined ? {velocidad: p.velocidad} : {}),
 		...(p.aires !== undefined ? {aires: p.aires} : {}),
 		...(p.ritmo !== undefined ? {ritmo: p.ritmo} : {}),
 		...(p.zooms !== undefined ? {zooms: p.zooms} : {}),
+		...(p.correccion !== undefined ? {correccion: p.correccion} : {}),
 		...(p.decisiones !== undefined ? {decisiones: p.decisiones} : {}),
 		zona: {...base.zona, ...(p.zona ?? {})} as DecisionZona,
 		origen: {...base.origen, claves},

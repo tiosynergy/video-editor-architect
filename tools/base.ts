@@ -37,6 +37,8 @@
  *   [setpts=PTS/F → fps=30 → cuadros exactos del tramo] → concat → scale+crop a 1440×2560.
  * - Audio: 48 kHz → atrim por tramo → asetpts → afade de 15 ms de entrada y de salida DENTRO de cada tramo
  *   (sin solape entre tramos) → concat → [atempo=F → muestras exactas].
+ * - Correcciones del estilo activo (profile.json → motor.correccion, lib/correction.ts): voz, luz y color medidos en el
+ *   original, ruido y nitidez; solo sobre los tramos que se quedan. Sin el campo (o con --sin-correccion) no hay ninguna.
  * - libx264 -crf 15 -preset medium -g 15 -pix_fmt yuv420p; AAC 48 kHz 256k estéreo; +faststart.
  * - Al final verifica con ffprobe: 1440×2560, 30/1, sin rotación y |audio − video| ≤ 1 cuadro. Si no, código 1.
  *
@@ -45,11 +47,24 @@
  * 48 kHz). Cada tramo dura lo mismo en audio y en video, y la base dura exactamente la suma de sus tramos.
  */
 import {existsSync, readFileSync, realpathSync, rmSync} from 'node:fs';
-import {basename, relative, resolve} from 'node:path';
+import {basename, dirname, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {z} from 'zod';
+import {
+	ajusteImagen,
+	correccionActiva,
+	filtrosCorreccion,
+	medirImagen,
+	resumenCorreccion,
+	SIN_FILTROS,
+	type AjusteImagen,
+	type CorreccionActiva,
+	type FiltrosCorreccion,
+	type MedicionImagen,
+} from './lib/correction.ts';
 import {esIdentidad, filtroRecorte, leerEncuadre, problemasRecorte, type Recorte} from './lib/framing.ts';
+import {leerPerfilMotor} from './lib/style-profile.ts';
 import {correr, fallo} from './lib/failure.ts';
 import {correrFfmpeg, revisarApto, sondear, type Sondeo} from './lib/ffprobe.ts';
 import {duracionBase, esVelocidadValida, VELOCIDAD_MAX, VELOCIDAD_MIN} from './lib/remap.ts';
@@ -86,7 +101,7 @@ export const LIENZO_4K: readonly [number, number] = [2160, 3840];
 export const NOMBRE_ENCUADRE = 'framing.json';
 
 const USO =
-	'npx tsx tools/base.ts <slug> [--cortes projects/<slug>/cuts.json] [--desde s --hasta s] [--encuadre projects/<slug>/framing.json | --sin-encuadre] [--velocidad F] [--forzar] [--4k]';
+	'npx tsx tools/base.ts <slug> [--cortes projects/<slug>/cuts.json] [--desde s --hasta s] [--encuadre projects/<slug>/framing.json | --sin-encuadre] [--velocidad F] [--sin-correccion] [--forzar] [--4k]';
 
 /** Tramo en segundos del original. */
 export type TramoSegundos = {desde: number; hasta: number};
@@ -261,6 +276,9 @@ export function textoVelocidad(velocidad: number): string {
  * Audio: [0:a] → 48 kHz (con relleno si arranca tarde) → asplit → atrim por tramo (en muestras) → fades → concat
  * → [velocidad: UN atempo=F → apad + atrim a las muestras exactas de los cuadros].
  * Con velocidad = 1 el filtro es idéntico al de antes de la velocidad.
+ * Correcciones del estilo (lib/correction.ts), solo sobre lo que se queda: imagen y ruido después del concat y antes
+ * de escalar, la nitidez después de escalar, y la voz después del concat (antes de atempo; afftdn sigue el ruido de
+ * fondo a lo largo de todo el audio). Sin correcciones, el filtro es idéntico al de antes.
  */
 export function construirFiltro(
 	tramos: TramoCuadros[],
@@ -268,6 +286,7 @@ export function construirFiltro(
 	recorte: Recorte | null = null,
 	velocidad = 1,
 	lienzo: readonly [number, number] = [ANCHO, ALTO],
+	correccion: FiltrosCorreccion = SIN_FILTROS,
 ): string {
 	const [anchoL, altoL] = lienzo;
 	const n = tramos.length;
@@ -307,9 +326,10 @@ export function construirFiltro(
 				`afade=t=in:ss=0:ns=${fade},afade=t=out:ss=${muestras - fade}:ns=${fade}[a${i}]`,
 		);
 	});
-	const escalar = `scale=${anchoL}:${altoL}:force_original_aspect_ratio=increase:flags=lanczos,crop=${anchoL}:${altoL},setsar=1,format=yuv420p[vout]`;
+	const escalar = `${correccion.video ? `${correccion.video},` : ''}scale=${anchoL}:${altoL}:force_original_aspect_ratio=increase:flags=lanczos,crop=${anchoL}:${altoL},setsar=1,${correccion.lienzo ? `${correccion.lienzo},` : ''}format=yuv420p[vout]`;
 	if (!acelerar) {
-		partes.push(`${tramos.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=${n}:v=1:a=1[vc][ac]`);
+		partes.push(`${tramos.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=${n}:v=1:a=1[vc]${correccion.audio ? '[acc]' : '[ac]'}`);
+		if (correccion.audio) partes.push(`[acc]${correccion.audio}[ac]`);
 		partes.push(`[vc]${escalar}`);
 		return partes.join(';');
 	}
@@ -323,7 +343,7 @@ export function construirFiltro(
 	const muestras = cortes[cortes.length - 1] * MUESTRAS_POR_CUADRO;
 	partes.push(`${conVideo.map((i) => `[v${i}]`).join('')}concat=n=${conVideo.length}:v=1:a=0[vc]`);
 	partes.push(`${tramos.map((_, i) => `[a${i}]`).join('')}concat=n=${n}:v=0:a=1[acc]`);
-	partes.push(`[acc]atempo=${f},apad=whole_len=${muestras},atrim=end_sample=${muestras}[ac]`);
+	partes.push(`[acc]${correccion.audio ? `${correccion.audio},` : ''}atempo=${f},apad=whole_len=${muestras},atrim=end_sample=${muestras}[ac]`);
 	partes.push(`[vc]${escalar}`);
 	return partes.join(';');
 }
@@ -428,7 +448,11 @@ export type ResultadoBase = {
 	encuadre: EncuadreAplicado | null;
 	/** Velocidad con que se aceleró la base (1 = sin acelerar) y de dónde salió. */
 	velocidad: VelocidadBase;
+	/** Correcciones del estilo que lleva la base (null = ninguna) y, con la de imagen, lo medido y el ajuste. */
+	correccion: CorreccionAplicada | null;
 };
+
+export type CorreccionAplicada = {activa: CorreccionActiva; medicion: MedicionImagen | null; ajuste: AjusteImagen | null; estilo: string | null};
 
 export type OpcionesBase = {
 	slug: string;
@@ -450,6 +474,8 @@ export type OpcionesBase = {
 	forzar?: boolean;
 	/** --4k: la misma base a 2160×3840 en base-4k.mp4, con su propia etapa "base-4k" (base.mp4 no se toca). */
 	cuatroK?: boolean;
+	/** false (--sin-correccion): sin las correcciones del estilo aunque el perfil las pida. */
+	correccion?: boolean;
 	proyectos?: string;
 	alProgreso?: (fraccion: number) => void;
 	alEmpezar?: (tramos: TramoCuadros[], velocidad: number) => void;
@@ -517,6 +543,9 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	const rutaEncuadre =
 		opciones.encuadre === null ? null : opciones.encuadre !== undefined ? resolve(opciones.encuadre) : existsSync(rutaEncuadreAuto) ? rutaEncuadreAuto : null;
 	if (rutaEncuadre) leerEncuadre(rutaEncuadre); // barato: si el archivo no sirve, falla antes de leer el original
+	// Correcciones del estilo activo (creator.json y style/ viven arriba de `proyectos`).
+	const motor = opciones.correccion === false ? null : leerPerfilMotor({raiz: dirname(resolve(proyectos))});
+	const activa = correccionActiva(motor?.correccion);
 
 	const manifest = leerManifest(slug, proyectos);
 	if (!manifest?.original || manifest.etapas.ingesta?.estado !== 'terminada') {
@@ -574,6 +603,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 			? {encuadre: {recorte: [encuadre.recorte.x, encuadre.recorte.y, encuadre.recorte.w, encuadre.recorte.h], cuadro: [sondeo.video.anchoVisible, sondeo.video.altoVisible]}}
 			: {}),
 		...(F !== 1 ? {velocidad: F} : {}),
+		...(activa ? {correccion: activa} : {}),
 	};
 	if (!forzar && (await etapaVigente(slug, etapa, entradas, parametros, proyectos))) {
 		const registro = leerManifest(slug, proyectos)!.etapas[etapa];
@@ -587,6 +617,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 			segundos: (performance.now() - t0) / 1000,
 			encuadre,
 			velocidad,
+			correccion: (registro.correccion as CorreccionAplicada | undefined) ?? (activa ? {activa, medicion: null, ajuste: null, estilo: motor?.origen.estilo ?? null} : null),
 		};
 	}
 
@@ -594,8 +625,16 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	const temporal = rutaSalidaSegura(slug, nombreSalida.replace('.mp4', '.tmp.mp4'), original, proyectos);
 	const destino = rutaSalidaSegura(slug, nombreSalida, original, proyectos);
 	opciones.alEmpezar?.(tramos, F);
+	let correccion: CorreccionAplicada | null = null;
 	try {
-		const filtro = construirFiltro(tramos, {video: sondeo.video.indice, audio: sondeo.audio!.indice}, encuadre?.recorte ?? null, F, lienzo);
+		if (activa) {
+			// La imagen se mide sobre lo que se ve (después del encuadre): lo mismo da la medición en 1080p y en 4K.
+			const medicion = activa.imagen ? medirImagen(original, sondeo.video.indice, encuadre?.recorte ? filtroRecorte(encuadre.recorte) : '', `измерить свет и цвет ${slug}`) : null;
+			const ajuste = medicion && activa.imagen ? ajusteImagen(medicion, activa.imagen) : null;
+			correccion = {activa, medicion, ajuste, estilo: motor?.origen.estilo ?? null};
+		}
+		const filtros = filtrosCorreccion(activa, correccion?.ajuste ?? null);
+		const filtro = construirFiltro(tramos, {video: sondeo.video.indice, audio: sondeo.audio!.indice}, encuadre?.recorte ?? null, F, lienzo, filtros);
 		await correrFfmpeg(argumentosBase(original, temporal, filtro), {
 			que: `собрать базу ${slug}`,
 			duracionTotal: cuadrosEsperados / FPS,
@@ -649,11 +688,12 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 				velocidad_origen: velocidad.origen,
 				duracion_sin_acelerar_s: Number((totalCuadros(tramos) / FPS).toFixed(6)),
 				tramos_base_s: tramosEnLaBase(tramos, F),
+				...(correccion ? {correccion} : {}),
 			},
 		},
 		proyectos,
 	);
-	return {slug, salida: destino, tramos, verificacion, archivo, reutilizada: false, segundos, encuadre, velocidad};
+	return {slug, salida: destino, tramos, verificacion, archivo, reutilizada: false, segundos, encuadre, velocidad, correccion};
 }
 
 /** 127.4 → "2 min 07 s"; 119.6 → "2 min 00 s"; 5.24 → "5.2 s". */
@@ -675,6 +715,8 @@ export function resumenBase(r: ResultadoBase): string {
 		const sinAcelerar = totalCuadros(r.tramos) / FPS;
 		lineas.push(`  скорость ×${r.velocidad.factor} (${r.velocidad.origen}): ${sinAcelerar.toFixed(3)} с без ускорения → ${(sinAcelerar / r.velocidad.factor).toFixed(3)} с, тон тот же (atempo)`);
 	}
+	const c = r.correccion ? resumenCorreccion(r.correccion.activa, r.correccion.ajuste) : null;
+	if (c) lineas.push(`  ${c}`);
 	const e = r.encuadre;
 	if (e?.recorte) {
 		lineas.push(`  кадрирование ×${e.escala_efectiva.toFixed(3)}: обрезка ${e.recorte.w}×${e.recorte.h} в x=${e.recorte.x}, y=${e.recorte.y} оригинала (${e.ruta})`);
@@ -715,6 +757,7 @@ async function main(): Promise<void> {
 				hasta: {type: 'string'},
 				encuadre: {type: 'string'},
 				'sin-encuadre': {type: 'boolean', default: false},
+				'sin-correccion': {type: 'boolean', default: false},
 				velocidad: {type: 'string'},
 				forzar: {type: 'boolean', default: false},
 				'4k': {type: 'boolean', default: false},
@@ -747,6 +790,7 @@ async function main(): Promise<void> {
 		velocidad: velocidadDeArgumento(valores.velocidad),
 		forzar: valores.forzar,
 		cuatroK: valores['4k'],
+		correccion: !valores['sin-correccion'],
 		alEmpezar: (tramos, velocidad) => {
 			const n = tramos.length;
 			const segundos = totalCuadros(tramos) / FPS;
