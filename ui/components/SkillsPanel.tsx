@@ -226,7 +226,10 @@ export function SkillsPanel() {
 
 	async function restore(s: RemovedSkill) {
 		const r = await act({action: 'restore', id: s.id});
-		if (r?.restored) setNotice(`/${r.restored} снова установлен и включён.`);
+		if (!r?.restored) return;
+		// A skill switched off before it was removed keeps its setting: say what the listing shows, not what we hope.
+		const back = r.skills.find((x) => x.scope === 'personal' && x.name === r.restored);
+		setNotice(back?.enabled === false ? `/${r.restored} снова установлен, но выключен, как был до удаления: включите его переключателем.` : `/${r.restored} снова установлен и включён.`);
 	}
 
 	const personal = list?.skills.filter((s) => s.scope === 'personal') ?? [];
