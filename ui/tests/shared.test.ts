@@ -139,6 +139,16 @@ describe('layers', () => {
 		expect(l.find((x) => x.kind === 'tarjeta')?.removeKey).toBe('Claude');
 		expect(l[0].label).toBe('Три інструменти');
 	});
+
+	it('a sticker from the draft is removed by its concept, which survives renumbering; an old one by its id', () => {
+		const l = layersOf({
+			stickers: [
+				{id: 'k1', desde: 2, hasta: 4, asset: 'library/stickers/money.png', concepto: 'dinero'},
+				{id: 'k2', desde: 5, hasta: 6, asset: 'library/stickers/old.png'},
+			],
+		});
+		expect(l.map((x) => x.removeKey)).toEqual(['sticker:dinero', 'k2']);
+	});
 });
 
 describe('slug', () => {

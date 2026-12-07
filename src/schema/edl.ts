@@ -177,6 +177,8 @@ export const Sticker = z.preprocess(
 		salida: z.string().min(1),
 		tapaCabeza: z.boolean(),
 		sfx: Sfx.nullable(),
+		/** Concepto del candidato del director ("dinero", "logo:apple"): con él "quitar" lo quita aunque cambien los ids. */
+		concepto: z.string().min(1).optional(),
 	}),
 );
 

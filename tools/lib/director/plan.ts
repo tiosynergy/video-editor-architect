@@ -873,6 +873,8 @@ export function planear(e: EntradasPlan): Plan {
 				salida: 'corte',
 				tapaCabeza: false,
 				sfx: null,
+				// El nombre estable de un sticker del borrador: "quitar": ["sticker:<concepto>"] lo quita aunque cambien los ids.
+				...(x.origen === 'borrador' && x.cand?.sticker ? {concepto: x.cand.sticker.concepto} : {}),
 			});
 			const poseAntes = poseAnterior;
 			poseAnterior = elegido.o.pose ?? null;

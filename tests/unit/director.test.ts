@@ -688,6 +688,8 @@ describe('director v2', () => {
 		const estilo: EstiloDirector = {...ESTILO, ritmo: {...ESTILO.ritmo, stickers_por_min: {valor: 60, n: 0, fuente: 'prueba'}}};
 		const plan = planear(entradas({palabras: q, duracion: q.at(-1)!.h + 0.5, catalogos: cat, sinTarjetas: true, estilo, ctx: crearContexto({cara: cara(900), estilo, semilla: 'prueba'})}));
 		expect(plan.stickers.map((x) => x.mascota?.pose)).toEqual(['lado', 'celebrando']);
+		// Cada sticker del borrador lleva su concepto: MG-Studio lo quita con "sticker:<concepto>", que no cambia con los ids.
+		expect(plan.stickers.every((x) => typeof x.concepto === 'string' && x.concepto.length > 0)).toBe(true);
 		expect(plan.decisiones.find((d) => d.id === 'k1')!.avisos.join(' ')).toMatch(/заменён/);
 	});
 });

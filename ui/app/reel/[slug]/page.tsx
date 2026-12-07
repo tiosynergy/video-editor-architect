@@ -75,6 +75,23 @@ export default function ReelPage() {
 		},
 		[pendingKey],
 	);
+	/** After a save: drops only the changes that went in it. One added while the request was on its way stays in the list. */
+	const dropSent = useCallback(
+		(sent: readonly PendingChange[]) => {
+			const ids = new Set(sent.map((c) => c.id));
+			setPending((prev) => {
+				const next = prev.filter((c) => !ids.has(c.id));
+				try {
+					if (next.length) sessionStorage.setItem(pendingKey, JSON.stringify(next));
+					else sessionStorage.removeItem(pendingKey);
+				} catch {
+					// private mode: the list still lives until the page is closed
+				}
+				return next;
+			});
+		},
+		[pendingKey],
+	);
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -184,10 +201,11 @@ export default function ReelPage() {
 		setActionError(null);
 		setNotesWarning(null);
 		let warnings: string[] = [];
+		const sent = pending;
 		try {
 			// The changes go on top of the notes as they are now; the hash makes the server refuse if they change meanwhile.
 			const cur = await api<{notes: Notes; hash: string}>(`/api/projects/${slug}/director-notes`);
-			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, pending), baseHash: cur.hash})}));
+			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, sent), baseHash: cur.hash})}));
 		} catch (e) {
 			// Nothing was written: the list stays as it is.
 			setActionError(`Изменения не сохранены: ${(e as Error).message}`);
@@ -195,7 +213,7 @@ export default function ReelPage() {
 			setApplying(false);
 			return;
 		}
-		savePending([]);
+		dropSent(sent);
 		setPicked(null);
 		if (warnings.length > 0) setNotesWarning(warnings.join(' · '));
 		try {
@@ -230,9 +248,10 @@ export default function ReelPage() {
 		applyingRef.current = true;
 		setApplying(true);
 		setActionError(null);
+		const sent = pending;
 		try {
-			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: pendingAsRequest(pending)})});
-			savePending([]);
+			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: pendingAsRequest(sent)})});
+			dropSent(sent);
 			setPicked(null);
 		} catch (e) {
 			setActionError(`Правка словами не запустилась, изменения остались в списке: ${(e as Error).message}`);
@@ -407,7 +426,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt'})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt'})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />
