@@ -3,7 +3,7 @@
 import {Button, InlineNotification, TextArea, TextInput} from '@carbon/react';
 import {Close, Save, TrashCan} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
-import {findForcedCard, isForcedStickerLayer, MAX_CARD, pendingKeyOf, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
+import {findForcedCard, isForcedStickerLayer, MAX_CARD, pendingKeyOf, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange, type WordLike} from '@/lib/shared/direction';
 import type {Layer} from '@/lib/shared/types';
 import {KIND} from './Minimap';
 import {layerKey} from './LayersTab';
@@ -13,6 +13,8 @@ type Props = {
 	layer: Layer | null;
 	draft: CardDraft | null;
 	notes: Notes;
+	/** The base's words: they place the entries of the notes that start at a word (desde_palabra). */
+	words: readonly WordLike[];
 	duration: number | null;
 	/** The player's current time, in seconds. */
 	playhead: number;
@@ -48,13 +50,13 @@ function TimeField({id, label, value, playhead, onChange}: {id: string; label: s
  * Editing one layer by hand. Nothing is rendered here: «Сохранить в режиссуру» adds a pending change, and the list
  * «Изменения режиссуры» writes them all to director-notes.json and runs the director once.
  */
-export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAdd, onClose}: Props) {
+export function LayerEditor({layer, draft, notes, words, duration, playhead, busy, onAdd, onClose}: Props) {
 	// A new card from another phrase (even one starting on the same word) is another form: its text, end and «added» reset.
 	const key = layer ? layerKey(layer) : draft ? `new-${draft.from}-${draft.to}-${draft.text}` : 'none';
 	// A part of a split prompt is edited as the whole prompt it comes from.
 	const partOf = (() => {
 		if (layer?.kind !== 'tarjeta' || layer.variante !== 'prompt') return null;
-		const m = findForcedCard(notes, layer.text ?? layer.label, true, {from: layer.from, to: layer.to});
+		const m = findForcedCard(notes, layer.text ?? layer.label, true, {from: layer.from, to: layer.to, words});
 		return m && !('ambiguous' in m) && m.part ? m.whole : null;
 	})();
 	const startText = partOf ?? layer?.text ?? draft?.text ?? '';
@@ -94,6 +96,8 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 
 	// Where the layer is now: tells apart two entries of the notes with the same text (or sticker).
 	const at = layer ? {from: layer.from, to: layer.to} : undefined;
+	// For matching only: the words never go into a pending change (it is kept in sessionStorage).
+	const atWords = at ? {...at, words} : undefined;
 	const isCard = !layer || layer.kind === 'tarjeta';
 	if (isCard) {
 		const variante = layer?.variante;
@@ -101,10 +105,10 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		const textError = validateCardText(text, variante);
 		const timeError = validateTimes(from, to, duration);
 		const changed = !layer || text.trim() !== (layer.text ?? '').trim() || Math.abs(from - layer.from) > 1e-3 || Math.abs(to - layer.to) > 1e-3;
-		const forcedMatch = layer ? findForcedCard(notes, layer.text ?? layer.label, false, at) : null;
+		const forcedMatch = layer ? findForcedCard(notes, layer.text ?? layer.label, false, atWords) : null;
 		const forced = forcedMatch !== null;
 		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey, prompt, at} : null;
-		const match = layer ? findForcedCard(notes, layer.text ?? layer.label, prompt, at) : null;
+		const match = layer ? findForcedCard(notes, layer.text ?? layer.label, prompt, atWords) : null;
 		if (match && 'ambiguous' in match) {
 			return (
 				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
@@ -116,7 +120,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		if (layer && match?.part) {
 			const whole = match.whole;
 			const wholeError = validateCardText(text, 'prompt');
-			const partKey = pendingKeyOf(notes, layer);
+			const partKey = pendingKeyOf(notes, layer, words);
 			return (
 				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 					{header}
@@ -192,7 +196,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 
 	const l = layer!;
 	if (l.kind === 'sticker') {
-		const forced = isForcedStickerLayer(notes, l);
+		const forced = isForcedStickerLayer(notes, l, words);
 		const timeError = validateTimes(from, to, duration);
 		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset, at} : null;
 		return (

@@ -206,7 +206,7 @@ export default function ReelPage() {
 		try {
 			// The changes go on top of the notes as they are now; the hash makes the server refuse if they change meanwhile.
 			const cur = await api<{notes: Notes; hash: string}>(`/api/projects/${slug}/director-notes`);
-			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, sent), baseHash: cur.hash})}));
+			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, sent, project.words), baseHash: cur.hash})}));
 		} catch (e) {
 			// Nothing was written: the list stays as it is.
 			setActionError(`Изменения не сохранены: ${(e as Error).message}`);
@@ -404,6 +404,7 @@ export default function ReelPage() {
 					) : null}
 					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
 						<LayerEditor
+							words={project.words}
 							layer={newCard ? null : pickedLayer}
 							draft={newCard}
 							notes={(project.notes?.raw ?? {}) as Notes}
@@ -429,7 +430,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: pendingKeyOf((project.notes?.raw ?? {}) as Notes, l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: pendingKeyOf((project.notes?.raw ?? {}) as Notes, l, project.words), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />

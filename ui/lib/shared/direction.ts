@@ -35,8 +35,13 @@ export type Notes = Record<string, unknown> & {
 
 export type CardDraft = {text: string; from: number; to: number};
 
-/** Where the layer being changed is on screen: tells apart two forced cards (or stickers) with the same text (or asset). */
-export type At = {from: number; to: number};
+/**
+ * Where the layer being changed is on screen: tells apart two forced cards (or stickers) with the same text (or asset).
+ * `words` (the base's words, subtitles.json) are given only when matching, never stored with a pending change: with
+ * them an entry placed by a word (desde_palabra, as a text change leaves it) has a time too.
+ */
+export type At = {from: number; to: number; words?: readonly WordLike[]};
+export type WordLike = {i?: number; t: string; d: number};
 
 /** One change waiting for «Применить и пересобрать». `key` is the layer it touches: a newer change of it replaces the older one. */
 export type PendingChange =
@@ -98,14 +103,39 @@ const forcedIndex = (notes: Notes, text: string): number => (notes.tarjetas_forz
 const AT_TOLERANCE_S = 0.05;
 
 /**
+ * When an entry placed by a word starts: «Apple#2» is the 2nd time «Apple» is said (several words: the 2nd time they are
+ * said in a row), a number is the word's index in the transcript. Same rule as tools/lib/director/plan.ts resolverDesde.
+ */
+export function wordStart(words: readonly WordLike[], desdePalabra: number | string): number | undefined {
+	if (typeof desdePalabra === 'number') return words.find((w) => w.i === desdePalabra)?.d;
+	const nth = /^(.*\S)\s*#(\d+)$/.exec(desdePalabra.trim());
+	const wanted = (nth ? nth[1] : desdePalabra).split(/\s+/).map(comparable).filter(Boolean);
+	const time = nth ? Math.max(1, Number(nth[2])) : 1;
+	if (wanted.length === 0) return undefined;
+	let n = 0;
+	for (let j = 0; j + wanted.length <= words.length; j++) {
+		if (wanted.every((w, q) => comparable(words[j + q].t) === w) && ++n === time) return words[j].d;
+	}
+	return undefined;
+}
+
+type Timed = {desde?: number; hasta?: number; desde_palabra?: number | string};
+
+/** An entry's time in the notes; one placed by a word gets its start from the words, when they are given. */
+const timesOf = (e: Timed, at?: At): {desde?: number; hasta?: number} =>
+	typeof e.desde === 'number' || e.desde_palabra === undefined || !at?.words ? e : {desde: wordStart(at.words, e.desde_palabra), hasta: e.hasta};
+
+/**
  * Which entry of the notes (same text or asset) is the layer on screen, by its time:
  * - one candidate: it, unless its time in the notes does not even touch the layer's (then the layer is the director's
  *   own, with the same text or asset somewhere else: -1). A small shift by the director still counts as it;
  * - several: the only one whose time holds the layer's; none or several holding it → ambiguous, so a change never lands
  *   on the wrong entry.
- * An entry placed by a word (desde_palabra, no seconds) cannot be told by time.
+ * An entry placed by a word (desde_palabra) has a start only when the words are given; one with a start but no end
+ * holds the layer when they start together.
  */
-export function pickByTime(candidates: readonly number[], times: (i: number) => {desde?: number; hasta?: number}, at?: At): number | 'ambiguous' | -1 {
+export function pickByTime(candidates: readonly number[], entry: (i: number) => Timed, at?: At): number | 'ambiguous' | -1 {
+	const times = (i: number) => timesOf(entry(i), at);
 	if (candidates.length === 0) return -1;
 	if (candidates.length === 1) {
 		const t = times(candidates[0]);
@@ -115,7 +145,9 @@ export function pickByTime(candidates: readonly number[], times: (i: number) => 
 	if (!at) return 'ambiguous';
 	const holding = candidates.filter((i) => {
 		const t = times(i);
-		return typeof t.desde === 'number' && typeof t.hasta === 'number' && t.desde - AT_TOLERANCE_S <= at.from && at.to <= t.hasta + AT_TOLERANCE_S;
+		if (typeof t.desde !== 'number') return false;
+		if (typeof t.hasta !== 'number') return Math.abs(t.desde - at.from) <= AT_TOLERANCE_S;
+		return t.desde - AT_TOLERANCE_S <= at.from && at.to <= t.hasta + AT_TOLERANCE_S;
 	});
 	return holding.length === 1 ? holding[0] : 'ambiguous';
 }
@@ -157,17 +189,18 @@ export const isForcedCard = (notes: Notes, text: string): boolean => forcedIndex
 export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.stickers_forzados ?? []).some((s) => s.asset === asset);
 
 /** Is this sticker on screen one of the notes (not the director's own with the same asset)? Ambiguous counts as yes: the editor then explains. */
-export const isForcedStickerLayer = (notes: Notes, l: {asset?: string; removeKey: string | null; from: number; to: number}): boolean =>
-	Boolean(l.asset) && !(l.removeKey ?? '').startsWith('sticker:') && forcedStickerAt(notes, l.asset!, {from: l.from, to: l.to}) !== -1;
+export const isForcedStickerLayer = (notes: Notes, l: {asset?: string; removeKey: string | null; from: number; to: number}, words?: readonly WordLike[]): boolean =>
+	Boolean(l.asset) && !(l.removeKey ?? '').startsWith('sticker:') && forcedStickerAt(notes, l.asset!, {from: l.from, to: l.to, words}) !== -1;
 
 /**
  * The key of a pending change for a layer: one per layer, so a newer change replaces the older one. All the parts of a
- * long forced prompt share the key of the whole prompt: removing one part and editing another touch the same entry.
+ * long forced prompt share the key of that prompt (its place in the notes and its text): removing one part and editing
+ * another touch the same entry, while two equal prompts at different moments keep their own keys.
  */
-export function pendingKeyOf(notes: Notes, l: {kind: string; id: string; text?: string; label: string; variante?: ForcedCard['variante']; from: number; to: number}): string {
+export function pendingKeyOf(notes: Notes, l: {kind: string; id: string; text?: string; label: string; variante?: ForcedCard['variante']; from: number; to: number}, words?: readonly WordLike[]): string {
 	if (l.kind === 'tarjeta' && l.variante === 'prompt') {
-		const m = findForcedCard(notes, l.text ?? l.label, true, {from: l.from, to: l.to});
-		if (m && !('ambiguous' in m) && m.part) return `prompt-${m.whole}`;
+		const m = findForcedCard(notes, l.text ?? l.label, true, {from: l.from, to: l.to, words});
+		if (m && !('ambiguous' in m) && m.part) return `prompt-${m.index}-${m.whole}`;
 	}
 	return `${l.kind}-${l.id}`;
 }
@@ -239,23 +272,25 @@ export function setPromptText(notes: Notes, oldText: string, text: string, at?: 
 	return {...notes, tarjetas_forzadas: tarjetas};
 }
 
-export function applyChange(notes: Notes, c: PendingChange): Notes {
+/** One change on top of the notes; `words` (the base's words) let it find an entry placed by a word. */
+export function applyChange(notes: Notes, c: PendingChange, words?: readonly WordLike[]): Notes {
+	const at = 'at' in c && c.at ? {...c.at, words} : undefined;
 	switch (c.kind) {
 		case 'card':
-			return applyCardEdit(notes, c.oldText, c.card, c.variante, c.at);
+			return applyCardEdit(notes, c.oldText, c.card, c.variante, at);
 		case 'remove':
-			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt, at: c.at});
+			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt, at});
 		case 'titular':
 			return setTitular(notes, c.text);
 		case 'sticker-time':
-			return setStickerTime(notes, c.asset, c.from, c.to, c.at);
+			return setStickerTime(notes, c.asset, c.from, c.to, at);
 		case 'prompt-text':
-			return setPromptText(notes, c.oldText, c.text, c.at);
+			return setPromptText(notes, c.oldText, c.text, at);
 	}
 }
 
 /** All pending changes, in the order they were made, on top of the notes as they are now on disk. */
-export const applyPending = (notes: Notes, list: readonly PendingChange[]): Notes => list.reduce(applyChange, notes);
+export const applyPending = (notes: Notes, list: readonly PendingChange[], words?: readonly WordLike[]): Notes => list.reduce((n, c) => applyChange(n, c, words), notes);
 
 /** Adds a change; a newer change of the same layer replaces the older one (so the list never edits a layer twice). */
 export const mergePending = (list: readonly PendingChange[], change: PendingChange): PendingChange[] => [...list.filter((c) => c.key !== change.key), change];

@@ -19,6 +19,7 @@ import {
 	trimTo48,
 	isForcedStickerLayer,
 	pendingKeyOf,
+	wordStart,
 	undoPending,
 	validateCardText,
 	validateTimes,
@@ -374,5 +375,54 @@ describe('one queue key for all the parts of a long prompt', () => {
 		expect(applyPending(notes, list).tarjetas_forzadas?.[0].texto).toBe('Новый промпт целиком');
 		// A layer that is not a part keeps its own key.
 		expect(pendingKeyOf(notes, {kind: 'tarjeta', id: 'k5', label: 'Claude', from: 1, to: 2})).toBe('tarjeta-k5');
+	});
+});
+
+describe('entries placed by a word (a text change leaves them so) are told apart with the base words', () => {
+	const words = [
+		{i: 0, t: 'Ціна', d: 1},
+		{i: 1, t: 'важлива.', d: 1.5},
+		{i: 2, t: 'Ціна', d: 8},
+		{i: 3, t: 'знову.', d: 8.5},
+	];
+	const notes: Notes = {
+		tarjetas_forzadas: [
+			{texto: 'Цена', desde_palabra: 'Ціна#1', hasta: 3},
+			{texto: 'Цена', desde_palabra: 'Ціна#2', hasta: 10},
+		],
+		stickers_forzados: [
+			{asset: 'library/stickers/money.png', desde_palabra: 0},
+			{asset: 'library/stickers/money.png', desde_palabra: 2},
+		],
+	};
+
+	it('finds the start of «word#n» and of a word index', () => {
+		expect(wordStart(words, 'Ціна#2')).toBe(8);
+		expect(wordStart(words, 'ціна знову')).toBe(8);
+		expect(wordStart(words, 2)).toBe(8);
+		expect(wordStart(words, 'Ціна#3')).toBeUndefined();
+	});
+
+	it('edits and removes the right one with the words; without them it refuses instead of guessing', () => {
+		const at = {from: 8, to: 10};
+		const out = applyPending(notes, [{id: 'a', kind: 'card', key: 'tarjeta-k2', label: 'Стоимость', oldText: 'Цена', card: {text: 'Стоимость', from: 8, to: 10}, at}], words);
+		expect(out.tarjetas_forzadas).toEqual([
+			{texto: 'Цена', desde_palabra: 'Ціна#1', hasta: 3},
+			{texto: 'Стоимость', desde: 8, hasta: 10},
+		]);
+		expect(() => applyPending(notes, [{id: 'a', kind: 'remove', key: 'tarjeta-k2', label: 'Цена', layer: 'tarjeta', removeKey: 'Цена', at}])).toThrow(/нескольких карточках/);
+		// A sticker without an end is the one that starts with the layer.
+		const s = applyPending(notes, [{id: 'b', kind: 'remove', key: 'sticker-k3', label: 'money.png', layer: 'sticker', removeKey: 'k3', asset: 'library/stickers/money.png', at: {from: 8, to: 9.5}}], words);
+		expect(s.stickers_forzados).toEqual([{asset: 'library/stickers/money.png', desde_palabra: 0}]);
+	});
+});
+
+describe('two equal long prompts at different moments keep their own queue keys', () => {
+	it('a change of the second never replaces a change of the first', () => {
+		const whole = 'Составь подробный план запуска проекта: цели, бюджет, сроки, риски и ответственных за каждый этап работы';
+		const notes: Notes = {tarjetas_forzadas: [{texto: whole, variante: 'prompt', desde: 2, hasta: 12}, {texto: whole, variante: 'prompt', desde: 20, hasta: 30}]};
+		const part = (id: string, from: number, to: number) => ({kind: 'tarjeta', id, text: 'цели, бюджет, сроки, риски', label: 'цели, бюджет, сроки, риски', variante: 'prompt' as const, from, to});
+		expect(pendingKeyOf(notes, part('k1', 6, 12))).not.toBe(pendingKeyOf(notes, part('k4', 24, 30)));
+		expect(pendingKeyOf(notes, part('k1', 6, 12))).toBe(pendingKeyOf(notes, {...part('k0', 2, 6), text: 'Составь подробный план запуска проекта:', label: 'x'}));
 	});
 });
