@@ -136,6 +136,12 @@ describe('skill adapters: connecting and running in a reel', () => {
 		const third = prepareRun('reel-a', 'ig-caption', '', 'listo', new Date('2026-12-07T18:20:00Z'));
 		writeFileSync(third.command.resultFile, 'Не то');
 		rejectRun('reel-a', third.run.id);
+		// A retry in the same second gets a folder of its own, without the earlier result.
+		const again = prepareRun('reel-a', 'ig-caption', '', 'listo', new Date('2026-12-07T18:20:00Z'));
+		expect(again.run.id).toBe(`${third.run.id}-2`);
+		expect(RUN_ID.test(again.run.id)).toBe(true);
+		expect(existsSync(again.command.resultFile)).toBe(false);
+		expect(readFileSync(third.command.resultFile, 'utf8')).toBe('Не то');
 		expect(reelSkills('reel-a', 'listo').applied[0].text).toBe('Новая подпись');
 	});
 

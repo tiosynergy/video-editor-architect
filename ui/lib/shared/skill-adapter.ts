@@ -237,4 +237,4 @@ export type ReelSkills = {
 	applied: {skill: string; title: string; runId: string; at: string; file: string; text: string}[];
 };
 
-export const RUN_ID = /^[a-z0-9][a-z0-9-]{0,63}-\d{8}t\d{6}z?$/;
+export const RUN_ID = /^[a-z0-9][a-z0-9-]{0,63}-\d{8}t\d{6}z?(-\d{1,2})?$/;

@@ -251,9 +251,20 @@ export function prepareRun(slug: string, skill: string, request: string, checkpo
 	if (clean.length > 500) throw new Error('пожелание длиннее 500 символов');
 	if (reelSkills(slug, checkpoint).runs.some((r) => r.skill === skill && r.status === 'running')) throw new Error(`«${a.title}» уже работает для этого рилса`);
 	const inputs = a.inputs.map((i) => [i, inputText(slug, i, clean, checkpoint)] as const);
-	const id = `${skill}-${stamp(now)}`;
-	const runDir = join(runsRoot(slug), id);
-	mkdirSync(runDir, {recursive: true});
+	// Every run gets a folder of its own, created exclusively: a retry in the same second never reuses an old one.
+	mkdirSync(runsRoot(slug), {recursive: true});
+	let id = '';
+	let runDir = '';
+	for (let n = 1; !runDir; n++) {
+		if (n > 99) throw new Error('слишком много запусков за одну секунду: подождите и запустите ещё раз');
+		const candidate = `${skill}-${stamp(now)}${n > 1 ? `-${n}` : ''}`;
+		try {
+			mkdirSync(join(runsRoot(slug), candidate));
+			[id, runDir] = [candidate, join(runsRoot(slug), candidate)];
+		} catch (e) {
+			if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+		}
+	}
 	for (const [i, text] of inputs) writeFileSync(join(runDir, inputFile(i)), text, 'utf8');
 	const dir = skillDir(skill)!;
 	const python = pythonCmd();
