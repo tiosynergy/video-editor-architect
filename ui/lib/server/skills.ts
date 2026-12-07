@@ -268,33 +268,82 @@ export async function previewGithub(url: string, f: Fetch = fetch): Promise<Skil
 
 const g = globalThis as typeof globalThis & {__mgSkillInstall?: boolean};
 
+/** The deepest folder that holds every given folder: the batch reads the repository tree once, from there. */
+export function commonDir(dirs: string[]): string {
+	if (dirs.some((d) => d === '')) return '';
+	const parts = dirs.map((d) => d.split('/'));
+	const out: string[] = [];
+	for (let i = 0; i < parts[0].length; i++) {
+		if (parts.every((p) => p.length > i && p[i] === parts[0][i])) out.push(parts[0][i]);
+		else break;
+	}
+	return out.join('/');
+}
+
+export const MAX_BATCH = 30;
+
+export type InstallResult = {installed: string[]; failed: {dir: string; error: string}[]};
+
 /**
- * Installs one skill folder exactly as the preview showed it: the same commit (sha), the same folder. Files are
- * downloaded into a staging folder first and moved into ~/.claude/skills in one rename, so a failed download leaves
- * nothing half-installed where Claude Code would find it.
+ * Installs skill folders exactly as the preview showed them: the same commit (sha), the same folders. The tree is read
+ * once for the whole batch (GitHub allows 60 requests an hour without sign-in). Each skill is downloaded into a staging
+ * folder and moved into ~/.claude/skills in one rename, so a failed download leaves nothing half-installed where Claude
+ * Code would find it; one failed skill does not stop the others.
  */
-export async function installSkill(input: {owner: string; repo: string; sha: string; dir: string}, f: Fetch = fetch, now = new Date()): Promise<{name: string}> {
-	const {owner, repo, sha, dir} = input;
+export async function installSkills(input: {owner: string; repo: string; sha: string; dirs: string[]}, f: Fetch = fetch, now = new Date()): Promise<InstallResult> {
+	const {owner, repo, sha} = input;
+	const dirs = [...new Set(input.dirs)];
 	if (!parseGithubUrl(`${owner}/${repo}`)) throw new Error('неверный репозиторий');
 	if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('неверный коммит: начните с «Найти» ещё раз');
-	if (dir !== '' && !safeRelPath(dir)) throw new Error('неверная папка скилла');
+	if (dirs.length === 0) throw new Error('не выбран ни один скилл');
+	if (dirs.length > MAX_BATCH) throw new Error(`за раз можно поставить не больше ${MAX_BATCH} скиллов`);
+	if (dirs.some((d) => d !== '' && !safeRelPath(d))) throw new Error('неверная папка скилла');
 	if (g.__mgSkillInstall) throw new Error('уже идёт установка: дождитесь её');
 	g.__mgSkillInstall = true;
 	const staging = join(studioDir(), `staging-${randomBytes(6).toString('hex')}`);
+	const result: InstallResult = {installed: [], failed: []};
 	try {
-		const tree = await treeAt(f, owner, repo, sha, dir);
-		if (!tree || !skillDirs(tree, dir).includes(dir)) throw new Error('в этой папке нет SKILL.md');
-		const {files} = skillFiles(tree, dir);
-		if (!files.some((e) => e.path === 'SKILL.md')) throw new Error('в этой папке нет SKILL.md');
-		const bytes = files.reduce((n, e) => n + (e.size ?? 0), 0);
-		if (files.length > INSTALL_LIMITS.files || bytes > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
-		const at = (p: string) => (dir ? `${dir}/${p}` : p);
-		const skillMd = (await raw(f, owner, repo, sha, at('SKILL.md'), INSTALL_LIMITS.fileBytes)).toString('utf8');
-		const name = nameFor(parseFrontmatter(skillMd).data.name, dir, repo);
-		if (!name) throw new Error('у скилла нет имени, которое можно использовать как команду');
-		const taken = takenReason(name);
-		if (taken) throw new Error(taken);
-		const out = join(staging, name);
+		const tree = await treeAt(f, owner, repo, sha, commonDir(dirs));
+		if (!tree) throw new Error('такой папки в репозитории нет');
+		for (const dir of dirs) {
+			try {
+				result.installed.push(await installOne(f, {owner, repo, sha, dir}, tree, staging, now));
+			} catch (e) {
+				result.failed.push({dir, error: (e as Error).message});
+			}
+		}
+		return result;
+	} finally {
+		g.__mgSkillInstall = false;
+		rmSync(staging, {recursive: true, force: true});
+	}
+}
+
+/** One skill of a batch: a single skill folder, as installSkills would install it. */
+export async function installSkill(input: {owner: string; repo: string; sha: string; dir: string}, f: Fetch = fetch, now = new Date()): Promise<{name: string}> {
+	const r = await installSkills({owner: input.owner, repo: input.repo, sha: input.sha, dirs: [input.dir]}, f, now);
+	if (r.failed.length) throw new Error(r.failed[0].error);
+	return {name: r.installed[0]};
+}
+
+async function installOne(f: Fetch, src: {owner: string; repo: string; sha: string; dir: string}, tree: TreeEntry[], staging: string, now: Date): Promise<string> {
+	const {owner, repo, sha, dir} = src;
+	if (!skillDirs(tree, dir).includes(dir)) throw new Error('в этой папке нет SKILL.md');
+	const {files} = skillFiles(tree, dir);
+	if (!files.some((e) => e.path === 'SKILL.md')) throw new Error('в этой папке нет SKILL.md');
+	const bytes = files.reduce((n, e) => n + (e.size ?? 0), 0);
+	if (files.length > INSTALL_LIMITS.files || bytes > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
+	const at = (p: string) => (dir ? `${dir}/${p}` : p);
+	const skillMd = (await raw(f, owner, repo, sha, at('SKILL.md'), INSTALL_LIMITS.fileBytes)).toString('utf8');
+	const name = nameFor(parseFrontmatter(skillMd).data.name, dir, repo);
+	if (!name) throw new Error('у скилла нет имени, которое можно использовать как команду');
+	const taken = takenReason(name);
+	if (taken) throw new Error(taken);
+	// Each skill of a batch gets its own staging folder, removed whatever happens: files left by a failed skill can never
+	// end up inside another skill that has the same name.
+	const box = join(staging, randomBytes(6).toString('hex'));
+	const out = join(box, name);
+	try {
 		let total = 0;
 		for (const file of files) {
 			const target = join(out, ...file.path.split('/'));
@@ -313,9 +362,8 @@ export async function installSkill(input: {owner: string; repo: string; sha: str
 		const final = join(personalDir(), name);
 		if (existsSync(final)) throw new Error(`скилл /${name} уже установлен`);
 		renameSync(out, final);
-		return {name};
+		return name;
 	} finally {
-		g.__mgSkillInstall = false;
-		rmSync(staging, {recursive: true, force: true});
+		rmSync(box, {recursive: true, force: true});
 	}
 }
