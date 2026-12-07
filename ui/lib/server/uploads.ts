@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, statfsSync, writeFileSync} from 'node:fs';
 import {open} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
-import {join} from 'node:path';
+import {basename, join} from 'node:path';
 import {promisify} from 'node:util';
 import {MAX_CHUNK, VIDEO_EXT, formatBytes, storedName} from '@/lib/shared/upload';
 import {insideRepo} from './root';
@@ -70,6 +70,9 @@ const defaultProbe: Probe = async (path) => {
 /** One queue per upload: chunks, the final check and a cancel never run at the same time for the same id. */
 const g = globalThis as unknown as {__mgUploadQueues?: Map<string, Promise<unknown>>};
 const queues = (g.__mgUploadQueues ??= new Map());
+
+/** Uploads cancelled while something of theirs was still running (the last chunk's ffprobe): it must not keep the copy. */
+const cancelled = ((g as {__mgUploadsCancelled?: Set<string>}).__mgUploadsCancelled ??= new Set<string>());
 
 function serial<T>(id: string, task: () => Promise<T>): Promise<T> {
 	const prev = queues.get(id) ?? Promise.resolve();
@@ -231,6 +234,11 @@ async function finish(m: Meta, probe: Probe, today: Date): Promise<UploadDone> {
 		removeUpload(m.id);
 		throw new UploadError('Это не видео или файл повреждён: ffprobe не нашёл в нём видеодорожку. Выберите файл MP4, MOV, MKV или WEBM.', 422);
 	}
+	// Cancelled during the check: nothing goes into media/.
+	if (cancelled.has(m.id)) {
+		removeUpload(m.id);
+		throw new UploadError('загрузка отменена', 409);
+	}
 	const name = finalName(m.name, today);
 	renameSync(part, join(mediaDir(), name));
 	const done: UploadDone = {path: `media/${name}`, name: m.name, bytes: m.size, duration: info.duration, width: info.width, height: info.height};
@@ -240,5 +248,21 @@ async function finish(m: Meta, probe: Probe, today: Date): Promise<UploadDone> {
 
 export function cancelUpload(id: string): Promise<void> {
 	if (!ID.test(id)) return Promise.reject(new UploadError('неверный номер загрузки', 400));
-	return serial(id, async () => removeUpload(id));
+	// Marked at once, not after the queue: a check of the last chunk that is running sees it before moving the file.
+	cancelled.add(id);
+	return serial(id, async () => {
+		try {
+			// Finished before the cancel arrived (the browser had not seen the answer yet): its copy goes too.
+			let done: UploadDone | undefined;
+			try {
+				done = (JSON.parse(readFileSync(metaPath(id), 'utf8')) as Meta).done;
+			} catch {
+				// No record: nothing finished.
+			}
+			if (done) rmSync(join(mediaDir(), basename(done.path)), {force: true});
+			removeUpload(id);
+		} finally {
+			cancelled.delete(id);
+		}
+	});
 }

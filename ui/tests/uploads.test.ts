@@ -67,6 +67,31 @@ describe('uploads API (chunked, resumable)', () => {
 		expect((await state).done?.path).toBe('media/2026-12-07-a.mp4');
 	});
 
+	it('a cancel that arrives while the last chunk is being checked leaves nothing in media/', async () => {
+		const up = await load();
+		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
+		let release!: () => void;
+		const slow = () => new Promise<{duration: number; width: number; height: number}>((r) => (release = () => r({duration: 1, width: 2, height: 3})));
+		const writing = up.writeChunk(s.id, {start: 0, end: 3, total: 4}, bytes('abcd'), slow, today);
+		await new Promise((r) => setTimeout(r, 20));
+		const cancelling = up.cancelUpload(s.id);
+		release();
+		await expect(writing).rejects.toMatchObject({status: 409});
+		await cancelling;
+		expect(readdirSync(join(root, 'media')).filter((n) => n !== '.uploads')).toEqual([]);
+		expect(readdirSync(join(root, 'media', '.uploads'))).toEqual([]);
+	});
+
+	it('a cancel of an upload that already finished removes its copy too', async () => {
+		const up = await load();
+		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
+		await up.writeChunk(s.id, {start: 0, end: 3, total: 4}, bytes('abcd'), video, today);
+		expect(existsSync(join(root, 'media', '2026-12-07-a.mp4'))).toBe(true);
+		await up.cancelUpload(s.id);
+		expect(existsSync(join(root, 'media', '2026-12-07-a.mp4'))).toBe(false);
+		expect(readdirSync(join(root, 'media', '.uploads'))).toEqual([]);
+	});
+
 	it('all bytes but no result (the server stopped during the check): the last byte sent again finishes it', async () => {
 		const up = await load();
 		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
