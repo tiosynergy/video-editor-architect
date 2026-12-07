@@ -40,6 +40,8 @@ export type Layer = {
 	text?: string;
 	/** Asset of a sticker or an insert (a forced sticker is found by it). */
 	asset?: string;
+	/** A sticker's id in its catalog: a forced sticker written with id_catalogo (no asset) is recognised by it. */
+	catalog?: string;
 	/** A card of a list (grupo): its place depends on the others, so the editor only removes it. */
 	inList?: boolean;
 	variante?: 'normal' | 'grande' | 'prompt';

@@ -122,7 +122,7 @@ type EdlLike = {
 	ritmo?: {duracion_s?: unknown} | null;
 	titular?: (Timed & {texto: string}) | null;
 	tarjetas?: (Timed & {texto: string; grupo?: string | null; variante?: 'normal' | 'grande' | 'prompt'})[];
-	stickers?: (Timed & {asset: string; concepto?: string})[];
+	stickers?: (Timed & {asset: string; concepto?: string; catalogo?: string})[];
 	inserts?: (Timed & {asset: string; tipo: string; layout?: string})[];
 	zooms?: (Timed & {escala: number})[];
 	efectos?: (Timed & {tipo: string})[];
@@ -142,7 +142,7 @@ export function layersOf(edl: EdlLike): Layer[] {
 	}
 	// A sticker from the draft is removed by its concept ("sticker:dinero"): its id (k2) shifts when another layer goes.
 	// Versions built before the concept was recorded fall back to the id.
-	for (const s of edl.stickers ?? []) out.push({kind: 'sticker', id: s.id ?? s.asset, label: assetName(s.asset), removeKey: s.concepto ? `sticker:${s.concepto}` : (s.id ?? null), from: s.desde, to: s.hasta, detail: s.asset, asset: s.asset});
+	for (const s of edl.stickers ?? []) out.push({kind: 'sticker', id: s.id ?? s.asset, label: assetName(s.asset), removeKey: s.concepto ? `sticker:${s.concepto}` : (s.id ?? null), from: s.desde, to: s.hasta, detail: s.asset, asset: s.asset, ...(s.catalogo ? {catalog: s.catalogo} : {})});
 	for (const i of edl.inserts ?? []) out.push({kind: 'insert', id: i.id ?? i.asset, label: assetName(i.asset), removeKey: i.id ?? null, from: i.desde, to: i.hasta, detail: [i.tipo, i.layout].filter(Boolean).join(' · '), asset: i.asset});
 	for (const z of edl.zooms ?? []) out.push({kind: 'zoom', id: z.id ?? `zoom-${z.desde}`, label: `×${z.escala}`, removeKey: null, from: z.desde, to: z.hasta, detail: 'зум'});
 	for (const e of edl.efectos ?? []) out.push({kind: 'efecto', id: e.id ?? `fx-${e.desde}`, label: e.tipo, removeKey: null, from: e.desde, to: e.hasta, detail: 'эффект'});

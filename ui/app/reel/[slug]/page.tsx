@@ -444,7 +444,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: pendingKeyOf((project.notes?.raw ?? {}) as Notes, l, project.words), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: pendingKeyOf((project.notes?.raw ?? {}) as Notes, l, project.words), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, ...(l.catalog ? {catalog: l.catalog} : {}), prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />

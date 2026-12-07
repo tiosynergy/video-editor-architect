@@ -198,7 +198,7 @@ export function LayerEditor({layer, draft, notes, words, duration, playhead, bus
 	if (l.kind === 'sticker') {
 		const forced = isForcedStickerLayer(notes, l, words);
 		const timeError = validateTimes(from, to, duration);
-		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset, at} : null;
+		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset, ...(l.catalog ? {catalog: l.catalog} : {}), at} : null;
 		return (
 			<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 				{header}
@@ -209,7 +209,7 @@ export function LayerEditor({layer, draft, notes, words, duration, playhead, bus
 							<TimeField id="sticker-to" label="До, с" value={to} playhead={playhead} onChange={setTo} />
 						</div>
 						{timeError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Время" subtitle={timeError} /> : null}
-						<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || !!timeError || (Math.abs(from - l.from) < 1e-3 && Math.abs(to - l.to) < 1e-3)} onClick={() => onAdd({id: newChangeId(), kind: 'sticker-time', key: layerKey(l), label: l.label, asset: l.asset!, from, to, at})}>
+						<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || !!timeError || (Math.abs(from - l.from) < 1e-3 && Math.abs(to - l.to) < 1e-3)} onClick={() => onAdd({id: newChangeId(), kind: 'sticker-time', key: layerKey(l), label: l.label, asset: l.asset!, ...(l.catalog ? {catalog: l.catalog} : {}), from, to, at})}>
 							Сохранить в режиссуру
 						</Button>
 					</>
