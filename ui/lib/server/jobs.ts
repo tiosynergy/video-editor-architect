@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import type {JobStatus, JobView} from '@/lib/shared/types';
+import {LOGIN_HINT, needsLogin} from '@/lib/shared/claude-auth';
 import {claudeLines, spawnClaude} from './claude';
 import type {CheckedCommand} from './commands';
 import {repoRoot} from './root';
@@ -157,12 +158,21 @@ function start(job: Job): void {
 	job.child = child;
 	// Claude Code prints one JSON event per line (stream-json): turn them into readable lines.
 	const outLine = (line: string) => (job.prompt !== null ? claudeLines(line).forEach((l) => pushLine(job, l)) : pushLine(job, line));
+	// "Not logged in" on stderr: say where to sign in (once), since the CLI's own advice (/login) does not apply here.
+	let hinted = false;
+	const errLine = (line: string) => {
+		pushLine(job, line);
+		if (job.prompt !== null && !hinted && needsLogin(line)) {
+			hinted = true;
+			pushLine(job, LOGIN_HINT);
+		}
+	};
 	let carry = {out: '', err: ''};
 	const onData = (key: 'out' | 'err') => (chunk: Buffer) => {
 		const text = carry[key] + chunk.toString('utf8');
 		const parts = text.split('\n');
 		carry = {...carry, [key]: parts.pop() ?? ''};
-		for (const p of parts) (key === 'out' ? outLine : (l: string) => pushLine(job, l))(p);
+		for (const p of parts) (key === 'out' ? outLine : errLine)(p);
 	};
 	child.stdout?.on('data', onData('out'));
 	child.stderr?.on('data', onData('err'));
@@ -171,7 +181,7 @@ function start(job: Job): void {
 	});
 	child.on('close', (code) => {
 		if (carry.out) outLine(carry.out);
-		if (carry.err) pushLine(job, carry.err);
+		if (carry.err) errLine(carry.err);
 		job.child = null;
 		if (job.status !== 'cancelled') setStatus(job, code === 0 ? 'done' : 'failed', code ?? 1);
 		pump();
