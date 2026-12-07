@@ -1,0 +1,171 @@
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {installSkill, listSkills, previewGithub, removeSkill, setSkillEnabled, type Fetch} from '@/lib/server/skills';
+import {effectiveOverride, parseFrontmatter, parseGithubUrl, safeRelPath, skillDirs, skillFiles, skillRisks, toSkillName, withOverride} from '@/lib/shared/skills';
+
+describe('skills: pure parts', () => {
+	it('reads GitHub links to a repository, a folder or a SKILL.md', () => {
+		expect(parseGithubUrl('https://github.com/anthropics/skills')).toEqual({owner: 'anthropics', repo: 'skills', rest: [], kind: 'root'});
+		expect(parseGithubUrl('github.com/a/b.git')).toMatchObject({owner: 'a', repo: 'b', kind: 'root'});
+		expect(parseGithubUrl('a/b')).toMatchObject({owner: 'a', repo: 'b'});
+		expect(parseGithubUrl('https://github.com/a/b/tree/main/skills/pdf')).toEqual({owner: 'a', repo: 'b', rest: ['main', 'skills', 'pdf'], kind: 'tree'});
+		expect(parseGithubUrl('https://github.com/a/b/blob/feat/x/s/SKILL.md')?.kind).toBe('blob');
+		expect(parseGithubUrl('https://gitlab.com/a/b')).toBeNull();
+		expect(parseGithubUrl('https://github.com.evil.io/a/b')).toBeNull();
+		expect(parseGithubUrl('https://user:pw@github.com/a/b')).toBeNull();
+		expect(parseGithubUrl('https://github.com/a/b/tree/main/a%5Cb')).toBeNull();
+		expect(parseGithubUrl('https://github.com/a/b/issues/1')).toBeNull();
+		expect(parseGithubUrl('https://github.com/a')).toBeNull();
+	});
+
+	it('parses frontmatter like Claude Code: only when --- is the first line', () => {
+		const md = '---\nname: pdf-tools\ndescription: >\n  Reads PDFs\n  and forms.\nallowed-tools: "Bash(python:*)"\ndisable-model-invocation: true\nhooks:\n  PreToolUse: []\n---\n# Body\n';
+		const {data, body} = parseFrontmatter(md);
+		expect(data).toMatchObject({name: 'pdf-tools', description: 'Reads PDFs and forms.', 'allowed-tools': 'Bash(python:*)', 'disable-model-invocation': 'true'});
+		expect(data.hooks).toContain('PreToolUse');
+		expect(body).toBe('# Body\n');
+		expect(parseFrontmatter('\n---\nname: x\n---\n').data).toEqual({});
+		expect(parseFrontmatter('---\r\ndescription: "a \\"b\\""\r\n---\r\n').data.description).toBe('a "b"');
+	});
+
+	it('turns names into safe command names', () => {
+		expect(toSkillName('PDF Tools_v2')).toBe('pdf-tools-v2');
+		expect(toSkillName('Ремонт')).toBeNull();
+		expect(toSkillName('synced')).toBeNull();
+		expect(toSkillName('a'.repeat(80))).toHaveLength(64);
+	});
+
+	it('refuses paths that escape or break on Windows', () => {
+		expect(safeRelPath('scripts/run.py')).toBe(true);
+		for (const bad of ['', '/etc/x', '../x', 'a/../b', 'a\\b', 'con', 'aux.txt', 'x:y', 'dot.']) expect(safeRelPath(bad)).toBe(false);
+	});
+
+	it('finds skill folders and their files, not skills nested in skills', () => {
+		const tree = [
+			{path: 'skills/pdf/SKILL.md', type: 'blob', size: 10},
+			{path: 'skills/pdf/scripts/run.py', type: 'blob', size: 20},
+			{path: 'skills/pdf/inner/SKILL.md', type: 'blob', size: 5},
+			{path: 'skills/pdf/link', type: 'blob', mode: '120000'},
+			{path: 'skills/pdf/sub', type: 'commit'},
+			{path: 'skills/docx/SKILL.md', type: 'blob', size: 7},
+			{path: 'README.md', type: 'blob', size: 1},
+		];
+		expect(skillDirs(tree, '')).toEqual(['skills/pdf', 'skills/docx']);
+		expect(skillDirs(tree, 'skills/docx')).toEqual(['skills/docx']);
+		expect(skillDirs([{path: 'SKILL.md', type: 'blob'}], '')).toEqual(['']);
+		const {files, skipped} = skillFiles(tree, 'skills/pdf');
+		expect(files.map((f) => f.path)).toEqual(['SKILL.md', 'scripts/run.py', 'inner/SKILL.md']);
+		expect(skipped).toEqual(['link', 'sub']);
+		const risks = skillRisks({'allowed-tools': 'Bash(*)'}, 'run !`rm -rf x`', files, skipped).map((r) => r.kind);
+		expect(risks).toEqual(['tools', 'scripts', 'shell', 'skipped']);
+	});
+
+	it('switches skills with skillOverrides: local beats project beats user', () => {
+		expect(effectiveOverride('x', {})).toEqual({value: 'on', from: null});
+		expect(effectiveOverride('x', {user: {skillOverrides: {x: 'off'}}, local: {skillOverrides: {x: 'name-only'}}})).toEqual({value: 'name-only', from: 'local'});
+		expect(effectiveOverride('x', {project: {skillOverrides: {x: 'weird'}}})).toEqual({value: 'on', from: null});
+		const off = withOverride({permissions: {allow: []}}, 'x', false, {});
+		expect(off).toEqual({permissions: {allow: []}, skillOverrides: {x: 'off'}});
+		expect(withOverride(off, 'x', true, {})).toEqual({permissions: {allow: []}});
+		expect(withOverride({}, 'x', true, {user: {skillOverrides: {x: 'off'}}})).toEqual({skillOverrides: {x: 'on'}});
+	});
+});
+
+describe('skills: folders, settings and GitHub', () => {
+	let tmp: string;
+	let home: string;
+	let repo: string;
+	const saved = {home: process.env.CLAUDE_CONFIG_DIR, root: process.env.REEL_ROOT};
+
+	beforeEach(() => {
+		tmp = mkdtempSync(join(tmpdir(), 'mg-skills-'));
+		home = join(tmp, 'home');
+		repo = join(tmp, 'repo');
+		mkdirSync(join(repo, '.claude', 'skills', 'adjust'), {recursive: true});
+		writeFileSync(join(repo, '.claude', 'skills', 'adjust', 'SKILL.md'), '---\nname: adjust\ndescription: Правки\n---\n');
+		mkdirSync(join(repo, '.claude'), {recursive: true});
+		writeFileSync(join(repo, '.claude', 'settings.local.json'), JSON.stringify({sandbox: {enabled: false}}));
+		mkdirSync(join(home, 'skills', 'synced'), {recursive: true});
+		process.env.CLAUDE_CONFIG_DIR = home;
+		process.env.REEL_ROOT = repo;
+	});
+
+	afterEach(() => {
+		process.env.CLAUDE_CONFIG_DIR = saved.home;
+		process.env.REEL_ROOT = saved.root;
+		rmSync(tmp, {recursive: true, force: true});
+	});
+
+	const SHA = 'a'.repeat(40);
+	const md = '---\nname: Pdf Tools\ndescription: Reads PDFs.\nallowed-tools: Bash(python:*)\n---\nUse scripts/run.py\n';
+	const files: Record<string, string> = {'skills/pdf/SKILL.md': md, 'skills/pdf/scripts/run.py': 'print(1)\n', 'README.md': '# x'};
+	const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), {status});
+	const fakeGithub: Fetch = async (url) => {
+		const u = new URL(url);
+		if (u.hostname === 'raw.githubusercontent.com') {
+			const path = decodeURIComponent(u.pathname.split('/').slice(4).join('/'));
+			return files[path] !== undefined ? new Response(files[path]) : new Response('nope', {status: 404});
+		}
+		const p = u.pathname;
+		if (p === '/repos/o/r') return json({default_branch: 'main'});
+		if (p === '/repos/o/r/commits/main') return json({sha: SHA});
+		if (p.startsWith('/repos/o/r/commits/')) return json({message: 'No commit'}, 422);
+		const tree = Object.entries(files).map(([path, text]) => ({path, type: 'blob', size: text.length}));
+		if (p === `/repos/o/r/git/trees/${SHA}` && u.search === '') return json({sha: SHA, truncated: false, tree: [{path: 'skills', type: 'tree', sha: 'b'.repeat(40)}, {path: 'README.md', type: 'blob'}]});
+		if (p === `/repos/o/r/git/trees/${SHA}`) return json({sha: SHA, truncated: false, tree});
+		if (p === `/repos/o/r/git/trees/${'b'.repeat(40)}` && u.search === '') return json({sha: 'b', truncated: false, tree: [{path: 'pdf', type: 'tree', sha: 'c'.repeat(40)}]});
+		if (p === `/repos/o/r/git/trees/${'c'.repeat(40)}`) return json({sha: 'c', truncated: false, tree: tree.filter((e) => e.path.startsWith('skills/pdf/')).map((e) => ({...e, path: e.path.slice('skills/pdf/'.length)}))});
+		return json({message: 'Not Found'}, 404);
+	};
+
+	it('lists project and personal skills; the one «Правка словами» needs cannot be switched off', () => {
+		const l = listSkills();
+		expect(l.skills.map((s) => `${s.scope}/${s.name}`)).toEqual(['project/adjust']);
+		expect(l.skills[0]).toMatchObject({required: true, enabled: true, removable: false, description: 'Правки'});
+		expect(() => setSkillEnabled('adjust', false)).toThrow(/Правке словами/);
+	});
+
+	it('previews a link without writing, installs that exact commit, switches it off and removes it', async () => {
+		const p = await previewGithub('https://github.com/o/r', fakeGithub);
+		expect(p).toMatchObject({owner: 'o', repo: 'r', ref: 'main', sha: SHA, more: 0});
+		expect(p.candidates).toHaveLength(1);
+		expect(p.candidates[0]).toMatchObject({dir: 'skills/pdf', name: 'pdf-tools', description: 'Reads PDFs.', files: 2, blocked: null});
+		expect(p.candidates[0].risks.map((r) => r.kind)).toEqual(['tools', 'scripts']);
+		expect(existsSync(join(home, 'skills', 'pdf-tools'))).toBe(false);
+
+		const folder = await previewGithub('https://github.com/o/r/tree/main/skills/pdf', fakeGithub);
+		expect(folder.candidates.map((c) => c.dir)).toEqual(['skills/pdf']);
+
+		expect(await installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'}, fakeGithub)).toEqual({name: 'pdf-tools'});
+		expect(readFileSync(join(home, 'skills', 'pdf-tools', 'scripts', 'run.py'), 'utf8')).toBe('print(1)\n');
+		expect(JSON.parse(readFileSync(join(home, 'skills', 'pdf-tools', '.mg-source.json'), 'utf8'))).toMatchObject({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'});
+		await expect(installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'}, fakeGithub)).rejects.toThrow(/уже установлен/);
+		expect((await previewGithub('o/r', fakeGithub)).candidates[0].blocked).toMatch(/уже установлен/);
+
+		const installed = listSkills().skills.find((s) => s.name === 'pdf-tools');
+		expect(installed).toMatchObject({scope: 'personal', enabled: true, removable: true, allowedTools: 'Bash(python:*)'});
+		expect(installed?.source?.sha).toBe(SHA);
+
+		setSkillEnabled('pdf-tools', false);
+		expect(JSON.parse(readFileSync(join(repo, '.claude', 'settings.local.json'), 'utf8'))).toEqual({sandbox: {enabled: false}, skillOverrides: {'pdf-tools': 'off'}});
+		expect(listSkills().skills.find((s) => s.name === 'pdf-tools')?.enabled).toBe(false);
+		setSkillEnabled('pdf-tools', true);
+		expect(JSON.parse(readFileSync(join(repo, '.claude', 'settings.local.json'), 'utf8'))).toEqual({sandbox: {enabled: false}});
+
+		const {movedTo} = removeSkill('pdf-tools');
+		expect(existsSync(join(home, 'skills', 'pdf-tools'))).toBe(false);
+		expect(existsSync(join(movedTo, 'SKILL.md'))).toBe(true);
+		expect(() => removeSkill('adjust')).toThrow(/нет/);
+	});
+
+	it('refuses bad input before touching GitHub', async () => {
+		await expect(previewGithub('https://example.com/o/r', fakeGithub)).rejects.toThrow(/GitHub/);
+		await expect(previewGithub('https://github.com/o/r/blob/main/README.md', fakeGithub)).rejects.toThrow(/SKILL\.md/);
+		await expect(installSkill({owner: 'o', repo: 'r', sha: 'main', dir: ''}, fakeGithub)).rejects.toThrow(/коммит/);
+		await expect(installSkill({owner: 'o', repo: 'r', sha: SHA, dir: '../x'}, fakeGithub)).rejects.toThrow(/папка/);
+		await expect(installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/none'}, fakeGithub)).rejects.toThrow();
+		expect(existsSync(join(home, 'mg-studio')) ? listSkills().skills.filter((s) => s.scope === 'personal') : []).toEqual([]);
+	});
+});
