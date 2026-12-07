@@ -249,6 +249,8 @@ export const EdicionBase = z.object({
 		base: z.tuple([z.literal(1080), z.literal(1920)]),
 	}),
 	base: z.string().min(1),
+	/** Huella de la base con la que se armó (tools/lib/base-archive.ts): validate y render se niegan si ya no coincide. Opcional: las versiones viejas no la tienen. */
+	base_huella: z.object({bytes: z.number().int().nonnegative(), sha256: z.string().regex(/^[0-9a-f]{64}$/)}).optional(),
 	duracion_s: z.number().positive().max(600),
 	titular: Titular.nullable(),
 	subtitulos: z.array(Subtitulo),

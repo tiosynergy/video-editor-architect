@@ -13,13 +13,14 @@
  * Nunca sobrescribe: escribe la versión siguiente a la más alta que exista y la valida con validate.ts.
  * Sale con 0, 1 o 2 (ver tools/lib/failure.ts).
  */
-import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {EdicionBase, edicionVacia, type Edicion} from '../src/schema/edl';
 import {correr, esPrincipal, fallo} from './lib/failure';
 import {RAIZ} from './lib/manifest';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {anotarOrigen} from './lib/version-origin';
+import {huellaArchivo, mismaHuella, type HuellaBase} from './lib/base-archive';
 import {validarEdicion} from './validate';
 
 const USO = 'npx tsx tools/build-edl.ts <slug>';
@@ -60,6 +61,8 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 		estilo_version: '0.1.0',
 		estilo_hash: 'mini-estilo',
 		base: `p/${slug}/base.mp4`,
+		// Si la base se rehace después, esta versión se queda con la suya (bases/bN) y la huella lo comprueba.
+		base_huella: huellaArchivo(join(dirProyecto, 'base.mp4')),
 		duracion_s: Math.round((cuadros / 30) * 1e6) / 1e6,
 	};
 	const rutaSubs = join(dirProyecto, 'subtitles.json');
@@ -71,6 +74,22 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 	const rutaDireccion = join(dirProyecto, 'direction.json');
 	if (existsSync(rutaDireccion)) {
 		const direccion = leerJson(rutaDireccion, 'прочитать режиссуру') as Record<string, unknown>;
+		// Una dirección medida sobre otra base (el texto cambió y el director no llegó a correr) pondría cada capa a
+		// destiempo: mejor no armar nada. Una dirección de antes, sin huella, cuenta como de otra base si es más vieja
+		// que base.mp4 (el director siempre corre después de rehacer la base).
+		const deBase = direccion.base_huella as HuellaBase | undefined;
+		const otraBase =
+			deBase && typeof deBase === 'object'
+				? !mismaHuella(deBase, edicion.base_huella as HuellaBase)
+				: statSync(rutaDireccion).mtimeMs + 1000 < statSync(join(dirProyecto, 'base.mp4')).mtimeMs;
+		if (otraBase) {
+			throw fallo(
+				'собрать монтаж',
+				`режиссура (direction.json) собрана на прежней базе: после смены текста её тайминги не совпадут с видео`,
+				`сначала запустите режиссёра заново: npx tsx tools/director.ts ${slug} (в MG-Studio — «Утвердить текст» ещё раз)`,
+				2,
+			);
+		}
 		for (const campo of CAMPOS_DIRECCION) if (direccion[campo] !== undefined) edicion[campo] = direccion[campo];
 		if (typeof direccion.estilo_version === 'string') edicion.estilo_version = direccion.estilo_version;
 		if (typeof direccion.estilo_hash === 'string') edicion.estilo_hash = direccion.estilo_hash;

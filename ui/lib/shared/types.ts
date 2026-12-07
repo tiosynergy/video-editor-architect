@@ -61,6 +61,17 @@ export type ProjectDetail = ProjectSummary & {
 	media: MediaFile[];
 	proposedText: ProposedText | null;
 	approvedText: string | null;
+	/** Every word of the recording in order (transcript.json): where a phrase brought back goes in the script. */
+	spoken: string[];
+	/** When each of those words starts (s, transcript.json → d; NaN when unknown): which take of a repeated phrase it was. */
+	spokenStarts: number[];
+	/**
+	 * The version a word edit (/adjust) changes: the latest one, unless the text was approved again after it (it is on an
+	 * archived base: the edit then goes to the director's notes, null). null too before the first version.
+	 */
+	wordEditTarget: number | null;
+	/** Versions made on a base that was later rebuilt (another text): they keep it in bases/bN («до правки текста»). */
+	versionBases: Record<string, {archive: string; date: string | null}>;
 	directionMd: string | null;
 	notes: {quitar: string[]; raw: unknown} | null;
 	layers: Layer[];

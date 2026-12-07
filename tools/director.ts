@@ -33,6 +33,7 @@ import {parseArgs} from 'node:util';
 import {EdicionBase, Musica, type Edicion} from '../src/schema/edl.ts';
 import {ajustesDeDemo, altoNecesarioTerminal, DemoTerminalEsquema, prepararTerminal} from '../src/style/terminal.ts';
 import {armarEdicion} from './build-edl.ts';
+import {huellaArchivo} from './lib/base-archive.ts';
 import {estadoRevision, demoUsable} from './recorder/secrets.ts';
 import {bandaLibre, crearContexto, franjaDeEdicion, franjaDeEstilo} from './layout.ts';
 import type {DemoDisponible} from './lib/director/moments.ts';
@@ -351,6 +352,8 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 		ritmo: plan.ritmo,
 		cerca: plan.cerca,
 		avisos: [...plan.avisos, ...plan.titularInfo.avisos],
+		// La base sobre la que se midieron estos tiempos: build-edl.ts no junta una dirección de otra base.
+		...(existsSync(join(dir, 'base.mp4')) ? {base_huella: huellaArchivo(join(dir, 'base.mp4'))} : {}),
 	};
 	direccion.huella = huellaDe(direccion);
 

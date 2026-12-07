@@ -6,6 +6,7 @@ import {useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
 import {mediaUrl} from '@/components/stage';
 import type {PreviewSource, ProjectDetail} from '@/lib/shared/types';
+import {editingSourceOf} from '@/lib/shared/preview';
 
 // Remotion runs only in the browser.
 const ReelPlayer = dynamic(() => import('./ReelPlayer'), {ssr: false, loading: () => <InlineLoading description="Загружаю плеер…" />});
@@ -47,14 +48,23 @@ export function PreviewPanel({slug, project, mode, onMode, video, seek, onTime, 
 	// Keep the source valid when versions appear or disappear; a new version (a word edit, a draft) is shown at once.
 	const newest = project.versions.at(-1);
 	const [seenNewest, setSeenNewest] = useState(newest);
+	const editing = editingSourceOf(project);
+	const [seenEditing, setSeenEditing] = useState(editing);
 	useEffect(() => {
 		if (newest !== undefined && newest !== seenNewest) {
 			setSeenNewest(newest);
 			setSource(`v${newest}`);
 			return;
 		}
+		if (editing !== seenEditing) {
+			setSeenEditing(editing);
+			if (editing) {
+				setSource(editing);
+				return;
+			}
+		}
 		setSource((s) => (s && project.previewSources.includes(s) ? s : defaultSource(project)));
-	}, [project, newest, seenNewest]);
+	}, [project, newest, seenNewest, editing, seenEditing]);
 
 	useEffect(() => {
 		if (mode !== 'live' || !source) return;

@@ -19,7 +19,8 @@ import {estiloDesde, type EstiloDirector} from '../../tools/lib/director/style.t
 import {RAIZ} from '../../tools/lib/manifest.ts';
 import type {Catalogo} from '../../tools/lib/sfx.ts';
 import {escribirPng, nuevaImagen, ponerBorde} from '../../tools/stickers/lib/outline.ts';
-import {fraseReglas, textoHallazgo, validarEdicion, type OpcionesValidar} from '../../tools/validate.ts';
+import {fraseReglas, rutaEnPublic, textoHallazgo, validarEdicion, type OpcionesValidar} from '../../tools/validate.ts';
+import {huellaArchivo} from '../../tools/lib/base-archive.ts';
 import type {Edicion} from '../../src/schema/edl.ts';
 import {ajustesDeDemo, DemoTerminalEsquema, prepararTerminal} from '../../src/style/terminal.ts';
 import {HAY_FUENTES, hay} from './requirements.ts';
@@ -358,6 +359,16 @@ describe.runIf(HAY_REGLAS)('validate.ts: reglas', () => {
 		it('un archivo que no existe es "archivo" (R11) y una ruta con ".." es "ruta" (R11)', () => {
 			const r = validarEdicion(edl({stickers: [sticker('k1', 1, 2, 1376, {asset: P('no-existe.png')})], base: '../input/x.mov'}), OP);
 			expect(r.hallazgos.filter((h) => h.numero === 'R11').map((h) => h.regla).sort()).toEqual(['archivo', 'ruta']);
+		});
+
+		it('una versión cuya base cambió debajo (otra huella) FALLA como "base" (R11); con su base, pasa', () => {
+			writeFileSync(join(DIR, 'base-huella.mp4'), Buffer.alloc(4096, 5));
+			const base = P('base-huella.mp4');
+			const huella = huellaArchivo(rutaEnPublic(base));
+			expect(de(validarEdicion(edl({base, base_huella: huella}), OP), 'base')).toEqual([]);
+			const otra = de(validarEdicion(edl({base, base_huella: {...huella, bytes: huella.bytes + 1}}), OP), 'base');
+			expect(otra).toHaveLength(1);
+			expect(otra[0].detalle).toMatch(/уже не та база/);
 		});
 	});
 

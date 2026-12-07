@@ -101,3 +101,81 @@ export function onlyDeletions(original: string, edited: string): boolean {
 	}
 	return true;
 }
+
+/** Where a word sequence starts in `spoken` at or after `from` (-1 if it is not there). */
+function findRun(spoken: readonly string[], run: readonly string[], from: number): number {
+	if (run.length === 0) return -1;
+	for (let k = from; k + run.length <= spoken.length; k++) if (run.every((w, q) => spoken[k + q] === w)) return k;
+	return -1;
+}
+
+/** Every place a word sequence starts in `spoken`. */
+function allRuns(spoken: readonly string[], run: readonly string[]): number[] {
+	const out: number[] = [];
+	for (let k = findRun(spoken, run, 0); k >= 0; k = findRun(spoken, run, k + 1)) out.push(k);
+	return out;
+}
+
+/** «12.50 s» → 12.5 (NaN when it is not a time). */
+export const secondsOf = (s: string): number => Number(/(\d+(?:[.,]\d+)?)/.exec(s)?.[1]?.replace(',', '.') ?? Number.NaN);
+
+/**
+ * Puts a phrase brought back from «Выброшено автоматически» where it was said: before the first paragraph of the
+ * script that comes after it in the recording (cuts.ts refuses words out of order). `spoken` is every word of the
+ * recording in order (transcript.json). A phrase said more than once (a retake of a kept one) is found by when the
+ * thrown-out take started (`take`: its start in the list and the start of every spoken word), not as its first
+ * occurrence. null when the phrase or the script cannot be placed: the caller falls back to the cursor.
+ */
+export function placeRestored(script: string, phrase: string, spoken: readonly string[], take?: {from: number; starts: readonly number[]}): string | null {
+	const said = spoken.map((w) => words(w)[0] ?? '');
+	const runs = allRuns(said, words(phrase));
+	if (runs.length === 0) return null;
+	let at = runs[0];
+	if (runs.length > 1) {
+		if (!take || !Number.isFinite(take.from)) return null; // which take is unknown: the cursor, not a guess
+		const dist = (k: number) => Math.abs((take.starts[k] ?? Number.NaN) - take.from);
+		const timed = runs.filter((k) => Number.isFinite(dist(k)));
+		if (timed.length === 0) return null;
+		at = timed.reduce((best, k) => (dist(k) < dist(best) ? k : best));
+	}
+	// One phrase per line (approved-text.txt) or per paragraph (proposed-text.md): either way each line is a phrase,
+	// and the result keeps the script's own separator.
+	const paragraphs = script.split('\n').map((p) => p.trim()).filter(Boolean);
+	const gap = /\n\s*\n/.test(script.trim()) ? '\n\n' : '\n';
+	let cursor = 0;
+	for (let i = 0; i < paragraphs.length; i++) {
+		const w = words(paragraphs[i]);
+		// The whole phrase, or (a spelling was fixed) its first 4 or 2 words: enough to tell two takes apart.
+		let k = findRun(said, w, cursor);
+		if (k < 0) k = findRun(said, w.slice(0, 4), cursor);
+		if (k < 0) k = findRun(said, w.slice(0, 2), cursor);
+		if (k < 0) return null;
+		if (k > at) return [...paragraphs.slice(0, i), phrase.trim(), ...paragraphs.slice(i)].join(gap);
+		cursor = k + Math.max(1, w.length);
+	}
+	return [...paragraphs, phrase.trim()].join(gap);
+}
+
+/**
+ * Unapplied changes of the director's work (their times are of the current cut) and a new text do not mix: the text
+ * would change the cut and the changes would then land at the old times. null when there are none.
+ */
+export function pendingBlocksText(pending: number): string | null {
+	if (pending === 0) return null;
+	return `В списке «Изменения режиссуры» ${pending === 1 ? 'есть неприменённое изменение' : `есть неприменённые изменения (${pending})`}: их время — от нынешнего монтажа. Примените или отмените их, потом утверждайте текст.`;
+}
+
+/** Start of the error when the reopened text was saved but its rebuild did not start: the page offers «Пересобрать». */
+export const TEXT_SAVED = 'Текст сохранён, но пересборка не запустилась:';
+
+/** The confirmation before the text opens again, with the versions that stay. */
+export function reopenWarning(latest: number | undefined): string {
+	const kept = latest === undefined ? '' : latest === 1 ? ', версия v1 сохранится и останется доступна' : `, версии v1–v${latest} сохранятся и останутся доступны`;
+	return `Текст откроется для правки. После утверждения рилс пересоберётся: режиссура — заново${kept}.`;
+}
+
+/** Tooltip of «до правки текста»: when the base changed and where the old one is kept. */
+export function archivedTitle(b: {archive: string; date: string | null}): string {
+	const when = b.date ? new Date(b.date).toLocaleString('ru-RU', {dateStyle: 'medium', timeStyle: 'short'}) : null;
+	return `Собрана на прежнем тексте${when ? `; текст поменяли ${when}` : ''}. Её база хранится в bases/${b.archive}: версия открывается и рендерится как раньше.`;
+}

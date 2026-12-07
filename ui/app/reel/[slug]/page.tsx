@@ -25,6 +25,7 @@ import {STEPS, stageTag, stepIndex} from '@/components/stage';
 import type {JobView, Layer, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
 import {stageName} from '@/lib/shared/stages';
+import {pendingBlocksText} from '@/lib/shared/text';
 
 export default function ReelPage() {
 	const {slug} = useParams<{slug: string}>();
@@ -174,6 +175,19 @@ export default function ReelPage() {
 			const r = await api<{job: JobView; warning: string | null}>(`/api/projects/${slug}/text`, {method: 'POST', body: JSON.stringify(script === null ? {} : {script})});
 			if (r.warning) setActionError(r.warning);
 		});
+	// «Вернуться к тексту»: the reopened text goes to the same edit --approve-text job (the old versions keep their base).
+	const reapproveText = async (script: string): Promise<string | null> => {
+		// Changes staged on the current cut would land at its old times once the text changes the cut.
+		const blocked = pendingBlocksText(pending.length);
+		if (blocked) return blocked;
+		try {
+			const r = await api<{job: JobView; warning: string | null}>(`/api/projects/${slug}/text`, {method: 'POST', body: JSON.stringify({script, reopen: true})});
+			if (r.warning) setActionError(r.warning);
+			return null;
+		} catch (e) {
+			return (e as Error).message;
+		}
+	};
 	const rerunDirector = () => act(() => run('direct', [slug]));
 	// After the review checkpoint a change of the notes needs a new draft (a new edit-vN.json); before it the director is enough.
 	// The draft waits for the director in the queue and starts only if it ended well (a failed director must not
@@ -337,7 +351,7 @@ export default function ReelPage() {
 
 			<div className="rf-workspace">
 				<div className="rf-stack" style={{gap: '1rem'}}>
-					<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
+					<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} reopenable={cp === 'direccion' || cp === 'revision' || cp === 'listo'} onReapprove={reapproveText} />
 					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
 						<PhrasePicker
 							words={project.words}
@@ -418,7 +432,7 @@ export default function ReelPage() {
 							}}
 						/>
 					) : null}
-					{latest !== undefined || cp === 'direccion' ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
+					{project.wordEditTarget !== null || cp === 'direccion' ? <WordEditPanel slug={slug} latest={project.wordEditTarget ?? undefined} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
 					<section className="rf-panel">
 						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>

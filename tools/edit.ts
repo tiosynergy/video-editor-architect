@@ -25,6 +25,7 @@ import {RAIZ} from './lib/manifest';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {ingerir} from './ingest';
 import {argvTsx} from './lib/tsx';
+import {anclarNotasEnDisco, leerPalabrasBase} from './lib/notes-anchor';
 
 const USO = 'npx tsx tools/edit.ts <исходник> [--slug s] | --slug s --aprobar-texto [файл] | --slug s --borrador | --slug s --final [--version N] | <исходник> --todo';
 
@@ -81,7 +82,16 @@ async function paso1(crudo: string, slugPedido: string | undefined): Promise<Reg
 /** Paso 2: texto aprobado → base → cara → encuadre → base reencuadrada → cara → subtítulos → dirección. */
 function paso2(r: Registro, textoAprobado: string | null): void {
 	const s = r.slug;
-	if (textoAprobado) etapa(r, 'нарезка (утверждённый текст)', 'tools/cuts.ts', [s, '--aplicar-texto', textoAprobado]);
+	if (textoAprobado) {
+		// Si el texto se vuelve a aprobar (MG-Studio «Вернуться к тексту»), las notas del director se re-anclan a las palabras.
+		const viejas = leerPalabrasBase(join(dirDe(s), 'transcript-base.json'));
+		etapa(r, 'нарезка (утверждённый текст)', 'tools/cuts.ts', [s, '--aplicar-texto', textoAprobado]);
+		if (viejas) {
+			const {cambios, avisos} = anclarNotasEnDisco(dirDe(s), viejas);
+			for (const c of cambios) console.log(`  заметки режиссёра: ${c}`);
+			for (const a of avisos) console.error(`Предупреждение: ${a}`);
+		}
+	}
 	const cortes = `projects/${s}/cuts.json`;
 	etapa(r, 'база', 'tools/base.ts', [s, '--cortes', cortes]);
 	etapa(r, 'лицо', 'tools/face.ts', [s]);

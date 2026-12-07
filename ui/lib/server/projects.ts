@@ -37,6 +37,26 @@ function versionsOf(dir: string): number[] {
 		.sort((a, b) => a - b);
 }
 
+/** Versions whose base was archived (bases/bN) when the base was rebuilt, with when it happened (archive.json). */
+export function versionBasesOf(dir: string, versions: number[]): ProjectDetail['versionBases'] {
+	const out: ProjectDetail['versionBases'] = {};
+	for (const v of versions) {
+		const base = readJson<{base?: unknown}>(join(dir, `edit-v${v}.json`))?.base;
+		const m = typeof base === 'string' ? /\/bases\/(b\d+)\//.exec(base) : null;
+		if (!m) continue;
+		const info = readJson<{creado_en?: unknown}>(join(dir, 'bases', m[1], 'archive.json'));
+		out[String(v)] = {archive: m[1], date: typeof info?.creado_en === 'string' ? info.creado_en : null};
+	}
+	return out;
+}
+
+/** The words of transcript.json in order, with when each starts ([] when it cannot be read). */
+function spokenOf(dir: string): {words: string[]; starts: number[]} {
+	const t = readJson<{palabras?: {t?: unknown; d?: unknown}[]}>(join(dir, 'transcript.json'));
+	const list = Array.isArray(t?.palabras) ? t.palabras : [];
+	return {words: list.map((p) => (typeof p?.t === 'string' ? p.t : '')), starts: list.map((p) => (typeof p?.d === 'number' ? p.d : Number.NaN))};
+}
+
 function mediaOf(dir: string): MediaFile[] {
 	const out = join(dir, 'output');
 	if (!existsSync(out)) return [];
@@ -95,7 +115,11 @@ export function listProjects(): ProjectSummary[] {
 
 type Timed = {id?: string; desde: number; hasta: number};
 type EdlLike = {
+	base?: unknown;
+	base_huella?: {bytes?: unknown} | null;
 	duracion_s?: number;
+	/** direction.json keeps its length here (an edit-vN.json at the top: duracion_s). */
+	ritmo?: {duracion_s?: unknown} | null;
 	titular?: (Timed & {texto: string}) | null;
 	tarjetas?: (Timed & {texto: string; grupo?: string | null; variante?: 'normal' | 'grande' | 'prompt'})[];
 	stickers?: (Timed & {asset: string; concepto?: string; catalogo?: string})[];
@@ -124,6 +148,36 @@ export function layersOf(edl: EdlLike): Layer[] {
 	for (const e of edl.efectos ?? []) out.push({kind: 'efecto', id: e.id ?? `fx-${e.desde}`, label: e.tipo, removeKey: null, from: e.desde, to: e.hasta, detail: 'эффект'});
 	for (const s of edl.sfx_extra ?? []) out.push({kind: 'sfx', id: `sfx-${s.en}`, label: assetName(s.sfx.asset), removeKey: null, from: s.en, to: s.en + 0.5, detail: 'звук'});
 	return out.sort((a, b) => a.from - b.from);
+}
+
+/**
+ * The layers the editor works on: those of the latest version, unless the base was rebuilt after it (the text was
+ * approved again: the version now points at bases/bN and its times are those of the old cut). Then they are the ones of
+ * direction.json, made on the new base; a direction.json made before the new base (older, or of another size) gives
+ * none, until the director runs again. The archived versions stay as previews.
+ */
+export function editingLayersOf(dir: string, slug: string, latest: number | undefined): {edl: EdlLike | null; source: string | null} {
+	const base = join(dir, 'base.mp4');
+	if (latest !== undefined) {
+		const edl = readJson<EdlLike>(join(dir, `edit-v${latest}.json`));
+		const onOldBase = typeof edl?.base === 'string' && edl.base !== `p/${slug}/base.mp4` && /\/bases\/b\d+\//.test(edl.base);
+		if (edl && !onOldBase) return {edl, source: `edit-v${latest}.json`};
+	}
+	const direction = readJson<EdlLike>(join(dir, 'direction.json'));
+	if (!direction) return {edl: null, source: null};
+	if (existsSync(base)) {
+		const st = statSync(base);
+		const bytes = direction.base_huella?.bytes;
+		const otherBase = typeof bytes === 'number' ? bytes !== st.size : statSync(join(dir, 'direction.json')).mtimeMs < st.mtimeMs - 1000;
+		if (otherBase) return {edl: null, source: null};
+	}
+	return {edl: direction, source: 'direction.json'};
+}
+
+/** Length of the reel an EDL (edit-vN.json) or the director's work (direction.json → ritmo.duracion_s) describes. */
+export function durationOf(edl: EdlLike | null): number | null {
+	const d = edl?.duracion_s ?? edl?.ritmo?.duracion_s;
+	return typeof d === 'number' && Number.isFinite(d) && d > 0 ? d : null;
 }
 
 /** Words of subtitles.json on the base timeline, by time. */
@@ -169,16 +223,7 @@ export function getProject(slug: string): ProjectDetail | null {
 	const notesRaw = readJson<{quitar?: string[]}>(join(dir, 'director-notes.json'));
 	const latest = versions.at(-1);
 	const lastStage = editar?.etapas?.at(-1);
-	let layersSource: string | null = null;
-	let edl: EdlLike | null = null;
-	if (latest !== undefined) {
-		edl = readJson<EdlLike>(join(dir, `edit-v${latest}.json`));
-		layersSource = `edit-v${latest}.json`;
-	}
-	if (!edl) {
-		edl = readJson<EdlLike>(join(dir, 'direction.json'));
-		layersSource = edl ? 'direction.json' : null;
-	}
+	const {edl, source: layersSource} = editingLayersOf(dir, slug, latest);
 	return {
 		...summary(slug),
 		stages: editar?.etapas ?? [],
@@ -186,11 +231,14 @@ export function getProject(slug: string): ProjectDetail | null {
 		media: mediaOf(dir),
 		proposedText,
 		approvedText: readText(join(dir, 'approved-text.txt')),
+		...(({words, starts}) => ({spoken: words, spokenStarts: starts}))(spokenOf(dir)),
+		versionBases: versionBasesOf(dir, versions),
 		directionMd: readText(join(dir, 'direction.md')),
 		notes: notesRaw ? {quitar: notesRaw.quitar ?? [], raw: notesRaw} : null,
 		layers: edl ? layersOf(edl) : [],
 		layersSource,
-		duration: edl?.duracion_s ?? null,
+		duration: durationOf(edl),
+		wordEditTarget: latest !== undefined && layersSource === `edit-v${latest}.json` ? latest : null,
 		words: wordsOf(readJson(join(dir, 'subtitles.json'))),
 		wordEdits: wordEditsOf(dir, latest, layersSource === `edit-v${latest}.json` ? edl : null),
 		qaReports: qaReports(dir),
