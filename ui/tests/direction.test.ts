@@ -17,6 +17,8 @@ import {
 	setStickerTime,
 	setTitular,
 	trimTo48,
+	isForcedStickerLayer,
+	pendingKeyOf,
 	undoPending,
 	validateCardText,
 	validateTimes,
@@ -336,5 +338,41 @@ describe('the word-edit request carries whole texts', () => {
 		expect(request).not.toContain('…');
 		const r: PendingChange = {id: 'b', kind: 'remove', key: 'tarjeta-k2', label: 'Очень длинная карточка, которую режиссёр…', layer: 'tarjeta', removeKey: 'Очень длинная карточка, которую режиссёр поставил сам'};
 		expect(pendingAsRequest([r])).toContain('«Очень длинная карточка, которую режиссёр поставил сам»');
+	});
+});
+
+describe('a director layer with the same text or asset as one entry of the notes', () => {
+	const notes: Notes = {tarjetas_forzadas: [{texto: 'Цена', desde: 1, hasta: 3}], stickers_forzados: [{asset: 'library/stickers/money.png', desde: 1, hasta: 3}]};
+
+	it('the director sticker (removed by its concept) goes to quitar; the forced one stays', () => {
+		const out = removeLayer(notes, {layer: 'sticker', removeKey: 'sticker:dinero', asset: 'library/stickers/money.png', at: {from: 8, to: 10}});
+		expect(out.stickers_forzados).toHaveLength(1);
+		expect(out.quitar).toEqual(['sticker:dinero']);
+		expect(isForcedStickerLayer(notes, {asset: 'library/stickers/money.png', removeKey: 'sticker:dinero', from: 8, to: 10})).toBe(false);
+		expect(isForcedStickerLayer(notes, {asset: 'library/stickers/money.png', removeKey: 'k1', from: 1, to: 3})).toBe(true);
+	});
+
+	it('a card elsewhere in time is the director’s own: removed by quitar, the forced one stays; a small shift still finds the forced one', () => {
+		const out = removeLayer(notes, {layer: 'tarjeta', removeKey: 'Цена', at: {from: 8, to: 10}});
+		expect(out.tarjetas_forzadas).toHaveLength(1);
+		expect(out.quitar).toEqual(['Цена']);
+		expect(removeLayer(notes, {layer: 'tarjeta', removeKey: 'Цена', at: {from: 1.1, to: 3.3}}).tarjetas_forzadas).toEqual([]);
+	});
+});
+
+describe('one queue key for all the parts of a long prompt', () => {
+	it('removing one part from the list and editing another replace each other, so the batch never fails', () => {
+		const whole = 'Составь подробный план запуска проекта: цели, бюджет, сроки, риски и ответственных за каждый этап работы';
+		const notes: Notes = {tarjetas_forzadas: [{texto: whole, variante: 'prompt', desde: 2, hasta: 12}]};
+		const part1 = {kind: 'tarjeta', id: 'k1', text: 'Составь подробный план запуска проекта:', label: 'Составь подробный план запуска проекта:', variante: 'prompt' as const, from: 2, to: 6};
+		const part2 = {kind: 'tarjeta', id: 'k2', text: 'цели, бюджет, сроки, риски', label: 'цели, бюджет, сроки, риски', variante: 'prompt' as const, from: 6, to: 12};
+		expect(pendingKeyOf(notes, part1)).toBe(pendingKeyOf(notes, part2));
+		const remove: PendingChange = {id: 'a', kind: 'remove', key: pendingKeyOf(notes, part1), label: part1.label, layer: 'tarjeta', removeKey: part1.text, prompt: true};
+		const edit: PendingChange = {id: 'b', kind: 'prompt-text', key: pendingKeyOf(notes, part2), label: 'новый', oldText: whole, text: 'Новый промпт целиком'};
+		const list = mergePending(mergePending([], remove), edit);
+		expect(list).toEqual([edit]);
+		expect(applyPending(notes, list).tarjetas_forzadas?.[0].texto).toBe('Новый промпт целиком');
+		// A layer that is not a part keeps its own key.
+		expect(pendingKeyOf(notes, {kind: 'tarjeta', id: 'k5', label: 'Claude', from: 1, to: 2})).toBe('tarjeta-k5');
 	});
 });
