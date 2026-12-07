@@ -1,6 +1,6 @@
 'use client';
 
-import {Button, Checkbox, IconButton, InlineLoading, InlineNotification, Link, Modal, RadioButton, Tag, TextInput, Toggle} from '@carbon/react';
+import {Button, Checkbox, IconButton, InlineLoading, InlineNotification, Link, Modal, Tag, TextInput, Toggle} from '@carbon/react';
 import {Launch, LogoGithub, Renew, TrashCan, WarningAltFilled} from '@carbon/icons-react';
 import {useCallback, useEffect, useState} from 'react';
 import {api} from '@/components/JobsProvider';
@@ -100,8 +100,11 @@ export function SkillsPanel() {
 	const [busy, setBusy] = useState(false);
 	const [url, setUrl] = useState('');
 	const [preview, setPreview] = useState<SkillPreview | null>(null);
-	const [pick, setPick] = useState<string | null>(null);
+	/** Folders ticked for installation, and the one whose details are open. */
+	const [selected, setSelected] = useState<Set<string>>(new Set());
+	const [focus, setFocus] = useState<string | null>(null);
 	const [trust, setTrust] = useState(false);
+	const [installing, setInstalling] = useState(false);
 	const [looking, setLooking] = useState(false);
 	const [removing, setRemoving] = useState<SkillInfo | null>(null);
 
@@ -117,11 +120,13 @@ export function SkillsPanel() {
 		void refresh();
 	}, [refresh]);
 
-	async function act(body: Record<string, unknown>): Promise<(SkillsListing & {installed?: string; movedTo?: string}) | null> {
+	type ActResult = SkillsListing & {installed?: string[]; failed?: {dir: string; error: string}[]; movedTo?: string};
+
+	async function act(body: Record<string, unknown>): Promise<ActResult | null> {
 		setBusy(true);
 		setError(null);
 		try {
-			const r = await api<SkillsListing & {installed?: string; movedTo?: string}>('/api/skills', {method: 'POST', body: JSON.stringify(body)});
+			const r = await api<ActResult>('/api/skills', {method: 'POST', body: JSON.stringify(body)});
 			setList(r);
 			return r;
 		} catch (e) {
@@ -141,7 +146,10 @@ export function SkillsPanel() {
 		try {
 			const p = await api<SkillPreview>('/api/skills/preview', {method: 'POST', body: JSON.stringify({url})});
 			setPreview(p);
-			setPick((p.candidates.find((c) => !c.blocked) ?? p.candidates[0])?.dir ?? null);
+			const free = p.candidates.filter((c) => !c.blocked);
+			// One skill in the link: it is the one you want. Several: you choose.
+			setSelected(new Set(p.candidates.length === 1 && free.length === 1 ? [free[0].dir] : []));
+			setFocus((free[0] ?? p.candidates[0])?.dir ?? null);
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
@@ -149,13 +157,48 @@ export function SkillsPanel() {
 		}
 	}
 
-	const chosen = preview?.candidates.find((c) => c.dir === pick) ?? null;
+	const focused = preview?.candidates.find((c) => c.dir === focus) ?? null;
+	const installable = preview?.candidates.filter((c) => !c.blocked) ?? [];
+	const picked = installable.filter((c) => selected.has(c.dir));
+	const risky = picked.filter((c) => c.risks.length);
+	const label = (c: SkillCandidate) => `/${c.name ?? '?'}`;
+
+	function choose(dir: string, on: boolean) {
+		setTrust(false);
+		setSelected((prev) => {
+			const next = new Set(prev);
+			if (on) next.add(dir);
+			else next.delete(dir);
+			return next;
+		});
+	}
+
+	function chooseAll(on: boolean) {
+		setTrust(false);
+		setSelected(new Set(on ? installable.map((c) => c.dir) : []));
+	}
 
 	async function install() {
-		if (!preview || !chosen) return;
-		const r = await act({action: 'install', owner: preview.owner, repo: preview.repo, sha: preview.sha, dir: chosen.dir});
-		if (r?.installed) {
-			setNotice(`/${r.installed} установлен и включён. Claude Code подхватит его в следующем запуске.`);
+		if (!preview || picked.length === 0) return;
+		setInstalling(true);
+		const r = await act({action: 'install', owner: preview.owner, repo: preview.repo, sha: preview.sha, dirs: picked.map((c) => c.dir)});
+		setInstalling(false);
+		if (!r) return;
+		const ok = r.installed ?? [];
+		const failed = r.failed ?? [];
+		if (ok.length) setNotice(`${ok.length === 1 ? `/${ok[0]} установлен и включён` : `Установлены и включены: ${ok.map((n) => `/${n}`).join(', ')}`}. Claude Code подхватит их в следующем запуске.`);
+		if (failed.length) {
+			const name = (dir: string) => preview.candidates.find((c) => c.dir === dir)?.name ?? dir;
+			setError(failed.map((f) => `/${name(f.dir)}: ${f.error}`).join('; '));
+			// What failed stays on screen, ticked, so it can be retried; what was installed now shows as taken.
+			setSelected(new Set(failed.map((f) => f.dir)));
+			setTrust(false);
+			try {
+				setPreview(await api<SkillPreview>('/api/skills/preview', {method: 'POST', body: JSON.stringify({url: preview.url})}));
+			} catch {
+				// the old preview stays
+			}
+		} else {
 			setPreview(null);
 			setUrl('');
 		}
@@ -215,7 +258,7 @@ export function SkillsPanel() {
 
 			<div className="rf-skill-add">
 				<h4>Добавить из GitHub</h4>
-				<p className="rf-muted rf-skill-add-hint">Ссылка на репозиторий, папку со SKILL.md или сам SKILL.md. Сначала покажу, что внутри; ничего не ставится без вашего «Установить».</p>
+				<p className="rf-muted rf-skill-add-hint">Ссылка на репозиторий, папку со SKILL.md или сам SKILL.md. Сначала покажу, что внутри: можно поставить один скилл или сразу несколько. Ничего не ставится без вашего «Установить».</p>
 				<form
 					className="rf-row rf-skill-url"
 					onSubmit={(e) => {
@@ -231,7 +274,7 @@ export function SkillsPanel() {
 				{looking ? <InlineLoading description="Смотрю репозиторий…" /> : null}
 
 				{preview ? (
-					<div className={`rf-skill-review${chosen?.risks.length ? ' rf-skill-review--risky' : ''}`}>
+					<div className={`rf-skill-review${risky.length || (picked.length === 0 && focused?.risks.length) ? ' rf-skill-review--risky' : ''}`}>
 						<p className="rf-skill-source">
 							<Link href={preview.url} target="_blank" rel="noreferrer" renderIcon={Launch}>
 								{preview.owner}/{preview.repo}
@@ -243,52 +286,71 @@ export function SkillsPanel() {
 
 						{preview.candidates.length > 1 ? (
 							<fieldset className="rf-skill-pick">
-								<legend className="rf-muted">Здесь {plural(preview.candidates.length + preview.more, 'скилл', 'скилла', 'скиллов')}, выберите один</legend>
-								{preview.candidates.map((c) => (
-									<RadioButton
-										key={c.dir}
-										id={`cand-${c.dir || 'root'}`}
-										name="skill-candidate"
-										value={c.dir}
-										checked={pick === c.dir}
-										onChange={() => {
-											setPick(c.dir);
-											setTrust(false);
-										}}
-										labelText={
-											<span>
-												<code>/{c.name ?? '?'}</code>
-												{c.blocked ? <span className="rf-muted">: {c.blocked}</span> : null}
-											</span>
-										}
+								<legend className="rf-skill-pick-head">
+									<Checkbox
+										id="cand-all"
+										labelText={`Все (${installable.length})`}
+										checked={installable.length > 0 && picked.length === installable.length}
+										indeterminate={picked.length > 0 && picked.length < installable.length}
+										disabled={installable.length === 0 || busy}
+										onChange={(_, {checked}) => chooseAll(checked)}
 									/>
-								))}
+									<span className="rf-muted">
+										Здесь {plural(preview.candidates.length + preview.more, 'скилл', 'скилла', 'скиллов')}. Отметьте нужные; нажмите на имя, чтобы прочитать о скилле.
+									</span>
+								</legend>
+								<ul className="rf-skill-cands">
+									{preview.candidates.map((c) => (
+										<li key={c.dir} className={`rf-skill-cand${focus === c.dir ? ' rf-skill-cand--focus' : ''}`}>
+											<Checkbox
+												id={`cand-${c.dir || 'root'}`}
+												labelText={`Выбрать ${label(c)}`}
+												hideLabel
+												checked={selected.has(c.dir)}
+												disabled={Boolean(c.blocked) || busy}
+												onChange={(_, {checked}) => choose(c.dir, checked)}
+											/>
+											<button type="button" className="rf-skill-cand-name" onClick={() => setFocus(c.dir)} aria-pressed={focus === c.dir}>
+												<code>{label(c)}</code>
+												{c.risks.length ? <WarningAltFilled size={14} aria-label="есть предупреждения" className="rf-skill-cand-warn" /> : null}
+												{c.blocked ? <span className="rf-muted">{c.blocked}</span> : null}
+											</button>
+										</li>
+									))}
+								</ul>
 								{preview.more ? <p className="rf-muted">И ещё {preview.more}: дайте ссылку прямо на нужную папку.</p> : null}
 							</fieldset>
 						) : null}
 
-						{chosen ? <CandidateSheet c={chosen} /> : null}
+						{focused ? <CandidateSheet c={focused} /> : null}
 
-						{chosen?.blocked ? (
-							<InlineNotification kind="warning" lowContrast hideCloseButton title="Не установить" subtitle={chosen.blocked} />
-						) : chosen ? (
+						{installable.length === 0 ? (
+							<InlineNotification kind="warning" lowContrast hideCloseButton title="Не установить" subtitle={preview.candidates.length === 1 ? (preview.candidates[0].blocked ?? '') : 'все скиллы отсюда уже установлены или не подходят'} />
+						) : (
 							<>
+								{risky.length > 1 ? <p className="rf-skill-meta">С предупреждениями: {risky.map(label).join(', ')}. Откройте каждый, прежде чем ставить.</p> : null}
 								<Checkbox
 									id="skill-trust"
-									labelText={`Я посмотрел(а), что делает /${chosen.name}, и доверяю ${preview.owner}/${preview.repo}`}
+									labelText={
+										picked.length === 1
+											? `Я посмотрел(а), что делает ${label(picked[0])}, и доверяю ${preview.owner}/${preview.repo}`
+											: `Я посмотрел(а), что делают выбранные скиллы, и доверяю ${preview.owner}/${preview.repo}`
+									}
 									checked={trust}
+									disabled={picked.length === 0}
 									onChange={(_, {checked}) => setTrust(checked)}
 								/>
 								<div className="rf-row">
-									<Button onClick={() => void install()} disabled={!trust || busy}>
-										Установить /{chosen.name}
+									<Button onClick={() => void install()} disabled={!trust || busy || picked.length === 0}>
+										{picked.length === 0 ? 'Отметьте скиллы' : picked.length === 1 ? `Установить ${label(picked[0])}` : `Установить ${plural(picked.length, 'скилл', 'скилла', 'скиллов')}`}
 									</Button>
 									<Button kind="ghost" onClick={() => setPreview(null)} disabled={busy}>
 										Отмена
 									</Button>
+									{installing ? <InlineLoading description={`Скачиваю ${plural(picked.length, 'скилл', 'скилла', 'скиллов')}…`} /> : null}
 								</div>
 							</>
-						) : null}
+						)}
 					</div>
 				) : null}
 			</div>

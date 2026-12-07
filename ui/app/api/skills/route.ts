@@ -1,5 +1,5 @@
 import {errorResponse, guard} from '@/lib/server/guard';
-import {installSkill, listSkills, removeSkill, setSkillEnabled} from '@/lib/server/skills';
+import {installSkills, listSkills, removeSkill, setSkillEnabled} from '@/lib/server/skills';
 
 /** The skills Claude Code sees from this repository: the project's own and the creator's personal ones. */
 export async function GET(request: Request) {
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /**
- * {action: "install", owner, repo, sha, dir} (what the preview showed) · {action: "toggle", name, enabled} ·
+ * {action: "install", owner, repo, sha, dirs: [...]} (what the preview showed) · {action: "toggle", name, enabled} ·
  * {action: "remove", name}. Every answer carries the fresh list.
  */
 export async function POST(request: Request) {
@@ -25,8 +25,9 @@ export async function POST(request: Request) {
 		const body = (await request.json()) as Record<string, unknown>;
 		switch (body.action) {
 			case 'install': {
-				const {name} = await installSkill({owner: str(body.owner), repo: str(body.repo), sha: str(body.sha), dir: str(body.dir)});
-				return Response.json({...listSkills(), installed: name});
+				const dirs = Array.isArray(body.dirs) ? body.dirs.map(str) : [str(body.dir)];
+				const result = await installSkills({owner: str(body.owner), repo: str(body.repo), sha: str(body.sha), dirs});
+				return Response.json({...listSkills(), ...result});
 			}
 			case 'toggle':
 				setSkillEnabled(str(body.name), body.enabled === true);

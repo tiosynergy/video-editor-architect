@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writ
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {installSkill, listSkills, previewGithub, removeSkill, setSkillEnabled, type Fetch} from '@/lib/server/skills';
+import {commonDir, installSkill, installSkills, listSkills, previewGithub, removeSkill, setSkillEnabled, type Fetch} from '@/lib/server/skills';
 import {effectiveOverride, parseFrontmatter, parseGithubUrl, safeRelPath, skillDirs, skillFiles, skillRisks, toSkillName, withOverride} from '@/lib/shared/skills';
 
 describe('skills: pure parts', () => {
@@ -103,23 +103,35 @@ describe('skills: folders, settings and GitHub', () => {
 	const md = '---\nname: Pdf Tools\ndescription: Reads PDFs.\nallowed-tools: Bash(python:*)\n---\nUse scripts/run.py\n';
 	const files: Record<string, string> = {'skills/pdf/SKILL.md': md, 'skills/pdf/scripts/run.py': 'print(1)\n', 'README.md': '# x'};
 	const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), {status});
-	const fakeGithub: Fetch = async (url) => {
-		const u = new URL(url);
-		if (u.hostname === 'raw.githubusercontent.com') {
-			const path = decodeURIComponent(u.pathname.split('/').slice(4).join('/'));
-			return files[path] !== undefined ? new Response(files[path]) : new Response('nope', {status: 404});
-		}
-		const p = u.pathname;
-		if (p === '/repos/o/r') return json({default_branch: 'main'});
-		if (p === '/repos/o/r/commits/main') return json({sha: SHA});
-		if (p.startsWith('/repos/o/r/commits/')) return json({message: 'No commit'}, 422);
-		const tree = Object.entries(files).map(([path, text]) => ({path, type: 'blob', mode: path.endsWith('.py') ? '100755' : '100644', size: text.length}));
-		if (p === `/repos/o/r/git/trees/${SHA}` && u.search === '') return json({sha: SHA, truncated: false, tree: [{path: 'skills', type: 'tree', sha: 'b'.repeat(40)}, {path: 'README.md', type: 'blob'}]});
-		if (p === `/repos/o/r/git/trees/${SHA}`) return json({sha: SHA, truncated: false, tree});
-		if (p === `/repos/o/r/git/trees/${'b'.repeat(40)}` && u.search === '') return json({sha: 'b', truncated: false, tree: [{path: 'pdf', type: 'tree', sha: 'c'.repeat(40)}]});
-		if (p === `/repos/o/r/git/trees/${'c'.repeat(40)}`) return json({sha: 'c', truncated: false, tree: tree.filter((e) => e.path.startsWith('skills/pdf/')).map((e) => ({...e, path: e.path.slice('skills/pdf/'.length)}))});
-		return json({message: 'Not Found'}, 404);
-	};
+	/** A tiny GitHub: commits, trees (walked folder by folder or recursive) and raw files, from a path → text map. */
+	const github =
+		(repoFiles: Record<string, string>): Fetch =>
+		async (url) => {
+			const u = new URL(url);
+			if (u.hostname === 'raw.githubusercontent.com') {
+				const path = decodeURIComponent(u.pathname.split('/').slice(4).join('/'));
+				return repoFiles[path] !== undefined ? new Response(repoFiles[path]) : new Response('nope', {status: 404});
+			}
+			const p = u.pathname;
+			if (p === '/repos/o/r') return json({default_branch: 'main'});
+			if (p === '/repos/o/r/commits/main') return json({sha: SHA});
+			if (p.startsWith('/repos/o/r/commits/')) return json({message: 'No commit'}, 422);
+			const m = /^\/repos\/o\/r\/git\/trees\/([^/]+)$/.exec(p);
+			if (!m) return json({message: 'Not Found'}, 404);
+			const base = m[1] === SHA ? '' : Buffer.from(m[1].slice(1), 'hex').toString('utf8');
+			const shaOf = (path: string) => `t${Buffer.from(path).toString('hex')}`;
+			const prefix = base ? `${base}/` : '';
+			const under = Object.entries(repoFiles).filter(([path]) => path.startsWith(prefix)).map(([path, text]) => ({rel: path.slice(prefix.length), text}));
+			const blob = (rel: string, text: string) => ({path: rel, type: 'blob', mode: rel.endsWith('.py') ? '100755' : '100644', size: text.length});
+			if (u.search === '?recursive=1') return json({sha: m[1], truncated: false, tree: under.map(({rel, text}) => blob(rel, text))});
+			const seen = new Map<string, unknown>();
+			for (const {rel, text} of under) {
+				const [first, ...rest] = rel.split('/');
+				seen.set(first, rest.length ? {path: first, type: 'tree', sha: shaOf(prefix + first)} : blob(first, text));
+			}
+			return json({sha: m[1], truncated: false, tree: [...seen.values()]});
+		};
+	const fakeGithub = github(files);
 
 	it('lists project and personal skills; the one «Правка словами» needs cannot be switched off', () => {
 		const l = listSkills();
@@ -178,6 +190,28 @@ describe('skills: folders, settings and GitHub', () => {
 		const p = await previewGithub('https://github.com/o/r/tree/release/v2/skills/pdf', withRefs);
 		expect(p).toMatchObject({ref: 'release/v2', sha: SHA});
 		expect(p.candidates.map((c) => c.dir)).toEqual(['skills/pdf']);
+	});
+
+	it('installs several skills from one link in one go, and reports the ones it could not', async () => {
+		const more = {
+			...files,
+			'skills/docx/SKILL.md': '---\nname: docx\ndescription: Word files.\n---\n',
+			'skills/clash/SKILL.md': '---\nname: adjust\ndescription: Would replace the project /adjust.\n---\n',
+		};
+		const p = await previewGithub('o/r', github(more));
+		expect(p.candidates.map((c) => [c.dir, c.blocked !== null])).toEqual([
+			['skills/pdf', false],
+			['skills/docx', false],
+			['skills/clash', true],
+		]);
+		const r = await installSkills({owner: 'o', repo: 'r', sha: SHA, dirs: ['skills/pdf', 'skills/docx', 'skills/clash']}, github(more));
+		expect(r.installed).toEqual(['pdf-tools', 'docx']);
+		expect(r.failed).toEqual([{dir: 'skills/clash', error: expect.stringMatching(/уже есть в этом проекте/)}]);
+		expect(listSkills().skills.filter((s) => s.scope === 'personal').map((s) => s.name)).toEqual(['docx', 'pdf-tools']);
+		expect(commonDir(['skills/pdf', 'skills/docx'])).toBe('skills');
+		expect(commonDir(['a/b/c', 'a/b'])).toBe('a/b');
+		expect(commonDir(['x', ''])).toBe('');
+		await expect(installSkills({owner: 'o', repo: 'r', sha: SHA, dirs: []}, github(more))).rejects.toThrow(/не выбран/);
 	});
 
 	it('refuses bad input before touching GitHub', async () => {
