@@ -390,6 +390,9 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			} catch (error) {
 				avisos.push(`не удалось прочитать ${ruta} (${error instanceof Error ? error.message : String(error)}): R1 и R4 будут N/A`);
 			}
+		} else if (/^p\/[^/]+\/bases\/b\d+\/[^/]+$/.test(e.base)) {
+			// Una versión sobre una base archivada (lib/base-archive.ts): su face.json es el de la base actual, no el suyo.
+			avisos.push(`версия собрана на прежней базе (${e.base}): лицо для неё не хранится, поэтому R1 (под головой) и R4 (вставки) — N/A; при сборке они были проверены`);
 		} else {
 			avisos.push(`нет face.json для базы ${e.base}: R1 (под головой) и R4 (вставки) будут N/A; запустите npx tsx tools/face.ts <slug>`);
 		}

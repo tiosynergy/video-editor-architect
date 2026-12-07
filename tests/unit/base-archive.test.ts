@@ -1,9 +1,10 @@
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, statSync, writeFileSync} from 'node:fs';
+import {chmodSync, utimesSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {anclarNotas, palabraConVez} from '../../tools/lib/notes-anchor.ts';
 import {archivarBase, huellaArchivo, mismaHuella, type FsArchivo} from '../../tools/lib/base-archive.ts';
+import {armarEdicion} from '../../tools/build-edl.ts';
 import type {Palabra} from '../../tools/lib/director/text.ts';
 
 const slug = 'r1';
@@ -33,22 +34,44 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 		expect(leer(dir, 1).base).toBe(`p/${slug}/bases/b2/base.mp4`);
 		expect(leer(dir, 2)).toEqual({base: `p/${slug}/bases/b2/base.mp4`, texto_vivo: {persona: `p/${slug}/bases/b2/person.webm`}});
 		expect(leer(dir, 3).base).toBe(`p/${slug}/bases/b1/base.mp4`);
-		// Same bytes, and the original is still in place until base.ts replaces it.
-		expect(readFileSync(join(dir, 'bases', 'b2', 'base.mp4')).equals(readFileSync(join(dir, 'base.mp4')))).toBe(true);
+		// Same bytes in the archive; the originals leave the reel folder (base.ts puts the new base there).
+		expect(readFileSync(join(dir, 'bases', 'b2', 'base.mp4')).equals(Buffer.alloc(3 * 1024 * 1024, 1))).toBe(true);
 		expect(readFileSync(join(dir, 'bases', 'b2', 'base-4k.mp4'), 'utf8')).toBe('cuatro-k');
+		expect(existsSync(join(dir, 'base.mp4'))).toBe(false);
+		expect(existsSync(join(dir, 'base-4k.mp4'))).toBe(false);
 		expect(JSON.parse(readFileSync(join(dir, 'bases', 'b2', 'archive.json'), 'utf8'))).toMatchObject({creado_en: '2026-12-07T10:00:00.000Z', versiones: [1, 2]});
 		// A read-only version stays read-only.
 		expect(statSync(join(dir, 'edit-v1.json')).mode & 0o222).toBe(0);
 	});
 
-	it('replacing base.mp4 afterwards (as base.ts does, by rename) does not touch the archived one', () => {
+	it('the new base.mp4 afterwards, even written over by copy (Windows lock fallback), never touches the archived one', () => {
 		const dir = reel();
 		archivarBase(dir, slug);
 		const viejo = huellaArchivo(join(dir, 'bases', 'b2', 'base.mp4'));
 		writeFileSync(join(dir, 'base.tmp.mp4'), Buffer.alloc(2 * 1024 * 1024, 7));
 		renameSync(join(dir, 'base.tmp.mp4'), join(dir, 'base.mp4'));
+		writeFileSync(join(dir, 'base.mp4'), Buffer.alloc(2 * 1024 * 1024, 8));
 		expect(mismaHuella(huellaArchivo(join(dir, 'bases', 'b2', 'base.mp4')), viejo)).toBe(true);
 		expect(mismaHuella(huellaArchivo(join(dir, 'base.mp4')), viejo)).toBe(false);
+	});
+
+	it('a base.mp4 that cannot be removed (open in the player): everything stays as it was', () => {
+		const dir = reel();
+		const antes = [1, 2, 3].map((v) => readFileSync(join(dir, `edit-v${v}.json`), 'utf8'));
+		const fsa: FsArchivo = {
+			enlazar: (a, b) => writeFileSync(b, readFileSync(a)),
+			renombrar: renameSync,
+			borrar: (ruta) => {
+				if (ruta.endsWith('base-4k.mp4')) throw Object.assign(new Error('EBUSY'), {code: 'EBUSY'});
+				rmSync(ruta);
+			},
+		};
+		// base.mp4 goes first and is removed; base-4k.mp4 is locked: base.mp4 comes back, versions too.
+		expect(() => archivarBase(dir, slug, {fs: fsa})).toThrow(/EBUSY/);
+		expect(readFileSync(join(dir, 'base.mp4')).equals(Buffer.alloc(3 * 1024 * 1024, 1))).toBe(true);
+		expect(readFileSync(join(dir, 'base-4k.mp4'), 'utf8')).toBe('cuatro-k');
+		expect([1, 2, 3].map((v) => readFileSync(join(dir, `edit-v${v}.json`), 'utf8'))).toEqual(antes);
+		expect(existsSync(join(dir, 'bases', 'b2'))).toBe(false);
 	});
 
 	it('never reuses a bN number that MG-Studio moved to the trash with its last version', () => {
@@ -71,6 +94,7 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 		let renames = 0;
 		const fsa: FsArchivo = {
 			enlazar: (a, b) => writeFileSync(b, readFileSync(a)),
+			borrar: rmSync,
 			renombrar: (a, b) => {
 				// v1 is rewritten, v2 fails (a locked file): v1 must come back.
 				if (++renames === 2) throw Object.assign(new Error('EBUSY'), {code: 'EBUSY'});
@@ -90,10 +114,26 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 				throw Object.assign(new Error('ENOSPC'), {code: 'ENOSPC'});
 			},
 			renombrar: renameSync,
+			borrar: rmSync,
 		};
 		expect(() => archivarBase(dir, slug, {fs: fsa})).toThrow(/ENOSPC/);
 		expect(leer(dir, 1).base).toBe(`p/${slug}/base.mp4`);
 		expect(existsSync(join(dir, 'bases', 'b2'))).toBe(false);
+	});
+
+	it('build-edl refuses a direction made on another base, and takes one made on this base or an old one without a fingerprint', () => {
+		const dir = reel();
+		writeFileSync(join(dir, 'manifest.json'), JSON.stringify({etapas: {base: {verificacion: {cuadros: 300}}}}));
+		const actual = huellaArchivo(join(dir, 'base.mp4'));
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {...actual, sha256: '0'.repeat(64)}}));
+		expect(() => armarEdicion(slug, dir)).toThrow(/собрана на прежней базе/);
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: actual}));
+		expect(armarEdicion(slug, dir).base_huella).toEqual(actual);
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({}));
+		expect(() => armarEdicion(slug, dir)).not.toThrow();
+		// Without a fingerprint, a direction older than the base is from another base.
+		utimesSync(join(dir, 'direction.json'), new Date('2026-01-01'), new Date('2026-01-01'));
+		expect(() => armarEdicion(slug, dir)).toThrow(/собрана на прежней базе/);
 	});
 
 	it('the fingerprint reads only the ends but sees a change in size or in them', () => {

@@ -119,19 +119,22 @@ export function placeRestored(script: string, phrase: string, spoken: readonly s
 	const said = spoken.map((w) => words(w)[0] ?? '');
 	const at = findRun(said, words(phrase), 0);
 	if (at < 0) return null;
-	const paragraphs = script.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+	// One phrase per line (approved-text.txt) or per paragraph (proposed-text.md): either way each line is a phrase,
+	// and the result keeps the script's own separator.
+	const paragraphs = script.split('\n').map((p) => p.trim()).filter(Boolean);
+	const gap = /\n\s*\n/.test(script.trim()) ? '\n\n' : '\n';
 	let cursor = 0;
 	for (let i = 0; i < paragraphs.length; i++) {
 		const w = words(paragraphs[i]);
-		// The whole paragraph, or (a spelling was fixed) its first 4 or 2 words: enough to tell two takes apart.
+		// The whole phrase, or (a spelling was fixed) its first 4 or 2 words: enough to tell two takes apart.
 		let k = findRun(said, w, cursor);
 		if (k < 0) k = findRun(said, w.slice(0, 4), cursor);
 		if (k < 0) k = findRun(said, w.slice(0, 2), cursor);
 		if (k < 0) return null;
-		if (k > at) return [...paragraphs.slice(0, i), phrase.trim(), ...paragraphs.slice(i)].join('\n\n');
+		if (k > at) return [...paragraphs.slice(0, i), phrase.trim(), ...paragraphs.slice(i)].join(gap);
 		cursor = k + Math.max(1, w.length);
 	}
-	return [...paragraphs, phrase.trim()].join('\n\n');
+	return [...paragraphs, phrase.trim()].join(gap);
 }
 
 /** Start of the error when the reopened text was saved but its rebuild did not start: the page offers «Пересобрать». */

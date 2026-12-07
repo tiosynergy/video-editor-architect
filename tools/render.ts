@@ -703,4 +703,11 @@ async function main(): Promise<void> {
 	console.log(r.resumen);
 }
 
-if (esPrincipal(import.meta.url)) void correr(main);
+if (esPrincipal(import.meta.url)) {
+	// Si Chrome no llegó a abrir (Remotion: "Timed out … while trying to connect to the browser"), Remotion puede dejar
+	// un manejador vivo y el proceso no termina nunca: la tarea de MG-Studio se queda "идёт" para siempre. Tras un fallo,
+	// salimos solos con su código (2 s para que se escriban los mensajes).
+	void correr(main).then(() => {
+		if (process.exitCode) setTimeout(() => process.exit(), 2000);
+	});
+}

@@ -16,9 +16,17 @@ describe('placeRestored — a thrown-out phrase goes back where it was said', ()
 		);
 	});
 
+	it('the approved text has one phrase per line: it goes on its own line in the same place, spelling fixes and all', () => {
+		const approved = `${SCRIPT.split('\n\n').join('\n').replace('відвукається', 'відгукається').replace('тілі', 'цілі')}\n`;
+		expect(placeRestored(approved, PHRASE, SPOKEN)).toBe(
+			'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше?\nТе, що раніше не мотивує.\nТе, що раніше мотивувало, більше не відгукається.\nстарі цілі не надихають.\nпоки немає.',
+		);
+	});
+
 	it('a phrase said after the whole script goes at the end', () => {
 		const short = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше?';
-		expect(placeRestored(short, 'поки немає.', SPOKEN)).toBe(`${short}\n\nпоки немає.`);
+		expect(placeRestored(short, 'поки немає.', SPOKEN)).toBe(`${short}\nпоки немає.`);
+		expect(placeRestored(`${short}\n\nТе, що раніше мотивувало, більше не відвукається.`, 'поки немає.', SPOKEN)?.endsWith('\n\nпоки немає.')).toBe(true);
 	});
 
 	it('a paragraph whose spelling was fixed is still found by its first words', () => {

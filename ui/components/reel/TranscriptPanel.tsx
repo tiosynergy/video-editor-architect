@@ -154,7 +154,8 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 					{reopenError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Не получилось" subtitle={reopenError} /> : null}
 					<div className="rf-row">
 						<Button
-							disabled={busy || saving || (!changed && !reopenError?.startsWith(TEXT_SAVED))}
+							// Unchanged text is allowed too: it rebuilds the reel on the same text (the retry after a failed director).
+							disabled={busy || saving}
 							onClick={async () => {
 								if (savingRef.current || !onReapprove) return;
 								savingRef.current = true;

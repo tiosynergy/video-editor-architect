@@ -7,15 +7,17 @@
  *
  *  1. Si ninguna edit-vN.json usa la base actual (p/<slug>/base.mp4, ni su person.webm), no hace nada.
  *  2. Crea projects/<slug>/bases/bN/ y pone ahí base.mp4 (y base-4k.mp4 / person.webm si existen) como ENLACE DURO:
- *     no se copia ni un byte y el archivo original sigue en su sitio. Si el disco no admite enlaces, se copia.
+ *     no se copia ni un byte. Si el disco no admite enlaces, se copia.
  *  3. Reescribe cada edit-vN.json que la usaba para que apunte a bases/bN/… (tmp + rename, una por una).
  *  4. Escribe bases/bN/archive.json (qué hay, para qué versiones y cuándo).
+ *  5. Quita los originales de projects/<slug>/: son de la base vieja (un base-4k.mp4 o un person.webm viejos no sirven a
+ *     la nueva) y así el rename de base.ts no tiene nada debajo. Importa en Windows: con base.mp4 abierto (el
+ *     reproductor de MG-Studio), renombrarSeguro() acabaría COPIANDO encima, o sea escribiendo dentro del mismo archivo
+ *     que el enlace de bases/bN, y las versiones viejas perderían su base sin avisar.
  *
- * Después base.ts reemplaza base.mp4 con rename: el enlace de bases/bN conserva la base vieja.
- *
- * Seguro ante cortes: en cualquier momento cada versión apunta a un archivo que existe (la base vieja sigue en
- * base.mp4 hasta el rename final, y bases/bN ya la tiene antes de reescribir la primera versión). Si algo falla en
- * 2–4, se deshace: las versiones reescritas vuelven a su texto original y se borra bases/bN.
+ * Seguro ante cortes: en cualquier momento cada versión apunta a un archivo que existe (bases/bN ya tiene la base antes
+ * de reescribir la primera versión; los originales se quitan después de la última). Si algo falla en 2–5, se deshace:
+ * los originales quitados vuelven, las versiones reescritas vuelven a su texto y se borra bases/bN.
  *
  * huellaArchivo(): tamaño + sha256 del primer y del último MB. build-edl.ts la guarda en edit-vN.json → base_huella, y
  * validate.ts / render.ts se niegan a usar una versión cuya base ya no es la misma.
@@ -55,8 +57,26 @@ export function huellaArchivo(ruta: string): HuellaBase {
 
 export const mismaHuella = (a: HuellaBase, b: HuellaBase): boolean => a.bytes === b.bytes && a.sha256 === b.sha256;
 
-/** Para pruebas: permite simular fallos de enlace o de escritura. */
-export type FsArchivo = {enlazar: (desde: string, hacia: string) => void; renombrar: (desde: string, hacia: string) => void};
+/** Para pruebas: permite simular fallos de enlace, de escritura o de borrado (un archivo abierto en Windows). */
+export type FsArchivo = {enlazar: (desde: string, hacia: string) => void; renombrar: (desde: string, hacia: string) => void; borrar: (ruta: string) => void};
+
+const TRANSITORIOS = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const dormir = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** rmSync que espera un poco a un archivo abierto un instante (antivirus, indexador); si sigue abierto, falla. */
+function borrarConEspera(ruta: string): void {
+	for (const ms of [20, 50, 100, 200, 400, 800, -1]) {
+		try {
+			rmSync(ruta);
+			return;
+		} catch (error) {
+			const codigo = (error as NodeJS.ErrnoException).code;
+			if (ms < 0 || !codigo || !TRANSITORIOS.has(codigo)) throw error;
+			dormir(ms);
+		}
+	}
+}
+
 const FS_REAL: FsArchivo = {
 	enlazar: (desde, hacia) => {
 		try {
@@ -67,6 +87,7 @@ const FS_REAL: FsArchivo = {
 		}
 	},
 	renombrar: renombrarSeguro,
+	borrar: borrarConEspera,
 };
 
 type EdlConBase = {base?: unknown; texto_vivo?: {persona?: unknown} | null};
@@ -141,6 +162,7 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 	const archivada = (nombre: string) => `p/${slug}/${DIR_BASES}/${nombreCarpeta}/${nombre}`;
 	const archivos = ARCHIVOS_DE_BASE.filter((a) => existsSync(join(dir, a)));
 	const hechas: typeof usan = [];
+	const quitados: string[] = [];
 	try {
 		mkdirSync(carpeta);
 		for (const a of archivos) fsa.enlazar(join(dir, a), join(carpeta, a));
@@ -153,9 +175,21 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 		}
 		const registro = {creado_en: (op.ahora ?? new Date()).toISOString(), archivos, versiones: usan.map((u) => u.v), motivo: 'la base se rehízo (texto o encuadre nuevo)'};
 		writeFileSync(join(carpeta, ARCHIVO_ARCHIVO_BASE), `${JSON.stringify(registro, null, '\t')}\n`);
+		// Paso 5. base.mp4 primero: es el que el reproductor puede tener abierto; si no se deja quitar, nada se quitó aún.
+		for (const a of archivos) {
+			fsa.borrar(join(dir, a));
+			quitados.push(a);
+		}
 	} catch (error) {
-		// Deshacer: primero las versiones (que vuelvan a la base de siempre), después la carpeta.
+		// Deshacer: los originales quitados vuelven (desde bases/bN), luego las versiones, después la carpeta.
 		const sinDeshacer: number[] = [];
+		for (const a of [...quitados].reverse()) {
+			try {
+				fsa.enlazar(join(carpeta, a), join(dir, a));
+			} catch {
+				sinDeshacer.push(0);
+			}
+		}
 		for (const u of [...hechas].reverse()) {
 			try {
 				reescribir(u.ruta, u.texto, fsa);
@@ -163,7 +197,7 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 				sinDeshacer.push(u.v);
 			}
 		}
-		// Si alguna versión no volvió, bases/bN se queda: es lo que esa versión usa ahora.
+		// Si alguna versión (o un original) no volvió, bases/bN se queda: es lo único que tiene esa base ahora.
 		if (sinDeshacer.length === 0) rmSync(carpeta, {recursive: true, force: true});
 		throw error;
 	}
