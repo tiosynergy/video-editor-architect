@@ -5,6 +5,7 @@ import {MagicWand} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import type {JobView, Layer} from '@/lib/shared/types';
+import {MAX_REQUEST} from '@/lib/shared/limits';
 import {formatTime} from '../stage';
 import {KIND} from './Minimap';
 
@@ -19,8 +20,6 @@ type Props = {
 	onClearContext: () => void;
 };
 
-/** The server's limit for the whole request (MAX_REQUEST in lib/server/claude.ts, which is server-only). */
-const MAX_REQUEST = 1000;
 const MAX_LABEL = 60;
 
 const shortLabel = (s: string) => (s.length > MAX_LABEL ? `${s.slice(0, MAX_LABEL - 1)}…` : s);

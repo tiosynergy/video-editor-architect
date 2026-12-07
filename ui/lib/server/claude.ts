@@ -1,6 +1,7 @@
 import 'server-only';
 import {spawn, type ChildProcess} from 'node:child_process';
 import type {CheckedCommand} from './commands';
+import {MAX_REQUEST} from '@/lib/shared/limits';
 import {isValidSlug} from './root';
 
 /**
@@ -29,15 +30,14 @@ export const CLAUDE_ARGS = ['-p', '--output-format', 'stream-json', '--verbose',
 
 const bin = () => process.env.CLAUDE_BIN || 'claude';
 
-export const MAX_REQUEST = 1000;
+export {MAX_REQUEST};
 
-/** Cleans the creator's request: no control characters, bounded length. */
+/** Cleans the creator's request: no control characters, no runs of spaces. Its length is checked by claudeJob. */
 export function cleanRequest(text: string): string {
 	return text
 		.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ')
 		.replace(/[ \t]+/g, ' ')
-		.trim()
-		.slice(0, MAX_REQUEST);
+		.trim();
 }
 
 export function adjustPrompt(slug: string, version: number, request: string): string {
@@ -69,6 +69,8 @@ export function claudeJob(slug: string, version: number | null, request: string)
 	if (version !== null && (!Number.isInteger(version) || version < 1)) throw new Error('нет версии, которую можно править');
 	const text = cleanRequest(request);
 	if (text.length < 3) throw new Error('опиши правку словами');
+	// A longer request is refused, never cut: a cut one would lose the end of a new text and the change would be gone.
+	if (text.length > MAX_REQUEST) throw new Error(`правка длиннее ${MAX_REQUEST} символов (${text.length}): разделите её на части`);
 	if (version === null) return {command: 'claude-adjust', args: [slug, 'direccion'], heavy: true, label: 'Правка словами', slug, prompt: directionPrompt(slug, text)};
 	return {command: 'claude-adjust', args: [slug, `v${version}`], heavy: true, label: 'Правка словами', slug, prompt: adjustPrompt(slug, version, text)};
 }

@@ -11,7 +11,9 @@ describe('word edits through the local Claude Code', () => {
 
 	it('cleans the request and builds the job', () => {
 		expect(cleanRequest('  опусти\u0000 стикер\t\tниже  ')).toBe('опусти стикер ниже');
-		expect(cleanRequest('x'.repeat(5000)).length).toBe(1000);
+		expect(cleanRequest('x'.repeat(5000)).length).toBe(5000);
+		expect(() => claudeJob('demo', 2, 'x'.repeat(1001))).toThrow(/1000/);
+		expect(claudeJob('demo', 2, 'x'.repeat(1000)).prompt).toContain('x'.repeat(1000));
 		const job = claudeJob('demo', 3, 'опусти стикер на 100 px');
 		expect(job).toMatchObject({command: 'claude-adjust', slug: 'demo', heavy: true, args: ['demo', 'v3']});
 		expect(job.prompt).toContain('projects/demo, последняя версия v3');

@@ -54,7 +54,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 	// A part of a split prompt is edited as the whole prompt it comes from.
 	const partOf = (() => {
 		if (layer?.kind !== 'tarjeta' || layer.variante !== 'prompt') return null;
-		const m = findForcedCard(notes, layer.text ?? layer.label, true);
+		const m = findForcedCard(notes, layer.text ?? layer.label, true, {from: layer.from, to: layer.to});
 		return m && !('ambiguous' in m) && m.part ? m.whole : null;
 	})();
 	const startText = partOf ?? layer?.text ?? draft?.text ?? '';
@@ -92,6 +92,8 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 			</Button>
 		) : null;
 
+	// Where the layer is now: tells apart two entries of the notes with the same text (or sticker).
+	const at = layer ? {from: layer.from, to: layer.to} : undefined;
 	const isCard = !layer || layer.kind === 'tarjeta';
 	if (isCard) {
 		const variante = layer?.variante;
@@ -100,13 +102,13 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		const timeError = validateTimes(from, to, duration);
 		const changed = !layer || text.trim() !== (layer.text ?? '').trim() || Math.abs(from - layer.from) > 1e-3 || Math.abs(to - layer.to) > 1e-3;
 		const forced = layer ? isForcedCard(notes, layer.text ?? layer.label) : false;
-		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey, prompt} : null;
-		const match = layer && prompt ? findForcedCard(notes, layer.text ?? layer.label, true) : null;
+		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey, prompt, at} : null;
+		const match = layer ? findForcedCard(notes, layer.text ?? layer.label, prompt, at) : null;
 		if (match && 'ambiguous' in match) {
 			return (
 				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 					{header}
-					<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>Это часть длинной карточки, но такой же текст есть в нескольких ваших промптах: поправьте director-notes.json вручную или через «Правку словами».</p>
+					<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>Такой же текст есть в нескольких ваших карточках, и по времени не понять, какая из них на экране: поправьте director-notes.json вручную или через «Правку словами».</p>
 				</section>
 			);
 		}
@@ -120,10 +122,10 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 					<span className="rf-muted" style={{fontSize: '0.8rem'}}>Это часть длинной карточки — правится вся карточка. Режиссёр сам разделит её на части; время остаётся прежним.</span>
 					<TextArea id="layer-text" labelText="Весь текст промпта" rows={5} value={text} onChange={(e) => setText(e.target.value)} invalid={!!wholeError} invalidText={wholeError ?? undefined} />
 					<div className="rf-row">
-						<Button size="sm" renderIcon={Save} disabled={busy || !!wholeError || text.trim() === whole.trim()} onClick={() => onAdd({id: newChangeId(), kind: 'prompt-text', key: partKey, label: text.trim(), oldText: whole, text: text.trim()})}>
+						<Button size="sm" renderIcon={Save} disabled={busy || !!wholeError || text.trim() === whole.trim()} onClick={() => onAdd({id: newChangeId(), kind: 'prompt-text', key: partKey, label: text.trim(), oldText: whole, text: text.trim(), at})}>
 							Сохранить в режиссуру
 						</Button>
-						{removeButton('Убрать всю карточку', {id: newChangeId(), kind: 'remove', key: partKey, label: whole, layer: 'tarjeta', removeKey: whole, prompt: true})}
+						{removeButton('Убрать всю карточку', {id: newChangeId(), kind: 'remove', key: partKey, label: whole, layer: 'tarjeta', removeKey: whole, prompt: true, at})}
 					</div>
 				</section>
 			);
@@ -162,7 +164,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 						disabled={busy || added || !changed || !!textError || !!timeError}
 						onClick={() => {
 							if (!layer) setAdded(true);
-							onAdd({id: newChangeId(), kind: 'card', key: layer ? layerKey(layer) : `new-${newChangeId()}`, label: text.trim(), oldText: layer ? (layer.text ?? layer.label) : null, variante, card: {text: text.trim(), from, to}});
+							onAdd({id: newChangeId(), kind: 'card', key: layer ? layerKey(layer) : `new-${newChangeId()}`, label: text.trim(), oldText: layer ? (layer.text ?? layer.label) : null, variante, card: {text: text.trim(), from, to}, ...(at ? {at} : {})});
 						}}
 					>
 						Сохранить в режиссуру
@@ -191,7 +193,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 	if (l.kind === 'sticker') {
 		const forced = l.asset ? isForcedSticker(notes, l.asset) : false;
 		const timeError = validateTimes(from, to, duration);
-		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset} : null;
+		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset, at} : null;
 		return (
 			<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 				{header}
@@ -202,7 +204,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 							<TimeField id="sticker-to" label="До, с" value={to} playhead={playhead} onChange={setTo} />
 						</div>
 						{timeError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Время" subtitle={timeError} /> : null}
-						<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || !!timeError || (Math.abs(from - l.from) < 1e-3 && Math.abs(to - l.to) < 1e-3)} onClick={() => onAdd({id: newChangeId(), kind: 'sticker-time', key: layerKey(l), label: l.label, asset: l.asset!, from, to})}>
+						<Button size="sm" renderIcon={Save} style={{alignSelf: 'flex-start'}} disabled={busy || !!timeError || (Math.abs(from - l.from) < 1e-3 && Math.abs(to - l.to) < 1e-3)} onClick={() => onAdd({id: newChangeId(), kind: 'sticker-time', key: layerKey(l), label: l.label, asset: l.asset!, from, to, at})}>
 							Сохранить в режиссуру
 						</Button>
 					</>

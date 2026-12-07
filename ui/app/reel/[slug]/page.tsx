@@ -10,6 +10,7 @@ import {LayersTab, layerKey} from '@/components/reel/LayersTab';
 import {LayerEditor} from '@/components/reel/LayerEditor';
 import {PendingChanges} from '@/components/reel/PendingChanges';
 import {PhrasePicker} from '@/components/reel/PhrasePicker';
+import {MAX_REQUEST} from '@/lib/shared/limits';
 import {applyPending, mergePending, newChangeId, parsePending, pendingAsRequest, undoPending, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
 import {RebuildConfirm} from '@/components/reel/RebuildConfirm';
 import {StagePanel} from '@/components/reel/StagePanel';
@@ -260,7 +261,9 @@ export default function ReelPage() {
 		setActionError(null);
 		const sent = pending;
 		try {
-			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: pendingAsRequest(sent)})});
+			const request = pendingAsRequest(sent);
+			if (request.length > MAX_REQUEST) throw new Error(`в правке словами помещается ${MAX_REQUEST} символов, а здесь ${request.length}: отправьте часть изменений или пересоберите из заметок`);
+			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: request})});
 			dropSent(sent);
 			setPicked(null);
 		} catch (e) {
@@ -436,7 +439,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt'})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />

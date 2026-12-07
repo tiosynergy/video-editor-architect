@@ -109,6 +109,20 @@ describe('MG-Studio jobs', () => {
 		expect(after.getJob(child.id)).toMatchObject({status: 'interrupted', after: parent.id});
 	});
 
+	it('trimming the history keeps a finished job that a queued job still waits for', async () => {
+		const {trimHistory} = await load();
+		const done = (id: string) => ({id, status: 'done' as const, after: null});
+		const store = {
+			jobs: [done('parent'), done('old1'), done('old2'), {id: 'heavy', status: 'running' as const, after: null}, {id: 'child', status: 'queued' as const, after: 'parent'}],
+		};
+		trimHistory(store, 3);
+		expect(store.jobs.map((j) => j.id)).toEqual(['parent', 'heavy', 'child']);
+		// Once nothing waits for it, it goes like any other finished job.
+		store.jobs[2] = {id: 'child', status: 'done' as never, after: 'parent'};
+		trimHistory(store, 2);
+		expect(store.jobs.map((j) => j.id)).toEqual(['heavy', 'child']);
+	});
+
 	it('a broken record does not stop the server', async () => {
 		mkdirSync(join(root, 'projects', '_logs'), {recursive: true});
 		writeFileSync(join(root, 'projects', '_logs', 'mg-studio-jobs.json'), '{oops');
