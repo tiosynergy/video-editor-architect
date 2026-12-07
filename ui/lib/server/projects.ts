@@ -50,10 +50,11 @@ export function versionBasesOf(dir: string, versions: number[]): ProjectDetail['
 	return out;
 }
 
-/** The words of transcript.json in order ([] when it cannot be read). */
-function spokenOf(dir: string): string[] {
-	const t = readJson<{palabras?: {t?: unknown}[]}>(join(dir, 'transcript.json'));
-	return Array.isArray(t?.palabras) ? t.palabras.map((p) => (typeof p?.t === 'string' ? p.t : '')) : [];
+/** The words of transcript.json in order, with when each starts ([] when it cannot be read). */
+function spokenOf(dir: string): {words: string[]; starts: number[]} {
+	const t = readJson<{palabras?: {t?: unknown; d?: unknown}[]}>(join(dir, 'transcript.json'));
+	const list = Array.isArray(t?.palabras) ? t.palabras : [];
+	return {words: list.map((p) => (typeof p?.t === 'string' ? p.t : '')), starts: list.map((p) => (typeof p?.d === 'number' ? p.d : Number.NaN))};
 }
 
 function mediaOf(dir: string): MediaFile[] {
@@ -117,6 +118,8 @@ type EdlLike = {
 	base?: unknown;
 	base_huella?: {bytes?: unknown} | null;
 	duracion_s?: number;
+	/** direction.json keeps its length here (an edit-vN.json at the top: duracion_s). */
+	ritmo?: {duracion_s?: unknown} | null;
 	titular?: (Timed & {texto: string}) | null;
 	tarjetas?: (Timed & {texto: string; grupo?: string | null; variante?: 'normal' | 'grande' | 'prompt'})[];
 	stickers?: (Timed & {asset: string; concepto?: string})[];
@@ -171,6 +174,12 @@ export function editingLayersOf(dir: string, slug: string, latest: number | unde
 	return {edl: direction, source: 'direction.json'};
 }
 
+/** Length of the reel an EDL (edit-vN.json) or the director's work (direction.json → ritmo.duracion_s) describes. */
+export function durationOf(edl: EdlLike | null): number | null {
+	const d = edl?.duracion_s ?? edl?.ritmo?.duracion_s;
+	return typeof d === 'number' && Number.isFinite(d) && d > 0 ? d : null;
+}
+
 /** Words of subtitles.json on the base timeline, by time. */
 export function wordsOf(subs: {subtitulos?: {palabras?: SpokenWord[]}[]} | null): SpokenWord[] {
 	const out: SpokenWord[] = [];
@@ -222,13 +231,14 @@ export function getProject(slug: string): ProjectDetail | null {
 		media: mediaOf(dir),
 		proposedText,
 		approvedText: readText(join(dir, 'approved-text.txt')),
-		spoken: spokenOf(dir),
+		...(({words, starts}) => ({spoken: words, spokenStarts: starts}))(spokenOf(dir)),
 		versionBases: versionBasesOf(dir, versions),
 		directionMd: readText(join(dir, 'direction.md')),
 		notes: notesRaw ? {quitar: notesRaw.quitar ?? [], raw: notesRaw} : null,
 		layers: edl ? layersOf(edl) : [],
 		layersSource,
-		duration: edl?.duracion_s ?? null,
+		duration: durationOf(edl),
+		wordEditTarget: latest !== undefined && layersSource === `edit-v${latest}.json` ? latest : null,
 		words: wordsOf(readJson(join(dir, 'subtitles.json'))),
 		wordEdits: wordEditsOf(dir, latest, layersSource === `edit-v${latest}.json` ? edl : null),
 		qaReports: qaReports(dir),

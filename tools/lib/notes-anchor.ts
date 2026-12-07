@@ -8,7 +8,10 @@
  * anclarNotas() toma cada momento de tarjetas_forzadas, stickers_forzados e inserts, busca la palabra en la que
  * empezaba en el texto VIEJO (transcript-base.json antes de cuts.ts) y la misma palabra (mismo índice `i` del
  * transcript original) en el NUEVO:
- *  - `desde` en segundos pasa a `desde_palabra` ("palabra#n" contado en el texto nuevo): ya no se mueve con los cortes;
+ *  - `desde` en segundos justo al inicio de una palabra pasa a `desde_palabra` ("palabra#n" contado en el texto nuevo):
+ *    ya no se mueve con los cortes;
+ *  - `desde` en segundos ANTES de su palabra (en una pausa) se queda en segundos y se corre lo mismo que la palabra
+ *    siguiente: conserva su distancia a ella (volver a aprobar el mismo texto no la mueve);
  *  - un `desde_palabra` de texto se recuenta ("#n" del texto nuevo);
  *  - `hasta` se corre lo mismo que se corrió su palabra (la duración se queda igual).
  * Si la palabra ya no está (la quitaste del texto) o no se encuentra, el momento se queda como estaba y va a `avisos`.
@@ -24,6 +27,8 @@ const LISTAS = ['tarjetas_forzadas', 'stickers_forzados', 'inserts'] as const;
 const NOMBRE: Record<(typeof LISTAS)[number], string> = {tarjetas_forzadas: 'карточка', stickers_forzados: 'стикер', inserts: 'вставка'};
 
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
+/** Un `desde` a menos de esto del inicio de su palabra empieza CON ella. */
+const EN_LA_PALABRA_S = 0.02;
 const clave = (t: string): string => normalizar(limpiar(t));
 
 /** "palabra#n": la n-ésima vez que se dice esa palabra en `palabras`, contando hasta la posición k. */
@@ -60,21 +65,26 @@ export function anclarNotas(notas: Record<string, unknown>, viejas: readonly Pal
 				avisos.push(`${nombre}: слово «${palabra.t}», с которого она начиналась, убрано из текста; время оставил как было — поправьте её`);
 				return item;
 			}
-			const nuevoInicio = nuevas[k].d;
-			const corrimiento = nuevoInicio - viejo.t;
+			// Lo que se corrió la palabra (no el momento: un `desde` en una pausa está antes de su palabra).
+			const corrimiento = nuevas[k].d - palabra.d;
 			const res: Momento = {...m};
 			const antes = typeof m.desde === 'number' ? `${m.desde} с` : String(m.desde_palabra);
-			if (typeof m.desde === 'number' || typeof m.desde_palabra === 'string') {
+			const enPausa = typeof m.desde === 'number' && Math.abs(m.desde - palabra.d) > EN_LA_PALABRA_S;
+			if (enPausa) {
+				res.desde = r3(Math.max(0, m.desde! + corrimiento));
+			} else if (typeof m.desde === 'number' || typeof m.desde_palabra === 'string') {
 				delete res.desde;
 				res.desde_palabra = palabraConVez(nuevas, k);
 			}
 			if (typeof m.hasta === 'number') res.hasta = r3(m.hasta + corrimiento);
+			const nuevoInicio = typeof res.desde === 'number' ? res.desde : nuevas[k].d;
 			if (typeof res.hasta === 'number' && res.hasta <= nuevoInicio + 1e-6) {
 				avisos.push(`${nombre}: после смены текста конец (${res.hasta} с) раньше начала; время оставил как было — поправьте её`);
 				return item;
 			}
-			const igual = res.desde_palabra === m.desde_palabra && res.hasta === m.hasta && m.desde === undefined;
-			if (!igual) cambios.push(`${nombre}: ${antes} → «${res.desde_palabra}»${typeof res.hasta === 'number' ? `, до ${res.hasta} с` : ''}`);
+			const igual = res.desde_palabra === m.desde_palabra && res.hasta === m.hasta && res.desde === m.desde;
+			const ahora = typeof res.desde === 'number' ? `${res.desde} с` : `«${res.desde_palabra}»`;
+			if (!igual) cambios.push(`${nombre}: ${antes} → ${ahora}${typeof res.hasta === 'number' ? `, до ${res.hasta} с` : ''}`);
 			return res;
 		});
 	}

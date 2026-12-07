@@ -2,7 +2,7 @@ import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {archivedTitle, placeRestored, reopenWarning} from '@/lib/shared/text';
+import {archivedTitle, placeRestored, reopenWarning, secondsOf} from '@/lib/shared/text';
 
 // The recording of a real reel: the second sentence was a retake, thrown out automatically.
 const SPOKEN = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше? Те, що раніше не мотивує. Те, що раніше мотивувало, більше не відвукається. старі тілі не надихають. поки немає.'.split(' ');
@@ -114,6 +114,14 @@ describe('POST /api/projects/[slug]/text with reopen', () => {
 		expect((await post({reopen: true})).json.error).toMatch(/нет текста/);
 	});
 
+	it('a word edit goes to the latest version, and to the director notes once the text was approved again after it', async () => {
+		const {getProject} = await import('@/lib/server/projects');
+		expect(getProject('r1')?.wordEditTarget).toBe(2);
+		// Reopened and approved again: the base was rebuilt, v2 now keeps the old one in bases/b1.
+		writeFileSync(join(root, 'projects', 'r1', 'edit-v2.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4'}));
+		expect(getProject('r1')?.wordEditTarget).toBeNull();
+	});
+
 	it('the versions page knows which versions keep an archived base', async () => {
 		const {versionBasesOf} = await import('@/lib/server/projects');
 		expect(versionBasesOf(join(root, 'projects', 'r1'), [1, 2])).toEqual({'1': {archive: 'b1', date: '2026-12-07T10:00:00.000Z'}});
@@ -122,7 +130,7 @@ describe('POST /api/projects/[slug]/text with reopen', () => {
 
 describe('the layers to edit after the text was approved again', () => {
 	it('come from the new direction.json, not from the latest version on the archived base; a direction older than the base gives none', async () => {
-		const {editingLayersOf} = await import('@/lib/server/projects');
+		const {durationOf, editingLayersOf} = await import('@/lib/server/projects');
 		const dir = join(mkdtempSync(join(tmpdir(), 'mg-layers-')), 'r1');
 		mkdirSync(dir, {recursive: true});
 		writeFileSync(join(dir, 'base.mp4'), Buffer.alloc(2048, 1));
@@ -132,14 +140,38 @@ describe('the layers to edit after the text was approved again', () => {
 
 		// The text is approved again: the base is rebuilt, v2 goes to bases/b1, the director runs on the new base.
 		writeFileSync(join(dir, 'edit-v2.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4', duracion_s: 30, tarjetas: [card('Старая', 20)]}));
-		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {bytes: 2048, sha256: 'x'.repeat(64)}, duracion_s: 22, tarjetas: [card('Новая', 12)]}));
+		// As tools/director.ts writes it: the length is in ritmo.duracion_s, not at the top.
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {bytes: 2048, sha256: 'x'.repeat(64)}, ritmo: {duracion_s: 22}, tarjetas: [card('Новая', 12)]}));
 		const now = editingLayersOf(dir, 'r1', 2);
 		expect(now.source).toBe('direction.json');
-		expect(now.edl?.duracion_s).toBe(22);
+		expect(durationOf(now.edl)).toBe(22);
+		expect(durationOf({duracion_s: 30})).toBe(30);
 		expect(now.edl?.tarjetas?.[0].texto).toBe('Новая');
 
 		// The director has not run yet: its direction.json is of the old base (another size) → no layers to edit.
 		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {bytes: 4096, sha256: 'x'.repeat(64)}, duracion_s: 30, tarjetas: [card('Старая', 20)]}));
 		expect(editingLayersOf(dir, 'r1', 2)).toEqual({edl: null, source: null});
+	});
+});
+
+describe('placeRestored — a phrase said twice goes back as the take that was picked', () => {
+	// Recording: A, B, A (a retake of A, thrown out), C. The script kept A, B, C.
+	const spoken = 'Перша фраза. Друга фраза. Перша фраза. Третя фраза.'.split(' ');
+	const starts = [0.5, 1.0, 2.0, 2.5, 4.0, 4.5, 6.0, 6.5];
+	const script = ['Перша фраза.', 'Друга фраза.', 'Третя фраза.'].join('\n');
+
+	it('the second take (by its time in the list) lands after B, not before it', () => {
+		expect(placeRestored(script, 'Перша фраза.', spoken, {from: secondsOf('4.00 s'), starts})).toBe(['Перша фраза.', 'Друга фраза.', 'Перша фраза.', 'Третя фраза.'].join('\n'));
+	});
+
+	it('without knowing which take, it does not guess: the caller puts it at the cursor', () => {
+		expect(placeRestored(script, 'Перша фраза.', spoken)).toBeNull();
+		expect(placeRestored(script, 'Перша фраза.', spoken, {from: Number.NaN, starts})).toBeNull();
+	});
+
+	it('reads the times of the list', () => {
+		expect(secondsOf('12.50 s')).toBe(12.5);
+		expect(secondsOf('3,2 с')).toBe(3.2);
+		expect(secondsOf('—')).toBeNaN();
 	});
 });

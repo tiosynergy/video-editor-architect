@@ -109,16 +109,35 @@ function findRun(spoken: readonly string[], run: readonly string[], from: number
 	return -1;
 }
 
+/** Every place a word sequence starts in `spoken`. */
+function allRuns(spoken: readonly string[], run: readonly string[]): number[] {
+	const out: number[] = [];
+	for (let k = findRun(spoken, run, 0); k >= 0; k = findRun(spoken, run, k + 1)) out.push(k);
+	return out;
+}
+
+/** «12.50 s» → 12.5 (NaN when it is not a time). */
+export const secondsOf = (s: string): number => Number(/(\d+(?:[.,]\d+)?)/.exec(s)?.[1]?.replace(',', '.') ?? Number.NaN);
+
 /**
  * Puts a phrase brought back from «Выброшено автоматически» where it was said: before the first paragraph of the
  * script that comes after it in the recording (cuts.ts refuses words out of order). `spoken` is every word of the
- * recording in order (transcript.json). null when the phrase or the script cannot be placed: the caller falls back
- * to the cursor.
+ * recording in order (transcript.json). A phrase said more than once (a retake of a kept one) is found by when the
+ * thrown-out take started (`take`: its start in the list and the start of every spoken word), not as its first
+ * occurrence. null when the phrase or the script cannot be placed: the caller falls back to the cursor.
  */
-export function placeRestored(script: string, phrase: string, spoken: readonly string[]): string | null {
+export function placeRestored(script: string, phrase: string, spoken: readonly string[], take?: {from: number; starts: readonly number[]}): string | null {
 	const said = spoken.map((w) => words(w)[0] ?? '');
-	const at = findRun(said, words(phrase), 0);
-	if (at < 0) return null;
+	const runs = allRuns(said, words(phrase));
+	if (runs.length === 0) return null;
+	let at = runs[0];
+	if (runs.length > 1) {
+		if (!take || !Number.isFinite(take.from)) return null; // which take is unknown: the cursor, not a guess
+		const dist = (k: number) => Math.abs((take.starts[k] ?? Number.NaN) - take.from);
+		const timed = runs.filter((k) => Number.isFinite(dist(k)));
+		if (timed.length === 0) return null;
+		at = timed.reduce((best, k) => (dist(k) < dist(best) ? k : best));
+	}
 	// One phrase per line (approved-text.txt) or per paragraph (proposed-text.md): either way each line is a phrase,
 	// and the result keeps the script's own separator.
 	const paragraphs = script.split('\n').map((p) => p.trim()).filter(Boolean);

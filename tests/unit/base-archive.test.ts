@@ -192,6 +192,19 @@ describe('notes-anchor.ts — the director notes follow the words when the text 
 	const viejas = [w(3, 'Те,', 1.0), w(4, 'що', 1.4), w(5, 'мотивувало', 1.8), w(6, 'цілі', 3.0), w(7, 'нові', 4.0)];
 	const nuevas = [w(0, 'Те,', 1.0), w(1, 'що', 1.4), w(2, 'мотивує', 1.8), w(3, 'Те,', 3.0), w(4, 'що', 3.4), w(5, 'мотивувало', 3.8), w(6, 'цілі', 5.0), w(7, 'нові', 6.0)];
 
+	it('a moment in a pause before its word keeps its distance to it: approving the same text again moves nothing', () => {
+		const notas = {tarjetas_forzadas: [{texto: 'Пауза', desde: 2.4, hasta: 2.9}], inserts: [{asset: 'p/r1/inserts/a.mp4', desde: 0.5, hasta: 1.5}]};
+		// Same text: nothing moves, nothing changes.
+		const same = anclarNotas(notas, viejas, viejas);
+		expect(same.notas).toEqual(notas);
+		expect(same.cambios).toEqual([]);
+		// A phrase comes back before it: the moment moves with its next word (цілі, +2 s) and keeps 0.6 s before it.
+		const r = anclarNotas(notas, viejas, nuevas);
+		expect(r.notas.tarjetas_forzadas).toEqual([{texto: 'Пауза', desde: 4.4, hasta: 4.9}]);
+		expect(r.notas.inserts).toEqual([{asset: 'p/r1/inserts/a.mp4', desde: 2.5, hasta: 3.5}]);
+		expect(r.avisos).toEqual([]);
+	});
+
 	it('counts «word#n» in the new text', () => {
 		expect(palabraConVez(nuevas, 3)).toBe('Те#2');
 		expect(palabraConVez(nuevas, 5)).toBe('мотивувало#1');

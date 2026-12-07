@@ -427,7 +427,7 @@ export default function ReelPage() {
 							}}
 						/>
 					) : null}
-					{latest !== undefined || cp === 'direccion' ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
+					{project.wordEditTarget !== null || cp === 'direccion' ? <WordEditPanel slug={slug} latest={project.wordEditTarget ?? undefined} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
 					<section className="rf-panel">
 						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>

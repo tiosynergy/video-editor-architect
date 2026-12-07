@@ -3,7 +3,7 @@
 import {Button, InlineNotification, Modal, TextArea} from '@carbon/react';
 import {Edit, Reset, Undo} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
-import {placeRestored, reopenWarning, TEXT_SAVED} from '@/lib/shared/text';
+import {placeRestored, reopenWarning, secondsOf, TEXT_SAVED} from '@/lib/shared/text';
 import type {ProjectDetail} from '@/lib/shared/types';
 
 type Props = {
@@ -60,10 +60,10 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 
 	const changed = script.trim() !== startText.trim();
 
-	function restore(n: number, text: string) {
+	function restore(n: number, text: string, from: string) {
 		setRestored((r) => new Set(r).add(n));
 		// Where it was said, so cuts.ts finds the words in order; the cursor only when the place cannot be found.
-		const placed = placeRestored(script, text, project.spoken);
+		const placed = placeRestored(script, text, project.spoken, {from: secondsOf(from), starts: project.spokenStarts});
 		if (placed !== null) {
 			setScript(placed);
 			return;
@@ -141,7 +141,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 									</div>
 								</div>
 								{editing && !back ? (
-									<Button kind="ghost" size="sm" renderIcon={Undo} iconDescription="Вернуть" hasIconOnly tooltipPosition="left" onClick={() => restore(d.n, d.text)} />
+									<Button kind="ghost" size="sm" renderIcon={Undo} iconDescription="Вернуть" hasIconOnly tooltipPosition="left" onClick={() => restore(d.n, d.text, d.from)} />
 								) : null}
 							</div>
 						);
