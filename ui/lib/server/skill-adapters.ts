@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash, randomBytes} from 'node:crypto';
-import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {
 	adapterArgs,
@@ -63,31 +63,46 @@ export function skillDir(skill: string): string | null {
 	return null;
 }
 
-/** Fingerprint of a skill folder (names and contents of its files, MG-Studio's own .mg-source.json left out). */
+const SKILL_HASH_LIMIT = 5000;
+
+/**
+ * Fingerprint of a skill folder (names and contents of its files, MG-Studio's own .mg-source.json left out).
+ * Throws when the folder (with what its links lead to) is too big to watch: such a skill cannot be connected.
+ */
 export function skillHash(dir: string): string {
 	const h = createHash('sha256');
-	// Every depth counts (an approved script may import a deep helper). A link counts by its target and, for a file,
-	// by the target's contents, so pointing it elsewhere or changing that file asks again. Linked folders are not walked.
-	const walk = (d: string, prefix: string) => {
+	let entries = 0;
+	// Every depth counts (an approved script may import a deep helper). A link counts by its target and by what is
+	// behind it: a linked file by its contents, a linked folder walked like any other (code imported through it can
+	// change). `chain` holds the real paths above, so a link back up is a cycle and is not walked again.
+	const walk = (d: string, prefix: string, chain: Set<string>) => {
 		for (const name of readdirSync(d).sort()) {
 			if (name === '.mg-source.json' || name === '__pycache__') continue;
+			if (++entries > SKILL_HASH_LIMIT) throw new Error(`в папке скилла больше ${SKILL_HASH_LIMIT} файлов (вместе со ссылками): MG-Studio не может за ними уследить`);
 			const full = join(d, name);
 			const st = lstatSync(full);
 			if (st.isSymbolicLink()) {
 				h.update(`${prefix}${name}\0link\0`);
+				let target: ReturnType<typeof statSync> | null = null;
 				try {
-					h.update(readlinkSync(full)).update('\0');
-					if (statSync(full).isFile()) h.update(readFileSync(full));
+					h.update(readlinkSync(full));
+					target = statSync(full);
 				} catch {
-					h.update('broken');
+					h.update('\0broken');
+				}
+				if (target?.isFile()) h.update('\0').update(readFileSync(full));
+				else if (target?.isDirectory()) {
+					const real = realpathSync(full);
+					if (chain.has(real)) h.update('\0cycle');
+					else walk(full, `${prefix}${name}/`, new Set([...chain, real]));
 				}
 				h.update('\0');
-			} else if (st.isDirectory()) walk(full, `${prefix}${name}/`);
+			} else if (st.isDirectory()) walk(full, `${prefix}${name}/`, new Set([...chain, realpathSync(full)]));
 			// Every file counts, whatever its size (the installer allows up to 5 MiB): a changed script must ask again.
 			else h.update(`${prefix}${name}\0`).update(readFileSync(full)).update('\0');
 		}
 	};
-	walk(dir, '');
+	walk(dir, '', new Set([realpathSync(dir)]));
 	return h.digest('hex').slice(0, 16);
 }
 
@@ -113,7 +128,13 @@ function loadAdapter(skill: string): SkillAdapter | null {
 function statusOf(a: SkillAdapter): AdapterStatus {
 	const dir = skillDir(a.skill);
 	if (!dir) return 'missing';
-	return a.skillHash && a.skillHash === skillHash(dir) ? 'connected' : 'changed';
+	let now: string | null = null;
+	try {
+		now = skillHash(dir);
+	} catch {
+		// too big to fingerprint: it cannot run until it is checked again
+	}
+	return a.skillHash && a.skillHash === now ? 'connected' : 'changed';
 }
 
 function allAdapters(): SkillAdapter[] {

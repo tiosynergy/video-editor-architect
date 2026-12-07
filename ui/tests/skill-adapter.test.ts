@@ -215,4 +215,20 @@ describe('skill adapters: connecting and running in a reel', () => {
 		writeFileSync(target, 'print(2)');
 		expect(skillHash(dir)).not.toBe(before);
 	});
+
+	it('walks a linked folder of helpers and survives a link back up', () => {
+		const dir = join(home, 'skills', 'ig-caption');
+		const helpers = join(home, 'helpers');
+		mkdirSync(helpers);
+		writeFileSync(join(helpers, 'helper.py'), 'x = 1');
+		try {
+			symlinkSync(helpers, join(dir, 'helpers'), 'junction');
+			symlinkSync(dir, join(helpers, 'back'), 'junction');
+		} catch {
+			return; // no right to make links here
+		}
+		const before = skillHash(dir);
+		writeFileSync(join(helpers, 'helper.py'), 'x = 2');
+		expect(skillHash(dir)).not.toBe(before);
+	});
 });
