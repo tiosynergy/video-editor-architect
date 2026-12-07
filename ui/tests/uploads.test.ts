@@ -199,6 +199,9 @@ describe('upload texts', () => {
 		expect(storedName('C:\\x\\Цілі: без бажання?.mp4', today)).toBe('2026-12-07-Цілі-без-бажання.mp4');
 		expect(storedName('🎯.webm', today)).toBe('2026-12-07-video.webm');
 		expect(storedName('..', today)).toBe('2026-12-07-video.mp4');
+		// Letters outside the BMP take 4 bytes each: the name still fits in 255 bytes with a "-2".
+		const long = storedName(`${'𝒜'.repeat(100)}.mp4`, today);
+		expect(new TextEncoder().encode(long.replace('.mp4', '-99.mp4')).length).toBeLessThanOrEqual(255);
 	});
 
 	it('splits what is left into chunks and measures speed over recent samples', () => {

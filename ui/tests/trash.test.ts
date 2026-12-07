@@ -21,6 +21,15 @@ describe('trash names', () => {
 		// Reels named in any language (tools/lib/slug.ts).
 		expect(isValidEntryId(reelEntryName('2026-12-07-мій-рілс', when))).toBe(true);
 		expect(isValidEntryId(versionEntryName('2026-12-07-tomá', 2, when))).toBe(true);
+		// The longest valid reel name (80 CJK letters = 240 UTF-8 bytes) still gives a folder name a file system takes.
+		const cjk = '東'.repeat(80);
+		for (const id of [reelEntryName(cjk, when), versionEntryName(cjk, 123, when)]) {
+			expect(isValidEntryId(id)).toBe(true);
+			expect(isValidEntryId(`${id}-99`)).toBe(true);
+			expect(new TextEncoder().encode(`${id}-99`).length).toBeLessThanOrEqual(255);
+		}
+		expect(versionEntryName(cjk, 123, when).endsWith('__v123__2026-12-06T20-33-37Z')).toBe(true);
+		expect(isValidEntryId('東'.repeat(70))).toBe(false);
 	});
 
 	it('says записи in Russian', () => {
@@ -154,6 +163,16 @@ describe('trash on disk', () => {
 		expect(existsSync(join(root, 'projects', slug, 'edit-v1.json'))).toBe(true);
 		const {id} = await trash.trashReel(slug, when);
 		expect(id).toBe(`${slug}__2026-12-06T20-33-37Z`);
+		expect(trash.listTrash()).toMatchObject([{id, kind: 'reel', slug}]);
+		await trash.restoreEntry(id);
+		expect(existsSync(join(root, 'projects', slug, 'edit-v2.json'))).toBe(true);
+	});
+
+	it('a reel with the longest name (80 CJK letters) goes to _trash and back, its full name kept in the record', async () => {
+		const trash = await load();
+		const slug = '東'.repeat(80);
+		renameSync(join(root, 'projects', 'r1'), join(root, 'projects', slug));
+		const {id} = await trash.trashReel(slug, when);
 		expect(trash.listTrash()).toMatchObject([{id, kind: 'reel', slug}]);
 		await trash.restoreEntry(id);
 		expect(existsSync(join(root, 'projects', slug, 'edit-v2.json'))).toBe(true);

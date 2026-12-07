@@ -54,7 +54,14 @@ export function storedName(original: string, today = new Date()): string {
 		.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-')
 		.replace(/-{2,}/g, '-')
 		.replace(/^[-_.]+|-+$/g, '');
-	const short = Array.from(stem).slice(0, 60).join('').replace(/-+$/, '') || 'video';
+	// At most 60 letters and 180 UTF-8 bytes: with the date, "-2" and the extension the name stays under the 255 bytes a
+	// file system allows (60 letters outside the BMP would be 240 bytes alone).
+	let short = '';
+	for (const c of Array.from(stem).slice(0, 60)) {
+		if (new TextEncoder().encode(short + c).length > 180) break;
+		short += c;
+	}
+	short = short.replace(/-+$/, '') || 'video';
 	return `${localDate(today)}-${short}${VIDEO_EXT.test(ext) ? ext : '.mp4'}`;
 }
 
