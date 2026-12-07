@@ -10,6 +10,7 @@ import {
 	isSkillName,
 	isTrue,
 	parseFrontmatter,
+	parseRemovedId,
 	parseGithubUrl,
 	REQUIRED_SKILLS,
 	RESERVED_NAMES,
@@ -19,6 +20,7 @@ import {
 	skillRisks,
 	toSkillName,
 	withOverride,
+	type RemovedSkill,
 	type SkillCandidate,
 	type SkillInfo,
 	type SkillPreview,
@@ -117,6 +119,7 @@ export function listSkills(): SkillsListing {
 	};
 	return {
 		skills: [...scan(projectDir()).map((s) => info(s, 'project')), ...personal.map((s) => info(s, 'personal'))],
+		removed: listRemoved(),
 		personalDir: personalDir(),
 		projectDir: projectDir(),
 		settingsFile: localSettingsFile(),
@@ -137,13 +140,52 @@ export function setSkillEnabled(name: string, enabled: boolean): void {
 	renameSync(tmp, file);
 }
 
-/** Moves a personal skill out of ~/.claude/skills into ~/.claude/mg-studio/removed-skills, where it can be taken back by hand. */
+const removedDir = (): string => join(studioDir(), 'removed-skills');
+
+/** Skills removed from the panel, newest first. */
+export function listRemoved(): RemovedSkill[] {
+	let names: string[];
+	try {
+		names = readdirSync(removedDir());
+	} catch {
+		return [];
+	}
+	const out: RemovedSkill[] = [];
+	for (const id of names) {
+		const parsed = parseRemovedId(id);
+		const dir = join(removedDir(), id);
+		if (!parsed || !existsSync(join(dir, 'SKILL.md'))) continue;
+		let text = '';
+		try {
+			text = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+		} catch {
+			// listed with an empty description
+		}
+		out.push({id, name: parsed.name, removedAt: parsed.removedAt, description: parseFrontmatter(text).data.description ?? '', source: readSource(dir)});
+	}
+	return out.sort((a, b) => b.removedAt.localeCompare(a.removedAt));
+}
+
+/** Puts a removed skill back into ~/.claude/skills under its own name, unless that name is taken again. */
+export function restoreSkill(id: string): {name: string} {
+	const parsed = parseRemovedId(id);
+	if (!parsed) throw new Error('неверная запись удалённого скилла');
+	const from = join(removedDir(), id);
+	if (!isInside(removedDir(), from) || !existsSync(join(from, 'SKILL.md'))) throw new Error('этого удалённого скилла уже нет');
+	const taken = takenReason(parsed.name);
+	if (taken) throw new Error(`${taken}: удалите или переименуйте его, потом восстановите`);
+	mkdirSync(personalDir(), {recursive: true});
+	renameSync(from, join(personalDir(), parsed.name));
+	return {name: parsed.name};
+}
+
+/** Moves a personal skill out of ~/.claude/skills into ~/.claude/mg-studio/removed-skills, where «Восстановить» finds it. */
 export function removeSkill(name: string, now = new Date()): {movedTo: string} {
 	if (!isSkillName(name)) throw new Error(`неверное имя скилла: ${name}`);
 	const dir = join(personalDir(), name);
 	if (!isInside(personalDir(), dir) || !existsSync(join(dir, 'SKILL.md'))) throw new Error(`личного скилла «${name}» нет`);
 	const stamp = now.toISOString().replace(/[:.]/g, '-');
-	const target = join(studioDir(), 'removed-skills', `${name}-${stamp}`);
+	const target = join(removedDir(), `${name}-${stamp}`);
 	mkdirSync(dirname(target), {recursive: true});
 	renameSync(dir, target);
 	return {movedTo: target};

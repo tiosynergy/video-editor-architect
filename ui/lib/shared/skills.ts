@@ -36,7 +36,17 @@ export type SkillInfo = {
 	removable: boolean;
 };
 
-export type SkillsListing = {skills: SkillInfo[]; personalDir: string; projectDir: string; settingsFile: string};
+/** A personal skill removed from the panel: its folder waits in ~/.claude/mg-studio/removed-skills/<name>-<time>. */
+export type RemovedSkill = {id: string; name: string; removedAt: string; description: string; source: SkillSource | null};
+
+export type SkillsListing = {skills: SkillInfo[]; removed: RemovedSkill[]; personalDir: string; projectDir: string; settingsFile: string};
+
+/** `<name>-<ISO time with : and . as ->`, the folder name removeSkill() gives; null for anything else. */
+export function parseRemovedId(id: string): {name: string; removedAt: string} | null {
+	const m = /^([a-z0-9][a-z0-9-]{0,63})-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/.exec(id);
+	if (!m || !isSkillName(m[1])) return null;
+	return {name: m[1], removedAt: `${m[2]}T${m[3]}:${m[4]}:${m[5]}.${m[6]}Z`};
+}
 
 /** Skills «Правка словами» runs: turning them off would break the studio. */
 export const REQUIRED_SKILLS = new Set(['adjust']);

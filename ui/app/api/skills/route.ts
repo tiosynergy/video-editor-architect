@@ -1,5 +1,5 @@
 import {errorResponse, guard} from '@/lib/server/guard';
-import {installSkills, listSkills, removeSkill, setSkillEnabled} from '@/lib/server/skills';
+import {installSkills, listSkills, removeSkill, restoreSkill, setSkillEnabled} from '@/lib/server/skills';
 
 /** The skills Claude Code sees from this repository: the project's own and the creator's personal ones. */
 export async function GET(request: Request) {
@@ -16,7 +16,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /**
  * {action: "install", owner, repo, sha, dirs: [...]} (what the preview showed) · {action: "toggle", name, enabled} ·
- * {action: "remove", name}. Every answer carries the fresh list.
+ * {action: "remove", name} · {action: "restore", id}. Every answer carries the fresh list.
  */
 export async function POST(request: Request) {
 	const denied = guard(request, true);
@@ -35,6 +35,10 @@ export async function POST(request: Request) {
 			case 'remove': {
 				const {movedTo} = removeSkill(str(body.name));
 				return Response.json({...listSkills(), movedTo});
+			}
+			case 'restore': {
+				const {name} = restoreSkill(str(body.id));
+				return Response.json({...listSkills(), restored: name});
 			}
 			default:
 				throw new Error('неизвестное действие');

@@ -2,8 +2,8 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writ
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {commonDir, installSkill, installSkills, listSkills, previewGithub, removeSkill, setSkillEnabled, type Fetch} from '@/lib/server/skills';
-import {effectiveOverride, parseFrontmatter, parseGithubUrl, safeRelPath, skillDirs, skillFiles, skillRisks, toSkillName, withOverride} from '@/lib/shared/skills';
+import {commonDir, installSkill, installSkills, listSkills, restoreSkill, previewGithub, removeSkill, setSkillEnabled, type Fetch} from '@/lib/server/skills';
+import {effectiveOverride, parseFrontmatter, parseRemovedId, parseGithubUrl, safeRelPath, skillDirs, skillFiles, skillRisks, toSkillName, withOverride} from '@/lib/shared/skills';
 
 describe('skills: pure parts', () => {
 	it('reads GitHub links to a repository, a folder or a SKILL.md', () => {
@@ -28,6 +28,13 @@ describe('skills: pure parts', () => {
 		expect(body).toBe('# Body\n');
 		expect(parseFrontmatter('\n---\nname: x\n---\n').data).toEqual({});
 		expect(parseFrontmatter('---\r\ndescription: "a \\"b\\""\r\n---\r\n').data.description).toBe('a "b"');
+	});
+
+	it('reads the folder names of removed skills, nothing else', () => {
+		expect(parseRemovedId('developing-with-streamlit-2026-12-07T17-07-58-846Z')).toEqual({name: 'developing-with-streamlit', removedAt: '2026-12-07T17:07:58.846Z'});
+		expect(parseRemovedId('../x-2026-12-07T17-07-58-846Z')).toBeNull();
+		expect(parseRemovedId('x')).toBeNull();
+		expect(parseRemovedId('synced-2026-12-07T17-07-58-846Z')).toBeNull();
 	});
 
 	it('turns names into safe command names', () => {
@@ -174,6 +181,21 @@ describe('skills: folders, settings and GitHub', () => {
 		const {movedTo} = removeSkill('pdf-tools');
 		expect(existsSync(join(home, 'skills', 'pdf-tools'))).toBe(false);
 		expect(existsSync(join(movedTo, 'SKILL.md'))).toBe(true);
+		const removed = listSkills().removed;
+		expect(removed).toHaveLength(1);
+		expect(removed[0]).toMatchObject({name: 'pdf-tools', description: 'Reads PDFs.'});
+		expect(removed[0].source?.sha).toBe(SHA);
+		expect(restoreSkill(removed[0].id)).toEqual({name: 'pdf-tools'});
+		expect(existsSync(join(home, 'skills', 'pdf-tools', 'scripts', 'run.py'))).toBe(true);
+		expect(listSkills().removed).toEqual([]);
+		expect(() => restoreSkill(removed[0].id)).toThrow(/уже нет/);
+		// Taken again by then: restoring would overwrite it, so it is refused and the removed copy stays.
+		const again = removeSkill('pdf-tools', new Date('2026-01-02T03:04:05.678Z'));
+		expect(again.movedTo).toMatch(/pdf-tools-2026-01-02T03-04-05-678Z$/);
+		await installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'}, fakeGithub);
+		expect(() => restoreSkill('pdf-tools-2026-01-02T03-04-05-678Z')).toThrow(/уже установлен/);
+		expect(existsSync(join(again.movedTo, 'SKILL.md'))).toBe(true);
+		removeSkill('pdf-tools');
 		expect(() => removeSkill('adjust')).toThrow(/нет/);
 	});
 
