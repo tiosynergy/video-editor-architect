@@ -199,7 +199,8 @@ async function resolveRef(f: Fetch, owner: string, repo: string, rest: string[])
 		if (!c) throw new Error(`не нашлась ветка ${info.default_branch}`);
 		return {ref: info.default_branch, sha: c.sha, path: ''};
 	}
-	for (let i = 1; i <= Math.min(rest.length, 6); i++) {
+	// Longest first: with a tag "release" and a branch "release/v2", /tree/release/v2/x means the branch (as on GitHub).
+	for (let i = Math.min(rest.length, 6); i >= 1; i--) {
 		const ref = rest.slice(0, i).join('/');
 		const c = await gh<{sha: string}>(f, `${base}/commits/${enc(ref)}`);
 		if (c?.sha) return {ref, sha: c.sha, path: rest.slice(i).join('/')};

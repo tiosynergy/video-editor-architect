@@ -165,6 +165,21 @@ describe('skills: folders, settings and GitHub', () => {
 		expect(() => removeSkill('adjust')).toThrow(/нет/);
 	});
 
+	it('prefers the longer ref: branch release/v2 over tag release', async () => {
+		const refs: Record<string, string> = {release: 'd'.repeat(40), 'release/v2': SHA};
+		const withRefs: Fetch = async (url, init) => {
+			const m = /\/repos\/o\/r\/commits\/(.+)$/.exec(new URL(url).pathname);
+			if (m) {
+				const sha = refs[decodeURIComponent(m[1])];
+				return sha ? json({sha}) : json({message: 'No commit'}, 422);
+			}
+			return fakeGithub(url, init);
+		};
+		const p = await previewGithub('https://github.com/o/r/tree/release/v2/skills/pdf', withRefs);
+		expect(p).toMatchObject({ref: 'release/v2', sha: SHA});
+		expect(p.candidates.map((c) => c.dir)).toEqual(['skills/pdf']);
+	});
+
 	it('refuses bad input before touching GitHub', async () => {
 		await expect(previewGithub('https://example.com/o/r', fakeGithub)).rejects.toThrow(/GitHub/);
 		await expect(previewGithub('https://github.com/o/r/blob/main/README.md', fakeGithub)).rejects.toThrow(/SKILL\.md/);
