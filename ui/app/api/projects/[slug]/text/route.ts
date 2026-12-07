@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {checkCommand} from '@/lib/server/commands';
@@ -25,7 +26,7 @@ export async function POST(request: Request, ctx: {params: Promise<{slug: string
 	const denied = guard(request, true);
 	if (denied) return denied;
 	try {
-		const {slug} = await ctx.params;
+		const slug = slugParam((await ctx.params).slug);
 		const dir = projectDir(slug);
 		const body = (await request.json()) as {script?: string; reopen?: boolean};
 		// The text drives the cut: while a job of the reel runs (it may be reading cuts.json or the base), it waits.

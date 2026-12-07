@@ -48,6 +48,7 @@ import {escanearImagen, type ResultadoEscaneo} from '../recorder/secrets.ts';
 import {fallo, FalloEditor} from './failure.ts';
 import {correrFfmpeg, normalizarGrados, rotacionDeMatriz, sondear, type Sondeo} from './ffprobe.ts';
 import {DIR_PROYECTOS, dirProyecto, hashParametros, huellaOriginal, registrarEtapa, rutaSalidaSegura, validarSlug, type HuellaOriginal} from './manifest.ts';
+import {SLUG_CUERPO} from './slug.ts';
 
 // ───────────────────────── parámetros ─────────────────────────
 
@@ -1392,7 +1393,7 @@ export function insertParaEdicion(meta: MetaInsert, op: OpcionesInsertEdl): Inse
 
 export type ProblemaInsert = {regla: string; donde: string; detalle: string};
 
-const PATRON_ASSET = /^p\/([a-z0-9_][a-z0-9_-]*)\/inserts\/([a-z0-9][a-z0-9-]*)\.(mp4|png)$/;
+const PATRON_ASSET = new RegExp(`^p/(${SLUG_CUERPO})/inserts/([a-z0-9][a-z0-9-]*)\\.(mp4|png)$`, 'u');
 
 /**
  * Revisa los inserts de una EDL contra sus <id>.json (para validate.ts): capturas bloqueadas o sin escanear, archivos

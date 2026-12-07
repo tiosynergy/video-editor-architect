@@ -28,11 +28,32 @@ export function trashStamp(date: Date): string {
 	return date.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
 }
 
-export const reelEntryName = (slug: string, date: Date): string => `${slug}__${trashStamp(date)}`;
-export const versionEntryName = (slug: string, version: number, date: Date): string => `${slug}__v${version}__${trashStamp(date)}`;
+/**
+ * Longest trash entry folder name in UTF-8 bytes. File systems allow 255 bytes per name; a reel name of 80 CJK letters is
+ * already 240, so the reel part of the entry name is shortened to leave room for the time and a "-2" (the full name stays
+ * in trash.json).
+ */
+export const MAX_ENTRY_BYTES = 200;
+const utf8Bytes = (s: string): number => new TextEncoder().encode(s).length;
 
-/** Trash entry ids are plain folder names: no separators, no "..". */
-export const isValidEntryId = (id: string): boolean => /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/.test(id) && !id.includes('..');
+function entryName(slug: string, suffix: string): string {
+	let head = '';
+	for (const c of slug) {
+		if (utf8Bytes(head + c) + utf8Bytes(suffix) > MAX_ENTRY_BYTES - 8) break;
+		head += c;
+	}
+	return `${head.replace(/[-_.]+$/, '') || 'reel'}${suffix}`;
+}
+
+export const reelEntryName = (slug: string, date: Date): string => entryName(slug, `__${trashStamp(date)}`);
+export const versionEntryName = (slug: string, version: number, date: Date): string => entryName(slug, `__v${version}__${trashStamp(date)}`);
+
+/**
+ * Trash entry ids are plain folder names: no separators, no "..". They start with the reel's folder name, so letters of
+ * any language are allowed, as in project names (tools/lib/slug.ts), up to MAX_ENTRY_BYTES.
+ */
+export const isValidEntryId = (id: string): boolean =>
+	utf8Bytes(id) <= MAX_ENTRY_BYTES && /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_.-]*$/u.test(id) && id === id.normalize('NFC') && !id.includes('..');
 
 export type ReelListing = {
 	/** File names directly in the reel folder. */

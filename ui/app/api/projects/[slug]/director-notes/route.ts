@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {errorResponse, guard} from '@/lib/server/guard';
 import {NotesConflictError, readNotes, writeNotes} from '@/lib/server/director-notes';
 
@@ -6,7 +7,7 @@ export async function GET(request: Request, ctx: {params: Promise<{slug: string}
 	const denied = guard(request);
 	if (denied) return denied;
 	try {
-		const {slug} = await ctx.params;
+		const slug = slugParam((await ctx.params).slug);
 		return Response.json(readNotes(slug));
 	} catch (error) {
 		return errorResponse(error);
@@ -22,7 +23,7 @@ export async function PUT(request: Request, ctx: {params: Promise<{slug: string}
 	const denied = guard(request, true);
 	if (denied) return denied;
 	try {
-		const {slug} = await ctx.params;
+		const slug = slugParam((await ctx.params).slug);
 		const body = (await request.json().catch(() => null)) as {notes?: unknown; baseHash?: unknown} | null;
 		if (!body || typeof body.notes !== 'object' || body.notes === null || Array.isArray(body.notes)) return Response.json({error: 'нужны заметки режиссёра: {notes: {...}, baseHash}'}, {status: 400});
 		if (typeof body.baseHash !== 'string') return Response.json({error: 'нет baseHash: обновите страницу'}, {status: 400});

@@ -90,6 +90,7 @@ import {leerCatalogo, leerEstiloSfx, type Catalogo, type EstiloSfx} from './lib/
 import {revisarReglas, type Eleccion} from './sfx/pick';
 import {esTecleo} from './lib/director/typing';
 import {cajaTinta, leerPngArchivo, verificarSticker, type VerificacionSticker} from './stickers/lib/outline';
+import {esSlugValido, SLUG_CUERPO} from './lib/slug';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const PUBLICO = join(RAIZ, 'public');
@@ -180,9 +181,12 @@ export function dimensionesMedio(ruta: string): {ancho: number; alto: number; du
 	}
 }
 
-/** Slug del proyecto a partir de la base ("p/<slug>/base.mp4"). */
+const BASE_DE_PROYECTO = new RegExp(`^p/(${SLUG_CUERPO})/[^/]+$`, 'u');
+
+/** Slug del proyecto a partir de la base ("p/<slug>/base.mp4"), en cualquier idioma (tools/lib/slug.ts). */
 export function slugDeBase(base: string): string | null {
-	return /^p\/([a-z0-9_][a-z0-9_-]{0,79})\/[^/]+$/.exec(base)?.[1] ?? null;
+	const slug = BASE_DE_PROYECTO.exec(base)?.[1] ?? null;
+	return slug !== null && esSlugValido(slug) ? slug : null;
 }
 
 type InfoSticker = {info: InfoPng | null; verificacion: VerificacionSticker | null; error: string | null};

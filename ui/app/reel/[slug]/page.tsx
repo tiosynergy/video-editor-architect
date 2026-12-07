@@ -3,6 +3,7 @@
 import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, OverflowMenu, OverflowMenuItem, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
 import {useParams, useRouter} from 'next/navigation';
+import {slugDeUrl} from '../../../../tools/lib/slug.ts';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
@@ -29,7 +30,8 @@ import {stageName} from '@/lib/shared/stages';
 import {pendingBlocksText} from '@/lib/shared/text';
 
 export default function ReelPage() {
-	const {slug} = useParams<{slug: string}>();
+	// A folder name in any language may come percent-encoded from the URL.
+	const slug = slugDeUrl(useParams<{slug: string}>().slug);
 	const {jobs, run, finishedTick, setOpenLog} = useJobs();
 	const [project, setProject] = useState<ProjectDetail | null>(null);
 	const [error, setError] = useState<string | null>(null);

@@ -37,6 +37,7 @@ import {
 	type ArchivoHash,
 	type HuellaOriginal,
 } from './lib/manifest.ts';
+import {slugDe, temaDeSlug} from './lib/slug.ts';
 
 export const NOMBRE_WAV = 'audio16k.wav';
 
@@ -83,18 +84,17 @@ export function fechaDeGrabacion(sondeo: Sondeo): string | null {
 	return null;
 }
 
-/** Slug sugerido: <fecha de grabación>-<nombre del archivo en minúsculas>, p. ej. 2026-08-27-img-3905. */
+/**
+ * Slug sugerido: <fecha de grabación>-<nombre del archivo>, en su idioma (tools/lib/slug.ts), p. ej. 2026-08-27-img-3905
+ * o 2026-08-27-мій-рілс. La tema se corta a 40 caracteres.
+ */
 export function slugSugerido(sondeo: Sondeo, ruta: string, respaldo: Date): string {
 	const fecha = fechaDeGrabacion(sondeo) ?? fechaLocal(respaldo);
-	const tema =
-		basename(ruta, extname(ruta))
-			.normalize('NFD')
-			.replace(/[̀-ͯ]/g, '')
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-+|-+$/g, '')
-			.slice(0, 40) || 'crudo';
-	return `${fecha}-${tema}`;
+	const tema = Array.from(temaDeSlug(basename(ruta, extname(ruta))))
+		.slice(0, 40)
+		.join('')
+		.replace(/-+$/, '');
+	return slugDe(fecha, tema || 'crudo') ?? `${fecha}-crudo`;
 }
 
 /** Revisa que el wav salió como se pidió (16 kHz, mono, PCM 16) y que dura lo mismo que el audio original. */

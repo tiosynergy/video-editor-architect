@@ -8,6 +8,10 @@ export const STYLE_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 
 export const NO_VA_OPTIONS = ['stickers', 'memes', 'zooms de edición', 'motion graphics', 'emoji en tarjetas', 'música de fondo'] as const;
 
+/** Correction levels of the base (tools/lib/correction.ts); 'off' = not applied. */
+export const CORRECTION_LEVELS = ['off', 'suave', 'media', 'fuerte'] as const;
+export type CorrectionLevel = (typeof CORRECTION_LEVELS)[number];
+
 export type StyleForm = {
 	id: string;
 	nombre: string;
@@ -36,6 +40,11 @@ export type StyleForm = {
 	zoom_transicion: 'corte' | 'suave';
 	puede_tapar_cara: boolean;
 	no_va: string[];
+	/** Voice cleanup, auto light and color, video noise + sharpness (motor.correccion). */
+	corr_voz: CorrectionLevel;
+	corr_imagen: CorrectionLevel;
+	corr_ruido: CorrectionLevel;
+	corr_estab: CorrectionLevel;
 };
 
 export const DEFAULT_FORM: StyleForm = {
@@ -65,6 +74,10 @@ export const DEFAULT_FORM: StyleForm = {
 	zoom_transicion: 'suave',
 	puede_tapar_cara: false,
 	no_va: [],
+	corr_voz: 'off',
+	corr_imagen: 'off',
+	corr_ruido: 'off',
+	corr_estab: 'off',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -93,6 +106,9 @@ export function validateStyleForm(f: StyleForm, creating: boolean): string[] {
 	range(e, 'стикеров в минуту', f.stickers_por_min, 0, 20);
 	range(e, 'зумов в минуту', f.zooms_por_min, 0, 20);
 	range(e, 'сила зума', f.zoom_escala, 1.05, 1.5);
+	for (const k of ['corr_voz', 'corr_imagen', 'corr_ruido', 'corr_estab'] as const) {
+		if (!CORRECTION_LEVELS.includes(f[k])) e.push('коррекция: уровень «выкл», «мягко», «средне» или «сильно»');
+	}
 	if (f.perfiles.length > 20 || f.reels.length > 50) e.push('слишком много ссылок');
 	if ([...f.perfiles, ...f.reels].some((s) => s.length > 300)) e.push('ссылка длиннее 300 символов');
 	if (f.lo_que_le_gusta.length > 4000 || f.lo_que_no.length > 4000) e.push('текст «нравится / не нравится»: до 4000 символов');
@@ -103,6 +119,7 @@ type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const valor = (v: unknown, d: number): number => num(obj(v).valor, d);
+const level = (v: unknown): CorrectionLevel => (v === 'suave' || v === 'media' || v === 'fuerte' ? v : 'off');
 
 /** The form as it stands in an existing profile.json + sources.json (missing values take the defaults). */
 export function formFromProfile(id: string, entry: {nombre?: string; resumen?: string | null}, perfil: Json, fuentes: Json): StyleForm {
@@ -139,8 +156,21 @@ export function formFromProfile(id: string, entry: {nombre?: string; resumen?: s
 		zoom_transicion: zooms?.transicion === 'corte' ? 'corte' : 'suave',
 		puede_tapar_cara: obj(motor.zona).puede_tapar_cara === true || obj(perfil.zona_segura).puede_tapar_cara === true,
 		no_va: strs(perfil.no_va),
+		corr_voz: level(obj(motor.correccion).voz),
+		corr_imagen: level(obj(motor.correccion).imagen),
+		corr_ruido: level(obj(motor.correccion).ruido),
+		corr_estab: level(obj(motor.correccion).estabilizacion),
 	};
 }
+
+/** motor.correccion after the form: null when everything is off (the base comes out as before). */
+export function correctionFromForm(f: Pick<StyleForm, 'corr_voz' | 'corr_imagen' | 'corr_ruido' | 'corr_estab'>, decision: string): Json | null {
+	const lv = (v: CorrectionLevel) => (v === 'off' ? null : v);
+	if (f.corr_voz === 'off' && f.corr_imagen === 'off' && f.corr_ruido === 'off' && f.corr_estab === 'off') return null;
+	return {voz: lv(f.corr_voz), imagen: lv(f.corr_imagen), ruido: lv(f.corr_ruido), estabilizacion: lv(f.corr_estab), decision};
+}
+
+export const CORRECTION_TEXT: Record<CorrectionLevel, string> = {off: 'выкл', suave: 'мягко', media: 'средне', fuerte: 'сильно'};
 
 const DECISION = 'решение автора в MG-Studio';
 
@@ -183,6 +213,7 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 				nota_cara: f.puede_tapar_cara ? `${DECISION}: слои могут закрывать лицо` : `${DECISION}: слои не закрывают рот`,
 			},
 			ritmo: {tarjetas_por_min: f.tarjetas_por_min, stickers_por_min: f.stickers_por_min, tarjetas_con_emoji: f.tarjetas_con_emoji, fuente},
+			correccion: correctionFromForm(f, `${DECISION}: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}, стабилизация ${CORRECTION_TEXT[f.corr_estab]}`),
 			zooms: f.zooms_por_min > 0 ? {por_min: f.zooms_por_min, escala: f.zoom_escala, transicion: f.zoom_transicion, decision: `${DECISION}: зумов в минуту: ${f.zooms_por_min}`} : null,
 			decisiones: [...decisiones, {fecha: today, tema: 'MG-Studio', nota: 'параметры стиля изменены в мастере'}],
 		},
@@ -208,6 +239,7 @@ export function sourcesFromForm(base: Json, f: StyleForm, today: string): Json {
 export function historyLine(f: StyleForm, today: string, creating: boolean, prev?: Pick<StyleForm, 'lo_que_le_gusta' | 'lo_que_no'>): string {
 	const parts = [creating ? `создан в MG-Studio на основе «${f.base}»` : 'параметры изменены в MG-Studio'];
 	parts.push(`скорость ×${f.velocidad}, паузы > ${f.hueco_minimo_s} с, субтитры по ${f.subs_min}–${f.subs_max} слова, карточек/мин: ${f.tarjetas_por_min}, стикеров/мин: ${f.stickers_por_min}, зумов/мин: ${f.zooms_por_min}`);
+	parts.push(`коррекция: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}, стабилизация ${CORRECTION_TEXT[f.corr_estab]}`);
 	const changed = (k: 'lo_que_le_gusta' | 'lo_que_no') => !prev || prev[k].trim() !== f[k].trim();
 	if (f.lo_que_le_gusta.trim() && changed('lo_que_le_gusta')) parts.push(`нравится: «${f.lo_que_le_gusta.trim().replace(/\s+/g, ' ')}»`);
 	if (f.lo_que_no.trim() && changed('lo_que_no')) parts.push(`не нравится: «${f.lo_que_no.trim().replace(/\s+/g, ' ')}»`);

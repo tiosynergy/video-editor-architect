@@ -27,6 +27,16 @@ describe('style wizard ↔ profile.json', () => {
 		expect(PerfilMotorParcialEsquema.safeParse(p.motor).success).toBe(true);
 	});
 
+	it('corrections: all off → null, otherwise levels the base accepts and reads back', () => {
+		expect((profileFromForm(neutra, form, '2026-12-07').motor as {correccion: unknown}).correccion).toBeNull();
+		const p = profileFromForm(neutra, {...form, corr_voz: 'media', corr_imagen: 'suave'}, '2026-12-07');
+		const r = PerfilMotorParcialEsquema.safeParse(p.motor);
+		expect(r.success, JSON.stringify(r.error?.issues)).toBe(true);
+		expect((p.motor as {correccion: unknown}).correccion).toMatchObject({voz: 'media', imagen: 'suave', ruido: null});
+		expect(formFromProfile('x', {}, p, {})).toMatchObject({corr_voz: 'media', corr_imagen: 'suave', corr_ruido: 'off'});
+		expect(validateStyleForm({...form, corr_ruido: 'max' as never}, false).join()).toContain('коррекция');
+	});
+
 	it('reads back what it wrote', () => {
 		const p = profileFromForm(neutra, form, '2026-12-06');
 		const back = formFromProfile('dinamico', {nombre: 'Динамичный'}, p, {origen: 'referencias'});
