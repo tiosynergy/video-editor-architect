@@ -2,6 +2,7 @@ import 'server-only';
 import {spawn, type ChildProcess} from 'node:child_process';
 import type {CheckedCommand} from './commands';
 import {isValidSlug} from './root';
+import {LOGIN_HINT, needsLogin} from '@/lib/shared/claude-auth';
 
 /**
  * Word edits («опусти стикер ниже») go to the creator's own Claude Code, headless (`claude -p`), with the
@@ -93,7 +94,8 @@ export function claudeLines(raw: string): string[] {
 	}
 	if (e.type === 'result') {
 		const cost = typeof e.total_cost_usd === 'number' ? ` · ${e.num_turns ?? '?'} шагов · $${e.total_cost_usd.toFixed(2)}` : '';
-		return [`Итог${e.is_error ? ' (ошибка)' : ''}${cost}:`, ...(e.result ?? '').split('\n')];
+		const text = e.result ?? '';
+		return [`Итог${e.is_error ? ' (ошибка)' : ''}${cost}:`, ...text.split('\n'), ...(e.is_error && needsLogin(text) ? [LOGIN_HINT] : [])];
 	}
 	return [];
 }
