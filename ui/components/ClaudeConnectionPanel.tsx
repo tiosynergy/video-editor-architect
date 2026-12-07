@@ -11,6 +11,7 @@ const INSTALL_DOCS = 'https://code.claude.com/docs/en/setup';
 /** The status chip next to the panel's title: the one thing to read at a glance. */
 function statusTag(c: ClaudeConnection | null) {
 	if (!c) return <Tag type="gray">Проверяю…</Tag>;
+	if (!c.version && c.slow) return <Tag type="warm-gray">Не отвечает</Tag>;
 	if (!c.version) return <Tag type="red">Не установлен</Tag>;
 	if (c.login.state === 'waiting') return <Tag type="blue">Идёт вход</Tag>;
 	if (!c.auth) return <Tag type="warm-gray">Статус неизвестен</Tag>;
@@ -29,9 +30,10 @@ export function ClaudeConnectionPanel() {
 	const [confirmLogout, setConfirmLogout] = useState(false);
 	const [justSignedIn, setJustSignedIn] = useState(false);
 
-	const refresh = useCallback(async () => {
+	/** fresh: «Проверить снова» asks Claude Code for its version again instead of the remembered one. */
+	const refresh = useCallback(async (fresh = false) => {
 		try {
-			setConn(await api<ClaudeConnection>('/api/claude'));
+			setConn(await api<ClaudeConnection>(fresh ? '/api/claude?fresh=1' : '/api/claude'));
 		} catch (e) {
 			setError((e as Error).message);
 		}
@@ -109,13 +111,26 @@ export function ClaudeConnectionPanel() {
 
 			{!conn ? <InlineLoading description="Спрашиваю Claude Code…" /> : null}
 
-			{conn && !conn.version ? (
+			{conn && !conn.version && conn.slow ? (
+				<div className="rf-stack" style={{gap: '0.75rem'}}>
+					<p className="rf-claude-copy">
+						Claude Code не ответил за минуту. Так бывает, когда компьютер сильно занят, например открыто много окон и сессий Claude Code. Это не значит, что он не установлен: закройте лишние сессии и проверьте ещё раз.
+					</p>
+					<div className="rf-row">
+						<Button kind="tertiary" size="sm" renderIcon={Renew} onClick={() => void refresh(true)}>
+							Проверить снова
+						</Button>
+					</div>
+				</div>
+			) : null}
+
+			{conn && !conn.version && !conn.slow ? (
 				<div className="rf-stack" style={{gap: '0.75rem'}}>
 					<p>
 						Команда <code>claude</code> не нашлась. Установите Claude Code по <Link href={INSTALL_DOCS} target="_blank" rel="noreferrer" renderIcon={Launch}>инструкции</Link> и перезапустите MG-Studio. Если Claude Code стоит в другом месте, укажите путь в переменной <code>CLAUDE_BIN</code>.
 					</p>
 					<div className="rf-row">
-						<Button kind="tertiary" size="sm" renderIcon={Renew} onClick={() => void refresh()}>
+						<Button kind="tertiary" size="sm" renderIcon={Renew} onClick={() => void refresh(true)}>
 							Проверить снова
 						</Button>
 					</div>
@@ -149,7 +164,7 @@ export function ClaudeConnectionPanel() {
 						<dd>{conn.version}</dd>
 					</dl>
 					<div className="rf-row">
-						<Button kind="ghost" size="sm" renderIcon={Renew} onClick={() => void refresh()} disabled={busy}>
+						<Button kind="ghost" size="sm" renderIcon={Renew} onClick={() => void refresh(true)} disabled={busy}>
 							Проверить снова
 						</Button>
 						{auth.method === 'claude.ai' ? (
@@ -165,7 +180,18 @@ export function ClaudeConnectionPanel() {
 				</div>
 			) : null}
 
-			{conn?.version && !auth?.loggedIn && !waiting ? (
+			{conn?.version && !auth && conn.slow && !waiting ? (
+				<div className="rf-stack" style={{gap: '0.75rem'}}>
+					<p className="rf-claude-copy">Claude Code {conn.version} установлен, но не успел сказать, под каким аккаунтом вошёл: компьютер сильно занят. Проверьте ещё раз через минуту.</p>
+					<div className="rf-row">
+						<Button kind="tertiary" size="sm" renderIcon={Renew} onClick={() => void refresh(true)}>
+							Проверить снова
+						</Button>
+					</div>
+				</div>
+			) : null}
+
+			{conn?.version && !auth?.loggedIn && !(conn.slow && !auth) && !waiting ? (
 				<div className="rf-stack" style={{gap: '1rem'}}>
 					<p className="rf-claude-copy">
 						Войдите аккаунтом Claude. В браузере откроется claude.ai: там можно нажать <strong>Continue with Google</strong> или войти по почте. Пароль и ключи MG-Studio не видит.

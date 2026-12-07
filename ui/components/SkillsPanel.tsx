@@ -1,16 +1,17 @@
 'use client';
 
 import {Button, Checkbox, IconButton, InlineLoading, InlineNotification, Link, Modal, Tag, TextInput, Toggle} from '@carbon/react';
-import {Launch, LogoGithub, Renew, TrashCan, WarningAltFilled} from '@carbon/icons-react';
+import {Launch, LogoGithub, Renew, Reset, TrashCan, WarningAltFilled} from '@carbon/icons-react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
-import type {SkillCandidate, SkillInfo, SkillPreview, SkillsListing} from '@/lib/shared/skills';
+import type {RemovedSkill, SkillCandidate, SkillInfo, SkillPreview, SkillsListing} from '@/lib/shared/skills';
 
 const DOCS = 'https://code.claude.com/docs/en/skills';
 
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} Б` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} КБ` : `${(bytes / 1024 / 1024).toFixed(1)} МБ`);
 const plural = (n: number, one: string, few: string, many: string) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
 const files = (n: number) => plural(n, 'файл', 'файла', 'файлов');
+const removedLabel = (iso: string) => new Date(iso).toLocaleString('ru-RU', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 
 function SkillRow({skill, busy, onToggle, onRemove}: {skill: SkillInfo; busy: boolean; onToggle: (on: boolean) => void; onRemove: () => void}) {
 	const locked = skill.required && skill.enabled;
@@ -120,7 +121,7 @@ export function SkillsPanel() {
 		void refresh();
 	}, [refresh]);
 
-	type ActResult = SkillsListing & {installed?: string[]; failed?: {dir: string; error: string}[]; movedTo?: string};
+	type ActResult = SkillsListing & {installed?: string[]; failed?: {dir: string; error: string}[]; movedTo?: string; restored?: string};
 
 	async function act(body: Record<string, unknown>): Promise<ActResult | null> {
 		setBusy(true);
@@ -220,7 +221,15 @@ export function SkillsPanel() {
 		setRemoving(null);
 		if (!s) return;
 		const r = await act({action: 'remove', name: s.name});
-		if (r?.movedTo) setNotice(`/${s.name} удалён. Папка лежит в ${r.movedTo}, если захотите вернуть.`);
+		if (r?.movedTo) setNotice(`/${s.name} удалён. Вернуть его можно в «Удалённых» ниже, кнопкой «Восстановить».`);
+	}
+
+	async function restore(s: RemovedSkill) {
+		const r = await act({action: 'restore', id: s.id});
+		if (!r?.restored) return;
+		// A skill switched off before it was removed keeps its setting: say what the listing shows, not what we hope.
+		const back = r.skills.find((x) => x.scope === 'personal' && x.name === r.restored);
+		setNotice(back?.enabled === false ? `/${r.restored} снова установлен, но выключен, как был до удаления: включите его переключателем.` : `/${r.restored} снова установлен и включён.`);
 	}
 
 	const personal = list?.skills.filter((s) => s.scope === 'personal') ?? [];
@@ -264,6 +273,34 @@ export function SkillsPanel() {
 				<>
 					{group('Личные', 'для всех проектов на этом компьютере', personal, 'Пока нет. Добавьте скилл из GitHub ниже.')}
 					{group('Этого проекта', 'входят в репозиторий, удаляются только через git', project, 'В .claude/skills нет скиллов.')}
+					{list.removed.length ? (
+						<details className="rf-skill-removed">
+							<summary>
+								Удалённые ({list.removed.length})<span className="rf-muted">: их можно вернуть</span>
+							</summary>
+							<ul className="rf-skill-list">
+								{list.removed.map((s) => (
+									<li key={s.id} className="rf-skill rf-skill--off">
+										<div className="rf-skill-main">
+											<div className="rf-skill-title">
+												<code className="rf-skill-name">/{s.name}</code>
+											</div>
+											{s.description ? <p className="rf-skill-desc">{s.description}</p> : null}
+											<p className="rf-skill-meta">
+												Удалён {removedLabel(s.removedAt)}
+												{s.source ? `, из ${s.source.owner}/${s.source.repo}` : ''}
+											</p>
+										</div>
+										<div className="rf-skill-actions">
+											<Button kind="tertiary" size="sm" renderIcon={Reset} onClick={() => void restore(s)} disabled={busy}>
+												Восстановить
+											</Button>
+										</div>
+									</li>
+								))}
+							</ul>
+						</details>
+					) : null}
 				</>
 			) : null}
 
@@ -385,7 +422,7 @@ export function SkillsPanel() {
 				onRequestClose={() => setRemoving(null)}
 				onRequestSubmit={() => void remove()}
 			>
-				<p>Claude Code перестанет видеть этот скилл во всех проектах. Папка переедет в ~/.claude/mg-studio/removed-skills: оттуда её можно вернуть вручную.</p>
+				<p>Claude Code перестанет видеть этот скилл во всех проектах. Его можно будет вернуть: он появится в «Удалённых» с кнопкой «Восстановить».</p>
 			</Modal>
 		</section>
 	);
