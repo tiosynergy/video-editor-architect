@@ -2,7 +2,8 @@ import {describe, expect, it} from 'vitest';
 import {checkCommand} from '@/lib/server/commands';
 import {isInside} from '@/lib/server/root';
 import {layersOf} from '@/lib/server/projects';
-import {suggestSlug} from '@/lib/shared/slug';
+import {localDate, suggestSlug, topicFromFile} from '@/lib/shared/slug';
+import {esSlugValido} from '../../tools/lib/slug.ts';
 import {onlyDeletions, parseProposedText, replaceScript} from '@/lib/shared/text';
 import {findingTime, parseValidation, rulesLine, secondsIn} from '@/lib/shared/validation';
 
@@ -69,6 +70,12 @@ describe('commands allowed from the UI', () => {
 		expect(checkCommand('edit', ['D:\\Videos\\IMG_1.MOV', '--slug', '2026-12-05-test', '--all'])).toMatchObject({slug: '2026-12-05-test', heavy: true});
 		expect(checkCommand('validate', ['projects/demo/edit-v2.json', '--json']).slug).toBe('demo');
 		expect(checkCommand('render', ['demo', '--version', '2', '--4k']).args).toEqual(['demo', '--version', '2', '--4k']);
+		// Folder names in any language, and raw videos with letters of any language in their path.
+		expect(checkCommand('edit', ['media/2026-12-07-Відео.mov', '--slug', '2026-12-07-тест-кирилиці']).slug).toBe('2026-12-07-тест-кирилиці');
+		expect(checkCommand('render', ['2026-12-07-тест-кирилиці', '--draft']).slug).toBe('2026-12-07-тест-кирилиці');
+		expect(checkCommand('validate', ['projects\\2026-12-07-tomá\\edit-v1.json']).slug).toBe('2026-12-07-tomá');
+		expect(() => checkCommand('edit', ['x.mov', '--slug', 'Тест'])).toThrow();
+		expect(() => checkCommand('edit', ['x.mov', '--slug', 'con'])).toThrow();
 	});
 
 	it('refuses unknown commands, unknown flags, spend flags and path tricks', () => {
@@ -156,8 +163,16 @@ describe('layers', () => {
 describe('slug', () => {
 	it('suggests a valid slug from a Cyrillic file name', () => {
 		const s = suggestSlug('D:\\Videos\\IMG_4874 Мій рілс.MOV', new Date('2026-12-05T10:00:00Z'));
-		expect(s).toBe('2026-12-05-img-4874-mii-rils');
-		expect(/^[a-z0-9_][a-z0-9_-]{0,79}$/.test(s)).toBe(true);
+		expect(s).toBe('2026-12-05-img-4874-мій-рілс');
+		expect(esSlugValido(s)).toBe(true);
+	});
+
+	it('keeps the topic in the language of the file name and never yields an invalid name', () => {
+		const d = new Date(2026, 11, 7, 12);
+		expect(suggestSlug('Цілі без бажання 🎯.mp4', d)).toBe('2026-12-07-цілі-без-бажання');
+		expect(suggestSlug('🎯.mov', d)).toBe('2026-12-07-reel');
+		expect(topicFromFile('C:\\x\\IMG_4874  Мій_рілс.MOV')).toBe('IMG 4874 Мій рілс');
+		expect(localDate(new Date(2026, 0, 2, 23, 59))).toBe('2026-01-02');
 	});
 });
 

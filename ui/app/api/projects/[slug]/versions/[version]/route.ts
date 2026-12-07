@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {errorResponse, guard} from '@/lib/server/guard';
 import {BusyFileError, trashVersion, versionTrashPlan} from '@/lib/server/trash';
 
@@ -8,7 +9,8 @@ export async function GET(request: Request, ctx: Ctx) {
 	const denied = guard(request);
 	if (denied) return denied;
 	try {
-		const {slug, version} = await ctx.params;
+		const {slug: rawSlug, version} = await ctx.params;
+		const slug = slugParam(rawSlug);
 		const plan = versionTrashPlan(slug, Number(version));
 		return Response.json({...plan, only: plan.versions.length <= 1});
 	} catch (error) {
@@ -21,7 +23,8 @@ export async function DELETE(request: Request, ctx: Ctx) {
 	const denied = guard(request, true);
 	if (denied) return denied;
 	try {
-		const {slug, version} = await ctx.params;
+		const {slug: rawSlug, version} = await ctx.params;
+		const slug = slugParam(rawSlug);
 		return Response.json(await trashVersion(slug, Number(version)));
 	} catch (error) {
 		return errorResponse(error, error instanceof BusyFileError ? 423 : 400);

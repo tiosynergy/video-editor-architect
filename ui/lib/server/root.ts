@@ -2,6 +2,7 @@ import 'server-only';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {isAbsolute, relative, resolve, sep} from 'node:path';
+import {esSlugValido} from '../../../tools/lib/slug.ts';
 
 /**
  * Repository root (the folder that holds tools/, projects/, creator.json).
@@ -46,10 +47,9 @@ export function insideRepo(...parts: string[]): string {
 	return full;
 }
 
-export const SLUG_PATTERN = /^[a-z0-9_][a-z0-9_-]{0,79}$/;
-
+/** One rule for project folder names, shared with the CLI (tools/lib/slug.ts): any language, see there. */
 export function isValidSlug(slug: string): boolean {
-	return SLUG_PATTERN.test(slug) && slug !== '_logs' && slug !== '_trash';
+	return esSlugValido(slug);
 }
 
 export function projectDir(slug: string): string {

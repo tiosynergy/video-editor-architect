@@ -8,6 +8,8 @@ import {useCallback, useEffect, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {DeleteReelsModal, takeUndo, UndoNotice} from '@/components/TrashUi';
 import {mediaUrl} from '@/components/stage';
+import {setPendingVideo} from '@/lib/client/pending-video';
+import {VIDEO_EXT} from '@/lib/shared/upload';
 import {compareHome, homeEntry, type HomeEntry, type HomeGroup} from '@/lib/shared/home';
 import type {ProjectSummary} from '@/lib/shared/types';
 
@@ -92,6 +94,8 @@ function ReelCard({p, entry, busy, selecting, selected, onToggle, onDelete}: Car
 
 export default function ReelsPage() {
 	const {finishedTick, jobs} = useJobs();
+	const router = useRouter();
+	const [dragging, setDragging] = useState(false);
 	const [data, setData] = useState<Data | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [query, setQuery] = useState('');
@@ -110,6 +114,44 @@ export default function ReelsPage() {
 	}, []);
 
 	useEffect(load, [load, finishedTick]);
+	// A video dropped anywhere on the list starts a new reel: /new opens with its upload already running.
+	useEffect(() => {
+		const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+		let depth = 0;
+		const enter = (e: DragEvent) => {
+			if (!hasFiles(e)) return;
+			depth++;
+			setDragging(true);
+		};
+		const leave = (e: DragEvent) => {
+			if (!hasFiles(e)) return;
+			depth = Math.max(0, depth - 1);
+			if (depth === 0) setDragging(false);
+		};
+		const over = (e: DragEvent) => {
+			if (hasFiles(e)) e.preventDefault();
+		};
+		const drop = (e: DragEvent) => {
+			if (!hasFiles(e)) return;
+			e.preventDefault();
+			depth = 0;
+			setDragging(false);
+			const file = Array.from(e.dataTransfer?.files ?? []).find((f) => VIDEO_EXT.test(f.name));
+			if (!file) return;
+			setPendingVideo(file);
+			router.push('/new');
+		};
+		window.addEventListener('dragenter', enter);
+		window.addEventListener('dragleave', leave);
+		window.addEventListener('dragover', over);
+		window.addEventListener('drop', drop);
+		return () => {
+			window.removeEventListener('dragenter', enter);
+			window.removeEventListener('dragleave', leave);
+			window.removeEventListener('dragover', over);
+			window.removeEventListener('drop', drop);
+		};
+	}, [router]);
 	// A reel deleted on its own page comes back here with its "Вернуть".
 	useEffect(() => {
 		const u = takeUndo();
@@ -133,6 +175,7 @@ export default function ReelsPage() {
 
 	return (
 		<div className="rf-stack">
+			{dragging ? <div className="rf-home-drop">Отпустите видео — начнём новый рилс</div> : null}
 			<div className="rf-row" style={{justifyContent: 'space-between'}}>
 				<h1 className="rf-page-title" style={{margin: 0}}>
 					Рилсы
@@ -168,7 +211,7 @@ export default function ReelsPage() {
 			) : null}
 			<Search labelText="Найти рилс" placeholder="Найти по названию" size="lg" value={query} onChange={(e) => setQuery(e.target.value)} />
 			{!data && !error ? <SkeletonText paragraph lineCount={4} /> : null}
-			{data && data.projects.length === 0 ? <p className="rf-muted">Пока нет ни одного рилса. Начни с кнопки «Новый рилс».</p> : null}
+			{data && data.projects.length === 0 ? <p className="rf-muted">Пока нет ни одного рилса. Начните с кнопки «Новый рилс» или перетащите видео сюда.</p> : null}
 			{data && data.projects.length > 0 && list.length === 0 ? <p className="rf-muted">Ничего не нашлось.</p> : null}
 			{data && list.length > 0
 				? SECTIONS.map((s) => {

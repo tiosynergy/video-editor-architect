@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {errorResponse, guard} from '@/lib/server/guard';
 import {NotesConflictError, readNotes, writeNotes} from '@/lib/server/director-notes';
 
@@ -10,7 +11,7 @@ export async function POST(request: Request, ctx: {params: Promise<{slug: string
 	const denied = guard(request, true);
 	if (denied) return denied;
 	try {
-		const {slug} = await ctx.params;
+		const slug = slugParam((await ctx.params).slug);
 		const body = (await request.json()) as {remove?: string; restore?: string};
 		const {notes, hash} = readNotes(slug);
 		const quitar = Array.isArray(notes.quitar) ? notes.quitar.filter((q): q is string => typeof q === 'string') : [];

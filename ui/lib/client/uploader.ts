@@ -1,0 +1,155 @@
+'use client';
+
+import {CHUNK, fileKey, speedOf} from '@/lib/shared/upload';
+
+/**
+ * Sends a video to /api/uploads in 8 MiB chunks (lib/server/uploads.ts). XHR, not fetch: only XHR reports upload
+ * progress. A failed chunk is retried 3 times (1, 2, 4 s); after that the upload stops with `retryable` and starting
+ * it again for the same file resumes from the server's offset (the upload id is kept in localStorage under the
+ * file's name, size and modification time, so this also works after a reload).
+ */
+
+export type UploadDone = {path: string; name: string; bytes: number; duration: number; width: number; height: number};
+export type UploadProgress = {received: number; size: number; speed: number | null};
+export class UploadFailure extends Error {
+	constructor(
+		message: string,
+		readonly retryable: boolean,
+	) {
+		super(message);
+	}
+}
+export type UploadHandle = {done: Promise<UploadDone>; cancel: () => Promise<void>; pause: () => void};
+
+const STORE = 'mg-upload:';
+const RETRIES = 3;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Reply = {status: number; body: {received?: number; done?: UploadDone; error?: string; id?: string}};
+
+function send(method: string, url: string, body: Blob | string | null, headers: Record<string, string>, onSent?: (loaded: number) => void, onXhr?: (x: XMLHttpRequest | null) => void): Promise<Reply> {
+	return new Promise((resolve, reject) => {
+		const x = new XMLHttpRequest();
+		onXhr?.(x);
+		x.open(method, url);
+		for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+		if (onSent) x.upload.onprogress = (e) => onSent(e.loaded);
+		x.onload = () => {
+			onXhr?.(null);
+			let parsed: Reply['body'] = {};
+			try {
+				parsed = JSON.parse(x.responseText || '{}') as Reply['body'];
+			} catch {
+				// Not JSON (a proxy error page): the status says enough.
+			}
+			resolve({status: x.status, body: parsed});
+		};
+		x.onerror = () => {
+			onXhr?.(null);
+			reject(new Error('network'));
+		};
+		x.onabort = () => {
+			onXhr?.(null);
+			reject(new Error('aborted'));
+		};
+		x.send(body);
+	});
+}
+
+export function uploadFile(file: File, onProgress: (p: UploadProgress) => void): UploadHandle {
+	const key = STORE + fileKey(file);
+	let cancelled = false;
+	let current: XMLHttpRequest | null = null;
+	let id: string | null = null;
+	const samples: {t: number; bytes: number}[] = [];
+	const report = (bytes: number) => {
+		const t = performance.now();
+		samples.push({t, bytes});
+		while (samples.length > 2 && t - samples[0].t > 8000) samples.shift();
+		onProgress({received: bytes, size: file.size, speed: speedOf(samples)});
+	};
+
+	const done = (async (): Promise<UploadDone> => {
+		let received = 0;
+		const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+		if (saved) {
+			const r = await send('GET', `/api/uploads/${saved}`, null, {}).catch(() => null);
+			if (r?.status === 200 && typeof r.body.received === 'number') {
+				id = saved;
+				received = r.body.received;
+			} else localStorage.removeItem(key);
+		}
+		if (!id) {
+			const r = await send('POST', '/api/uploads', JSON.stringify({name: file.name, size: file.size}), {'Content-Type': 'application/json'}).catch(() => null);
+			if (!r) throw new UploadFailure('нет связи с MG-Studio', true);
+			if (r.status !== 200 || !r.body.id) throw new UploadFailure(r.body.error ?? `ошибка ${r.status}`, false);
+			id = r.body.id;
+			localStorage.setItem(key, id);
+		}
+		// Cancelled while the upload was being created: cancel() did not know its id yet.
+		if (cancelled) {
+			localStorage.removeItem(key);
+			await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
+			throw new UploadFailure('загрузка отменена', false);
+		}
+		report(received);
+		let failures = 0;
+		while (!cancelled) {
+			const end = Math.min(file.size, received + CHUNK) - 1;
+			const start = received;
+			let r: Reply | null = null;
+			try {
+				r = await send('PUT', `/api/uploads/${id}`, file.slice(start, end + 1), {'Content-Range': `bytes ${start}-${end}/${file.size}`}, (loaded) => report(start + loaded), (x) => (current = x));
+			} catch {
+				r = null;
+			}
+			if (cancelled) break;
+			if (r && r.status === 200) {
+				failures = 0;
+				if (r.body.done) {
+					localStorage.removeItem(key);
+					report(file.size);
+					return r.body.done;
+				}
+				received = r.body.received ?? end + 1;
+				report(received);
+				continue;
+			}
+			// The server has a different offset (a chunk got lost or was sent twice): go on from there.
+			if (r && r.status === 409 && typeof r.body.received === 'number') {
+				received = r.body.received;
+				continue;
+			}
+			// A refusal that sending again will not fix: not a video, too big, no space, unknown upload.
+			if (r && r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
+				localStorage.removeItem(key);
+				throw new UploadFailure(r.body.error ?? `ошибка ${r.status}`, false);
+			}
+			if (r && r.status === 507) {
+				localStorage.removeItem(key);
+				throw new UploadFailure(r.body.error ?? 'не хватает места на диске', false);
+			}
+			if (++failures > RETRIES) throw new UploadFailure(r?.body.error ?? 'связь с MG-Studio прервалась', true);
+			await sleep(1000 * 2 ** (failures - 1));
+			// Ask where the server stopped before sending again.
+			const s = await send('GET', `/api/uploads/${id}`, null, {}).catch(() => null);
+			if (s?.status === 200 && typeof s.body.received === 'number') received = s.body.received;
+		}
+		throw new UploadFailure('загрузка отменена', false);
+	})();
+
+	return {
+		done,
+		cancel: async () => {
+			cancelled = true;
+			current?.abort();
+			localStorage.removeItem(key);
+			if (id) await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
+		},
+		pause: () => {
+			// Stops sending but keeps what the server has: picking the same file again resumes.
+			cancelled = true;
+			current?.abort();
+		},
+	};
+}

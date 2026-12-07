@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {guard} from '@/lib/server/guard';
@@ -9,7 +10,7 @@ import {parseValidation} from '@/lib/shared/validation';
 export async function GET(request: Request, ctx: {params: Promise<{slug: string}>}) {
 	const denied = guard(request);
 	if (denied) return denied;
-	const {slug} = await ctx.params;
+	const slug = slugParam((await ctx.params).slug);
 	const version = Number(new URL(request.url).searchParams.get('version'));
 	if (!Number.isInteger(version) || version < 1) return Response.json({error: 'нужна версия'}, {status: 400});
 	const file = join(projectDir(slug), `edit-v${version}.json`);

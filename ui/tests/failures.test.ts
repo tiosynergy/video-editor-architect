@@ -31,6 +31,15 @@ describe('failureMessages', () => {
 		expect(failureMessages(log, 'test1', stage)).toEqual(['Не нашёл whisper-cli.', 'Нет файла projects\\test1\\audio16k.wav.']);
 	});
 
+	it('tells reels apart by folder names in any language', () => {
+		const log = [
+			'2026-12-07T18:00:01.000Z {"mensaje":"Нет файла projects/2026-12-07-тест/audio16k.wav.","codigo":2}',
+			'2026-12-07T18:00:02.000Z {"mensaje":"Нет файла projects\\\\2026-12-07-інше\\\\audio16k.wav.","codigo":2}',
+		].join('\n');
+		const stage = {etapa: 'транскрипция', inicio: '2026-12-07T18:00:00.000Z', duracion_s: 5, ok: false};
+		expect(failureMessages(log, '2026-12-07-тест', stage)).toEqual(['Нет файла projects/2026-12-07-тест/audio16k.wav.']);
+	});
+
 	it('returns nothing without a log', () => {
 		expect(failureMessages('', 'test1', undefined)).toEqual([]);
 	});
