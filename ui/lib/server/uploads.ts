@@ -152,6 +152,12 @@ export function createUpload(input: {name?: unknown; size?: unknown}, free: (dir
 	return {id: m.id, name, size, received: 0};
 }
 
+/** The state after whatever is running for this upload (the last chunk's check included): never "all bytes, no result". */
+export function uploadStateAfterQueue(id: string): Promise<UploadState> {
+	if (!ID.test(id)) return Promise.reject(new UploadError('неверный номер загрузки', 400));
+	return serial(id, async () => uploadState(id));
+}
+
 export function uploadState(id: string): UploadState {
 	const m = readMeta(id);
 	return {id, name: m.name, size: m.size, received: m.received, ...(m.done ? {done: m.done} : {})};
@@ -188,11 +194,18 @@ export function writeChunk(id: string, range: {start: number; end: number; total
 		if (range.total !== m.size) throw new UploadError(`размер файла изменился (${range.total} вместо ${m.size}): начните загрузку заново`, 409, m.received);
 		if (body.byteLength !== range.end - range.start + 1) throw new UploadError('кусок файла пришёл не целиком', 400, m.received);
 		if (body.byteLength > MAX_CHUNK) throw new UploadError('кусок файла слишком большой', 413, m.received);
+		// All bytes are here but the check never ended (the server stopped during ffprobe): any chunk sent again runs it.
+		if (m.received === m.size) return {id, name: m.name, size: m.size, received: m.received, done: await finish(m, probe, today)};
 		if (range.end < m.received) return {id, name: m.name, size: m.size, received: m.received};
 		if (range.start !== m.received) throw new UploadError(`ожидался кусок с ${m.received}-го байта`, 409, m.received);
 		const fh = await open(partPath(id), 'r+');
 		try {
-			await fh.write(body, 0, body.byteLength, range.start);
+			// write() may write less than asked (a full disk): go on until all of it is there, then move the offset.
+			for (let done = 0; done < body.byteLength; ) {
+				const {bytesWritten} = await fh.write(body, done, body.byteLength - done, range.start + done);
+				if (bytesWritten <= 0) throw new UploadError('не получилось записать кусок файла на диск', 507, m.received);
+				done += bytesWritten;
+			}
 		} finally {
 			await fh.close();
 		}

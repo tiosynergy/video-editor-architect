@@ -1,4 +1,4 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -17,7 +17,10 @@ describe('trash names', () => {
 	it('entry ids are plain folder names', () => {
 		expect(isValidEntryId('test1__2026-12-06T20-33-37Z')).toBe(true);
 		expect(isValidEntryId('test1__2026-12-06T20-33-37Z-2')).toBe(true);
-		for (const bad of ['..', '../x', 'a/b', 'a\\b', '', 'a..b']) expect(isValidEntryId(bad)).toBe(false);
+		for (const bad of ['..', '../x', 'a/b', 'a\\b', '', 'a..b', 'x🎯', 'tomá'.normalize('NFD')]) expect(isValidEntryId(bad)).toBe(false);
+		// Reels named in any language (tools/lib/slug.ts).
+		expect(isValidEntryId(reelEntryName('2026-12-07-мій-рілс', when))).toBe(true);
+		expect(isValidEntryId(versionEntryName('2026-12-07-tomá', 2, when))).toBe(true);
 	});
 
 	it('says записи in Russian', () => {
@@ -139,6 +142,21 @@ describe('trash on disk', () => {
 		await trash.restoreEntry(id);
 		expect(existsSync(join(root, 'projects', 'r1', 'edit-v2.json'))).toBe(true);
 		expect(trash.listTrash()).toEqual([]);
+	});
+
+	it('moves a reel and a version of a reel named in Cyrillic to _trash and back', async () => {
+		const trash = await load();
+		const slug = '2026-12-07-мій-рілс';
+		renameSync(join(root, 'projects', 'r1'), join(root, 'projects', slug));
+		const {id: vid} = await trash.trashVersion(slug, 1, when);
+		expect(vid).toBe(`${slug}__v1__2026-12-06T20-33-37Z`);
+		await trash.restoreEntry(vid);
+		expect(existsSync(join(root, 'projects', slug, 'edit-v1.json'))).toBe(true);
+		const {id} = await trash.trashReel(slug, when);
+		expect(id).toBe(`${slug}__2026-12-06T20-33-37Z`);
+		expect(trash.listTrash()).toMatchObject([{id, kind: 'reel', slug}]);
+		await trash.restoreEntry(id);
+		expect(existsSync(join(root, 'projects', slug, 'edit-v2.json'))).toBe(true);
 	});
 
 	it('refuses to restore a reel over one with the same name', async () => {

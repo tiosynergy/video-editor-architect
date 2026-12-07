@@ -1,5 +1,5 @@
 import {errorResponse, guard} from '@/lib/server/guard';
-import {cancelUpload, parseContentRange, UploadError, uploadState, writeChunk} from '@/lib/server/uploads';
+import {cancelUpload, parseContentRange, UploadError, uploadStateAfterQueue, writeChunk} from '@/lib/server/uploads';
 import {MAX_CHUNK} from '@/lib/shared/upload';
 
 type Ctx = {params: Promise<{id: string}>};
@@ -9,12 +9,12 @@ const fail = (error: unknown) =>
 		? Response.json({error: error.message, ...(error.received !== undefined ? {received: error.received} : {})}, {status: error.status})
 		: errorResponse(error, 500);
 
-/** GET → how many bytes the server has (to resume). */
+/** GET → how many bytes the server has (to resume), or the finished file; waits for a running last-chunk check. */
 export async function GET(request: Request, ctx: Ctx) {
 	const denied = guard(request);
 	if (denied) return denied;
 	try {
-		return Response.json(uploadState((await ctx.params).id));
+		return Response.json(await uploadStateAfterQueue((await ctx.params).id));
 	} catch (error) {
 		return fail(error);
 	}

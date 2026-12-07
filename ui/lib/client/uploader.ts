@@ -83,7 +83,13 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 			if (r?.status === 200 && typeof r.body.received === 'number') {
 				id = saved;
 				received = r.body.received;
-			} else localStorage.removeItem(key);
+			} else if (r && (r.status === 404 || r.status === 400)) {
+				// The server no longer has it (cancelled, swept): start over.
+				localStorage.removeItem(key);
+			} else {
+				// No answer or a passing server error: keep the id, so trying again resumes instead of starting over.
+				throw new UploadFailure(r?.body.error ?? 'нет связи с MG-Studio', true);
+			}
 		}
 		if (!id) {
 			const r = await send('POST', '/api/uploads', JSON.stringify({name: file.name, size: file.size}), {'Content-Type': 'application/json'}).catch(() => null);
@@ -101,8 +107,10 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 		report(received);
 		let failures = 0;
 		while (!cancelled) {
-			const end = Math.min(file.size, received + CHUNK) - 1;
-			const start = received;
+			// All bytes are on the server but no result came (it stopped while checking the video): sending the last byte
+			// again makes it check and answer.
+			const start = received >= file.size ? file.size - 1 : received;
+			const end = received >= file.size ? file.size - 1 : Math.min(file.size, received + CHUNK) - 1;
 			let r: Reply | null = null;
 			try {
 				r = await send('PUT', `/api/uploads/${id}`, file.slice(start, end + 1), {'Content-Range': `bytes ${start}-${end}/${file.size}`}, (loaded) => report(start + loaded), (x) => (current = x));

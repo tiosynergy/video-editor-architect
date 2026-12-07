@@ -54,6 +54,32 @@ describe('uploads API (chunked, resumable)', () => {
 		expect(readdirSync(join(root, 'media')).filter((n) => n.endsWith('.mp4'))).toEqual(['2026-12-07-a.mp4']);
 	});
 
+	it("a state asked for during the last chunk's check waits for its result", async () => {
+		const up = await load();
+		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
+		let release!: () => void;
+		const slow = () => new Promise<{duration: number; width: number; height: number}>((r) => (release = () => r({duration: 1, width: 2, height: 3})));
+		const writing = up.writeChunk(s.id, {start: 0, end: 3, total: 4}, bytes('abcd'), slow, today);
+		const state = up.uploadStateAfterQueue(s.id);
+		await new Promise((r) => setTimeout(r, 20));
+		release();
+		await writing;
+		expect((await state).done?.path).toBe('media/2026-12-07-a.mp4');
+	});
+
+	it('all bytes but no result (the server stopped during the check): the last byte sent again finishes it', async () => {
+		const up = await load();
+		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
+		const dir = join(root, 'media', '.uploads');
+		writeFileSync(join(dir, `${s.id}.part`), 'abcd');
+		const meta = JSON.parse(readFileSync(join(dir, `${s.id}.json`), 'utf8'));
+		writeFileSync(join(dir, `${s.id}.json`), JSON.stringify({...meta, received: 4}));
+		expect((await up.uploadStateAfterQueue(s.id)).done).toBeUndefined();
+		const r = await up.writeChunk(s.id, {start: 3, end: 3, total: 4}, bytes('d'), video, today);
+		expect(r.done?.path).toBe('media/2026-12-07-a.mp4');
+		expect(readFileSync(join(root, 'media', '2026-12-07-a.mp4'), 'utf8')).toBe('abcd');
+	});
+
 	it('acknowledges a chunk sent twice and refuses one that skips ahead with the offset to resume from', async () => {
 		const up = await load();
 		const s = up.createUpload({name: 'a.mp4', size: 8}, plenty);

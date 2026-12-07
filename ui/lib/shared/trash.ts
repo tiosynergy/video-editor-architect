@@ -31,8 +31,12 @@ export function trashStamp(date: Date): string {
 export const reelEntryName = (slug: string, date: Date): string => `${slug}__${trashStamp(date)}`;
 export const versionEntryName = (slug: string, version: number, date: Date): string => `${slug}__v${version}__${trashStamp(date)}`;
 
-/** Trash entry ids are plain folder names: no separators, no "..". */
-export const isValidEntryId = (id: string): boolean => /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/.test(id) && !id.includes('..');
+/**
+ * Trash entry ids are plain folder names: no separators, no "..". They start with the reel's folder name, so letters of
+ * any language are allowed, as in project names (tools/lib/slug.ts).
+ */
+export const isValidEntryId = (id: string): boolean =>
+	id.length <= 200 && /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_.-]*$/u.test(id) && id === id.normalize('NFC') && !id.includes('..');
 
 export type ReelListing = {
 	/** File names directly in the reel folder. */
