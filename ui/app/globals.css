@@ -754,6 +754,8 @@ body {
 /* A removed skill's description is faded like a switched-off one, its name is not struck through: it is not off, it is gone. */
 .rf-skill-removed .rf-skill--off .rf-skill-name {
 	text-decoration: none;
+}
+
 /* Skills in MG-Studio: where they work (Settings) and the reel's «Скиллы» tab. */
 .rf-skill-where {
 	display: grid;
