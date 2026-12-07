@@ -8,6 +8,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
 import {LayersTab, layerKey} from '@/components/reel/LayersTab';
+import {SkillsTab} from '@/components/reel/SkillsTab';
 import {LayerEditor} from '@/components/reel/LayerEditor';
 import {PendingChanges} from '@/components/reel/PendingChanges';
 import {PhrasePicker} from '@/components/reel/PhrasePicker';
@@ -44,6 +45,8 @@ export default function ReelPage() {
 	const [picked, setPicked] = useState<Layer | null>(null);
 	// Tabs follow the stage until the creator picks one: the tab that holds the stage's evidence opens first.
 	const [tab, setTab] = useState<number | null>(null);
+	// The «Скиллы» tab reports how many results are applied or wait for a decision (shown in its title).
+	const [skillCount, setSkillCount] = useState({applied: 0, waiting: 0});
 	const [deleting, setDeleting] = useState(false);
 	// Hand edits of the director's work wait here until «Применить и пересобрать» (kept per reel across reloads).
 	const pendingKey = `mg-studio-direction-${slug}`;
@@ -443,6 +446,7 @@ export default function ReelPage() {
 								<Tab>Проверка{findings ? ` (${findings})` : ''}</Tab>
 								<Tab>Версии</Tab>
 								<Tab>Режиссёр</Tab>
+								<Tab>Скиллы{skillCount.waiting ? ` (ждут: ${skillCount.waiting})` : skillCount.applied ? ` (${skillCount.applied})` : ''}</Tab>
 							</TabList>
 							<TabPanels>
 								<TabPanel>
@@ -466,6 +470,9 @@ export default function ReelPage() {
 								</TabPanel>
 								<TabPanel>
 									{project.directionMd ? <pre className="rf-log" style={{maxHeight: '36rem'}}>{project.directionMd}</pre> : <p className="rf-muted">direction.md появится после этапа режиссуры.</p>}
+								</TabPanel>
+								<TabPanel>
+									<SkillsTab slug={slug} onCount={setSkillCount} />
 								</TabPanel>
 							</TabPanels>
 						</Tabs>

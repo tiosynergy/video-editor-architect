@@ -3,6 +3,7 @@
 import {Button, Form, InlineNotification, Layer, Select, SelectItem, Stack, TextInput} from '@carbon/react';
 import {useEffect, useState} from 'react';
 import {ClaudeConnectionPanel} from '@/components/ClaudeConnectionPanel';
+import {SkillAdaptersPanel} from '@/components/SkillAdaptersPanel';
 import {SkillsPanel} from '@/components/SkillsPanel';
 import {api, useJobs} from '@/components/JobsProvider';
 import type {CreatorProfile} from '@/lib/shared/types';
@@ -50,6 +51,8 @@ export default function SettingsPage() {
 			{error ? <InlineNotification kind="error" title="Ошибка" subtitle={error} onClose={() => setError(null)} /> : null}
 
 			<ClaudeConnectionPanel />
+
+			<SkillAdaptersPanel />
 
 			<SkillsPanel />
 
