@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {chunksFrom, formatBytes, formatDuration, formatEta, progressText, speedOf, storedName} from '@/lib/shared/upload';
 
-const g = globalThis as unknown as {__mgUploadQueues?: unknown; __mgUploadsSwept?: boolean};
+const g = globalThis as unknown as {__mgUploadQueues?: unknown};
 const plenty = () => 1024 ** 4;
 const video = async () => ({duration: 47, width: 1080, height: 1920});
 const notVideo = async (): Promise<{duration: number; width: number; height: number}> => {
@@ -24,7 +24,6 @@ describe('uploads API (chunked, resumable)', () => {
 		root = mkdtempSync(join(tmpdir(), 'mg-uploads-'));
 		process.env.REEL_ROOT = root;
 		delete g.__mgUploadQueues;
-		g.__mgUploadsSwept = true;
 	});
 	afterEach(() => {
 		delete process.env.REEL_ROOT;
@@ -42,7 +41,17 @@ describe('uploads API (chunked, resumable)', () => {
 		const b = await up.writeChunk(s.id, {start: 4, end: 9, total: 10}, bytes('456789'), video, today);
 		expect(b.done).toMatchObject({path: 'media/2026-12-07-Мій-рілс-1.mov', name: 'Мій рілс (1).MOV', bytes: 10, duration: 47, width: 1080, height: 1920});
 		expect(readFileSync(join(root, 'media', '2026-12-07-Мій-рілс-1.mov'), 'utf8')).toBe('0123456789');
-		expect(readdirSync(join(root, 'media', '.uploads'))).toEqual([]);
+		expect(readdirSync(join(root, 'media', '.uploads'))).toEqual([`${s.id}.json`]);
+	});
+
+	it('answers again with the finished file when the answer to the last chunk got lost', async () => {
+		const up = await load();
+		const s = up.createUpload({name: 'a.mp4', size: 4}, plenty);
+		const first = await up.writeChunk(s.id, {start: 0, end: 3, total: 4}, bytes('abcd'), video, today);
+		expect(up.uploadState(s.id).done).toEqual(first.done);
+		const again = await up.writeChunk(s.id, {start: 0, end: 3, total: 4}, bytes('abcd'), video, today);
+		expect(again.done).toEqual(first.done);
+		expect(readdirSync(join(root, 'media')).filter((n) => n.endsWith('.mp4'))).toEqual(['2026-12-07-a.mp4']);
 	});
 
 	it('acknowledges a chunk sent twice and refuses one that skips ahead with the offset to resume from', async () => {
@@ -124,7 +133,10 @@ describe('uploads API (chunked, resumable)', () => {
 		for (const ext of ['part', 'json']) utimesSync(join(root, 'media', '.uploads', `${s.id}.${ext}`), old, old);
 		writeFileSync(join(root, 'media', '.uploads', 'keep.txt'), 'x');
 		expect(up.sweepStale()).toEqual([s.id]);
-		expect(up.uploadState(fresh.id).received).toBe(0);
+		// Also while the server keeps running: every new upload sweeps first.
+		for (const ext of ['part', 'json']) utimesSync(join(root, 'media', '.uploads', `${fresh.id}.${ext}`), old, old);
+		up.createUpload({name: 'c.mp4', size: 8}, plenty);
+		expect(() => up.uploadState(fresh.id)).toThrow(expect.objectContaining({status: 404}));
 		expect(existsSync(join(root, 'media', '.uploads', 'keep.txt'))).toBe(true);
 	});
 

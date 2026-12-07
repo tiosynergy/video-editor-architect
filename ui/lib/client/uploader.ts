@@ -74,6 +74,12 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 		const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
 		if (saved) {
 			const r = await send('GET', `/api/uploads/${saved}`, null, {}).catch(() => null);
+			// Finished already (the answer to its last chunk got lost before a reload).
+			if (r?.status === 200 && r.body.done) {
+				localStorage.removeItem(key);
+				report(file.size);
+				return r.body.done;
+			}
 			if (r?.status === 200 && typeof r.body.received === 'number') {
 				id = saved;
 				received = r.body.received;
@@ -133,6 +139,11 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 			await sleep(1000 * 2 ** (failures - 1));
 			// Ask where the server stopped before sending again.
 			const s = await send('GET', `/api/uploads/${id}`, null, {}).catch(() => null);
+			if (s?.status === 200 && s.body.done) {
+				localStorage.removeItem(key);
+				report(file.size);
+				return s.body.done;
+			}
 			if (s?.status === 200 && typeof s.body.received === 'number') received = s.body.received;
 		}
 		throw new UploadFailure('загрузка отменена', false);

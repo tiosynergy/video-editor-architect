@@ -15,7 +15,7 @@ import {insideRepo} from './root';
  *
  *   POST   /api/uploads            {name, size}      → {id, received: 0}
  *   PUT    /api/uploads/<id>       Content-Range     → {received} or, after the last byte, {done}
- *   GET    /api/uploads/<id>                         → {received, size} (to resume after a lost connection)
+ *   GET    /api/uploads/<id>                         → {received, size}, and {done} once finished (to resume or recover)
  *   DELETE /api/uploads/<id>                         → cancels and removes the partial file
  *
  * A chunk is written at its offset into media/.uploads/<id>.part; only the next expected offset is taken, so a chunk
@@ -34,7 +34,8 @@ export class UploadError extends Error {
 }
 
 export type UploadDone = {path: string; name: string; bytes: number; duration: number; width: number; height: number};
-type Meta = {id: string; name: string; size: number; received: number; created: string; updated: string};
+/** `done` stays in the record after the file is moved into media/: an answer lost on the way can be asked for again. */
+type Meta = {id: string; name: string; size: number; received: number; created: string; updated: string; done?: UploadDone};
 export type UploadState = {id: string; name: string; size: number; received: number; done?: UploadDone};
 type Probe = (path: string) => Promise<{duration: number; width: number; height: number}>;
 
@@ -67,7 +68,7 @@ const defaultProbe: Probe = async (path) => {
 };
 
 /** One queue per upload: chunks, the final check and a cancel never run at the same time for the same id. */
-const g = globalThis as unknown as {__mgUploadQueues?: Map<string, Promise<unknown>>; __mgUploadsSwept?: boolean};
+const g = globalThis as unknown as {__mgUploadQueues?: Map<string, Promise<unknown>>};
 const queues = (g.__mgUploadQueues ??= new Map());
 
 function serial<T>(id: string, task: () => Promise<T>): Promise<T> {
@@ -100,7 +101,7 @@ function removeUpload(id: string): void {
 	for (const p of [partPath(id), metaPath(id), `${metaPath(id)}.tmp`]) rmSync(p, {force: true});
 }
 
-/** Partial uploads nobody touched for a day are removed (once per server start, and with each new upload). */
+/** Uploads nobody touched for a day are removed (partial files and the records of finished ones), with each new upload. */
 export function sweepStale(now = Date.now()): string[] {
 	const dir = partsDir();
 	if (!existsSync(dir)) return [];
@@ -139,10 +140,7 @@ export function createUpload(input: {name?: unknown; size?: unknown}, free: (dir
 	const max = maxUploadBytes();
 	if (size > max) throw new UploadError(`Файл больше ${formatBytes(max)}: так много MG-Studio не копирует. Укажите путь к нему на диске.`, 413);
 	mkdirSync(partsDir(), {recursive: true});
-	if (!g.__mgUploadsSwept) {
-		g.__mgUploadsSwept = true;
-		sweepStale();
-	}
+	sweepStale();
 	const left = free(partsDir());
 	if (left !== null && left < size + DISK_RESERVE) {
 		throw new UploadError(`Не хватает места на диске: нужно ${formatBytes(size + DISK_RESERVE)}, свободно ${formatBytes(left)}.`, 507);
@@ -156,7 +154,7 @@ export function createUpload(input: {name?: unknown; size?: unknown}, free: (dir
 
 export function uploadState(id: string): UploadState {
 	const m = readMeta(id);
-	return {id, name: m.name, size: m.size, received: m.received};
+	return {id, name: m.name, size: m.size, received: m.received, ...(m.done ? {done: m.done} : {})};
 }
 
 /** "bytes 0-8388607/1900000000" → its numbers, or null. */
@@ -185,6 +183,8 @@ function finalName(original: string, today: Date): string {
 export function writeChunk(id: string, range: {start: number; end: number; total: number}, body: Uint8Array, probe: Probe = defaultProbe, today = new Date()): Promise<UploadState> {
 	return serial(id, async () => {
 		const m = readMeta(id);
+		// Already finished: the last chunk sent again after its answer was lost gets the same result.
+		if (m.done) return {id, name: m.name, size: m.size, received: m.received, done: m.done};
 		if (range.total !== m.size) throw new UploadError(`размер файла изменился (${range.total} вместо ${m.size}): начните загрузку заново`, 409, m.received);
 		if (body.byteLength !== range.end - range.start + 1) throw new UploadError('кусок файла пришёл не целиком', 400, m.received);
 		if (body.byteLength > MAX_CHUNK) throw new UploadError('кусок файла слишком большой', 413, m.received);
@@ -220,8 +220,9 @@ async function finish(m: Meta, probe: Probe, today: Date): Promise<UploadDone> {
 	}
 	const name = finalName(m.name, today);
 	renameSync(part, join(mediaDir(), name));
-	rmSync(metaPath(m.id), {force: true});
-	return {path: `media/${name}`, name: m.name, bytes: m.size, duration: info.duration, width: info.width, height: info.height};
+	const done: UploadDone = {path: `media/${name}`, name: m.name, bytes: m.size, duration: info.duration, width: info.width, height: info.height};
+	writeMeta({...m, done, updated: new Date().toISOString()});
+	return done;
 }
 
 export function cancelUpload(id: string): Promise<void> {
