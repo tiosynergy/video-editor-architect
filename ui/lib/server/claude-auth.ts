@@ -54,41 +54,55 @@ const spawnClaude = (args: readonly string[]): ChildProcess =>
 	spawn(bin(), [...args], {env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}, windowsHide: true, shell: process.platform === 'win32'});
 
 /** On Windows the CLI runs under cmd.exe: kill the whole tree, or claude.exe keeps waiting for a sign-in nobody sees. */
-function killTree(child: ChildProcess) {
+export function killTree(child: ChildProcess) {
 	if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true}).on('error', () => child.kill());
 	else child.kill();
 }
 
+/**
+ * How long a short Claude Code command may take. Claude Code starts slowly on a busy computer (measured on Windows with
+ * many sessions open: 6 to 45 s for `--version` and `auth status`), so a short wait reported a working install as missing.
+ */
+export const PROBE_TIMEOUT_MS = 60_000;
+
 /** Runs a short Claude Code command and returns its stdout and exit code (null code: it could not start). */
-function runShort(args: readonly string[], timeoutMs = 20_000): Promise<{out: string; err: string; code: number | null}> {
+function runShort(args: readonly string[], timeoutMs = PROBE_TIMEOUT_MS): Promise<{out: string; err: string; code: number | null; timedOut: boolean}> {
 	return new Promise((resolve) => {
 		let out = '';
 		let err = '';
+		let timedOut = false;
 		let child: ChildProcess;
 		try {
 			child = spawnClaude(args);
 		} catch {
-			resolve({out, err, code: null});
+			resolve({out, err, code: null, timedOut});
 			return;
 		}
-		const timer = setTimeout(() => killTree(child), timeoutMs);
+		const timer = setTimeout(() => {
+			timedOut = true;
+			killTree(child);
+		}, timeoutMs);
 		child.stdout?.on('data', (c: Buffer) => (out += c.toString('utf8')));
 		child.stderr?.on('data', (c: Buffer) => (err += c.toString('utf8')));
 		child.on('error', () => {
 			clearTimeout(timer);
-			resolve({out, err, code: null});
+			resolve({out, err, code: null, timedOut});
 		});
 		child.on('close', (code) => {
 			clearTimeout(timer);
-			resolve({out, err, code: code ?? 1});
+			resolve({out, err, code: code ?? 1, timedOut});
 		});
 	});
 }
 
-/** Who Claude Code is signed in as, or null when it is not installed or did not answer. */
-export async function authStatus(): Promise<ClaudeAuth | null> {
+/** Who Claude Code is signed in as (null when it is not installed or did not answer), and whether it ran out of time. */
+export async function authProbe(): Promise<{auth: ClaudeAuth | null; timedOut: boolean}> {
 	const r = await runShort(['auth', 'status', '--json']);
-	return r.code === null ? null : parseAuthStatus(r.out);
+	return {auth: r.code === null || r.timedOut ? null : parseAuthStatus(r.out), timedOut: r.timedOut};
+}
+
+export async function authStatus(): Promise<ClaudeAuth | null> {
+	return (await authProbe()).auth;
 }
 
 type Store = {state: LoginState; child: ChildProcess | null; timer: NodeJS.Timeout | null};

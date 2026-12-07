@@ -4,6 +4,7 @@ import type {CheckedCommand} from './commands';
 import {MAX_REQUEST} from '@/lib/shared/limits';
 import {isValidSlug} from './root';
 import {LOGIN_HINT, needsLogin} from '@/lib/shared/claude-auth';
+import {killTree, PROBE_TIMEOUT_MS} from './claude-auth';
 
 /**
  * Word edits («опусти стикер ниже») go to the creator's own Claude Code, headless (`claude -p`), with the
@@ -119,26 +120,53 @@ export function claudeLines(raw: string): string[] {
 	return [];
 }
 
-/** `claude --version`, or null when Claude Code is not installed / not on PATH. */
-export function claudeVersion(timeoutMs = 15_000): Promise<string | null> {
-	return new Promise((resolve) => {
+const VERSION_TTL_MS = 10 * 60_000;
+const vg = globalThis as typeof globalThis & {__mgClaudeVersion?: {version: string; at: number}};
+
+/**
+ * `claude --version`: the version, or null when Claude Code is not installed / not on PATH, and whether it ran out of
+ * time instead (then null means "unknown"). A version found is remembered for ten minutes: Claude Code can take tens of
+ * seconds to start on a busy computer, and the Settings page and «Правка словами» ask often.
+ */
+export async function probeVersion(timeoutMs = PROBE_TIMEOUT_MS, now = Date.now()): Promise<{version: string | null; timedOut: boolean}> {
+	const cached = vg.__mgClaudeVersion;
+	if (cached && now - cached.at < VERSION_TTL_MS) return {version: cached.version, timedOut: false};
+	const r = await new Promise<{version: string | null; timedOut: boolean}>((resolve) => {
 		let out = '';
+		let timedOut = false;
 		let child: ChildProcess;
 		try {
 			child = spawn(bin(), ['--version'], {windowsHide: true, shell: process.platform === 'win32'});
 		} catch {
-			resolve(null);
+			resolve({version: null, timedOut});
 			return;
 		}
-		const timer = setTimeout(() => child.kill(), timeoutMs);
+		// On Windows the CLI runs under cmd.exe: kill the whole tree, or claude.exe is left running.
+		const timer = setTimeout(() => {
+			timedOut = true;
+			killTree(child);
+		}, timeoutMs);
 		child.stdout?.on('data', (c: Buffer) => (out += c.toString('utf8')));
 		child.on('error', () => {
 			clearTimeout(timer);
-			resolve(null);
+			resolve({version: null, timedOut});
 		});
 		child.on('close', (code) => {
 			clearTimeout(timer);
-			resolve(code === 0 && out.trim() ? out.trim().split('\n')[0]! : null);
+			resolve({version: !timedOut && code === 0 && out.trim() ? out.trim().split('\n')[0]! : null, timedOut});
 		});
 	});
+	if (r.version) vg.__mgClaudeVersion = {version: r.version, at: now};
+	else if (!r.timedOut) delete vg.__mgClaudeVersion;
+	return r;
+}
+
+/** `claude --version`, or null when Claude Code is not installed, not on PATH or did not answer. */
+export async function claudeVersion(timeoutMs = PROBE_TIMEOUT_MS): Promise<string | null> {
+	return (await probeVersion(timeoutMs)).version;
+}
+
+/** Forgets the remembered version (after «Проверить снова», so a removed Claude Code shows as removed). */
+export function forgetVersion(): void {
+	delete vg.__mgClaudeVersion;
 }
