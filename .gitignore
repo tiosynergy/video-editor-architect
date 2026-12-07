@@ -59,3 +59,6 @@ proyectos/
 entrada/
 referencias/
 herramientas/bin/
+
+# Claude Code: личные настройки (в том числе skillOverrides из «Настроек» MG-Studio)
+.claude/settings.local.json
