@@ -39,7 +39,11 @@ export function SkillAdapterWizard({draft, connected, python, onClose, onSaved}:
 		setScripts(null);
 		if (!draft) return;
 		api<{scripts: string[]}>(`/api/skills/adapters?scripts=${encodeURIComponent(draft.skill)}`)
-			.then((r) => setScripts(r.scripts))
+			.then((r) => {
+				setScripts(r.scripts);
+				// A script the skill no longer has cannot stay allowed: drop it, so the check can be saved again.
+				setD((cur) => (cur && cur.skill === draft.skill ? {...cur, scripts: cur.scripts.filter((s) => r.scripts.includes(s))} : cur));
+			})
 			.catch(() => setScripts([]));
 	}, [draft]);
 

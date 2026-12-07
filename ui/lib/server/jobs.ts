@@ -5,7 +5,7 @@ import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'no
 import {dirname, join} from 'node:path';
 import type {JobStatus, JobView} from '@/lib/shared/types';
 import {LOGIN_HINT, needsLogin} from '@/lib/shared/claude-auth';
-import {claudeLines, claudeResult, spawnClaude} from './claude';
+import {claudeLines, spawnClaude} from './claude';
 import type {CheckedCommand} from './commands';
 import {repoRoot} from './root';
 
@@ -162,10 +162,8 @@ function start(job: Job): void {
 				});
 	job.child = child;
 	// Claude Code prints one JSON event per line (stream-json): turn them into readable lines.
-	let answer: string | null = null;
 	const outLine = (line: string) => {
 		if (job.prompt === null) return pushLine(job, line);
-		answer = claudeResult(line) ?? answer;
 		claudeLines(line).forEach((l) => pushLine(job, l));
 	};
 	// "Not logged in" on stderr: say where to sign in (once), since the CLI's own advice (/login) does not apply here.
@@ -193,16 +191,13 @@ function start(job: Job): void {
 		if (carry.out) outLine(carry.out);
 		if (carry.err) errLine(carry.err);
 		job.child = null;
-		// A skill that answered but did not write its result file: its answer is the result.
-		if (job.run && code === 0 && answer?.trim() && !existsSync(job.run.resultFile)) {
-			try {
-				writeFileSync(job.run.resultFile, answer, 'utf8');
-				pushLine(job, 'Результат взят из ответа Claude (файла result.md не было).');
-			} catch {
-				// the run shows as failed: no result
-			}
+		// A skill run delivers only its result file: Claude's closing answer is a summary, never the result.
+		let exit = code ?? 1;
+		if (job.run && exit === 0 && !existsSync(job.run.resultFile)) {
+			pushLine(job, 'Скилл закончил работу, но не записал result.md: результата нет. Следующий шаг: запустите ещё раз, при необходимости с пожеланием.');
+			exit = 1;
 		}
-		if (job.status !== 'cancelled') setStatus(job, code === 0 ? 'done' : 'failed', code ?? 1);
+		if (job.status !== 'cancelled') setStatus(job, exit === 0 ? 'done' : 'failed', exit);
 		pump();
 	});
 }
