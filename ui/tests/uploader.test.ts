@@ -75,11 +75,15 @@ describe('uploader: leaving the page is not cancelling', () => {
 		const {uploadFile} = await import('@/lib/client/uploader');
 		const h = uploadFile(file, () => undefined);
 		await tick();
-		void h.cancel();
+		// Watched from the start: the upload ends as soon as the lookup answers, before the DELETE does (the page, too,
+		// attaches its handler to `done` right when it starts an upload).
+		const ended = expect(h.done).rejects.toMatchObject({retryable: false});
+		const cancelling = h.cancel();
 		FakeXhr.pending.shift()!.answer({status: 200, body: {id: ID, received: 2, size: 4}});
 		await tick();
 		FakeXhr.pending.shift()?.answer({status: 200, body: {}});
-		await expect(h.done).rejects.toMatchObject({retryable: false});
+		await cancelling;
+		await ended;
 		expect(FakeXhr.sent.map((s) => s.method)).toEqual(['GET', 'DELETE']);
 		expect(store.has(key)).toBe(false);
 	});
