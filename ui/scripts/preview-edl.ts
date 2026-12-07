@@ -7,9 +7,10 @@
 import {join} from 'node:path';
 import {armarEdicion} from '../../tools/build-edl';
 import {RAIZ} from '../../tools/lib/manifest';
+import {esSlugValido} from '../../tools/lib/slug';
 
 const slug = process.argv[2] ?? '';
-if (!/^[a-z0-9_][a-z0-9_-]{0,79}$/.test(slug)) {
+if (!esSlugValido(slug)) {
 	console.error(`invalid slug: ${slug}`);
 	process.exit(2);
 }

@@ -1,4 +1,5 @@
 import 'server-only';
+import {SLUG_CUERPO} from '../../../tools/lib/slug.ts';
 import {isValidSlug} from './root';
 
 /**
@@ -30,7 +31,9 @@ export const ALLOWED: Record<string, Spec> = {
 	'sticker-logo': {flags: {'--list': false}, positionals: 0, heavy: false, label: 'Логотипы'},
 };
 
-const SAFE_VALUE = /^[\p{L}\p{N} _.,:/\\()-]{1,300}$/u;
+const SAFE_VALUE = /^[\p{L}\p{M}\p{N} _.,:/\\()-]{1,300}$/u;
+/** The slug in a positional argument: the slug itself or a path under projects/<slug>/. */
+const SLUG_ARG = new RegExp(`^(?:projects[/\\\\])?(${SLUG_CUERPO})(?:[/\\\\]|$)`, 'u');
 
 export type CheckedCommand = {command: string; args: string[]; heavy: boolean; label: string; slug: string | null};
 
@@ -61,7 +64,7 @@ export function checkCommand(command: string, args: readonly string[]): CheckedC
 		if (!SAFE_VALUE.test(a) || a.includes('..')) throw new Error(`недопустимый аргумент «${a}»`);
 		out.push(a);
 		// For per-project commands the positional is the slug or a path under projects/<slug>/.
-		const m = /^(?:projects[/\\])?([a-z0-9_][a-z0-9_-]{0,79})(?:[/\\]|$)/.exec(a);
+		const m = SLUG_ARG.exec(a);
 		if (!slug && m && isValidSlug(m[1]) && command !== 'edit') slug = m[1];
 	}
 	return {command, args: out, heavy: spec.heavy, label: spec.label, slug};

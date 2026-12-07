@@ -246,6 +246,8 @@ describe('rotación, fps y forma del sondeo (objetos simulados)', () => {
 		expect(s.creationTimeLocal).toBe('2026-08-27T10:30:23-0700');
 		expect(slugSugerido(s, '/home/x/Downloads/IMG_3905.MOV', new Date(2020, 0, 1))).toBe('2026-08-27-img-3905');
 		expect(() => validarSlug(slugSugerido(s, '/x/Tomá Ñandú (2).MOV', new Date()))).not.toThrow();
+		expect(slugSugerido(s, 'D:/Відео/Мій рілс 🎯.MOV', new Date(2020, 0, 1))).toBe('2026-08-27-мій-рілс');
+		expect(slugSugerido(s, '/x/🎯.MOV', new Date(2020, 0, 1))).toBe('2026-08-27-crudo');
 	});
 });
 

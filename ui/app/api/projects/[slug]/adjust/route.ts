@@ -1,3 +1,4 @@
+import {slugParam} from '@/lib/server/slug-param';
 import {claudeJob} from '@/lib/server/claude';
 import {errorResponse, guard} from '@/lib/server/guard';
 import {enqueue} from '@/lib/server/jobs';
@@ -8,7 +9,7 @@ export async function POST(request: Request, {params}: {params: Promise<{slug: s
 	const denied = guard(request, true);
 	if (denied) return denied;
 	try {
-		const {slug} = await params;
+		const slug = slugParam((await params).slug);
 		const project = getProject(slug);
 		if (!project) return Response.json({error: `проект «${slug}» не найден`}, {status: 404});
 		// After the text was approved again the latest version is of the old cut: the edit goes to the new director's notes.

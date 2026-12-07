@@ -1,10 +1,11 @@
+import {SLUG_CUERPO} from '../../../tools/lib/slug.ts';
 import type {StageRecord} from './types';
 
 /** Seconds after a stage ends in which its CLI may still write to failures.log. */
 const SLACK_S = 5;
 const MAX_MESSAGES = 5;
-/** projects/<slug>/ or projects\\<slug>\\ inside a message. */
-const PROJECT_DIR = /projects[/\\]([a-z0-9_][a-z0-9_-]{0,79})[/\\]/g;
+/** projects/<slug>/ or projects\\<slug>\\ inside a message (a slug in any language: tools/lib/slug.ts). */
+const PROJECT_DIR = new RegExp(`projects[/\\\\](${SLUG_CUERPO})[/\\\\]`, 'gu');
 
 /**
  * failures.log has one line per failure: `<ISO time> {"mensaje": …}`. It does not name the project, so a line
