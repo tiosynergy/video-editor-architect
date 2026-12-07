@@ -26,8 +26,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export class BusyFileError extends Error {}
 
 /** renameSync that survives Windows locks (same idea as tools/lib/rename.ts), without the copy fallback: folders move whole or not at all. */
-async function moveWithRetry(from: string, to: string): Promise<void> {
+export async function moveWithRetry(from: string, to: string, precondition?: () => void): Promise<void> {
 	for (let attempt = 0; ; attempt++) {
+		// Checked before every attempt: during the pauses another program may have changed the target.
+		precondition?.();
 		try {
 			renameSync(from, to);
 			return;

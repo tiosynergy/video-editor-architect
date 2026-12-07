@@ -11,7 +11,9 @@ describe('word edits through the local Claude Code', () => {
 
 	it('cleans the request and builds the job', () => {
 		expect(cleanRequest('  опусти\u0000 стикер\t\tниже  ')).toBe('опусти стикер ниже');
-		expect(cleanRequest('x'.repeat(5000)).length).toBe(1000);
+		expect(cleanRequest('x'.repeat(5000)).length).toBe(5000);
+		expect(() => claudeJob('demo', 2, 'x'.repeat(1001))).toThrow(/1000/);
+		expect(claudeJob('demo', 2, 'x'.repeat(1000)).prompt).toContain('x'.repeat(1000));
 		const job = claudeJob('demo', 3, 'опусти стикер на 100 px');
 		expect(job).toMatchObject({command: 'claude-adjust', slug: 'demo', heavy: true, args: ['demo', 'v3']});
 		expect(job.prompt).toContain('projects/demo, последняя версия v3');
@@ -20,6 +22,14 @@ describe('word edits through the local Claude Code', () => {
 		expect(() => claudeJob('demo', 0, 'правка')).toThrow();
 		expect(() => claudeJob('demo', 1, ' ')).toThrow();
 		expect(adjustPrompt('a', 1, 'b')).toMatch(/не задавай вопросов/);
+	});
+
+	it('before v1 a word edit goes to the director notes and runs the director', () => {
+		const job = claudeJob('demo', null, 'убери карточку «Минуты»');
+		expect(job).toMatchObject({command: 'claude-adjust', slug: 'demo', args: ['demo', 'direccion']});
+		expect(job.prompt).toContain('projects/demo/director-notes.json');
+		expect(job.prompt).toContain('npx tsx tools/director.ts demo');
+		expect(CLAUDE_ARGS).toContain('Bash(npx tsx tools/director.ts:*)');
 	});
 
 	it('quotes constant arguments for cmd.exe only on Windows', () => {

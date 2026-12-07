@@ -127,7 +127,7 @@ export function UndoNotice({ids, label, onClose, onRestored}: {ids: string[]; la
 				await api(`/api/trash/restore`, {method: 'POST', body: JSON.stringify({id})});
 				back.push(id);
 			} catch (e) {
-				failed.push((e as Error).message);
+				failed.push(`${id.split('__')[0]}: ${(e as Error).message}`);
 			}
 		}
 		setWorking(false);

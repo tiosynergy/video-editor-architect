@@ -7,7 +7,7 @@ import type {JobView} from '@/lib/shared/types';
 type Ctx = {
 	jobs: JobView[];
 	/** Starts an allowed CLI command; returns the job or throws with the server's message. */
-	run: (command: string, args: string[]) => Promise<JobView>;
+	run: (command: string, args: string[], opts?: {after?: string}) => Promise<JobView>;
 	cancel: (id: string) => Promise<void>;
 	/** Increments when any job ends: pages refetch their data on it. */
 	finishedTick: number;
@@ -78,8 +78,8 @@ export function JobsProvider({children}: {children: ReactNode}) {
 		return () => es.close();
 	}, [toast]);
 
-	const run = useCallback(async (command: string, args: string[]) => {
-		const {job} = await api<{job: JobView}>('/api/jobs', {method: 'POST', body: JSON.stringify({command, args})});
+	const run = useCallback(async (command: string, args: string[], opts: {after?: string} = {}) => {
+		const {job} = await api<{job: JobView}>('/api/jobs', {method: 'POST', body: JSON.stringify({command, args, after: opts.after})});
 		const what = `${job.label}${job.slug ? ` · ${job.slug}` : ''}`;
 		if (job.duplicate) toast({kind: 'info', title: 'Такая задача уже идёт', subtitle: `${what}: второй раз не запускаю`});
 		else toast({kind: 'info', title: 'Задача запущена', subtitle: what});

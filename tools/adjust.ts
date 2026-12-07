@@ -21,6 +21,7 @@ import {basename, relative} from 'node:path';
 import {parseArgs} from 'node:util';
 import {correr, esPrincipal, fallo} from './lib/failure.ts';
 import {DIR_PROYECTOS, RAIZ, dirProyecto, validarSlug} from './lib/manifest.ts';
+import {anotarOrigen} from './lib/version-origin.ts';
 import {elegirVersion, rutaEdicion} from './render.ts';
 import {validarEdicion, type Hallazgo} from './validate.ts';
 
@@ -145,6 +146,8 @@ export function ajustar(op: {slug: string; desde?: number; proyectos?: string}):
 		// 'wx' = nunca sobrescribe: si alguien la creó entre medio, falla en vez de pisarla.
 		writeFileSync(rutaNueva, readFileSync(rutaDesde), {flag: 'wx'});
 		creada = true;
+		// MG-Studio avisa que reconstruir desde la dirección perdería lo que se corrija en esta versión.
+		anotarOrigen(dir, nueva, {tipo: 'ajuste', desde});
 	}
 	soloLectura(rutaDesde);
 	const actual = leerJson(rutaNueva);

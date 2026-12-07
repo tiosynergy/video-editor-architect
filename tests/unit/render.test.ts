@@ -18,6 +18,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 import {ajustar, diffJson, formatearDiff} from '../../tools/adjust.ts';
+import {leerOrigenes} from '../../tools/lib/version-origin.ts';
 import {cargarMedir, checkDuracion, checksSubtitulos, colorALab, compararTextos, deltaE2000, extraerResumen, srgbALab} from '../../tools/lib/ab.ts';
 import {FalloEditor} from '../../tools/lib/failure.ts';
 import type {Sondeo} from '../../tools/lib/ffprobe.ts';
@@ -305,6 +306,8 @@ describe('adjust.ts — versiones inmutables', () => {
 		expect(r).toMatchObject({desde: 1, nueva: 2, creada: true, cambios: [], hallazgos: []});
 		expect(readFileSync(join(dir, 'edit-v2.json'), 'utf8')).toBe(readFileSync(join(dir, 'edit-v1.json'), 'utf8'));
 		expect(statSync(join(dir, 'edit-v1.json')).mode & 0o222).toBe(0);
+		// MG-Studio lee de aquí que v2 es una corrección (reconstruir desde la dirección la perdería).
+		expect(leerOrigenes(dir)['2']).toMatchObject({tipo: 'ajuste', desde: 1});
 	});
 
 	it.runIf(HAY_FUENTES && HAY_FIXTURES_EDL)('si v2 ya existe no la pisa: la valida y da el diff contra v1', () => {

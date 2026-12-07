@@ -3,10 +3,16 @@
 import {Breadcrumb, BreadcrumbItem, Button, InlineLoading, InlineNotification, OverflowMenu, OverflowMenuItem, ProgressIndicator, ProgressStep, SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react';
 import Link from 'next/link';
 import {useParams, useRouter} from 'next/navigation';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import {CheckTab} from '@/components/reel/CheckTab';
 import {LayersTab, layerKey} from '@/components/reel/LayersTab';
+import {LayerEditor} from '@/components/reel/LayerEditor';
+import {PendingChanges} from '@/components/reel/PendingChanges';
+import {PhrasePicker} from '@/components/reel/PhrasePicker';
+import {MAX_REQUEST} from '@/lib/shared/limits';
+import {applyPending, mergePending, newChangeId, pendingKeyOf, parsePending, pendingAsRequest, undoPending, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
+import {RebuildConfirm} from '@/components/reel/RebuildConfirm';
 import {StagePanel} from '@/components/reel/StagePanel';
 import {Minimap} from '@/components/reel/Minimap';
 import {RecoveryBanner} from '@/components/reel/RecoveryBanner';
@@ -36,7 +42,57 @@ export default function ReelPage() {
 	// Tabs follow the stage until the creator picks one: the tab that holds the stage's evidence opens first.
 	const [tab, setTab] = useState<number | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	// Hand edits of the director's work wait here until «Применить и пересобрать» (kept per reel across reloads).
+	const pendingKey = `mg-studio-direction-${slug}`;
+	const [pending, setPending] = useState<PendingChange[]>([]);
+	const [applying, setApplying] = useState(false);
+	const applyingRef = useRef(false);
+	const [rebuildNeeded, setRebuildNeeded] = useState(false);
+	const [newCard, setNewCard] = useState<CardDraft | null>(null);
+	/** What the director warned about the saved notes (it may still drop a forced card that does not fit). */
+	const [notesWarning, setNotesWarning] = useState<string | null>(null);
+	/** The last job of a rebuild (director → draft): «Пересобрать» stays offered until it ends well. */
+	const [chainJob, setChainJob] = useState<string | null>(null);
+	/** A rebuild from the notes that waits for «Пересобрать без них» (the latest version has word edits). */
+	const [confirm, setConfirm] = useState<null | {kind: 'apply'} | {kind: 'notes'; body: {remove?: string; restore?: string}}>(null);
 	const router = useRouter();
+
+	useEffect(() => {
+		try {
+			setPending(parsePending(sessionStorage.getItem(pendingKey)));
+		} catch {
+			setPending([]);
+		}
+	}, [pendingKey]);
+	const savePending = useCallback(
+		(next: PendingChange[]) => {
+			setPending(next);
+			try {
+				if (next.length) sessionStorage.setItem(pendingKey, JSON.stringify(next));
+				else sessionStorage.removeItem(pendingKey);
+			} catch {
+				// private mode: the list still lives until the page is closed
+			}
+		},
+		[pendingKey],
+	);
+	/** After a save: drops only the changes that went in it. One added while the request was on its way stays in the list. */
+	const dropSent = useCallback(
+		(sent: readonly PendingChange[]) => {
+			const ids = new Set(sent.map((c) => c.id));
+			setPending((prev) => {
+				const next = prev.filter((c) => !ids.has(c.id));
+				try {
+					if (next.length) sessionStorage.setItem(pendingKey, JSON.stringify(next));
+					else sessionStorage.removeItem(pendingKey);
+				} catch {
+					// private mode: the list still lives until the page is closed
+				}
+				return next;
+			});
+		},
+		[pendingKey],
+	);
 
 	const load = useCallback(() => {
 		api<ProjectDetail>(`/api/projects/${slug}`)
@@ -65,6 +121,20 @@ export default function ReelPage() {
 		setValidation(null);
 		validate();
 	}, [validate]);
+
+	// The rebuild ends when its last job does: the draft is cancelled by the queue if the director failed.
+	useEffect(() => {
+		if (!chainJob) return;
+		const j = jobs.find((x) => x.id === chainJob);
+		if (!j || j.status === 'queued' || j.status === 'running') return;
+		setChainJob(null);
+		if (j.status === 'done') {
+			setRebuildNeeded(false);
+			return;
+		}
+		setRebuildNeeded(true);
+		setActionError(`Пересборка не закончилась: «${j.label}» — ${j.logTail.at(-1) ?? 'задача остановлена'}`);
+	}, [jobs, chainJob]);
 
 	const myJobs = jobs.filter((j) => j.slug === slug);
 	const active: JobView | undefined = myJobs.find((j) => j.status === 'running') ?? myJobs.find((j) => j.status === 'queued');
@@ -105,16 +175,98 @@ export default function ReelPage() {
 			if (r.warning) setActionError(r.warning);
 		});
 	const rerunDirector = () => act(() => run('direct', [slug]));
-	const changeNotes = (body: {remove?: string; restore?: string}) =>
-		act(async () => {
+	// After the review checkpoint a change of the notes needs a new draft (a new edit-vN.json); before it the director is enough.
+	// The draft waits for the director in the queue and starts only if it ended well (a failed director must not
+	// become a new version made from the old direction).
+	const rebuild = async () => {
+		setRebuildNeeded(false);
+		const director = await run('direct', [slug]);
+		const last = cp === 'revision' || cp === 'listo' ? await run('edit', ['--slug', slug, '--draft'], {after: director.id}) : director;
+		setChainJob(last.id);
+	};
+	// A rebuild from the notes makes the new version from direction.json: word edits of the latest version would be lost.
+	const needsConfirm = (cp === 'revision' || cp === 'listo') && project.wordEdits.state !== 'none';
+	const addChange = (c: PendingChange) => {
+		savePending(mergePending(pending, c));
+		if (c.kind === 'card' && c.oldText === null) setNewCard(null);
+		if (c.kind === 'remove') setPicked(null);
+	};
+	const applyChanges = async (confirmed = false) => {
+		if (applyingRef.current || pending.length === 0) return;
+		if (needsConfirm && !confirmed) {
+			setConfirm({kind: 'apply'});
+			return;
+		}
+		applyingRef.current = true;
+		setApplying(true);
+		setActionError(null);
+		setNotesWarning(null);
+		let warnings: string[] = [];
+		const sent = pending;
+		try {
+			// The changes go on top of the notes as they are now; the hash makes the server refuse if they change meanwhile.
+			const cur = await api<{notes: Notes; hash: string}>(`/api/projects/${slug}/director-notes`);
+			({warnings} = await api<{hash: string; warnings: string[]}>(`/api/projects/${slug}/director-notes`, {method: 'PUT', body: JSON.stringify({notes: applyPending(cur.notes, sent, project.words), baseHash: cur.hash})}));
+		} catch (e) {
+			// Nothing was written: the list stays as it is.
+			setActionError(`Изменения не сохранены: ${(e as Error).message}`);
+			applyingRef.current = false;
+			setApplying(false);
+			return;
+		}
+		dropSent(sent);
+		setPicked(null);
+		if (warnings.length > 0) setNotesWarning(warnings.join(' · '));
+		try {
+			await rebuild();
+		} catch (e) {
+			setRebuildNeeded(true);
+			setActionError(`Заметки режиссёра сохранены, но пересборка не запустилась: ${(e as Error).message}`);
+		} finally {
+			applyingRef.current = false;
+			setApplying(false);
+		}
+	};
+	const changeNotes = (body: {remove?: string; restore?: string}, confirmed = false) => {
+		if (needsConfirm && !confirmed) {
+			setConfirm({kind: 'notes', body});
+			return Promise.resolve();
+		}
+		return act(async () => {
 			await api(`/api/projects/${slug}/notes`, {method: 'POST', body: JSON.stringify(body)});
-			await run('direct', [slug]);
-			// After the review checkpoint the change needs a new draft (a new edit-vN.json); before it the director is enough.
-			if (cp === 'revision' || cp === 'listo') await run('edit', ['--slug', slug, '--draft']);
+			try {
+				await rebuild();
+			} catch (e) {
+				setRebuildNeeded(true);
+				throw new Error(`Заметки режиссёра сохранены, но пересборка не запустилась: ${(e as Error).message}`);
+			}
 		});
+	};
+	// Instead of a rebuild: the pending changes go to the latest version as a word edit (its earlier word edits stay).
+	const sendAsWordEdit = async () => {
+		setConfirm(null);
+		if (applyingRef.current || pending.length === 0) return;
+		applyingRef.current = true;
+		setApplying(true);
+		setActionError(null);
+		const sent = pending;
+		try {
+			const request = pendingAsRequest(sent);
+			if (request.length > MAX_REQUEST) throw new Error(`в правке словами помещается ${MAX_REQUEST} символов, а здесь ${request.length}: отправьте часть изменений или пересоберите из заметок`);
+			await api(`/api/projects/${slug}/adjust`, {method: 'POST', body: JSON.stringify({text: request})});
+			dropSent(sent);
+			setPicked(null);
+		} catch (e) {
+			setActionError(`Правка словами не запустилась, изменения остались в списке: ${(e as Error).message}`);
+		} finally {
+			applyingRef.current = false;
+			setApplying(false);
+		}
+	};
 
 	const hasFinal = latest !== undefined && project.media.some((m) => m.kind === 'final' && m.version === latest);
 	const pick = (l: Layer) => {
+		setNewCard(null);
 		setPicked(l);
 		seek(l.from);
 	};
@@ -181,9 +333,25 @@ export default function ReelPage() {
 				<RecoveryBanner checkpoint={cp} failedStage={project.failedStage} stalled={project.stalled} messages={project.failureMessages} lastJob={myJobs[0]} onRetry={retryPreparation} onOpenLog={setOpenLog} />
 			) : null}
 			{actionError ? <InlineNotification kind="warning" title="Внимание" subtitle={actionError} onClose={() => setActionError(null)} /> : null}
+			{notesWarning ? <InlineNotification kind="info" title="Сохранено. Режиссёр предупреждает:" subtitle={notesWarning} onClose={() => setNotesWarning(null)} /> : null}
 
 			<div className="rf-workspace">
-				<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
+				<div className="rf-stack" style={{gap: '1rem'}}>
+					<TranscriptPanel project={project} editable={cp === 'texto'} busy={busy} onApprove={approveText} />
+					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
+						<PhrasePicker
+							words={project.words}
+							duration={project.duration}
+							busy={busy}
+							onSeek={seek}
+							onCard={(c) => {
+								setPicked(null);
+								setNewCard(c);
+								seek(c.from);
+							}}
+						/>
+					) : null}
+				</div>
 
 				<div className="rf-stack" style={{gap: '0.5rem'}}>
 					<PreviewPanel slug={slug} project={project} mode={mode ?? 'video'} onMode={setMode} video={video} seek={seekReq} onTime={setPlayhead} reloadKey={finishedTick} />
@@ -209,7 +377,48 @@ export default function ReelPage() {
 						onWatchDraft={() => watch('draft')}
 						onShowChecks={() => setTab(1)}
 					/>
-					{latest !== undefined ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
+					<PendingChanges
+						changes={pending}
+						busy={busy}
+						applying={applying}
+						rebuildNeeded={rebuildNeeded}
+						onUndo={(id) => savePending(undoPending(pending, id))}
+						onApply={() => void applyChanges()}
+						onRebuild={() => void act(rebuild)}
+					/>
+					{latest !== undefined ? (
+						<RebuildConfirm
+							open={confirm !== null}
+							latest={latest}
+							wordEdits={project.wordEdits}
+							canSendAsWordEdit={confirm?.kind === 'apply'}
+							onCancel={() => setConfirm(null)}
+							onWordEdit={() => void sendAsWordEdit()}
+							onRebuild={() => {
+								const c = confirm;
+								setConfirm(null);
+								if (c?.kind === 'apply') void applyChanges(true);
+								else if (c?.kind === 'notes') void changeNotes(c.body, true);
+							}}
+						/>
+					) : null}
+					{cp === 'direccion' || cp === 'revision' || cp === 'listo' ? (
+						<LayerEditor
+							words={project.words}
+							layer={newCard ? null : pickedLayer}
+							draft={newCard}
+							notes={(project.notes?.raw ?? {}) as Notes}
+							duration={project.duration}
+							playhead={playhead}
+							busy={applying}
+							onAdd={addChange}
+							onClose={() => {
+								setNewCard(null);
+								setPicked(null);
+							}}
+						/>
+					) : null}
+					{latest !== undefined || cp === 'direccion' ? <WordEditPanel slug={slug} latest={latest} busy={busy} context={pickedLayer} onClearContext={() => setPicked(null)} /> : null}
 
 					<section className="rf-panel">
 						<Tabs selectedIndex={currentTab} onChange={({selectedIndex}: {selectedIndex: number}) => setTab(selectedIndex)}>
@@ -221,7 +430,7 @@ export default function ReelPage() {
 							</TabList>
 							<TabPanels>
 								<TabPanel>
-									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(k) => void changeNotes({remove: k})} onRestore={(k) => void changeNotes({restore: k})} />
+									<LayersTab layers={project.layers} source={project.layersSource} removed={removed} busy={busy || applying} onShow={seek} selected={pickedKey} onPick={pick} onRemove={(l) => addChange({id: newChangeId(), kind: 'remove', key: pendingKeyOf((project.notes?.raw ?? {}) as Notes, l, project.words), label: l.label, layer: l.kind === 'tarjeta' ? 'tarjeta' : l.kind === 'sticker' ? 'sticker' : 'other', removeKey: l.removeKey ?? l.label, asset: l.asset, ...(l.catalog ? {catalog: l.catalog} : {}), prompt: l.variante === 'prompt', at: {from: l.from, to: l.to}})} onRestore={(k) => void changeNotes({restore: k})} />
 								</TabPanel>
 								<TabPanel>
 									<CheckTab result={validation} loading={validating} layers={project.layers} hasVersion={latest !== undefined} onRefresh={validate} onShow={seek} />

@@ -10,7 +10,8 @@ const cmd = {command: 'edit', args: ['--slug', 'test3', '--draft'], label: 'Мо
 function fakeRepo(): string {
 	const root = mkdtempSync(join(tmpdir(), 'mg-jobs-'));
 	mkdirSync(join(root, 'node_modules', 'tsx', 'dist'), {recursive: true});
-	writeFileSync(join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'setTimeout(() => {}, 5000);\n');
+	// "ok" / "fail" among the arguments end the job at once with code 0 / 1; anything else waits.
+	writeFileSync(join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'), "const a = process.argv;\nif (a.includes('ok')) process.exit(0);\nif (a.includes('fail')) process.exit(1);\nsetTimeout(() => {}, 5000);\n");
 	return root;
 }
 
@@ -58,6 +59,68 @@ describe('MG-Studio jobs', () => {
 		expect(restored?.log.at(-1)).toBe(after.INTERRUPTED_LINE);
 		// An interrupted job does not block starting it again.
 		expect(after.enqueue(cmd).id).not.toBe(running.id);
+	});
+
+	const step = (args: string[]) => ({command: 'direct', args, label: 'Режиссёр', slug: 'r9', heavy: false});
+	const draft = (args: string[]) => ({command: 'edit', args, label: 'Монтаж', slug: 'r9', heavy: false});
+	const ended = async (jobs: Awaited<ReturnType<typeof load>>, id: string) => {
+		await vi.waitFor(() => expect(['done', 'failed', 'cancelled', 'interrupted']).toContain(jobs.getJob(id)?.status), {timeout: 4000});
+		return jobs.getJob(id)!;
+	};
+
+	it('a job that waits for another runs only after it ends well', async () => {
+		const jobs = await load();
+		const parent = jobs.enqueue(step(['ok']));
+		const child = jobs.enqueue(draft(['ok']), {after: parent.id});
+		expect(child.after).toBe(parent.id);
+		expect((await ended(jobs, parent.id)).status).toBe('done');
+		expect((await ended(jobs, child.id)).status).toBe('done');
+	});
+
+	it('when the director fails, the draft waiting for it is cancelled with the reason, not run', async () => {
+		const jobs = await load();
+		const parent = jobs.enqueue(step(['fail']));
+		const child = jobs.enqueue(draft(['ok']), {after: parent.id});
+		expect((await ended(jobs, parent.id)).status).toBe('failed');
+		const c = await ended(jobs, child.id);
+		expect(c.status).toBe('cancelled');
+		expect(c.startedAt).toBeNull();
+		expect(c.log.join('\n')).toMatch(/Не запущено: «Режиссёр» завершилась с ошибкой/);
+	});
+
+	it('cancelling a queued parent cancels the job waiting for it; an unknown parent is refused', async () => {
+		const jobs = await load();
+		const blocker = jobs.enqueue(step(['wait']));
+		const parent = jobs.enqueue(step(['ok', 'p']));
+		const child = jobs.enqueue(draft(['ok', 'c']), {after: parent.id});
+		expect(jobs.getJob(parent.id)?.status).toBe('queued');
+		jobs.cancelJob(parent.id);
+		expect(jobs.getJob(child.id)?.status).toBe('cancelled');
+		expect(jobs.getJob(blocker.id)?.status).toBe('running');
+		expect(() => jobs.enqueue(step(['ok']), {after: 'nope'})).toThrow(/не найдена/);
+	});
+
+	it('after a restart a job that waited is interrupted too, and keeps whom it waited for', async () => {
+		const jobs = await load();
+		const parent = jobs.enqueue(step(['wait']));
+		const child = jobs.enqueue(draft(['ok', 'c']), {after: parent.id});
+		delete g.__mgStudioJobs;
+		const after = await load();
+		expect(after.getJob(child.id)).toMatchObject({status: 'interrupted', after: parent.id});
+	});
+
+	it('trimming the history keeps a finished job that a queued job still waits for', async () => {
+		const {trimHistory} = await load();
+		const done = (id: string) => ({id, status: 'done' as const, after: null});
+		const store = {
+			jobs: [done('parent'), done('old1'), done('old2'), {id: 'heavy', status: 'running' as const, after: null}, {id: 'child', status: 'queued' as const, after: 'parent'}],
+		};
+		trimHistory(store, 3);
+		expect(store.jobs.map((j) => j.id)).toEqual(['parent', 'heavy', 'child']);
+		// Once nothing waits for it, it goes like any other finished job.
+		store.jobs[2] = {id: 'child', status: 'done' as never, after: 'parent'};
+		trimHistory(store, 2);
+		expect(store.jobs.map((j) => j.id)).toEqual(['heavy', 'child']);
 	});
 
 	it('a broken record does not stop the server', async () => {

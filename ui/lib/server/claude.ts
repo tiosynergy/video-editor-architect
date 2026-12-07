@@ -1,6 +1,7 @@
 import 'server-only';
 import {spawn, type ChildProcess} from 'node:child_process';
 import type {CheckedCommand} from './commands';
+import {MAX_REQUEST} from '@/lib/shared/limits';
 import {isValidSlug} from './root';
 import {LOGIN_HINT, needsLogin} from '@/lib/shared/claude-auth';
 
@@ -21,6 +22,8 @@ export const CLAUDE_TOOLS = [
 	'Bash(npx tsx tools/render.ts:*)',
 	'Bash(npx tsx tools/qa.ts:*)',
 	'Bash(npx tsx tools/sfx/pick.ts:*)',
+	// Before the first version a word edit changes director-notes.json and runs the director again.
+	'Bash(npx tsx tools/director.ts:*)',
 	'Bash(ls:*)',
 ];
 
@@ -28,15 +31,14 @@ export const CLAUDE_ARGS = ['-p', '--output-format', 'stream-json', '--verbose',
 
 const bin = () => process.env.CLAUDE_BIN || 'claude';
 
-export const MAX_REQUEST = 1000;
+export {MAX_REQUEST};
 
-/** Cleans the creator's request: no control characters, bounded length. */
+/** Cleans the creator's request: no control characters, no runs of spaces. Its length is checked by claudeJob. */
 export function cleanRequest(text: string): string {
 	return text
 		.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ')
 		.replace(/[ \t]+/g, ' ')
-		.trim()
-		.slice(0, MAX_REQUEST);
+		.trim();
 }
 
 export function adjustPrompt(slug: string, version: number, request: string): string {
@@ -49,11 +51,28 @@ export function adjustPrompt(slug: string, version: number, request: string): st
 	].join('\n');
 }
 
-export function claudeJob(slug: string, version: number, request: string): CheckedCommand & {prompt: string} {
+/** Before edit-v1.json exists there is nothing to version: the edit goes to the director's notes, and the director runs again. */
+export function directionPrompt(slug: string, request: string): string {
+	return [
+		`Проект projects/${slug} ещё на этапе режиссуры: версии edit-vN.json нет. Правку внеси в projects/${slug}/director-notes.json`,
+		'(форма: tools/lib/director/plan.ts → NotasEsquema; titular, tarjetas_forzadas, stickers_forzados, inserts, quitar по тексту), остальные ключи файла не трогай.',
+		`Правка автора: «${request}»`,
+		`Потом запусти npx tsx tools/director.ts ${slug} и проверь, что он закончился без ошибок.`,
+		'Ты работаешь без собеседника, из интерфейса MG-Studio: не задавай вопросов. Если правку можно понять по-разному, выбери самое вероятное прочтение и назови его.',
+		'Не делай git-коммитов, не правь direction.json руками и не трогай другие проекты.',
+		'В конце коротко по-русски: что изменил в заметках режиссёра.',
+	].join('\n');
+}
+
+/** A word edit of version `version`, or of the director's work when `version` is null (no edit-v1.json yet). */
+export function claudeJob(slug: string, version: number | null, request: string): CheckedCommand & {prompt: string} {
 	if (!isValidSlug(slug)) throw new Error(`неверный slug: ${slug}`);
-	if (!Number.isInteger(version) || version < 1) throw new Error('нет версии, которую можно править');
+	if (version !== null && (!Number.isInteger(version) || version < 1)) throw new Error('нет версии, которую можно править');
 	const text = cleanRequest(request);
 	if (text.length < 3) throw new Error('опиши правку словами');
+	// A longer request is refused, never cut: a cut one would lose the end of a new text and the change would be gone.
+	if (text.length > MAX_REQUEST) throw new Error(`правка длиннее ${MAX_REQUEST} символов (${text.length}): разделите её на части`);
+	if (version === null) return {command: 'claude-adjust', args: [slug, 'direccion'], heavy: true, label: 'Правка словами', slug, prompt: directionPrompt(slug, text)};
 	return {command: 'claude-adjust', args: [slug, `v${version}`], heavy: true, label: 'Правка словами', slug, prompt: adjustPrompt(slug, version, text)};
 }
 

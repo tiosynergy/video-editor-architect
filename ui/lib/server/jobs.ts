@@ -13,7 +13,7 @@ const MAX_LOG_LINES = 2000;
 const MAX_JOBS_KEPT = 50;
 
 /** prompt: a word edit for the local Claude Code (lib/server/claude.ts) instead of a reel.ts command. */
-type Job = JobView & {log: string[]; child: ChildProcess | null; heavy: boolean; prompt: string | null};
+type Job = JobView & {log: string[]; child: ChildProcess | null; heavy: boolean; prompt: string | null; after: string | null};
 type Listener = (event: {type: 'line'; line: string} | {type: 'status'; job: JobView}) => void;
 
 type Store = {jobs: Job[]; listeners: Map<string, Set<Listener>>};
@@ -59,6 +59,7 @@ function restore(): Job[] {
 				child: null,
 				heavy: false,
 				prompt: null,
+				after: typeof j.after === 'string' ? j.after : null,
 			} satisfies Job;
 		});
 }
@@ -98,6 +99,7 @@ const view = (j: Job): JobView => ({
 	endedAt: j.endedAt,
 	stage: j.stage,
 	logTail: j.log.slice(-12),
+	after: j.after,
 });
 
 function emit(job: Job, event: Parameters<Listener>[0]): void {
@@ -186,11 +188,30 @@ function start(job: Job): void {
 	});
 }
 
+/** Why a job that waits for another one (after) will never start, or null while it can still start. */
+function brokenChain(job: Job, store: Store): string | null {
+	if (!job.after) return null;
+	const parent = store.jobs.find((j) => j.id === job.after);
+	if (!parent) return 'задача, которую она ждала, пропала из очереди';
+	if (parent.status === 'failed') return `«${parent.label}» завершилась с ошибкой (код ${parent.exitCode ?? '?'})`;
+	if (parent.status === 'cancelled') return `«${parent.label}» отменили`;
+	if (parent.status === 'interrupted') return `«${parent.label}» прервалась`;
+	return null;
+}
+
 /** Starts the next queued job. Heavy jobs (GPU, Chrome) never run in parallel with another heavy job. */
 function pump(): void {
 	const store = getStore();
+	// A job that waits for another one runs only after it ends well; otherwise it is cancelled, with the reason in its log.
+	for (const job of store.jobs.filter((j) => j.status === 'queued')) {
+		const broken = brokenChain(job, store);
+		if (!broken) continue;
+		pushLine(job, `Не запущено: ${broken}. Эта задача запускается только после неё.`);
+		setStatus(job, 'cancelled');
+	}
 	const running = store.jobs.filter((j) => j.status === 'running');
 	for (const job of store.jobs.filter((j) => j.status === 'queued')) {
+		if (job.after && store.jobs.find((j) => j.id === job.after)?.status !== 'done') continue;
 		if (job.heavy && running.some((r) => r.heavy)) continue;
 		if (job.slug && running.some((r) => r.slug === job.slug)) continue;
 		start(job);
@@ -198,13 +219,32 @@ function pump(): void {
 	}
 }
 
-const sameWork = (j: Job, cmd: CheckedCommand & {prompt?: string}) =>
+/**
+ * Keeps at most MAX_JOBS_KEPT jobs, dropping the oldest finished ones. A finished job that a waiting job depends on
+ * (after) stays: without it pump() would take the chain as broken and cancel a job whose predecessor ended well.
+ */
+export function trimHistory(store: {jobs: {id: string; status: JobView['status']; after: string | null}[]}, keep = MAX_JOBS_KEPT): void {
+	const awaited = new Set(store.jobs.filter((j) => j.status === 'queued' && j.after).map((j) => j.after));
+	while (store.jobs.length > keep) {
+		const i = store.jobs.findIndex((j) => j.status !== 'running' && j.status !== 'queued' && !awaited.has(j.id));
+		if (i < 0) break;
+		store.jobs.splice(i, 1);
+	}
+}
+
+const sameWork = (j: Job, cmd: CheckedCommand & {prompt?: string}, after: string | null) =>
+	j.after === after &&
 	j.command === cmd.command && j.prompt === (cmd.prompt ?? null) && j.args.length === cmd.args.length && j.args.every((a, i) => a === cmd.args[i]);
 
-/** Queues a command. The same command with the same arguments already queued or running is not started twice. */
-export function enqueue(cmd: CheckedCommand & {prompt?: string}): JobView {
+/**
+ * Queues a command. The same command with the same arguments already queued or running is not started twice.
+ * `after`: the id of a job this one waits for; it starts only if that job ends with code 0, otherwise it is cancelled.
+ */
+export function enqueue(cmd: CheckedCommand & {prompt?: string}, opts: {after?: string} = {}): JobView {
 	const store = getStore();
-	const twin = store.jobs.find((j) => (j.status === 'queued' || j.status === 'running') && sameWork(j, cmd));
+	const after = opts.after ?? null;
+	if (after !== null && !store.jobs.some((j) => j.id === after)) throw new Error('задача, после которой нужно запустить эту, не найдена: обновите страницу');
+	const twin = store.jobs.find((j) => (j.status === 'queued' || j.status === 'running') && sameWork(j, cmd, after));
 	if (twin) return {...view(twin), duplicate: true};
 	const job: Job = {
 		id: randomUUID(),
@@ -223,13 +263,10 @@ export function enqueue(cmd: CheckedCommand & {prompt?: string}): JobView {
 		child: null,
 		heavy: cmd.heavy,
 		prompt: cmd.prompt ?? null,
+		after,
 	};
 	store.jobs.push(job);
-	while (store.jobs.length > MAX_JOBS_KEPT) {
-		const i = store.jobs.findIndex((j) => j.status !== 'running' && j.status !== 'queued');
-		if (i < 0) break;
-		store.jobs.splice(i, 1);
-	}
+	trimHistory(store);
 	save();
 	emit(job, {type: 'status', job: view(job)});
 	pump();
@@ -250,6 +287,8 @@ export function cancelJob(id: string): boolean {
 	if (!j) return false;
 	if (j.status === 'queued') {
 		setStatus(j, 'cancelled');
+		// The jobs waiting for it are cancelled too (and the next free job may start).
+		pump();
 		return true;
 	}
 	if (j.status === 'running' && j.child) {
