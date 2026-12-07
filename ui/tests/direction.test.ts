@@ -340,6 +340,19 @@ describe('the word-edit request carries whole texts', () => {
 		const r: PendingChange = {id: 'b', kind: 'remove', key: 'tarjeta-k2', label: 'Очень длинная карточка, которую режиссёр…', layer: 'tarjeta', removeKey: 'Очень длинная карточка, которую режиссёр поставил сам'};
 		expect(pendingAsRequest([r])).toContain('«Очень длинная карточка, которую режиссёр поставил сам»');
 	});
+	it('names the chosen layer by its time when two layers share a text', () => {
+		const a: PendingChange = {id: 'a', kind: 'remove', key: 'tarjeta-k1', label: 'Цена', layer: 'tarjeta', removeKey: 'Цена', at: {from: 1, to: 3}};
+		const b: PendingChange = {...a, id: 'b', key: 'tarjeta-k2', at: {from: 8, to: 10}};
+		expect(pendingAsRequest([a])).toContain('Убрать «Цена» (выбран слой на 1.0–3.0 с в последней версии)');
+		expect(pendingAsRequest([b])).toContain('8.0–10.0 с');
+		expect(pendingAsRequest([a])).not.toBe(pendingAsRequest([b]));
+		// The list in the UI stays short.
+		expect(describeChange(a)).toBe('Убрать «Цена»');
+		const t: PendingChange = {id: 'c', kind: 'sticker-time', key: 'sticker-k1', label: 'money', asset: 'money.png', from: 5, to: 6, at: {from: 2, to: 3}};
+		expect(pendingAsRequest([t])).toContain('Стикер «money»: 5.0–6.0 с (выбран слой на 2.0–3.0 с в последней версии)');
+		const p: PendingChange = {id: 'd', kind: 'prompt-text', key: 'prompt-0-x', label: 'x', oldText: 'Старый', text: 'Новый', at: {from: 4, to: 9}};
+		expect(pendingAsRequest([p])).toContain('Промпт «Старый» → «Новый» (выбран слой на 4.0–9.0 с');
+	});
 });
 
 describe('a director layer with the same text or asset as one entry of the notes', () => {

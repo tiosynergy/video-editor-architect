@@ -221,7 +221,7 @@ export function LayerEditor({layer, draft, notes, words, duration, playhead, bus
 		);
 	}
 
-	const removal: PendingChange | null = l.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'other', removeKey: l.removeKey} : null;
+	const removal: PendingChange | null = l.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'other', removeKey: l.removeKey, at: {from: l.from, to: l.to}} : null;
 	return (
 		<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 			{header}

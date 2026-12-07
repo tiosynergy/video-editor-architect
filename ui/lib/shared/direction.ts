@@ -323,6 +323,13 @@ const whole = (s: string) => `«${s.replace(/\s+/g, ' ').trim()}»`;
  * request for a word edit must carry the new text to its last character.
  */
 export function describeChange(c: PendingChange, full = false): string {
+	const line = changeLine(c, full);
+	// Two layers can share a text or an asset: the request names the one the creator chose by its time on screen.
+	const at = 'at' in c ? c.at : undefined;
+	return full && at ? `${line} (выбран слой на ${span(at.from, at.to)} в последней версии)` : line;
+}
+
+function changeLine(c: PendingChange, full: boolean): string {
 	const q = full ? whole : short;
 	switch (c.kind) {
 		case 'card':
