@@ -30,7 +30,7 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 	it('links the base into bases/bN and points the versions that used it there', () => {
 		const dir = reel();
 		const r = archivarBase(dir, slug, {ahora: new Date('2026-12-07T10:00:00Z')});
-		expect(r).toEqual({carpeta: 'bases/b2', archivos: ['base.mp4', 'base-4k.mp4'], versiones: [1, 2]});
+		expect(r).toEqual({carpeta: 'bases/b2', archivos: ['base.mp4', 'base-4k.mp4'], versiones: [1, 2], en_papelera: []});
 		expect(leer(dir, 1).base).toBe(`p/${slug}/bases/b2/base.mp4`);
 		expect(leer(dir, 2)).toEqual({base: `p/${slug}/bases/b2/base.mp4`, texto_vivo: {persona: `p/${slug}/bases/b2/person.webm`}});
 		expect(leer(dir, 3).base).toBe(`p/${slug}/bases/b1/base.mp4`);
@@ -79,6 +79,40 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 		mkdirSync(join(dir, '..', '_trash', `${slug}__v5__2026-12-06T20-33-37Z`, 'bases', 'b7'), {recursive: true});
 		mkdirSync(join(dir, '..', '_trash', `otro__v1__2026-12-06T20-33-37Z`, 'bases', 'b9'), {recursive: true});
 		expect(archivarBase(dir, slug)?.carpeta).toBe('bases/b8');
+	});
+
+	it('a version in the trash that used the base is pointed at the archive too, so restoring it brings back its own cut', () => {
+		const dir = reel();
+		const entrada = (nombre: string, record: object, edl?: object) => {
+			const e = join(dir, '..', '_trash', nombre);
+			mkdirSync(e, {recursive: true});
+			writeFileSync(join(e, 'trash.json'), JSON.stringify(record));
+			if (edl) writeFileSync(join(e, `edit-v${(record as {version: number}).version}.json`), JSON.stringify(edl));
+			return e;
+		};
+		const v4 = entrada(`${slug}__v4__2026-12-06T20-33-37Z`, {kind: 'version', slug, version: 4, files: ['edit-v4.json']}, {base: `p/${slug}/base.mp4`});
+		chmodSync(join(v4, 'edit-v4.json'), 0o444);
+		const v6 = entrada(`${slug}__v6__2026-12-06T20-34-00Z`, {kind: 'version', slug, version: 6, files: ['edit-v6.json']}, {base: `p/${slug}/bases/b1/base.mp4`});
+		// Another reel whose name starts the same, and an entry without trash.json: not touched.
+		const otro = entrada(`${slug}__v_x__2026-12-06T20-35-00Z`, {kind: 'version', slug: `${slug}__v_x`, version: 1, files: ['edit-v1.json']}, {base: `p/${slug}/base.mp4`});
+		const r = archivarBase(dir, slug);
+		expect(r).toMatchObject({carpeta: 'bases/b2', versiones: [1, 2], en_papelera: [4]});
+		expect(JSON.parse(readFileSync(join(v4, 'edit-v4.json'), 'utf8')).base).toBe(`p/${slug}/bases/b2/base.mp4`);
+		expect(statSync(join(v4, 'edit-v4.json')).mode & 0o222).toBe(0);
+		expect(JSON.parse(readFileSync(join(v6, 'edit-v6.json'), 'utf8')).base).toBe(`p/${slug}/bases/b1/base.mp4`);
+		expect(JSON.parse(readFileSync(join(otro, 'edit-v1.json'), 'utf8')).base).toBe(`p/${slug}/base.mp4`);
+		expect(JSON.parse(readFileSync(join(dir, 'bases', 'b2', 'archive.json'), 'utf8'))).toMatchObject({versiones: [1, 2], en_papelera: [4]});
+	});
+
+	it('only versions in the trash use the base: it is still archived for them', () => {
+		const dir = reel();
+		for (const v of [1, 2]) rmSync(join(dir, `edit-v${v}.json`), {force: true});
+		const e = join(dir, '..', '_trash', `${slug}__v1__2026-12-06T20-33-37Z`);
+		mkdirSync(e, {recursive: true});
+		writeFileSync(join(e, 'trash.json'), JSON.stringify({kind: 'version', slug, version: 1, files: ['edit-v1.json']}));
+		writeFileSync(join(e, 'edit-v1.json'), JSON.stringify({base: `p/${slug}/base.mp4`}));
+		expect(archivarBase(dir, slug)).toMatchObject({carpeta: 'bases/b2', versiones: [], en_papelera: [1]});
+		expect(existsSync(join(dir, 'bases', 'b2', 'base.mp4'))).toBe(true);
 	});
 
 	it('does nothing when no version uses the current base', () => {

@@ -119,3 +119,27 @@ describe('POST /api/projects/[slug]/text with reopen', () => {
 		expect(versionBasesOf(join(root, 'projects', 'r1'), [1, 2])).toEqual({'1': {archive: 'b1', date: '2026-12-07T10:00:00.000Z'}});
 	});
 });
+
+describe('the layers to edit after the text was approved again', () => {
+	it('come from the new direction.json, not from the latest version on the archived base; a direction older than the base gives none', async () => {
+		const {editingLayersOf} = await import('@/lib/server/projects');
+		const dir = join(mkdtempSync(join(tmpdir(), 'mg-layers-')), 'r1');
+		mkdirSync(dir, {recursive: true});
+		writeFileSync(join(dir, 'base.mp4'), Buffer.alloc(2048, 1));
+		const card = (texto: string, desde: number) => ({id: 'k1', desde, hasta: desde + 2, texto});
+		writeFileSync(join(dir, 'edit-v2.json'), JSON.stringify({base: 'p/r1/base.mp4', duracion_s: 30, tarjetas: [card('Старая', 20)]}));
+		expect(editingLayersOf(dir, 'r1', 2).source).toBe('edit-v2.json');
+
+		// The text is approved again: the base is rebuilt, v2 goes to bases/b1, the director runs on the new base.
+		writeFileSync(join(dir, 'edit-v2.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4', duracion_s: 30, tarjetas: [card('Старая', 20)]}));
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {bytes: 2048, sha256: 'x'.repeat(64)}, duracion_s: 22, tarjetas: [card('Новая', 12)]}));
+		const now = editingLayersOf(dir, 'r1', 2);
+		expect(now.source).toBe('direction.json');
+		expect(now.edl?.duracion_s).toBe(22);
+		expect(now.edl?.tarjetas?.[0].texto).toBe('Новая');
+
+		// The director has not run yet: its direction.json is of the old base (another size) → no layers to edit.
+		writeFileSync(join(dir, 'direction.json'), JSON.stringify({base_huella: {bytes: 4096, sha256: 'x'.repeat(64)}, duracion_s: 30, tarjetas: [card('Старая', 20)]}));
+		expect(editingLayersOf(dir, 'r1', 2)).toEqual({edl: null, source: null});
+	});
+});

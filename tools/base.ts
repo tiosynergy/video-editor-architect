@@ -617,7 +617,10 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	if (!opciones.cuatroK) {
 		try {
 			const archivo = archivarBase(dir, slug);
-			if (archivo) console.log(`Прежняя база сохранена в projects/${slug}/${archivo.carpeta} для версий ${archivo.versiones.map((v) => `v${v}`).join(', ')}: они открываются и рендерятся как раньше.`);
+			if (archivo) {
+				const versiones = [...archivo.versiones.map((v) => `v${v}`), ...archivo.en_papelera.map((v) => `v${v} (в корзине)`)];
+				console.log(`Прежняя база сохранена в projects/${slug}/${archivo.carpeta} для версий ${versiones.join(', ')}: они открываются и рендерятся как раньше.`);
+			}
 		} catch (error) {
 			rmSync(temporal, {force: true});
 			registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros}, proyectos);

@@ -8,7 +8,9 @@
  *  1. Si ninguna edit-vN.json usa la base actual (p/<slug>/base.mp4, ni su person.webm), no hace nada.
  *  2. Crea projects/<slug>/bases/bN/ y pone ahí base.mp4 (y base-4k.mp4 / person.webm si existen) como ENLACE DURO:
  *     no se copia ni un byte. Si el disco no admite enlaces, se copia.
- *  3. Reescribe cada edit-vN.json que la usaba para que apunte a bases/bN/… (tmp + rename, una por una).
+ *  3. Reescribe cada edit-vN.json que la usaba para que apunte a bases/bN/… (tmp + rename, una por una). También las que
+ *     MG-Studio llevó a la papelera (projects/_trash/<slug>__vN__…/edit-vN.json): al restaurarlas deben volver a SU base,
+ *     no a la nueva.
  *  4. Escribe bases/bN/archive.json (qué hay, para qué versiones y cuándo).
  *  5. Quita los originales de projects/<slug>/: son de la base vieja (un base-4k.mp4 o un person.webm viejos no sirven a
  *     la nueva) y así el rename de base.ts no tiene nada debajo. Importa en Windows: con base.mp4 abierto (el
@@ -92,7 +94,8 @@ const FS_REAL: FsArchivo = {
 
 type EdlConBase = {base?: unknown; texto_vivo?: {persona?: unknown} | null};
 
-export type ResultadoArchivo = {carpeta: string; archivos: string[]; versiones: number[]};
+/** `en_papelera`: versiones borradas desde MG-Studio que también apuntaban a esta base (y ahora apuntan a bN). */
+export type ResultadoArchivo = {carpeta: string; archivos: string[]; versiones: number[]; en_papelera: number[]};
 
 const versionesDe = (dir: string): number[] =>
 	readdirSync(dir)
@@ -115,6 +118,30 @@ function numerosUsados(dir: string, slug: string): number[] {
 		for (const e of readdirSync(papelera)) if (e.startsWith(`${slug}__v`)) usados.push(...numerosEn(join(papelera, e, DIR_BASES)));
 	}
 	return usados;
+}
+
+/**
+ * Las edit-vN.json de este reel que están en la papelera de MG-Studio (una entrada por versión borrada, con su trash.json):
+ * se pueden restaurar, así que dependen de la base igual que las que siguen en el reel.
+ */
+function versionesEnPapelera(dir: string, slug: string): Array<{v: number; ruta: string}> {
+	const papelera = join(dirname(dir), '_trash');
+	if (!existsSync(papelera)) return [];
+	const out: Array<{v: number; ruta: string}> = [];
+	for (const e of readdirSync(papelera)) {
+		if (!e.startsWith(`${slug}__v`)) continue;
+		const entrada = join(papelera, e);
+		let registro: {kind?: unknown; slug?: unknown; version?: unknown};
+		try {
+			registro = JSON.parse(readFileSync(join(entrada, 'trash.json'), 'utf8')) as typeof registro;
+		} catch {
+			continue; // sin trash.json no se puede restaurar: no hay nada que proteger
+		}
+		if (registro.kind !== 'version' || registro.slug !== slug || typeof registro.version !== 'number') continue;
+		const ruta = join(entrada, `edit-v${registro.version}.json`);
+		if (existsSync(ruta)) out.push({v: registro.version, ruta});
+	}
+	return out;
 }
 
 /** Escribe un JSON encima de otro (tmp + rename). Una versión de solo lectura (adjust.ts la deja 444) vuelve a quedarlo. */
@@ -140,9 +167,12 @@ function reescribir(ruta: string, contenido: string, fsa: FsArchivo): void {
 export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: FsArchivo} = {}): ResultadoArchivo | null {
 	const fsa = op.fs ?? FS_REAL;
 	const actual = (nombre: string) => `p/${slug}/${nombre}`;
-	const usan: Array<{v: number; ruta: string; texto: string; edl: EdlConBase}> = [];
-	for (const v of versionesDe(dir)) {
-		const ruta = join(dir, `edit-v${v}.json`);
+	const usan: Array<{v: number; ruta: string; texto: string; edl: EdlConBase; papelera: boolean}> = [];
+	const candidatas = [
+		...versionesDe(dir).map((v) => ({v, ruta: join(dir, `edit-v${v}.json`), papelera: false})),
+		...versionesEnPapelera(dir, slug).map((x) => ({...x, papelera: true})),
+	];
+	for (const {v, ruta, papelera} of candidatas) {
 		const texto = readFileSync(ruta, 'utf8');
 		let edl: EdlConBase;
 		try {
@@ -150,7 +180,7 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 		} catch {
 			continue; // una versión rota no se toca: validate.ts ya la reporta
 		}
-		if (edl.base === actual('base.mp4') || edl.texto_vivo?.persona === actual('person.webm')) usan.push({v, ruta, texto, edl});
+		if (edl.base === actual('base.mp4') || edl.texto_vivo?.persona === actual('person.webm')) usan.push({v, ruta, texto, edl, papelera});
 	}
 	if (usan.length === 0) return null;
 
@@ -162,6 +192,8 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 	const archivada = (nombre: string) => `p/${slug}/${DIR_BASES}/${nombreCarpeta}/${nombre}`;
 	const archivos = ARCHIVOS_DE_BASE.filter((a) => existsSync(join(dir, a)));
 	const hechas: typeof usan = [];
+	const enRilss = usan.filter((u) => !u.papelera).map((u) => u.v);
+	const enPapelera = usan.filter((u) => u.papelera).map((u) => u.v);
 	const quitados: string[] = [];
 	try {
 		mkdirSync(carpeta);
@@ -173,7 +205,7 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 			reescribir(u.ruta, `${JSON.stringify(nuevo, null, '\t')}\n`, fsa);
 			hechas.push(u);
 		}
-		const registro = {creado_en: (op.ahora ?? new Date()).toISOString(), archivos, versiones: usan.map((u) => u.v), motivo: 'la base se rehízo (texto o encuadre nuevo)'};
+		const registro = {creado_en: (op.ahora ?? new Date()).toISOString(), archivos, versiones: enRilss, en_papelera: enPapelera, motivo: 'la base se rehízo (texto o encuadre nuevo)'};
 		writeFileSync(join(carpeta, ARCHIVO_ARCHIVO_BASE), `${JSON.stringify(registro, null, '\t')}\n`);
 		// Paso 5. base.mp4 primero: es el que el reproductor puede tener abierto; si no se deja quitar, nada se quitó aún.
 		for (const a of archivos) {
@@ -201,5 +233,5 @@ export function archivarBase(dir: string, slug: string, op: {ahora?: Date; fs?: 
 		if (sinDeshacer.length === 0) rmSync(carpeta, {recursive: true, force: true});
 		throw error;
 	}
-	return {carpeta: `${DIR_BASES}/${nombreCarpeta}`, archivos: [...archivos], versiones: usan.map((u) => u.v)};
+	return {carpeta: `${DIR_BASES}/${nombreCarpeta}`, archivos: [...archivos], versiones: enRilss, en_papelera: enPapelera};
 }
