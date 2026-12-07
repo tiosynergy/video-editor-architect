@@ -21,7 +21,8 @@ const SIGN_IN_HOSTS = [/(^|\.)claude\.ai$/, /(^|\.)claude\.com$/, /(^|\.)anthrop
 
 /** The sign-in link from the CLI's output ("If the browser didn't open, visit: https://…"), if it is a real one. */
 export function loginUrl(text: string): string | null {
-	for (const m of text.matchAll(/https:\/\/[^\s"'<>]+/g)) {
+	// Only a link followed by whitespace is complete: stdout can split it across chunks.
+	for (const m of text.matchAll(/https:\/\/[^\s"'<>]+(?=\s)/g)) {
 		try {
 			const u = new URL(m[0]);
 			if (u.protocol === 'https:' && SIGN_IN_HOSTS.some((h) => h.test(u.hostname))) return u.toString();

@@ -38,24 +38,31 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 	const {jobs, setOpenLog} = useJobs();
 	const [text, setText] = useState('');
 	const [claude, setClaude] = useState<string | null | undefined>(undefined);
-	const [signedOut, setSignedOut] = useState(false);
+	/** true / false from `claude auth status`, null when unknown. */
+	const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
 
+	// Checked on mount and whenever the tab gets focus again: the creator may have signed in from Settings or a terminal.
 	useEffect(() => {
-		api<ClaudeConnection>('/api/claude')
-			.then((r) => {
-				setClaude(r.version);
-				setSignedOut(!!r.version && r.auth?.loggedIn === false);
-			})
-			.catch(() => setClaude(null));
+		const check = () =>
+			api<ClaudeConnection>('/api/claude')
+				.then((r) => {
+					setClaude(r.version);
+					setLoggedIn(r.version && r.auth ? r.auth.loggedIn : null);
+				})
+				.catch(() => setClaude(null));
+		void check();
+		window.addEventListener('focus', check);
+		return () => window.removeEventListener('focus', check);
 	}, []);
+	const signedOut = loggedIn === false;
 
 	const maxText = maxTextFor(context);
 	const last: JobView | undefined = jobs.find((j) => j.slug === slug && j.command === 'claude-adjust');
 	const running = last && (last.status === 'running' || last.status === 'queued');
 	// Signed out now, or the last edit failed with Claude Code's "Not logged in": point to Settings.
-	const loginNeeded = signedOut || (last?.status === 'failed' && last.logTail.some(needsLogin));
+	const loginNeeded = signedOut || (loggedIn !== true && last?.status === 'failed' && last.logTail.some(needsLogin));
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
 
 	async function send() {

@@ -23,10 +23,13 @@ describe('Claude Code sign-in from Settings', () => {
 	it('shows only real sign-in links', () => {
 		const out = "Opening browser to sign in…\nIf the browser didn't open, visit: https://claude.ai/oauth/authorize?code=true&client_id=x&state=y\nPaste code here if prompted > ";
 		expect(loginUrl(out)).toBe('https://claude.ai/oauth/authorize?code=true&client_id=x&state=y');
-		expect(loginUrl('visit: https://platform.claude.com/oauth/authorize?x=1')).toBe('https://platform.claude.com/oauth/authorize?x=1');
-		expect(loginUrl('visit: https://evil.example/claude.ai')).toBeNull();
-		expect(loginUrl('visit: http://claude.ai/oauth')).toBeNull();
+		expect(loginUrl('visit: https://platform.claude.com/oauth/authorize?x=1\n')).toBe('https://platform.claude.com/oauth/authorize?x=1');
+		expect(loginUrl('visit: https://evil.example/claude.ai\n')).toBeNull();
+		expect(loginUrl('visit: http://claude.ai/oauth\n')).toBeNull();
 		expect(loginUrl('no link yet')).toBeNull();
+		// stdout split mid-link: wait for the rest instead of keeping a cut link
+		expect(loginUrl("visit: https://claude.ai/oauth/authorize?client_id=abc")).toBeNull();
+		expect(loginUrl("visit: https://claude.ai/oauth/authorize?client_id=abc&state=y\n")).toBe('https://claude.ai/oauth/authorize?client_id=abc&state=y');
 	});
 
 	it('passes on only a code#state, nothing else', () => {
