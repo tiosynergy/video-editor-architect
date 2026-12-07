@@ -183,3 +183,15 @@ describe('a new text waits for the unapplied changes of the director’s work', 
 		expect(pendingBlocksText(3)).toMatch(/\(3\)/);
 	});
 });
+
+describe('the live preview follows what the editor works on', () => {
+	it('after the text was approved again it is the new direction, while the old versions stay selectable', async () => {
+		const {editingSourceOf} = await import('@/lib/shared/preview');
+		const sources = ['direccion' as const, 'v2' as const, 'v1' as const];
+		expect(editingSourceOf({layersSource: 'edit-v2.json', previewSources: sources})).toBe('v2');
+		expect(editingSourceOf({layersSource: 'direction.json', previewSources: sources})).toBe('direccion');
+		// The director has not run on the new base yet: nothing to follow, the preview stays where it was.
+		expect(editingSourceOf({layersSource: null, previewSources: sources})).toBeNull();
+		expect(editingSourceOf({layersSource: 'direction.json', previewSources: ['v2']})).toBeNull();
+	});
+});
