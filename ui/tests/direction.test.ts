@@ -1,4 +1,4 @@
-import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -6,16 +6,21 @@ import {
 	addCardFromPhrase,
 	applyCardEdit,
 	applyPending,
+	changedPaths,
 	describeChange,
+	findForcedCard,
 	mergePending,
 	parsePending,
+	pendingAsRequest,
 	removeLayer,
+	setPromptText,
 	setStickerTime,
 	setTitular,
 	trimTo48,
 	undoPending,
 	validateCardText,
 	validateTimes,
+	wordEditsSinceBuild,
 	wordRange,
 	type Notes,
 	type PendingChange,
@@ -177,5 +182,103 @@ describe('director-notes on disk', () => {
 		expect(x.status).toBe('fulfilled');
 		expect(y.status).toBe('rejected');
 		expect(JSON.parse(readFileSync(file(), 'utf8'))).toEqual({quitar: ['a']});
+	});
+});
+
+describe('a long prompt split into several cards', () => {
+	const whole = 'Сделай мне таблицу с тремя колонками: задача, срок и кто отвечает. Отсортируй по сроку и выдели просроченные красным.';
+	const notes: Notes = {tarjetas_forzadas: [{texto: whole, variante: 'prompt', desde_palabra: 'таблицу'}, {texto: 'Своя'}]};
+	const part = 'Отсортируй по сроку и выдели просроченные красным.';
+
+	it('a part is found as its whole prompt; a short card of the director never is', () => {
+		expect(findForcedCard(notes, part, true)).toEqual({index: 0, part: true, whole});
+		expect(findForcedCard(notes, 'Своя', false)).toEqual({index: 1, part: false});
+		expect(findForcedCard(notes, 'таблицу', false)).toBeNull();
+		expect(findForcedCard(notes, 'табл', true)).toBeNull();
+		const two: Notes = {tarjetas_forzadas: [{texto: `${whole} Ещё`, variante: 'prompt'}, {texto: `Начало. ${part}`, variante: 'prompt'}]};
+		expect(findForcedCard(two, part, true)).toEqual({ambiguous: true});
+	});
+
+	it('removing a part removes the whole forced prompt (quitar would not catch it)', () => {
+		const n = removeLayer(notes, {layer: 'tarjeta', removeKey: part, prompt: true});
+		expect(n.tarjetas_forzadas).toEqual([{texto: 'Своя'}]);
+		expect(n.quitar).toBeUndefined();
+		const two: Notes = {tarjetas_forzadas: [{texto: `${whole} Ещё`, variante: 'prompt'}, {texto: `Начало. ${part}`, variante: 'prompt'}]};
+		expect(() => removeLayer(two, {layer: 'tarjeta', removeKey: part, prompt: true})).toThrow(/нескольких/);
+	});
+
+	it('a part is edited as the whole prompt: text changes, time and variant stay', () => {
+		expect(() => applyCardEdit(notes, part, {text: 'x', from: 1, to: 2}, 'prompt')).toThrow(/правится вся карточка/);
+		const change: PendingChange = {id: '9', kind: 'prompt-text', key: `prompt-${whole}`, label: 'Новый', oldText: whole, text: ' Новый промпт '};
+		expect(applyPending(notes, [change]).tarjetas_forzadas?.[0]).toEqual({texto: 'Новый промпт', variante: 'prompt', desde_palabra: 'таблицу'});
+		expect(describeChange(change)).toMatch(/^Промпт «Сделай/);
+		expect(() => setPromptText({}, whole, 'x')).toThrow(/обновите страницу/);
+	});
+});
+
+describe('word edits a rebuild would drop', () => {
+	it('follows word edits back to the director build they came from', () => {
+		const origins = {'1': {tipo: 'director' as const}, '2': {tipo: 'ajuste' as const, desde: 1}, '3': {tipo: 'ajuste' as const, desde: 2}, '4': {tipo: 'director' as const}};
+		expect(wordEditsSinceBuild(3, origins)).toEqual({state: 'edited', edited: [3, 2], builtFrom: 1});
+		expect(wordEditsSinceBuild(4, origins)).toEqual({state: 'none', edited: [], builtFrom: 4});
+		expect(wordEditsSinceBuild(undefined, origins).state).toBe('none');
+	});
+	it('a version from before the studio kept origins is unknown, not «none»', () => {
+		expect(wordEditsSinceBuild(4, {})).toEqual({state: 'unknown', edited: [], builtFrom: null});
+		expect(wordEditsSinceBuild(5, {'5': {tipo: 'ajuste', desde: 4}})).toEqual({state: 'edited', edited: [5], builtFrom: null});
+		// A loop in a broken file ends.
+		expect(wordEditsSinceBuild(2, {'2': {tipo: 'ajuste', desde: 2}}).state).toBe('edited');
+	});
+	it('lists what changed, by id where arrays have ids', () => {
+		const a = {titular: {texto: 'A'}, stickers: [{id: 'k1', caja: {y: 100}}], subtitulos: [1, 2]};
+		const b = {titular: {texto: 'B'}, stickers: [{id: 'k1', caja: {y: 200}}], subtitulos: [1, 2, 3]};
+		expect(changedPaths(a, b)).toEqual(['titular.texto', 'stickers[k1].caja.y', 'subtitulos']);
+		expect(changedPaths(a, a)).toEqual([]);
+		expect(changedPaths({x: [1, 2, 3, 4]}, {x: [5, 6, 7, 8]}, 2)).toHaveLength(2);
+	});
+	it('turns the pending changes into one request for a word edit', () => {
+		const c: PendingChange = {id: '1', kind: 'titular', key: 't', label: 'T', text: 'Новый'};
+		expect(pendingAsRequest([c])).toBe('Поправь в последней версии: 1) Заголовок → «Новый».');
+	});
+});
+
+describe('director-notes: a file changed while a busy rename waits', () => {
+	let root: string;
+	const g = globalThis as unknown as {__mgStudioJobs?: unknown};
+	beforeEach(() => {
+		root = mkdtempSync(join(tmpdir(), 'mg-notes-'));
+		mkdirSync(join(root, 'projects', 'r1'), {recursive: true});
+		process.env.REEL_ROOT = root;
+		g.__mgStudioJobs = {jobs: [], listeners: new Map()};
+		vi.resetModules();
+	});
+	afterEach(() => {
+		vi.doUnmock('node:fs');
+		delete g.__mgStudioJobs;
+		delete process.env.REEL_ROOT;
+	});
+
+	it('the hash is checked again before each attempt: the other program’s save wins, the write is a conflict', async () => {
+		const file = join(root, 'projects', 'r1', 'director-notes.json');
+		vi.doMock('node:fs', async (importOriginal) => {
+			const fs = await importOriginal<typeof import('node:fs')>();
+			let first = true;
+			return {
+				...fs,
+				renameSync: ((from: string, to: string) => {
+					if (first && String(to).endsWith('director-notes.json')) {
+						first = false;
+						// Meanwhile the CLI saves its own notes; the studio's rename is blocked once.
+						fs.writeFileSync(to, '{"quitar": ["CLI"]}\n');
+						throw Object.assign(new Error('EBUSY'), {code: 'EBUSY'});
+					}
+					return fs.renameSync(from, to);
+				}) as typeof fs.renameSync,
+			};
+		});
+		const m = await import('@/lib/server/director-notes');
+		await expect(m.writeNotes('r1', {quitar: ['studio']}, '')).rejects.toBeInstanceOf(m.NotesConflictError);
+		expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({quitar: ['CLI']});
+		expect(existsSync(`${file}.tmp`)).toBe(false);
 	});
 });

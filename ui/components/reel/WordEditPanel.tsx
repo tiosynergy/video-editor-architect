@@ -2,7 +2,7 @@
 
 import {Button, DismissibleTag, InlineLoading, InlineNotification, TextArea} from '@carbon/react';
 import {MagicWand} from '@carbon/icons-react';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
 import type {JobView, Layer} from '@/lib/shared/types';
 import {formatTime} from '../stage';
@@ -38,6 +38,8 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 	const [claude, setClaude] = useState<string | null | undefined>(undefined);
 	const [error, setError] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
+	// A ref, not the state: two clicks in one frame both see sending === false.
+	const sendingRef = useRef(false);
 
 	useEffect(() => {
 		api<{version: string | null}>('/api/claude')
@@ -51,7 +53,8 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 	const summary = last && !running ? last.logTail.slice(Math.max(0, last.logTail.findIndex((l) => l.startsWith('Итог')))) : [];
 
 	async function send() {
-		if (sending) return;
+		if (sendingRef.current) return;
+		sendingRef.current = true;
 		setSending(true);
 		setError(null);
 		try {
@@ -60,6 +63,7 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
+			sendingRef.current = false;
 			setSending(false);
 		}
 	}

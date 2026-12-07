@@ -3,7 +3,7 @@
 import {Button, InlineNotification, TextArea, TextInput} from '@carbon/react';
 import {Close, Save, TrashCan} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
-import {isForcedCard, isForcedSticker, MAX_CARD, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
+import {findForcedCard, isForcedCard, isForcedSticker, MAX_CARD, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
 import type {Layer} from '@/lib/shared/types';
 import {KIND} from './Minimap';
 import {layerKey} from './LayersTab';
@@ -50,7 +50,13 @@ function TimeField({id, label, value, playhead, onChange}: {id: string; label: s
  */
 export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAdd, onClose}: Props) {
 	const key = layer ? layerKey(layer) : draft ? `new-${draft.from}` : 'none';
-	const startText = layer?.text ?? draft?.text ?? '';
+	// A part of a split prompt is edited as the whole prompt it comes from.
+	const partOf = (() => {
+		if (layer?.kind !== 'tarjeta' || layer.variante !== 'prompt') return null;
+		const m = findForcedCard(notes, layer.text ?? layer.label, true);
+		return m && !('ambiguous' in m) && m.part ? m.whole : null;
+	})();
+	const startText = partOf ?? layer?.text ?? draft?.text ?? '';
 	const [text, setText] = useState(startText);
 	const [from, setFrom] = useState(layer?.from ?? draft?.from ?? 0);
 	const [to, setTo] = useState(layer?.to ?? draft?.to ?? 0);
@@ -59,12 +65,12 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 
 	// Another layer (or a rebuilt one) starts the form again.
 	useEffect(() => {
-		setText(layer?.text ?? draft?.text ?? '');
+		setText(startText);
 		setFrom(layer?.from ?? draft?.from ?? 0);
 		setTo(layer?.to ?? draft?.to ?? 0);
 		setAdded(false);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [key, layer?.text, layer?.from, layer?.to]);
+	}, [key, startText, layer?.from, layer?.to]);
 
 	if (!layer && !draft) return null;
 
@@ -93,7 +99,34 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		const timeError = validateTimes(from, to, duration);
 		const changed = !layer || text.trim() !== (layer.text ?? '').trim() || Math.abs(from - layer.from) > 1e-3 || Math.abs(to - layer.to) > 1e-3;
 		const forced = layer ? isForcedCard(notes, layer.text ?? layer.label) : false;
-		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey} : null;
+		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey, prompt} : null;
+		const match = layer && prompt ? findForcedCard(notes, layer.text ?? layer.label, true) : null;
+		if (match && 'ambiguous' in match) {
+			return (
+				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+					{header}
+					<p className="rf-muted" style={{margin: 0, fontSize: '0.85rem'}}>Это часть длинной карточки, но такой же текст есть в нескольких ваших промптах: поправьте director-notes.json вручную или через «Правку словами».</p>
+				</section>
+			);
+		}
+		if (layer && match?.part) {
+			const whole = match.whole;
+			const wholeError = validateCardText(text, 'prompt');
+			const partKey = `prompt-${whole}`;
+			return (
+				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
+					{header}
+					<span className="rf-muted" style={{fontSize: '0.8rem'}}>Это часть длинной карточки — правится вся карточка. Режиссёр сам разделит её на части; время остаётся прежним.</span>
+					<TextArea id="layer-text" labelText="Весь текст промпта" rows={5} value={text} onChange={(e) => setText(e.target.value)} invalid={!!wholeError} invalidText={wholeError ?? undefined} />
+					<div className="rf-row">
+						<Button size="sm" renderIcon={Save} disabled={busy || !!wholeError || text.trim() === whole.trim()} onClick={() => onAdd({id: newChangeId(), kind: 'prompt-text', key: partKey, label: text.trim(), oldText: whole, text: text.trim()})}>
+							Сохранить в режиссуру
+						</Button>
+						{removeButton('Убрать всю карточку', {id: newChangeId(), kind: 'remove', key: partKey, label: whole, layer: 'tarjeta', removeKey: whole, prompt: true})}
+					</div>
+				</section>
+			);
+		}
 		if (layer?.inList) {
 			return (
 				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>

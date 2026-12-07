@@ -54,6 +54,8 @@ export type PreviewSource = 'direccion' | `v${number}`;
 export type ProjectDetail = ProjectSummary & {
 	stages: StageRecord[];
 	versions: number[];
+	/** Word edits in the latest version that a rebuild from the director's notes would drop. */
+	wordEdits: {state: 'none' | 'edited' | 'unknown'; edited: number[]; builtFrom: number | null; changes: string[]};
 	media: MediaFile[];
 	proposedText: ProposedText | null;
 	approvedText: string | null;
@@ -90,6 +92,8 @@ export type JobView = {
 	logTail: string[];
 	/** Set on the answer to a start request when the same job was already queued or running (nothing new started). */
 	duplicate?: boolean;
+	/** The job this one waits for: it starts only after that one ends well. */
+	after?: string | null;
 };
 
 export type Finding = {regla: string; numero?: string; donde: string; detalle: string; seconds: number | null};

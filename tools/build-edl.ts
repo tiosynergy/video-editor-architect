@@ -19,6 +19,7 @@ import {EdicionBase, edicionVacia, type Edicion} from '../src/schema/edl';
 import {correr, esPrincipal, fallo} from './lib/failure';
 import {RAIZ} from './lib/manifest';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
+import {anotarOrigen} from './lib/version-origin';
 import {validarEdicion} from './validate';
 
 const USO = 'npx tsx tools/build-edl.ts <slug>';
@@ -99,6 +100,7 @@ async function main(): Promise<void> {
 	const version = (versionesExistentes(dir).at(-1) ?? 0) + 1;
 	const ruta = join(dir, `edit-v${version}.json`);
 	writeFileSync(ruta, `${JSON.stringify(edicion, null, '\t')}\n`, {flag: 'wx'});
+	anotarOrigen(dir, version, {tipo: 'director'});
 	console.log(
 		`Монтаж готов: projects/${slug}/edit-v${version}.json · ${edicion.duracion_s.toFixed(2)} с · субтитров: ${edicion.subtitulos.length} · карточек: ${edicion.tarjetas.length} · стикеров: ${edicion.stickers.length} · вставок: ${edicion.inserts.length}`,
 	);

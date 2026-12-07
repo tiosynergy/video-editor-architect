@@ -2,6 +2,7 @@ import 'server-only';
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, SpokenWord, StageRecord} from '@/lib/shared/types';
+import {changedPaths, wordEditsSinceBuild, type VersionOrigin} from '@/lib/shared/direction';
 import {parseProposedText} from '@/lib/shared/text';
 import {projectFailureMessages} from './failures';
 import {previewSources} from './preview';
@@ -147,6 +148,14 @@ function qaReports(dir: string): ProjectDetail['qaReports'] {
 		.sort((a, b) => b.version - a.version);
 }
 
+/** Word edits of the latest version since the director build it comes from (versions-origin.json, written by build-edl/adjust). */
+function wordEditsOf(dir: string, latest: number | undefined, latestEdl: unknown): ProjectDetail['wordEdits'] {
+	const origins = readJson<Record<string, VersionOrigin>>(join(dir, 'versions-origin.json')) ?? {};
+	const w = wordEditsSinceBuild(latest, origins);
+	const built = w.state === 'edited' && w.builtFrom !== null ? readJson(join(dir, `edit-v${w.builtFrom}.json`)) : null;
+	return {...w, changes: built && latestEdl ? changedPaths(built, latestEdl) : []};
+}
+
 export function getProject(slug: string): ProjectDetail | null {
 	if (!isValidSlug(slug)) return null;
 	const dir = projectDir(slug);
@@ -181,6 +190,7 @@ export function getProject(slug: string): ProjectDetail | null {
 		layersSource,
 		duration: edl?.duracion_s ?? null,
 		words: wordsOf(readJson(join(dir, 'subtitles.json'))),
+		wordEdits: wordEditsOf(dir, latest, layersSource === `edit-v${latest}.json` ? edl : null),
 		qaReports: qaReports(dir),
 		previewSources: previewSources(slug, versions),
 		failureMessages: lastStage && !lastStage.ok ? projectFailureMessages(slug, lastStage) : [],

@@ -69,15 +69,19 @@ export function writeNotes(slug: string, notes: unknown, baseHash: string): Prom
 		const path = notesPath(slug);
 		const job = busyJob(listJobs(), slug);
 		if (job) throw new Error(busyMessage(slug, job.label));
-		const current = existsSync(path) ? hashOf(readFileSync(path, 'utf8')) : '';
-		if (current !== baseHash) throw new NotesConflictError('режиссура изменилась, пока вы правили: обновите страницу и повторите');
+		const unchanged = () => {
+			const current = existsSync(path) ? hashOf(readFileSync(path, 'utf8')) : '';
+			if (current !== baseHash) throw new NotesConflictError('режиссура изменилась, пока вы правили: обновите страницу и повторите');
+		};
+		unchanged();
 		const {problems, warnings} = checkNotes(notes);
 		if (problems.length > 0) throw new Error(`заметки режиссёра не прошли проверку: ${problems.join('; ')}`);
 		const content = `${JSON.stringify(notes, null, '\t')}\n`;
 		const tmp = `${path}.tmp`;
 		try {
 			writeFileSync(tmp, content);
-			await moveWithRetry(tmp, path);
+			// A busy file is retried with pauses: before each attempt the file must still be the one the page read.
+			await moveWithRetry(tmp, path, unchanged);
 		} catch (error) {
 			rmSync(tmp, {force: true});
 			throw error;

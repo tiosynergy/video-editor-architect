@@ -38,22 +38,22 @@ export type CardDraft = {text: string; from: number; to: number};
 /** One change waiting for «Применить и пересобрать». `key` is the layer it touches: a newer change of it replaces the older one. */
 export type PendingChange =
 	| {id: string; kind: 'card'; key: string; label: string; oldText: string | null; variante?: ForcedCard['variante']; card: CardDraft}
-	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string}
+	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean}
 	| {id: string; kind: 'titular'; key: string; label: string; text: string}
-	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; from: number; to: number};
+	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; from: number; to: number}
+	/** A long forced prompt the director split into several cards: its whole text changes, its time and other keys stay. */
+	| {id: string; kind: 'prompt-text'; key: string; label: string; oldText: string; text: string};
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /** Text as the director compares it: case, punctuation and line breaks do not matter. */
-export const sameText = (a: string, b: string): boolean => {
-	const c = (s: string) =>
-		s
-			.toLowerCase()
-			.replace(/[¿?¡!.,;:"'«»“”]/g, '')
-			.replace(/\s+/g, ' ')
-			.trim();
-	return c(a) === c(b);
-};
+const comparable = (s: string) =>
+	s
+		.toLowerCase()
+		.replace(/[¿?¡!.,;:"'«»“”]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+export const sameText = (a: string, b: string): boolean => comparable(a) === comparable(b);
 
 /** Cuts a phrase to `max` characters at a word boundary (a single long word is cut hard). */
 export function trimTo48(text: string, max = MAX_CARD): string {
@@ -91,6 +91,25 @@ const withQuitar = (notes: Notes, text: string): string[] => {
 
 const forcedIndex = (notes: Notes, text: string): number => (notes.tarjetas_forzadas ?? []).findIndex((t) => sameText(t.texto, text));
 
+/** The forced card a card on screen comes from: the same text, or (a long prompt is split into several cards) the one prompt that holds it. */
+export type ForcedMatch = {index: number; part: false} | {index: number; part: true; whole: string} | {ambiguous: true} | null;
+
+export function findForcedCard(notes: Notes, text: string, isPrompt: boolean): ForcedMatch {
+	const k = forcedIndex(notes, text);
+	if (k >= 0) return {index: k, part: false};
+	// Only a prompt card can be a part: a short card of the director («Claude») is never a piece of the creator's prompt.
+	if (!isPrompt) return null;
+	const piece = comparable(text);
+	if (!piece) return null;
+	// Word boundaries on both sides: «бот» is not a part of «работа».
+	const holds = (whole: string) => ` ${comparable(whole)} `.includes(` ${piece} `);
+	const hits = (notes.tarjetas_forzadas ?? []).flatMap((t, i) => (t.variante === 'prompt' && holds(t.texto) ? [i] : []));
+	if (hits.length === 1) return {index: hits[0], part: true, whole: notes.tarjetas_forzadas![hits[0]].texto};
+	return hits.length > 1 ? {ambiguous: true} : null;
+}
+
+const PART_AMBIGUOUS = 'эта часть есть в нескольких длинных промптах: поправьте director-notes.json вручную или через «Правку словами»';
+
 /** Is this card one the creator forced (in director-notes.json), not one the director chose? */
 export const isForcedCard = (notes: Notes, text: string): boolean => forcedIndex(notes, text) >= 0;
 export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.stickers_forzados ?? []).some((s) => s.asset === asset);
@@ -102,7 +121,10 @@ export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.
 export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante']): Notes {
 	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
 	const fresh: ForcedCard = {texto: card.text.trim(), desde: r3(card.from), hasta: r3(card.to)};
-	const k = oldText === null ? -1 : forcedIndex(notes, oldText);
+	const m = oldText === null ? null : findForcedCard(notes, oldText, variante === 'prompt');
+	if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
+	if (m?.part) throw new Error('это часть длинной карточки: правится вся карточка целиком');
+	const k = m ? m.index : -1;
 	if (k >= 0) {
 		const {desde_palabra: _gone, ...rest} = tarjetas[k];
 		tarjetas[k] = {...rest, ...fresh};
@@ -115,10 +137,12 @@ export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDr
 }
 
 /** Takes a layer out: a forced card or sticker leaves the notes, anything from the draft goes to quitar. */
-export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string}): Notes {
+export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean}): Notes {
 	if (target.layer === 'tarjeta') {
-		const k = forcedIndex(notes, target.removeKey);
-		if (k >= 0) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== k)};
+		// A part of a split prompt takes the whole forced prompt with it: quitar only filters the director's own candidates.
+		const m = findForcedCard(notes, target.removeKey, target.prompt === true);
+		if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
+		if (m) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== m.index)};
 	}
 	if (target.layer === 'sticker' && target.asset && isForcedSticker(notes, target.asset)) {
 		const k = (notes.stickers_forzados ?? []).findIndex((s) => s.asset === target.asset);
@@ -144,16 +168,27 @@ export function setStickerTime(notes: Notes, asset: string, from: number, to: nu
 	return {...notes, stickers_forzados: stickers};
 }
 
+/** New text of a whole forced prompt (found by its full old text); its time, variant and other keys stay. */
+export function setPromptText(notes: Notes, oldText: string, text: string): Notes {
+	const k = forcedIndex(notes, oldText);
+	if (k < 0) throw new Error(`промпт «${oldText.slice(0, 40)}» уже не в заметках: обновите страницу`);
+	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
+	tarjetas[k] = {...tarjetas[k], texto: text.trim()};
+	return {...notes, tarjetas_forzadas: tarjetas};
+}
+
 export function applyChange(notes: Notes, c: PendingChange): Notes {
 	switch (c.kind) {
 		case 'card':
 			return applyCardEdit(notes, c.oldText, c.card, c.variante);
 		case 'remove':
-			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset});
+			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt});
 		case 'titular':
 			return setTitular(notes, c.text);
 		case 'sticker-time':
 			return setStickerTime(notes, c.asset, c.from, c.to);
+		case 'prompt-text':
+			return setPromptText(notes, c.oldText, c.text);
 	}
 }
 
@@ -196,6 +231,8 @@ export function describeChange(c: PendingChange): string {
 			return `Заголовок → ${q(c.text)}`;
 		case 'sticker-time':
 			return `Стикер ${q(c.label)}: ${span(c.from, c.to)}`;
+		case 'prompt-text':
+			return `Промпт ${q(c.oldText)} → ${q(c.text)}`;
 	}
 }
 
@@ -211,3 +248,63 @@ export function parsePending(raw: string | null): PendingChange[] {
 }
 
 export const newChangeId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Where an edit-vN.json came from (projects/<slug>/versions-origin.json): build-edl from the director, or adjust (a word edit). */
+export type VersionOrigin = {tipo: 'director'} | {tipo: 'ajuste'; desde: number};
+
+/**
+ * Has the latest version changes that are not in the director's work (word edits)? A rebuild from the notes makes a
+ * new version from direction.json and would leave them out.
+ * - none: the latest version is a director build;
+ * - edited: it comes (through one or more word edits) from the director build `builtFrom`;
+ * - unknown: a version made before the studio kept origins: it may have word edits.
+ */
+export type WordEdits = {state: 'none' | 'edited' | 'unknown'; edited: number[]; builtFrom: number | null};
+
+export function wordEditsSinceBuild(latest: number | undefined, origins: Readonly<Record<string, VersionOrigin | undefined>>): WordEdits {
+	if (latest === undefined) return {state: 'none', edited: [], builtFrom: null};
+	const edited: number[] = [];
+	const seen = new Set<number>();
+	for (let v = latest; !seen.has(v); ) {
+		seen.add(v);
+		const o = origins[String(v)];
+		if (o?.tipo === 'director') return {state: edited.length > 0 ? 'edited' : 'none', edited, builtFrom: v};
+		if (o?.tipo !== 'ajuste' || !Number.isInteger(o.desde) || o.desde < 1) break;
+		edited.push(v);
+		v = o.desde;
+	}
+	return {state: edited.length > 0 ? 'edited' : 'unknown', edited, builtFrom: null};
+}
+
+/** Paths that differ between two versions («stickers[k1].caja.y»), at most `max`: what a rebuild would drop. */
+export function changedPaths(a: unknown, b: unknown, max = 8): string[] {
+	const out: string[] = [];
+	const walk = (x: unknown, y: unknown, path: string) => {
+		if (out.length >= max) return;
+		if (Object.is(x, y)) return;
+		if (Array.isArray(x) && Array.isArray(y)) {
+			const byId = (arr: unknown[]) => arr.every((e) => e && typeof e === 'object' && typeof (e as {id?: unknown}).id === 'string');
+			if (byId(x) && byId(y)) {
+				const ids = [...new Set([...x, ...y].map((e) => (e as {id: string}).id))];
+				for (const id of ids) walk(x.find((e) => (e as {id: string}).id === id), y.find((e) => (e as {id: string}).id === id), `${path}[${id}]`);
+				return;
+			}
+			if (x.length !== y.length) {
+				out.push(path || '(всё)');
+				return;
+			}
+			x.forEach((e, i) => walk(e, y[i], `${path}[${i}]`));
+			return;
+		}
+		if (x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) {
+			for (const k of [...new Set([...Object.keys(x), ...Object.keys(y)])]) walk((x as Record<string, unknown>)[k], (y as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
+			return;
+		}
+		out.push(path || '(всё)');
+	};
+	walk(a, b, '');
+	return out;
+}
+
+/** The pending changes as one request for a word edit of the latest version (instead of a rebuild from the notes). */
+export const pendingAsRequest = (list: readonly PendingChange[]): string => `Поправь в последней версии: ${list.map((c, i) => `${i + 1}) ${describeChange(c)}`).join('; ')}.`;
