@@ -19,6 +19,9 @@ import {
 	trimTo48,
 	isForcedStickerLayer,
 	pendingKeyOf,
+	normalize,
+	sameText,
+	wordKey,
 	wordStart,
 	undoPending,
 	validateCardText,
@@ -28,6 +31,8 @@ import {
 	type Notes,
 	type PendingChange,
 } from '@/lib/shared/direction';
+import {limpiar, normalizar} from '../../tools/lib/director/text.ts';
+import {resolverDesde} from '../../tools/lib/director/plan.ts';
 
 describe('trimTo48', () => {
 	it('keeps short text and cuts long text at a word boundary', () => {
@@ -352,6 +357,36 @@ describe('the word-edit request carries whole texts', () => {
 		expect(pendingAsRequest([t])).toContain('Стикер «money»: 5.0–6.0 с (выбран слой на 2.0–3.0 с в последней версии)');
 		const p: PendingChange = {id: 'd', kind: 'prompt-text', key: 'prompt-0-x', label: 'x', oldText: 'Старый', text: 'Новый', at: {from: 4, to: 9}};
 		expect(pendingAsRequest([p])).toContain('Промпт «Старый» → «Новый» (выбран слой на 4.0–9.0 с');
+	});
+});
+
+describe('a word anchor is read the way the director reads it', () => {
+	it('gives the same word keys as the director', () => {
+		for (const w of ['Aplicación,', '¿Claude?', 'año', 'ano', 'ЁЛКА', 'йод', 'їжак', 'пʼять', '«Цена»', 'naïve', '—', 'ÜBER.']) {
+			expect(wordKey(w)).toBe(normalizar(limpiar(w)));
+		}
+	});
+	it('normalizes text the way the director does', () => {
+		for (const w of ['Aplicación', 'AÑO', 'Ёлка', 'йод', 'їжак', 'пʼять', 'Über’s']) expect(normalize(w)).toBe(normalizar(w));
+		// A card or a quitar entry written without accents is the same text for the director (plan.ts comparable).
+		expect(sameText('Aplicación nueva', 'aplicacion nueva')).toBe(true);
+		expect(sameText('año', 'ano')).toBe(false);
+	});
+	it('finds a word anchor written without accents, like the director', () => {
+		const words = [{t: 'La', d: 0}, {t: 'aplicación', d: 1}, {t: 'nueva,', d: 1.5}, {t: 'aplicación.', d: 7}];
+		expect(wordStart(words, 'aplicacion')).toBe(1);
+		expect(wordStart(words, 'aplicacion#2')).toBe(7);
+		expect(wordStart(words, 'Aplicación nueva')).toBe(1);
+		for (const anchor of ['aplicacion', 'aplicacion#2', 'Aplicación nueva']) {
+			const r = resolverDesde(words.map((w, i) => ({...w, i, h: w.d + 0.4})), {desde_palabra: anchor});
+			expect(r?.t).toBe(wordStart(words, anchor));
+		}
+	});
+	it('two equal forced cards anchored without accents are told apart', () => {
+		const words = [{i: 0, t: 'aplicación', d: 1}, {i: 1, t: 'aplicación', d: 7}];
+		const notes: Notes = {tarjetas_forzadas: [{texto: 'App', desde_palabra: 'aplicacion', hasta: 3}, {texto: 'App', desde_palabra: 'aplicacion#2', hasta: 9}]};
+		const del: PendingChange = {id: 'a', kind: 'remove', key: 'tarjeta-k2', label: 'App', layer: 'tarjeta', removeKey: 'App', at: {from: 7, to: 9}};
+		expect(applyPending(notes, [del], words).tarjetas_forzadas).toEqual([{texto: 'App', desde_palabra: 'aplicacion', hasta: 3}]);
 	});
 });
 

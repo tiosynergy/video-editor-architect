@@ -54,10 +54,22 @@ export type PendingChange =
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
-/** Text as the director compares it: case, punctuation and line breaks do not matter. */
-const comparable = (s: string) =>
+/**
+ * The director's normalizar (tools/lib/director/text.ts): lower case and no accents («aplicacion» = «aplicación»;
+ * ñ, й and ї stay, ё is е, ’ is '). A copy, not an import: this file also runs in the browser; tests/direction.test.ts
+ * checks that both give the same result.
+ */
+export const normalize = (s: string): string =>
 	s
-		.toLowerCase()
+		.normalize('NFD')
+		.replace(/(?<![иИ])\u0306|(?<![іІ])\u0308|(?![\u0303\u0306\u0308])\p{M}/gu, '')
+		.normalize('NFC')
+		.replace(/[’ʼ`ʹ]/gu, "'")
+		.toLowerCase();
+
+/** Text as the director compares it (plan.ts comparable): case, accents, punctuation and line breaks do not matter. */
+const comparable = (s: string) =>
+	normalize(s)
 		.replace(/[¿?¡!.,;:"'«»“”]/g, '')
 		.replace(/\s+/g, ' ')
 		.trim();
@@ -102,19 +114,25 @@ const forcedIndex = (notes: Notes, text: string): number => (notes.tarjetas_forz
 /** How far (s) the time on screen may be from the time in the notes and still count as the same entry. */
 const AT_TOLERANCE_S = 0.05;
 
+/** A word as the director compares it in a word anchor (plan.ts resolverDesde → normalizar(limpiar(…))): no punctuation at its edges. */
+export function wordKey(t: string): string {
+	const bare = t.replace(/^[¿¡"'“”‘’«»([{—–-]+/u, '').replace(/[.,;:!?…"'“”‘’«»)\]}—–]+$/u, '');
+	return normalize(bare.length > 0 ? bare : t);
+}
+
 /**
  * When an entry placed by a word starts: «Apple#2» is the 2nd time «Apple» is said (several words: the 2nd time they are
- * said in a row), a number is the word's index in the transcript. Same rule as tools/lib/director/plan.ts resolverDesde.
+ * said in a row), a number is the word's index in the transcript. Same rule and word key as tools/lib/director/plan.ts resolverDesde.
  */
 export function wordStart(words: readonly WordLike[], desdePalabra: number | string): number | undefined {
 	if (typeof desdePalabra === 'number') return words.find((w) => w.i === desdePalabra)?.d;
 	const nth = /^(.*\S)\s*#(\d+)$/.exec(desdePalabra.trim());
-	const wanted = (nth ? nth[1] : desdePalabra).split(/\s+/).map(comparable).filter(Boolean);
+	const wanted = (nth ? nth[1] : desdePalabra).split(/\s+/).filter(Boolean).map(wordKey);
 	const time = nth ? Math.max(1, Number(nth[2])) : 1;
 	if (wanted.length === 0) return undefined;
 	let n = 0;
 	for (let j = 0; j + wanted.length <= words.length; j++) {
-		if (wanted.every((w, q) => comparable(words[j + q].t) === w) && ++n === time) return words[j].d;
+		if (wanted.every((w, q) => wordKey(words[j + q].t) === w) && ++n === time) return words[j].d;
 	}
 	return undefined;
 }
