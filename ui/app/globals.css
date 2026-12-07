@@ -733,3 +733,25 @@ body {
 	fill: var(--cds-support-warning);
 	flex: none;
 }
+
+/* Removed skills wait under a fold: out of the way, one click from coming back. */
+.rf-skill-removed > summary {
+	cursor: pointer;
+	font-size: 0.875rem;
+	font-weight: 600;
+	padding: 0.25rem 0;
+}
+
+.rf-skill-removed > summary .rf-muted {
+	font-weight: 400;
+}
+
+.rf-skill-removed > summary:focus-visible {
+	outline: 2px solid var(--cds-focus);
+	outline-offset: 2px;
+}
+
+/* A removed skill's description is faded like a switched-off one, its name is not struck through: it is not off, it is gone. */
+.rf-skill-removed .rf-skill--off .rf-skill-name {
+	text-decoration: none;
+}
