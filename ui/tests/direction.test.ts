@@ -282,3 +282,59 @@ describe('director-notes: a file changed while a busy rename waits', () => {
 		expect(existsSync(`${file}.tmp`)).toBe(false);
 	});
 });
+
+describe('two forced entries with the same text or asset', () => {
+	const notes: Notes = {
+		tarjetas_forzadas: [
+			{texto: 'Цена', desde: 1, hasta: 3},
+			{texto: 'Цена', desde: 8, hasta: 10},
+		],
+		stickers_forzados: [
+			{asset: 'library/stickers/money.png', desde: 2, hasta: 4},
+			{asset: 'library/stickers/money.png', desde: 12, hasta: 14},
+		],
+	};
+
+	it('changes and removes the card that is on screen, found by its time', () => {
+		const out = applyCardEdit(notes, 'Цена', {text: 'Стоимость', from: 8, to: 10}, undefined, {from: 8, to: 10});
+		expect(out.tarjetas_forzadas).toEqual([
+			{texto: 'Цена', desde: 1, hasta: 3},
+			{texto: 'Стоимость', desde: 8, hasta: 10},
+		]);
+		expect(removeLayer(notes, {layer: 'tarjeta', removeKey: 'Цена', at: {from: 8, to: 10}}).tarjetas_forzadas).toEqual([{texto: 'Цена', desde: 1, hasta: 3}]);
+	});
+
+	it('refuses instead of guessing when the time does not tell them apart', () => {
+		expect(() => applyCardEdit(notes, 'Цена', {text: 'Стоимость', from: 8, to: 10})).toThrow(/нескольких карточках/);
+		expect(() => removeLayer(notes, {layer: 'tarjeta', removeKey: 'Цена', at: {from: 5, to: 6}})).toThrow(/нескольких карточках/);
+		expect(findForcedCard(notes, 'Цена', false, {from: 5, to: 6})).toEqual({ambiguous: true});
+	});
+
+	it('moves and removes the sticker that is on screen', () => {
+		expect(setStickerTime(notes, 'library/stickers/money.png', 15, 16, {from: 12, to: 14}).stickers_forzados).toEqual([
+			{asset: 'library/stickers/money.png', desde: 2, hasta: 4},
+			{asset: 'library/stickers/money.png', desde: 15, hasta: 16},
+		]);
+		expect(removeLayer(notes, {layer: 'sticker', removeKey: 'k2', asset: 'library/stickers/money.png', at: {from: 12, to: 14}}).stickers_forzados).toEqual([{asset: 'library/stickers/money.png', desde: 2, hasta: 4}]);
+		expect(() => setStickerTime(notes, 'library/stickers/money.png', 15, 16)).toThrow(/несколько таких стикеров/);
+	});
+
+	it('a single entry is found as before, even if the director moved it a little', () => {
+		const one: Notes = {tarjetas_forzadas: [{texto: 'Цена', desde: 1, hasta: 3}]};
+		expect(findForcedCard(one, 'Цена', false, {from: 1.2, to: 3.4})).toEqual({index: 0, part: false});
+	});
+});
+
+describe('the word-edit request carries whole texts', () => {
+	it('a card, prompt or headline longer than 40 characters is not cut in the request, only in the list', () => {
+		const oldText = 'Составь подробный план запуска проекта с бюджетом и сроками';
+		const text = 'Составь подробный план запуска проекта с бюджетом без сроков';
+		const c: PendingChange = {id: 'a', kind: 'card', key: 'tarjeta-k1', label: text, oldText, variante: 'prompt', card: {text, from: 1, to: 4}};
+		expect(describeChange(c)).toContain('…');
+		const request = pendingAsRequest([c]);
+		expect(request).toContain(`«${oldText}» → «${text}»`);
+		expect(request).not.toContain('…');
+		const r: PendingChange = {id: 'b', kind: 'remove', key: 'tarjeta-k2', label: 'Очень длинная карточка, которую режиссёр…', layer: 'tarjeta', removeKey: 'Очень длинная карточка, которую режиссёр поставил сам'};
+		expect(pendingAsRequest([r])).toContain('«Очень длинная карточка, которую режиссёр поставил сам»');
+	});
+});

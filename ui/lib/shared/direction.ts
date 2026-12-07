@@ -35,14 +35,17 @@ export type Notes = Record<string, unknown> & {
 
 export type CardDraft = {text: string; from: number; to: number};
 
+/** Where the layer being changed is on screen: tells apart two forced cards (or stickers) with the same text (or asset). */
+export type At = {from: number; to: number};
+
 /** One change waiting for «Применить и пересобрать». `key` is the layer it touches: a newer change of it replaces the older one. */
 export type PendingChange =
-	| {id: string; kind: 'card'; key: string; label: string; oldText: string | null; variante?: ForcedCard['variante']; card: CardDraft}
-	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean}
+	| {id: string; kind: 'card'; key: string; label: string; oldText: string | null; variante?: ForcedCard['variante']; card: CardDraft; at?: At}
+	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean; at?: At}
 	| {id: string; kind: 'titular'; key: string; label: string; text: string}
-	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; from: number; to: number}
+	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; from: number; to: number; at?: At}
 	/** A long forced prompt the director split into several cards: its whole text changes, its time and other keys stay. */
-	| {id: string; kind: 'prompt-text'; key: string; label: string; oldText: string; text: string};
+	| {id: string; kind: 'prompt-text'; key: string; label: string; oldText: string; text: string; at?: At};
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
@@ -91,11 +94,40 @@ const withQuitar = (notes: Notes, text: string): string[] => {
 
 const forcedIndex = (notes: Notes, text: string): number => (notes.tarjetas_forzadas ?? []).findIndex((t) => sameText(t.texto, text));
 
+/** How far (s) the time on screen may be from the time in the notes and still count as the same entry. */
+const AT_TOLERANCE_S = 0.05;
+
+/**
+ * Which of several entries of the notes (same text or asset) is the one on screen: the only one whose time in the notes
+ * holds the layer's time. One candidate is taken as it is (the director may have moved it a little); none or several
+ * holding it → ambiguous, so a change never lands on the wrong entry.
+ */
+export function pickByTime(candidates: readonly number[], times: (i: number) => {desde?: number; hasta?: number}, at?: At): number | 'ambiguous' | -1 {
+	if (candidates.length <= 1) return candidates[0] ?? -1;
+	if (!at) return 'ambiguous';
+	const holding = candidates.filter((i) => {
+		const t = times(i);
+		return typeof t.desde === 'number' && typeof t.hasta === 'number' && t.desde - AT_TOLERANCE_S <= at.from && at.to <= t.hasta + AT_TOLERANCE_S;
+	});
+	return holding.length === 1 ? holding[0] : 'ambiguous';
+}
+
+const forcedCardAt = (notes: Notes, text: string, at?: At): number | 'ambiguous' | -1 => {
+	const list = notes.tarjetas_forzadas ?? [];
+	return pickByTime(list.flatMap((t, i) => (sameText(t.texto, text) ? [i] : [])), (i) => list[i], at);
+};
+
+const forcedStickerAt = (notes: Notes, asset: string, at?: At): number | 'ambiguous' | -1 => {
+	const list = notes.stickers_forzados ?? [];
+	return pickByTime(list.flatMap((s, i) => (s.asset === asset ? [i] : [])), (i) => list[i], at);
+};
+
 /** The forced card a card on screen comes from: the same text, or (a long prompt is split into several cards) the one prompt that holds it. */
 export type ForcedMatch = {index: number; part: false} | {index: number; part: true; whole: string} | {ambiguous: true} | null;
 
-export function findForcedCard(notes: Notes, text: string, isPrompt: boolean): ForcedMatch {
-	const k = forcedIndex(notes, text);
+export function findForcedCard(notes: Notes, text: string, isPrompt: boolean, at?: At): ForcedMatch {
+	const k = forcedCardAt(notes, text, at);
+	if (k === 'ambiguous') return {ambiguous: true};
 	if (k >= 0) return {index: k, part: false};
 	// Only a prompt card can be a part: a short card of the director («Claude») is never a piece of the creator's prompt.
 	if (!isPrompt) return null;
@@ -103,12 +135,14 @@ export function findForcedCard(notes: Notes, text: string, isPrompt: boolean): F
 	if (!piece) return null;
 	// Word boundaries on both sides: «бот» is not a part of «работа».
 	const holds = (whole: string) => ` ${comparable(whole)} `.includes(` ${piece} `);
-	const hits = (notes.tarjetas_forzadas ?? []).flatMap((t, i) => (t.variante === 'prompt' && holds(t.texto) ? [i] : []));
-	if (hits.length === 1) return {index: hits[0], part: true, whole: notes.tarjetas_forzadas![hits[0]].texto};
-	return hits.length > 1 ? {ambiguous: true} : null;
+	const list = notes.tarjetas_forzadas ?? [];
+	const hit = pickByTime(list.flatMap((t, i) => (t.variante === 'prompt' && holds(t.texto) ? [i] : [])), (i) => list[i], at);
+	if (hit === 'ambiguous') return {ambiguous: true};
+	return hit >= 0 ? {index: hit, part: true, whole: list[hit].texto} : null;
 }
 
-const PART_AMBIGUOUS = 'эта часть есть в нескольких длинных промптах: поправьте director-notes.json вручную или через «Правку словами»';
+const PART_AMBIGUOUS = 'этот текст есть в нескольких карточках заметок, и по времени не понять, какая из них на экране: поправьте director-notes.json вручную или через «Правку словами»';
+const STICKER_AMBIGUOUS = 'в заметках несколько таких стикеров, и по времени не понять, какой из них на экране: поправьте director-notes.json вручную или через «Правку словами»';
 
 /** Is this card one the creator forced (in director-notes.json), not one the director chose? */
 export const isForcedCard = (notes: Notes, text: string): boolean => forcedIndex(notes, text) >= 0;
@@ -118,10 +152,10 @@ export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.
  * A card with new text or time. A forced card changes in place (its other keys stay); a card from the draft goes to
  * quitar by its old text and comes back as a forced card; oldText null adds a new card.
  */
-export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante']): Notes {
+export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante'], at?: At): Notes {
 	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
 	const fresh: ForcedCard = {texto: card.text.trim(), desde: r3(card.from), hasta: r3(card.to)};
-	const m = oldText === null ? null : findForcedCard(notes, oldText, variante === 'prompt');
+	const m = oldText === null ? null : findForcedCard(notes, oldText, variante === 'prompt', at);
 	if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
 	if (m?.part) throw new Error('это часть длинной карточки: правится вся карточка целиком');
 	const k = m ? m.index : -1;
@@ -137,16 +171,17 @@ export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDr
 }
 
 /** Takes a layer out: a forced card or sticker leaves the notes, anything from the draft goes to quitar. */
-export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean}): Notes {
+export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean; at?: At}): Notes {
 	if (target.layer === 'tarjeta') {
 		// A part of a split prompt takes the whole forced prompt with it: quitar only filters the director's own candidates.
-		const m = findForcedCard(notes, target.removeKey, target.prompt === true);
+		const m = findForcedCard(notes, target.removeKey, target.prompt === true, target.at);
 		if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
 		if (m) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== m.index)};
 	}
-	if (target.layer === 'sticker' && target.asset && isForcedSticker(notes, target.asset)) {
-		const k = (notes.stickers_forzados ?? []).findIndex((s) => s.asset === target.asset);
-		return {...notes, stickers_forzados: (notes.stickers_forzados ?? []).filter((_, i) => i !== k)};
+	if (target.layer === 'sticker' && target.asset) {
+		const k = forcedStickerAt(notes, target.asset, target.at);
+		if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
+		if (k >= 0) return {...notes, stickers_forzados: (notes.stickers_forzados ?? []).filter((_, i) => i !== k)};
 	}
 	return {...notes, quitar: withQuitar(notes, target.removeKey)};
 }
@@ -159,9 +194,10 @@ export function setTitular(notes: Notes, text: string): Notes {
 }
 
 /** New time of a forced sticker. A sticker from the draft has no stable name to move it by: the editor only offers «Убрать». */
-export function setStickerTime(notes: Notes, asset: string, from: number, to: number): Notes {
+export function setStickerTime(notes: Notes, asset: string, from: number, to: number, at?: At): Notes {
 	const stickers = [...(notes.stickers_forzados ?? [])];
-	const k = stickers.findIndex((s) => s.asset === asset);
+	const k = forcedStickerAt(notes, asset, at);
+	if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
 	if (k < 0) throw new Error('время можно менять только у стикера, добавленного вручную');
 	const {desde_palabra: _gone, ...rest} = stickers[k];
 	stickers[k] = {...rest, desde: r3(from), hasta: r3(to)};
@@ -169,8 +205,9 @@ export function setStickerTime(notes: Notes, asset: string, from: number, to: nu
 }
 
 /** New text of a whole forced prompt (found by its full old text); its time, variant and other keys stay. */
-export function setPromptText(notes: Notes, oldText: string, text: string): Notes {
-	const k = forcedIndex(notes, oldText);
+export function setPromptText(notes: Notes, oldText: string, text: string, at?: At): Notes {
+	const k = forcedCardAt(notes, oldText, at);
+	if (k === 'ambiguous') throw new Error(PART_AMBIGUOUS);
 	if (k < 0) throw new Error(`промпт «${oldText.slice(0, 40)}» уже не в заметках: обновите страницу`);
 	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
 	tarjetas[k] = {...tarjetas[k], texto: text.trim()};
@@ -180,15 +217,15 @@ export function setPromptText(notes: Notes, oldText: string, text: string): Note
 export function applyChange(notes: Notes, c: PendingChange): Notes {
 	switch (c.kind) {
 		case 'card':
-			return applyCardEdit(notes, c.oldText, c.card, c.variante);
+			return applyCardEdit(notes, c.oldText, c.card, c.variante, c.at);
 		case 'remove':
-			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt});
+			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt, at: c.at});
 		case 'titular':
 			return setTitular(notes, c.text);
 		case 'sticker-time':
-			return setStickerTime(notes, c.asset, c.from, c.to);
+			return setStickerTime(notes, c.asset, c.from, c.to, c.at);
 		case 'prompt-text':
-			return setPromptText(notes, c.oldText, c.text);
+			return setPromptText(notes, c.oldText, c.text, c.at);
 	}
 }
 
@@ -214,10 +251,15 @@ export function addCardFromPhrase(words: readonly Word[], duration: number | nul
 export const wordRange = (words: readonly Word[], a: number, b: number): Word[] => words.slice(Math.min(a, b), Math.max(a, b) + 1);
 
 const span = (from: number, to: number) => `${from.toFixed(1)}–${to.toFixed(1)} с`;
-const q = (s: string) => `«${s.length > 40 ? `${s.slice(0, 39)}…` : s}»`;
+const short = (s: string) => `«${s.length > 40 ? `${s.slice(0, 39)}…` : s}»`;
+const whole = (s: string) => `«${s.replace(/\s+/g, ' ').trim()}»`;
 
-/** One line for the list «Изменения режиссуры». */
-export function describeChange(c: PendingChange): string {
+/**
+ * One line for the list «Изменения режиссуры» (texts cut to 40 characters), or with `full` every text whole: the
+ * request for a word edit must carry the new text to its last character.
+ */
+export function describeChange(c: PendingChange, full = false): string {
+	const q = full ? whole : short;
 	switch (c.kind) {
 		case 'card':
 			return c.oldText === null
@@ -226,7 +268,8 @@ export function describeChange(c: PendingChange): string {
 					? `Карточка ${q(c.card.text)}: ${span(c.card.from, c.card.to)}`
 					: `Карточка ${q(c.oldText)} → ${q(c.card.text)}, ${span(c.card.from, c.card.to)}`;
 		case 'remove':
-			return `Убрать ${q(c.label)}`;
+			// The label of a card is cut for the list; its removal key is its whole text.
+			return `Убрать ${q(full && c.layer === 'tarjeta' ? c.removeKey : c.label)}`;
 		case 'titular':
 			return `Заголовок → ${q(c.text)}`;
 		case 'sticker-time':
@@ -307,4 +350,4 @@ export function changedPaths(a: unknown, b: unknown, max = 8): string[] {
 }
 
 /** The pending changes as one request for a word edit of the latest version (instead of a rebuild from the notes). */
-export const pendingAsRequest = (list: readonly PendingChange[]): string => `Поправь в последней версии: ${list.map((c, i) => `${i + 1}) ${describeChange(c)}`).join('; ')}.`;
+export const pendingAsRequest = (list: readonly PendingChange[]): string => `Поправь в последней версии: ${list.map((c, i) => `${i + 1}) ${describeChange(c, true)}`).join('; ')}.`;

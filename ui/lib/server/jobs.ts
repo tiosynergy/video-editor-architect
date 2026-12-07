@@ -209,6 +209,19 @@ function pump(): void {
 	}
 }
 
+/**
+ * Keeps at most MAX_JOBS_KEPT jobs, dropping the oldest finished ones. A finished job that a waiting job depends on
+ * (after) stays: without it pump() would take the chain as broken and cancel a job whose predecessor ended well.
+ */
+export function trimHistory(store: {jobs: {id: string; status: JobView['status']; after: string | null}[]}, keep = MAX_JOBS_KEPT): void {
+	const awaited = new Set(store.jobs.filter((j) => j.status === 'queued' && j.after).map((j) => j.after));
+	while (store.jobs.length > keep) {
+		const i = store.jobs.findIndex((j) => j.status !== 'running' && j.status !== 'queued' && !awaited.has(j.id));
+		if (i < 0) break;
+		store.jobs.splice(i, 1);
+	}
+}
+
 const sameWork = (j: Job, cmd: CheckedCommand & {prompt?: string}, after: string | null) =>
 	j.after === after &&
 	j.command === cmd.command && j.prompt === (cmd.prompt ?? null) && j.args.length === cmd.args.length && j.args.every((a, i) => a === cmd.args[i]);
@@ -243,11 +256,7 @@ export function enqueue(cmd: CheckedCommand & {prompt?: string}, opts: {after?: 
 		after,
 	};
 	store.jobs.push(job);
-	while (store.jobs.length > MAX_JOBS_KEPT) {
-		const i = store.jobs.findIndex((j) => j.status !== 'running' && j.status !== 'queued');
-		if (i < 0) break;
-		store.jobs.splice(i, 1);
-	}
+	trimHistory(store);
 	save();
 	emit(job, {type: 'status', job: view(job)});
 	pump();
