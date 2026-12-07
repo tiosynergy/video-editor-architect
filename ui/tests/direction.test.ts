@@ -355,6 +355,42 @@ describe('the word-edit request carries whole texts', () => {
 	});
 });
 
+describe('a batch finds every entry in the notes as they were before it', () => {
+	it('two equal cards swap their times in one batch', () => {
+		const notes: Notes = {tarjetas_forzadas: [{texto: 'Цена', desde: 1, hasta: 3}, {texto: 'Цена', desde: 8, hasta: 10}]};
+		const a: PendingChange = {id: 'a', kind: 'card', key: 'tarjeta-k1', label: 'Цена', oldText: 'Цена', card: {text: 'Цена', from: 8, to: 10}, at: {from: 1, to: 3}};
+		const b: PendingChange = {id: 'b', kind: 'card', key: 'tarjeta-k2', label: 'Цена', oldText: 'Цена', card: {text: 'Цена', from: 1, to: 3}, at: {from: 8, to: 10}};
+		expect(applyPending(notes, [a, b]).tarjetas_forzadas).toEqual([
+			{texto: 'Цена', desde: 8, hasta: 10},
+			{texto: 'Цена', desde: 1, hasta: 3},
+		]);
+	});
+	it('two equal forced stickers swap their times in one batch', () => {
+		const notes: Notes = {stickers_forzados: [{asset: 'money.png', desde: 1, hasta: 2}, {asset: 'money.png', desde: 5, hasta: 6}]};
+		const a: PendingChange = {id: 'a', kind: 'sticker-time', key: 'sticker-k1', label: 'money', asset: 'money.png', from: 5, to: 6, at: {from: 1, to: 2}};
+		const b: PendingChange = {id: 'b', kind: 'sticker-time', key: 'sticker-k2', label: 'money', asset: 'money.png', from: 1, to: 2, at: {from: 5, to: 6}};
+		expect(applyPending(notes, [a, b]).stickers_forzados).toEqual([
+			{asset: 'money.png', desde: 5, hasta: 6},
+			{asset: 'money.png', desde: 1, hasta: 2},
+		]);
+	});
+	it('a removal does not shift the entries the next changes point to', () => {
+		const notes: Notes = {tarjetas_forzadas: [{texto: 'A', desde: 1, hasta: 2}, {texto: 'Цена', desde: 3, hasta: 4}, {texto: 'Цена', desde: 8, hasta: 9}]};
+		const del: PendingChange = {id: 'a', kind: 'remove', key: 'tarjeta-k1', label: 'A', layer: 'tarjeta', removeKey: 'A', at: {from: 1, to: 2}};
+		const move: PendingChange = {id: 'b', kind: 'card', key: 'tarjeta-k3', label: 'Цена', oldText: 'Цена', card: {text: 'Цена', from: 10, to: 11}, at: {from: 8, to: 9}};
+		expect(applyPending(notes, [del, move]).tarjetas_forzadas).toEqual([
+			{texto: 'Цена', desde: 3, hasta: 4},
+			{texto: 'Цена', desde: 10, hasta: 11},
+		]);
+	});
+	it('editing an entry another change of the batch removes is refused, not applied to a neighbour', () => {
+		const notes: Notes = {tarjetas_forzadas: [{texto: 'Сделай план запуска с бюджетом', desde: 1, hasta: 6, variante: 'prompt'}]};
+		const del: PendingChange = {id: 'a', kind: 'remove', key: 'tarjeta-k1', label: 'x', layer: 'tarjeta', removeKey: 'Сделай план запуска с бюджетом', prompt: true, at: {from: 1, to: 6}};
+		const edit: PendingChange = {id: 'b', kind: 'prompt-text', key: 'prompt-0-x', label: 'x', oldText: 'Сделай план запуска с бюджетом', text: 'Новый', at: {from: 1, to: 6}};
+		expect(() => applyPending(notes, [del, edit])).toThrow(/уже убирает другое изменение/);
+	});
+});
+
 describe('a director layer with the same text or asset as one entry of the notes', () => {
 	const notes: Notes = {tarjetas_forzadas: [{texto: 'Цена', desde: 1, hasta: 3}], stickers_forzados: [{asset: 'library/stickers/money.png', desde: 1, hasta: 3}]};
 

@@ -210,43 +210,100 @@ export function pendingKeyOf(notes: Notes, l: {kind: string; id: string; text?: 
 }
 
 /**
- * A card with new text or time. A forced card changes in place (its other keys stay); a card from the draft goes to
- * quitar by its old text and comes back as a forced card; oldText null adds a new card.
+ * The notes while a batch of changes is applied. Every change finds its entry in the notes as they were before the
+ * batch (`src`), so two equal cards or stickers can swap their times in one batch; the entries keep their places (a
+ * removed one is a hole until the end) and new cards go after them.
  */
-export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante'], at?: At): Notes {
-	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
-	const fresh: ForcedCard = {texto: card.text.trim(), desde: r3(card.from), hasta: r3(card.to)};
-	const m = oldText === null ? null : findForcedCard(notes, oldText, variante === 'prompt', at);
-	if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
-	if (m?.part) throw new Error('это часть длинной карточки: правится вся карточка целиком');
-	const k = m ? m.index : -1;
-	if (k >= 0) {
-		const {desde_palabra: _gone, ...rest} = tarjetas[k];
-		tarjetas[k] = {...rest, ...fresh};
-		return {...notes, tarjetas_forzadas: tarjetas};
-	}
-	if (variante && variante !== 'normal') fresh.variante = variante;
-	tarjetas.push(fresh);
-	const quitar = oldText === null ? notes.quitar : withQuitar(notes, oldText);
-	return {...notes, tarjetas_forzadas: tarjetas, ...(quitar ? {quitar} : {})};
+type Work = {src: Notes; notes: Notes; cards: (ForcedCard | null)[]; stickers: (ForcedSticker | null)[]; added: ForcedCard[]; cardsTouched: boolean; stickersTouched: boolean};
+
+const startWork = (src: Notes): Work => ({src, notes: {...src}, cards: [...(src.tarjetas_forzadas ?? [])], stickers: [...(src.stickers_forzados ?? [])], added: [], cardsTouched: false, stickersTouched: false});
+
+function finish(w: Work): Notes {
+	const out: Notes = {...w.notes};
+	if (w.cardsTouched) out.tarjetas_forzadas = [...w.cards.filter((t): t is ForcedCard => t !== null), ...w.added];
+	if (w.stickersTouched) out.stickers_forzados = w.stickers.filter((t): t is ForcedSticker => t !== null);
+	return out;
 }
 
-/** Takes a layer out: a forced card or sticker leaves the notes, anything from the draft goes to quitar. */
-export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; catalog?: string; prompt?: boolean; at?: At}): Notes {
+const GONE = 'эту запись заметок уже убирает другое изменение из списка: отмените одно из них';
+
+function live<T>(list: (T | null)[], k: number): T {
+	const cur = list[k];
+	if (cur === null || cur === undefined) throw new Error(GONE);
+	return cur;
+}
+
+const once = (notes: Notes, f: (w: Work) => void): Notes => {
+	const w = startWork(notes);
+	f(w);
+	return finish(w);
+};
+
+function cardEdit(w: Work, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante'], at?: At): void {
+	const fresh: ForcedCard = {texto: card.text.trim(), desde: r3(card.from), hasta: r3(card.to)};
+	const m = oldText === null ? null : findForcedCard(w.src, oldText, variante === 'prompt', at);
+	if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
+	if (m?.part) throw new Error('это часть длинной карточки: правится вся карточка целиком');
+	w.cardsTouched = true;
+	if (m) {
+		const {desde_palabra: _gone, ...rest} = live(w.cards, m.index);
+		w.cards[m.index] = {...rest, ...fresh};
+		return;
+	}
+	if (variante && variante !== 'normal') fresh.variante = variante;
+	w.added.push(fresh);
+	if (oldText !== null) w.notes = {...w.notes, quitar: withQuitar(w.notes, oldText)};
+}
+
+function removeFrom(w: Work, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; catalog?: string; prompt?: boolean; at?: At}): void {
 	if (target.layer === 'tarjeta') {
 		// A part of a split prompt takes the whole forced prompt with it: quitar only filters the director's own candidates.
-		const m = findForcedCard(notes, target.removeKey, target.prompt === true, target.at);
+		const m = findForcedCard(w.src, target.removeKey, target.prompt === true, target.at);
 		if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
-		if (m) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== m.index)};
+		if (m) {
+			w.cards[m.index] = null;
+			w.cardsTouched = true;
+			return;
+		}
 	}
 	// A sticker removed by its concept («sticker:dinero») is the director's own: never one of the notes, even with the same asset.
 	if (target.layer === 'sticker' && (target.asset || target.catalog) && !target.removeKey.startsWith('sticker:')) {
-		const k = forcedStickerAt(notes, target.asset, target.at, target.catalog);
+		const k = forcedStickerAt(w.src, target.asset, target.at, target.catalog);
 		if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
-		if (k >= 0) return {...notes, stickers_forzados: (notes.stickers_forzados ?? []).filter((_, i) => i !== k)};
+		if (k >= 0) {
+			w.stickers[k] = null;
+			w.stickersTouched = true;
+			return;
+		}
 	}
-	return {...notes, quitar: withQuitar(notes, target.removeKey)};
+	w.notes = {...w.notes, quitar: withQuitar(w.notes, target.removeKey)};
 }
+
+function stickerTime(w: Work, asset: string, from: number, to: number, at?: At, catalog?: string): void {
+	const k = forcedStickerAt(w.src, asset, at, catalog);
+	if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
+	if (k < 0) throw new Error('время можно менять только у стикера, добавленного вручную');
+	const {desde_palabra: _gone, ...rest} = live(w.stickers, k);
+	w.stickers[k] = {...rest, desde: r3(from), hasta: r3(to)};
+	w.stickersTouched = true;
+}
+
+function promptText(w: Work, oldText: string, text: string, at?: At): void {
+	const k = forcedCardAt(w.src, oldText, at);
+	if (k === 'ambiguous') throw new Error(PART_AMBIGUOUS);
+	if (k < 0) throw new Error(`промпт «${oldText.slice(0, 40)}» уже не в заметках: обновите страницу`);
+	w.cards[k] = {...live(w.cards, k), texto: text.trim()};
+	w.cardsTouched = true;
+}
+
+/**
+ * A card with new text or time. A forced card changes in place (its other keys stay); a card from the draft goes to
+ * quitar by its old text and comes back as a forced card; oldText null adds a new card.
+ */
+export const applyCardEdit = (notes: Notes, oldText: string | null, card: CardDraft, variante?: ForcedCard['variante'], at?: At): Notes => once(notes, (w) => cardEdit(w, oldText, card, variante, at));
+
+/** Takes a layer out: a forced card or sticker leaves the notes, anything from the draft goes to quitar. */
+export const removeLayer = (notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; catalog?: string; prompt?: boolean; at?: At}): Notes => once(notes, (w) => removeFrom(w, target));
 
 /** The headline's text; its box (caja), if the notes had one, stays. */
 export function setTitular(notes: Notes, text: string): Notes {
@@ -256,45 +313,41 @@ export function setTitular(notes: Notes, text: string): Notes {
 }
 
 /** New time of a forced sticker. A sticker from the draft has no stable name to move it by: the editor only offers «Убрать». */
-export function setStickerTime(notes: Notes, asset: string, from: number, to: number, at?: At, catalog?: string): Notes {
-	const stickers = [...(notes.stickers_forzados ?? [])];
-	const k = forcedStickerAt(notes, asset, at, catalog);
-	if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
-	if (k < 0) throw new Error('время можно менять только у стикера, добавленного вручную');
-	const {desde_palabra: _gone, ...rest} = stickers[k];
-	stickers[k] = {...rest, desde: r3(from), hasta: r3(to)};
-	return {...notes, stickers_forzados: stickers};
-}
+export const setStickerTime = (notes: Notes, asset: string, from: number, to: number, at?: At, catalog?: string): Notes => once(notes, (w) => stickerTime(w, asset, from, to, at, catalog));
 
 /** New text of a whole forced prompt (found by its full old text); its time, variant and other keys stay. */
-export function setPromptText(notes: Notes, oldText: string, text: string, at?: At): Notes {
-	const k = forcedCardAt(notes, oldText, at);
-	if (k === 'ambiguous') throw new Error(PART_AMBIGUOUS);
-	if (k < 0) throw new Error(`промпт «${oldText.slice(0, 40)}» уже не в заметках: обновите страницу`);
-	const tarjetas = [...(notes.tarjetas_forzadas ?? [])];
-	tarjetas[k] = {...tarjetas[k], texto: text.trim()};
-	return {...notes, tarjetas_forzadas: tarjetas};
-}
+export const setPromptText = (notes: Notes, oldText: string, text: string, at?: At): Notes => once(notes, (w) => promptText(w, oldText, text, at));
 
-/** One change on top of the notes; `words` (the base's words) let it find an entry placed by a word. */
-export function applyChange(notes: Notes, c: PendingChange, words?: readonly WordLike[]): Notes {
+function step(w: Work, c: PendingChange, words?: readonly WordLike[]): void {
 	const at = 'at' in c && c.at ? {...c.at, words} : undefined;
 	switch (c.kind) {
 		case 'card':
-			return applyCardEdit(notes, c.oldText, c.card, c.variante, at);
+			return cardEdit(w, c.oldText, c.card, c.variante, at);
 		case 'remove':
-			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, catalog: c.catalog, prompt: c.prompt, at});
+			return removeFrom(w, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, catalog: c.catalog, prompt: c.prompt, at});
 		case 'titular':
-			return setTitular(notes, c.text);
+			w.notes = setTitular(w.notes, c.text);
+			return;
 		case 'sticker-time':
-			return setStickerTime(notes, c.asset, c.from, c.to, at, c.catalog);
+			return stickerTime(w, c.asset, c.from, c.to, at, c.catalog);
 		case 'prompt-text':
-			return setPromptText(notes, c.oldText, c.text, at);
+			return promptText(w, c.oldText, c.text, at);
 	}
 }
 
-/** All pending changes, in the order they were made, on top of the notes as they are now on disk. */
-export const applyPending = (notes: Notes, list: readonly PendingChange[], words?: readonly WordLike[]): Notes => list.reduce((n, c) => applyChange(n, c, words), notes);
+/** One change on top of the notes; `words` (the base's words) let it find an entry placed by a word. */
+export const applyChange = (notes: Notes, c: PendingChange, words?: readonly WordLike[]): Notes => applyPending(notes, [c], words);
+
+/**
+ * All pending changes, in the order they were made, on top of the notes as they are now on disk. Each one finds its
+ * entry in those notes, not in what the changes before it made of them: every layer was picked on screen before any
+ * change was applied.
+ */
+export function applyPending(notes: Notes, list: readonly PendingChange[], words?: readonly WordLike[]): Notes {
+	const w = startWork(notes);
+	for (const c of list) step(w, c, words);
+	return finish(w);
+}
 
 /** Adds a change; a newer change of the same layer replaces the older one (so the list never edits a layer twice). */
 export const mergePending = (list: readonly PendingChange[], change: PendingChange): PendingChange[] => [...list.filter((c) => c.key !== change.key), change];
