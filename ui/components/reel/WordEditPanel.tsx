@@ -49,7 +49,8 @@ export function WordEditPanel({slug, latest, busy, context, onClearContext}: Pro
 		const check = () =>
 			api<ClaudeConnection>('/api/claude')
 				.then((r) => {
-					setClaude(r.version);
+					// Slow to answer is "unknown" (undefined), not "not installed" (null).
+					setClaude(r.version ?? (r.slow ? undefined : null));
 					setLoggedIn(r.version && r.auth ? r.auth.loggedIn : null);
 				})
 				.catch(() => setClaude(null));

@@ -25,6 +25,11 @@ export type ClaudeConnection = {
 	version: string | null;
 	auth: ClaudeAuth | null;
 	login: LoginState;
+	/**
+	 * Claude Code did not answer in time (it can take tens of seconds to start on a busy computer). Then a null version
+	 * or auth means "unknown", not "not installed" / "signed out".
+	 */
+	slow: boolean;
 };
 
 export const METHOD_LABEL: Record<AuthMethod, string> = {
