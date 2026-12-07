@@ -358,7 +358,9 @@ export function SkillsPanel() {
 									<Button
 										kind="ghost"
 										onClick={() => {
+											// Drops any preview still loading, and its spinner with it.
 											previewSeq.current++;
+											setLooking(false);
 											setPreview(null);
 										}}
 										disabled={busy}
