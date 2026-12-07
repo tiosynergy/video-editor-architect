@@ -54,6 +54,7 @@ import {correr, fallo} from './lib/failure.ts';
 import {correrFfmpeg, revisarApto, sondear, type Sondeo} from './lib/ffprobe.ts';
 import {duracionBase, esVelocidadValida, VELOCIDAD_MAX, VELOCIDAD_MIN} from './lib/remap.ts';
 import {renombrarSeguro} from './lib/rename.ts';
+import {archivarBase} from './lib/base-archive.ts';
 import {
 	DIR_PROYECTOS,
 	RAIZ,
@@ -610,6 +611,18 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 	if (!verificacion.ok) {
 		registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros, extra: {verificacion}}, proyectos);
 		throw fallo(`проверить базу ${slug}`, verificacion.problemas.join('; '), `посмотрите ${relative(RAIZ, temporal)} и напишите мне`, 1, verificacion);
+	}
+	// Las versiones hechas sobre la base actual se quedan con ella (bases/bN) antes de reemplazarla (lib/base-archive.ts).
+	// La 4K no se archiva aparte: va con la base de su corte, y una 4K nueva es de la base actual.
+	if (!opciones.cuatroK) {
+		try {
+			const archivo = archivarBase(dir, slug);
+			if (archivo) console.log(`Прежняя база сохранена в projects/${slug}/${archivo.carpeta} для версий ${archivo.versiones.map((v) => `v${v}`).join(', ')}: они открываются и рендерятся как раньше.`);
+		} catch (error) {
+			rmSync(temporal, {force: true});
+			registrarEtapa(slug, etapa, {estado: 'fallida', entradas, parametros}, proyectos);
+			throw fallo(`сохранить прежнюю базу ${slug}`, (error as Error).message, 'база не заменена и версии не тронуты: освободите место на диске или закройте программы, которые держат файлы рилса, и повторите', 1, error);
+		}
 	}
 	renombrarSeguro(temporal, destino);
 

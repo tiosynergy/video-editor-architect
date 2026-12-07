@@ -83,6 +83,7 @@ import {bocaMedida, cajaCara, leerCara, type CaraConsultable} from './lib/face';
 import {leerEstiloDirector, textoMedida, type EstiloDirector} from './lib/director/style';
 import {leerVoz, reglasDeVoz, revisarVoz, type ReglaVoz} from './lib/director/voice';
 import {correr, esPrincipal, fallo} from './lib/failure';
+import {huellaArchivo, mismaHuella} from './lib/base-archive';
 import {t} from './lib/i18n';
 import {interpretarSondeo, type FfprobeCrudo} from './lib/ffprobe';
 import {leerCatalogo, leerEstiloSfx, type Catalogo, type EstiloSfx} from './lib/sfx';
@@ -280,6 +281,10 @@ export function validarEdicion(datos: unknown, opciones: OpcionesValidar = {}): 
 			}
 			const real = realpathSync(ruta);
 			if (real.includes(`${join(RAIZ, 'input')}`)) fallar('R11', 'ruta', donde, 'указывает на input/, которая никогда не открывается рендеру');
+		}
+		// La base con la que se armó la versión: si la rehicieron encima (sin archivarla), los tiempos ya no son los suyos.
+		if (e.base_huella && existsSync(rutaEnPublic(e.base)) && !mismaHuella(huellaArchivo(rutaEnPublic(e.base)), e.base_huella)) {
+			fallar('R11', 'base', 'base', `${e.base} уже не та база, на которой собрана эта версия (другой размер или содержимое): её тайминги разойдутся с видео. Пересоберите версию (edit.ts --borrador) или верните прежнюю базу`);
 		}
 	} else na('R11', 'файлы не проверялись (revisarArchivos = false)');
 

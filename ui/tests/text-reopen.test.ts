@@ -1,0 +1,113 @@
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {archivedTitle, placeRestored, reopenWarning} from '@/lib/shared/text';
+
+// The recording of a real reel: the second sentence was a retake, thrown out automatically.
+const SPOKEN = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше? Те, що раніше не мотивує. Те, що раніше мотивувало, більше не відвукається. старі тілі не надихають. поки немає.'.split(' ');
+const SCRIPT = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше?\n\nТе, що раніше мотивувало, більше не відвукається.\n\nстарі тілі не надихають.\n\nпоки немає.';
+const PHRASE = 'Те, що раніше не мотивує.';
+
+describe('placeRestored — a thrown-out phrase goes back where it was said', () => {
+	it('lands between the sentence before it and the retake after it, though both start with the same words', () => {
+		expect(placeRestored(SCRIPT, PHRASE, SPOKEN)).toBe(
+			'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше?\n\nТе, що раніше не мотивує.\n\nТе, що раніше мотивувало, більше не відвукається.\n\nстарі тілі не надихають.\n\nпоки немає.',
+		);
+	});
+
+	it('a phrase said after the whole script goes at the end', () => {
+		const short = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше?';
+		expect(placeRestored(short, 'поки немає.', SPOKEN)).toBe(`${short}\n\nпоки немає.`);
+	});
+
+	it('a paragraph whose spelling was fixed is still found by its first words', () => {
+		const fixed = SCRIPT.replace('відвукається', 'відгукується');
+		expect(placeRestored(fixed, PHRASE, SPOKEN)?.split('\n\n')[1]).toBe(PHRASE);
+	});
+
+	it('null when the phrase is not in the recording or the script cannot be followed', () => {
+		expect(placeRestored(SCRIPT, 'Цього ніхто не казав.', SPOKEN)).toBeNull();
+		expect(placeRestored('Зовсім інший текст.', PHRASE, SPOKEN)).toBeNull();
+	});
+});
+
+describe('texts of «Вернуться к тексту»', () => {
+	it('names the versions that stay', () => {
+		expect(reopenWarning(4)).toBe('Текст откроется для правки. После утверждения рилс пересоберётся: режиссура — заново, версии v1–v4 сохранятся и останутся доступны.');
+		expect(reopenWarning(1)).toMatch(/версия v1 сохранится/);
+		expect(reopenWarning(undefined)).toBe('Текст откроется для правки. После утверждения рилс пересоберётся: режиссура — заново.');
+	});
+
+	it('the «до правки текста» tooltip says where the old base is', () => {
+		expect(archivedTitle({archive: 'b2', date: null})).toBe('Собрана на прежнем тексте. Её база хранится в bases/b2: версия открывается и рендерится как раньше.');
+		expect(archivedTitle({archive: 'b1', date: '2026-12-07T10:00:00Z'})).toMatch(/^Собрана на прежнем тексте; текст поменяли .*2026.*bases\/b1/);
+	});
+});
+
+const g = globalThis as unknown as {__mgStudioJobs?: unknown};
+
+/** A fake repository with one reel past the director; its "tsx" only waits. */
+function fakeRepo(): string {
+	const root = mkdtempSync(join(tmpdir(), 'mg-text-'));
+	mkdirSync(join(root, 'node_modules', 'tsx', 'dist'), {recursive: true});
+	writeFileSync(join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'setTimeout(() => {}, 5000);\n');
+	const reel = join(root, 'projects', 'r1');
+	mkdirSync(join(reel, 'bases', 'b1'), {recursive: true});
+	writeFileSync(join(reel, 'proposed-text.md'), `# Предлагаемый текст · r1\n\n## Текст\n\n${SCRIPT}\n\n## Отброшенные фразы\n\n1. «${PHRASE}» (8.84 s–10.20 s) — повторный дубль.\n`);
+	writeFileSync(join(reel, 'transcript.json'), JSON.stringify({palabras: SPOKEN.map((t) => ({t}))}));
+	writeFileSync(join(reel, 'edit-v1.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4'}));
+	writeFileSync(join(reel, 'edit-v2.json'), JSON.stringify({base: 'p/r1/base.mp4'}));
+	writeFileSync(join(reel, 'bases', 'b1', 'archive.json'), JSON.stringify({creado_en: '2026-12-07T10:00:00.000Z'}));
+	return root;
+}
+
+describe('POST /api/projects/[slug]/text with reopen', () => {
+	let root: string;
+	beforeEach(() => {
+		root = fakeRepo();
+		process.env.REEL_ROOT = root;
+		delete g.__mgStudioJobs;
+		vi.resetModules();
+	});
+	afterEach(async () => {
+		const jobs = await import('@/lib/server/jobs');
+		for (const j of jobs.listJobs()) jobs.cancelJob(j.id);
+		delete g.__mgStudioJobs;
+		delete process.env.REEL_ROOT;
+	});
+
+	const post = async (body: unknown) => {
+		const {POST} = await import('@/app/api/projects/[slug]/text/route');
+		const res = await POST(new Request('http://127.0.0.1:3000/api/projects/r1/text', {method: 'POST', headers: {host: '127.0.0.1:3000'}, body: JSON.stringify(body)}), {params: Promise.resolve({slug: 'r1'})});
+		return {status: res.status, json: (await res.json()) as {job?: {args: string[]}; error?: string; warning?: string | null}};
+	};
+
+	it('writes the text and approves it again, even when it equals the proposal', async () => {
+		const r = await post({script: SCRIPT, reopen: true});
+		expect(r.status).toBe(200);
+		expect(r.json.job?.args).toEqual(['--slug', 'r1', '--approve-text', 'projects/r1/edited-text-ui.md']);
+		expect(readFileSync(join(root, 'projects', 'r1', 'edited-text-ui.md'), 'utf8')).toContain(SCRIPT);
+	});
+
+	it('a restored phrase in its place passes without a warning', async () => {
+		const r = await post({script: placeRestored(SCRIPT, PHRASE, SPOKEN), reopen: true});
+		expect(r.status).toBe(200);
+		expect(r.json.warning).toBeNull();
+	});
+
+	it('refuses while a job of the reel runs, and without a text', async () => {
+		expect((await post({script: SCRIPT, reopen: true})).status).toBe(200);
+		const busy = await post({script: SCRIPT, reopen: true});
+		expect(busy.status).toBe(409);
+		expect(busy.json.error).toMatch(/Монтаж/);
+		const jobs = await import('@/lib/server/jobs');
+		for (const j of jobs.listJobs()) jobs.cancelJob(j.id);
+		expect((await post({reopen: true})).json.error).toMatch(/нет текста/);
+	});
+
+	it('the versions page knows which versions keep an archived base', async () => {
+		const {versionBasesOf} = await import('@/lib/server/projects');
+		expect(versionBasesOf(join(root, 'projects', 'r1'), [1, 2])).toEqual({'1': {archive: 'b1', date: '2026-12-07T10:00:00.000Z'}});
+	});
+});

@@ -101,3 +101,50 @@ export function onlyDeletions(original: string, edited: string): boolean {
 	}
 	return true;
 }
+
+/** Where a word sequence starts in `spoken` at or after `from` (-1 if it is not there). */
+function findRun(spoken: readonly string[], run: readonly string[], from: number): number {
+	if (run.length === 0) return -1;
+	for (let k = from; k + run.length <= spoken.length; k++) if (run.every((w, q) => spoken[k + q] === w)) return k;
+	return -1;
+}
+
+/**
+ * Puts a phrase brought back from «Выброшено автоматически» where it was said: before the first paragraph of the
+ * script that comes after it in the recording (cuts.ts refuses words out of order). `spoken` is every word of the
+ * recording in order (transcript.json). null when the phrase or the script cannot be placed: the caller falls back
+ * to the cursor.
+ */
+export function placeRestored(script: string, phrase: string, spoken: readonly string[]): string | null {
+	const said = spoken.map((w) => words(w)[0] ?? '');
+	const at = findRun(said, words(phrase), 0);
+	if (at < 0) return null;
+	const paragraphs = script.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+	let cursor = 0;
+	for (let i = 0; i < paragraphs.length; i++) {
+		const w = words(paragraphs[i]);
+		// The whole paragraph, or (a spelling was fixed) its first 4 or 2 words: enough to tell two takes apart.
+		let k = findRun(said, w, cursor);
+		if (k < 0) k = findRun(said, w.slice(0, 4), cursor);
+		if (k < 0) k = findRun(said, w.slice(0, 2), cursor);
+		if (k < 0) return null;
+		if (k > at) return [...paragraphs.slice(0, i), phrase.trim(), ...paragraphs.slice(i)].join('\n\n');
+		cursor = k + Math.max(1, w.length);
+	}
+	return [...paragraphs, phrase.trim()].join('\n\n');
+}
+
+/** Start of the error when the reopened text was saved but its rebuild did not start: the page offers «Пересобрать». */
+export const TEXT_SAVED = 'Текст сохранён, но пересборка не запустилась:';
+
+/** The confirmation before the text opens again, with the versions that stay. */
+export function reopenWarning(latest: number | undefined): string {
+	const kept = latest === undefined ? '' : latest === 1 ? ', версия v1 сохранится и останется доступна' : `, версии v1–v${latest} сохранятся и останутся доступны`;
+	return `Текст откроется для правки. После утверждения рилс пересоберётся: режиссура — заново${kept}.`;
+}
+
+/** Tooltip of «до правки текста»: when the base changed and where the old one is kept. */
+export function archivedTitle(b: {archive: string; date: string | null}): string {
+	const when = b.date ? new Date(b.date).toLocaleString('ru-RU', {dateStyle: 'medium', timeStyle: 'short'}) : null;
+	return `Собрана на прежнем тексте${when ? `; текст поменяли ${when}` : ''}. Её база хранится в bases/${b.archive}: версия открывается и рендерится как раньше.`;
+}

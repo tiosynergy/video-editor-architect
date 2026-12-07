@@ -59,6 +59,10 @@ export type ProjectDetail = ProjectSummary & {
 	media: MediaFile[];
 	proposedText: ProposedText | null;
 	approvedText: string | null;
+	/** Every word of the recording in order (transcript.json): where a phrase brought back goes in the script. */
+	spoken: string[];
+	/** Versions made on a base that was later rebuilt (another text): they keep it in bases/bN («до правки текста»). */
+	versionBases: Record<string, {archive: string; date: string | null}>;
 	directionMd: string | null;
 	notes: {quitar: string[]; raw: unknown} | null;
 	layers: Layer[];

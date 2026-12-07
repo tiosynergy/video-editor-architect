@@ -57,6 +57,36 @@ export function versionFiles(listing: ReelListing, version: number): string[] {
 	return out;
 }
 
+/**
+ * The archived base folders (bases/bK) an edit-vN.json draws on: its base and its silhouette. Empty when it uses the
+ * reel's current base. tools/lib/base-archive.ts moves an older base there when the text changes.
+ */
+export function archivedBasesOf(edl: unknown, slug: string): string[] {
+	if (!edl || typeof edl !== 'object') return [];
+	const e = edl as {base?: unknown; texto_vivo?: {persona?: unknown} | null};
+	const prefix = `p/${slug}/`;
+	const out = new Set<string>();
+	for (const path of [e.base, e.texto_vivo?.persona]) {
+		if (typeof path !== 'string' || !path.startsWith(prefix)) continue;
+		const m = /^(bases\/b\d+)\/[^/]+$/.exec(path.slice(prefix.length));
+		if (m) out.add(m[1]);
+	}
+	return [...out].sort();
+}
+
+/**
+ * The base folders that leave with version N: the ones it uses that no other version uses.
+ * A base still used by another version stays; the last version on it takes it to the trash.
+ */
+export function basesToTake(slug: string, version: number, edls: Record<number, unknown>): string[] {
+	const others = new Set(
+		Object.entries(edls)
+			.filter(([v]) => Number(v) !== version)
+			.flatMap(([, edl]) => archivedBasesOf(edl, slug)),
+	);
+	return archivedBasesOf(edls[version], slug).filter((b) => !others.has(b));
+}
+
 type JobLike = {slug: string | null; status: string; label: string};
 
 /** The queued or running job of this reel, if any: while it exists the reel and its versions stay where they are. */

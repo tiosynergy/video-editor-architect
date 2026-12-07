@@ -2,6 +2,8 @@ import 'server-only';
 import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {
+	archivedBasesOf,
+	basesToTake,
 	busyJob,
 	busyMessage,
 	isValidEntryId,
@@ -138,11 +140,25 @@ async function moveReelToTrash(slug: string, now: Date): Promise<{id: string}> {
 	return {id};
 }
 
-/** The files version N would take to the trash, relative to the reel folder. */
+function readJson(path: string): unknown {
+	try {
+		return JSON.parse(readFileSync(path, 'utf8'));
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The files version N would take to the trash, relative to the reel folder: its edit, videos and qa, and the archived
+ * base (bases/bK) it was built on when no other version still uses it.
+ */
 export function versionTrashPlan(slug: string, version: number): {files: string[]; versions: number[]} {
 	const dir = existingReel(slug);
 	const l = listing(dir);
-	return {files: versionFiles(l, version), versions: versionsIn(l).sort((a, b) => a - b)};
+	const versions = versionsIn(l).sort((a, b) => a - b);
+	const edls = Object.fromEntries(versions.map((v) => [v, readJson(join(dir, `edit-v${v}.json`))]));
+	const bases = basesToTake(slug, version, edls).filter((b) => existsSync(join(dir, b)));
+	return {files: [...versionFiles(l, version), ...bases], versions};
 }
 
 /** Moves edit-vN.json, its draft/final videos and qa/vN into projects/_trash/<slug>__vN__<time>/, keeping their paths. */
@@ -232,7 +248,17 @@ export function listTrash(): TrashEntry[] {
 }
 
 /** A version file path from a trash.json: one of the shapes versionFiles makes (.mp4 in any case, as there), never anything else. */
-const SAFE_VERSION_PATH = /^(edit-v\d+\.json|output\/[^/\\]+\.[mM][pP]4|qa\/v\d+)$/;
+const SAFE_VERSION_PATH = /^(edit-v\d+\.json|output\/[^/\\]+\.[mM][pP]4|qa\/v\d+|bases\/b\d+)$/;
+
+/** The trash entry of this reel that holds bases/bK, if one does. */
+function entryHolding(slug: string, folder: string): {id: string; version: number} | null {
+	for (const e of listTrash()) {
+		if (e.kind === 'version' && e.slug === slug && e.files.includes(folder) && existsSync(join(trashRoot(), e.id, folder))) {
+			return {id: e.id, version: e.version ?? 0};
+		}
+	}
+	return null;
+}
 
 /** Puts an entry back where it came from. Refuses if something already took its place. */
 export function restoreEntry(id: string): Promise<{slug: string}> {
@@ -265,9 +291,20 @@ async function putBack(id: string): Promise<{slug: string}> {
 	if (pending.length === 0) throw new Error('в записи нет файлов версии: восстанавливать нечего');
 	const taken = pending.filter((rel) => existsSync(join(target, rel)));
 	if (taken.length > 0) throw new Error(`уже есть ${taken.join(', ')}: версия с этим номером собрана заново, восстановить поверх нельзя`);
+	// A version built on an archived base comes back only with it: otherwise it would not open or render.
+	const editRel = `edit-v${record.version}.json`;
+	const edl = readJson(existsSync(join(entry, editRel)) ? join(entry, editRel) : join(target, editRel));
+	for (const folder of archivedBasesOf(edl, slug)) {
+		if (pending.includes(folder) || existsSync(join(target, folder))) continue;
+		const holder = entryHolding(slug, folder);
+		if (holder) throw new Error(`v${record.version} собрана на базе ${folder}, а она в корзине вместе с v${holder.version}: сначала верните v${holder.version}`);
+		throw new Error(`v${record.version} собрана на базе ${folder}, а её нет ни в рилсе, ни в корзине: такая версия не откроется`);
+	}
+	// The base goes back first: at no moment does a restored edit point at a missing base.
+	const ordered = [...pending.filter((rel) => rel.startsWith('bases/')), ...pending.filter((rel) => !rel.startsWith('bases/'))];
 	const restored: string[] = [];
 	try {
-		for (const rel of pending) {
+		for (const rel of ordered) {
 			mkdirSync(dirname(join(target, rel)), {recursive: true});
 			await moveWithRetry(join(entry, rel), join(target, rel));
 			restored.push(rel);

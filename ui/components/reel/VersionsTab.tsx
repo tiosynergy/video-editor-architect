@@ -3,6 +3,7 @@
 import {Button, InlineLoading, InlineNotification, Modal, Tag} from '@carbon/react';
 import {Launch, Play, TrashCan} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
+import {archivedTitle} from '@/lib/shared/text';
 import type {MediaFile, ProjectDetail} from '@/lib/shared/types';
 import {api} from '../JobsProvider';
 import {UndoNotice} from '../TrashUi';
@@ -127,7 +128,14 @@ export function VersionsTab({project, selected, busy, onSelect, onNewVersion, on
 						.reverse()
 						.map((v) => (
 							<div key={v} className="rf-row" style={{justifyContent: 'space-between'}}>
-								<Tag type={v === latest ? 'cyan' : 'outline'}>edit-v{v}.json</Tag>
+								<span className="rf-row" style={{gap: '0.25rem'}}>
+									<Tag type={v === latest ? 'cyan' : 'outline'}>edit-v{v}.json</Tag>
+									{project.versionBases[String(v)] ? (
+										<Tag size="sm" type="warm-gray" title={archivedTitle(project.versionBases[String(v)])}>
+											до правки текста
+										</Tag>
+									) : null}
+								</span>
 								<Button kind="danger--ghost" size="sm" renderIcon={TrashCan} disabled={busy || only} onClick={() => setToDelete(v)}>
 									Удалить v{v}…
 								</Button>

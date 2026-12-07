@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'n
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {busyJob, entriesWord, isValidEntryId, parseTrashRecord, pending, pendingSlugs, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
+import {archivedBasesOf, basesToTake, busyJob, entriesWord, isValidEntryId, parseTrashRecord, pending, pendingSlugs, reelEntryName, trashStamp, versionEntryName, versionFiles} from '@/lib/shared/trash';
 
 const g = globalThis as unknown as {__mgStudioJobs?: unknown};
 const when = new Date('2026-12-06T20:33:37.123Z');
@@ -79,6 +79,23 @@ describe('parseTrashRecord', () => {
 	});
 });
 
+describe('archived bases', () => {
+	const on = (b: string) => ({base: `p/r1/${b}/base.mp4`});
+	it('finds bases/bK from the base and the silhouette, never the current base or another reel', () => {
+		expect(archivedBasesOf({base: 'p/r1/base.mp4'}, 'r1')).toEqual([]);
+		expect(archivedBasesOf({base: 'p/r1/bases/b2/base.mp4', texto_vivo: {persona: 'p/r1/bases/b1/person.webm'}}, 'r1')).toEqual(['bases/b1', 'bases/b2']);
+		expect(archivedBasesOf({base: 'p/r2/bases/b1/base.mp4'}, 'r1')).toEqual([]);
+		expect(archivedBasesOf({base: 'p/r1/bases/b1/../../x.mp4'}, 'r1')).toEqual([]);
+		expect(archivedBasesOf(null, 'r1')).toEqual([]);
+	});
+	it('a base still used by another version stays; the last one takes it', () => {
+		const edls = {1: on('bases/b1'), 2: on('bases/b1'), 3: {base: 'p/r1/base.mp4'}};
+		expect(basesToTake('r1', 1, edls)).toEqual([]);
+		expect(basesToTake('r1', 1, {1: on('bases/b1'), 3: edls[3]})).toEqual(['bases/b1']);
+		expect(basesToTake('r1', 3, edls)).toEqual([]);
+	});
+});
+
 /** A fake repository with one reel that has two versions. */
 function fakeRepo(): string {
 	const root = mkdtempSync(join(tmpdir(), 'mg-trash-'));
@@ -139,6 +156,39 @@ describe('trash on disk', () => {
 		mkdirSync(join(root, 'projects', '_trash', first.id));
 		const second = await trash.trashReel('r1', when);
 		expect(second.id).toBe(`${first.id}-2`);
+	});
+
+	it('a version on an archived base: the base stays while another version uses it, leaves with the last, and comes back first', async () => {
+		const trash = await load();
+		const reel = join(root, 'projects', 'r1');
+		mkdirSync(join(reel, 'bases', 'b1'), {recursive: true});
+		writeFileSync(join(reel, 'bases', 'b1', 'base.mp4'), 'old');
+		writeFileSync(join(reel, 'edit-v1.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4'}));
+		writeFileSync(join(reel, 'edit-v2.json'), JSON.stringify({base: 'p/r1/bases/b1/base.mp4'}));
+		writeFileSync(join(reel, 'edit-v3.json'), JSON.stringify({base: 'p/r1/base.mp4'}));
+
+		const a = await trash.trashVersion('r1', 1, when);
+		expect(a.files).toEqual(['edit-v1.json', 'output/final-v1.mp4']);
+		expect(existsSync(join(reel, 'bases', 'b1', 'base.mp4'))).toBe(true);
+		const b = await trash.trashVersion('r1', 2, new Date('2026-12-06T21:00:00Z'));
+		expect(b.files).toEqual(['edit-v2.json', 'output/draft-v2.mp4', 'qa/v2', 'bases/b1']);
+		expect(existsSync(join(reel, 'bases', 'b1'))).toBe(false);
+
+		// v1 needs b1, which went with v2: refused, nothing moves.
+		await expect(trash.restoreEntry(a.id)).rejects.toThrow(/bases\/b1.*вместе с v2: сначала верните v2/);
+		expect(existsSync(join(reel, 'edit-v1.json'))).toBe(false);
+		await trash.restoreEntry(b.id);
+		expect(readFileSync(join(reel, 'bases', 'b1', 'base.mp4'), 'utf8')).toBe('old');
+		await trash.restoreEntry(a.id);
+		expect(existsSync(join(reel, 'edit-v1.json'))).toBe(true);
+	});
+
+	it('a version whose archived base is gone everywhere is not restored', async () => {
+		const trash = await load();
+		const reel = join(root, 'projects', 'r1');
+		writeFileSync(join(reel, 'edit-v2.json'), JSON.stringify({base: 'p/r1/bases/b4/base.mp4'}));
+		const {id} = await trash.trashVersion('r1', 2, when);
+		await expect(trash.restoreEntry(id)).rejects.toThrow(/bases\/b4.*ни в рилсе, ни в корзине/);
 	});
 
 	it('moves a version with its videos and qa, keeping paths; restores unless the number was reused', async () => {

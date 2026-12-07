@@ -37,6 +37,25 @@ function versionsOf(dir: string): number[] {
 		.sort((a, b) => a - b);
 }
 
+/** Versions whose base was archived (bases/bN) when the base was rebuilt, with when it happened (archive.json). */
+export function versionBasesOf(dir: string, versions: number[]): ProjectDetail['versionBases'] {
+	const out: ProjectDetail['versionBases'] = {};
+	for (const v of versions) {
+		const base = readJson<{base?: unknown}>(join(dir, `edit-v${v}.json`))?.base;
+		const m = typeof base === 'string' ? /\/bases\/(b\d+)\//.exec(base) : null;
+		if (!m) continue;
+		const info = readJson<{creado_en?: unknown}>(join(dir, 'bases', m[1], 'archive.json'));
+		out[String(v)] = {archive: m[1], date: typeof info?.creado_en === 'string' ? info.creado_en : null};
+	}
+	return out;
+}
+
+/** The words of transcript.json in order ([] when it cannot be read). */
+function spokenOf(dir: string): string[] {
+	const t = readJson<{palabras?: {t?: unknown}[]}>(join(dir, 'transcript.json'));
+	return Array.isArray(t?.palabras) ? t.palabras.map((p) => (typeof p?.t === 'string' ? p.t : '')) : [];
+}
+
 function mediaOf(dir: string): MediaFile[] {
 	const out = join(dir, 'output');
 	if (!existsSync(out)) return [];
@@ -184,6 +203,8 @@ export function getProject(slug: string): ProjectDetail | null {
 		media: mediaOf(dir),
 		proposedText,
 		approvedText: readText(join(dir, 'approved-text.txt')),
+		spoken: spokenOf(dir),
+		versionBases: versionBasesOf(dir, versions),
 		directionMd: readText(join(dir, 'direction.md')),
 		notes: notesRaw ? {quitar: notesRaw.quitar ?? [], raw: notesRaw} : null,
 		layers: edl ? layersOf(edl) : [],

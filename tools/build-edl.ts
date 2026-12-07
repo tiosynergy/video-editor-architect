@@ -20,6 +20,7 @@ import {correr, esPrincipal, fallo} from './lib/failure';
 import {RAIZ} from './lib/manifest';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {anotarOrigen} from './lib/version-origin';
+import {huellaArchivo} from './lib/base-archive';
 import {validarEdicion} from './validate';
 
 const USO = 'npx tsx tools/build-edl.ts <slug>';
@@ -60,6 +61,8 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 		estilo_version: '0.1.0',
 		estilo_hash: 'mini-estilo',
 		base: `p/${slug}/base.mp4`,
+		// Si la base se rehace después, esta versión se queda con la suya (bases/bN) y la huella lo comprueba.
+		base_huella: huellaArchivo(join(dirProyecto, 'base.mp4')),
 		duracion_s: Math.round((cuadros / 30) * 1e6) / 1e6,
 	};
 	const rutaSubs = join(dirProyecto, 'subtitles.json');
