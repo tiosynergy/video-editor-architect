@@ -156,6 +156,15 @@ export function placeRestored(script: string, phrase: string, spoken: readonly s
 	return [...paragraphs, phrase.trim()].join(gap);
 }
 
+/**
+ * Unapplied changes of the director's work (their times are of the current cut) and a new text do not mix: the text
+ * would change the cut and the changes would then land at the old times. null when there are none.
+ */
+export function pendingBlocksText(pending: number): string | null {
+	if (pending === 0) return null;
+	return `В списке «Изменения режиссуры» ${pending === 1 ? 'есть неприменённое изменение' : `есть неприменённые изменения (${pending})`}: их время — от нынешнего монтажа. Примените или отмените их, потом утверждайте текст.`;
+}
+
 /** Start of the error when the reopened text was saved but its rebuild did not start: the page offers «Пересобрать». */
 export const TEXT_SAVED = 'Текст сохранён, но пересборка не запустилась:';
 

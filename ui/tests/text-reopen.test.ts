@@ -2,7 +2,7 @@ import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {archivedTitle, placeRestored, reopenWarning, secondsOf} from '@/lib/shared/text';
+import {archivedTitle, pendingBlocksText, placeRestored, reopenWarning, secondsOf} from '@/lib/shared/text';
 
 // The recording of a real reel: the second sentence was a retake, thrown out automatically.
 const SPOKEN = 'А що якщо ти не втратила бажання, а просто не хочеш того, чого хотіла раніше? Те, що раніше не мотивує. Те, що раніше мотивувало, більше не відвукається. старі тілі не надихають. поки немає.'.split(' ');
@@ -173,5 +173,13 @@ describe('placeRestored — a phrase said twice goes back as the take that was p
 		expect(secondsOf('12.50 s')).toBe(12.5);
 		expect(secondsOf('3,2 с')).toBe(3.2);
 		expect(secondsOf('—')).toBeNaN();
+	});
+});
+
+describe('a new text waits for the unapplied changes of the director’s work', () => {
+	it('blocks while any change is staged (its times are of the current cut), and lets it through with none', () => {
+		expect(pendingBlocksText(0)).toBeNull();
+		expect(pendingBlocksText(1)).toMatch(/неприменённое изменение/);
+		expect(pendingBlocksText(3)).toMatch(/\(3\)/);
 	});
 });

@@ -25,6 +25,7 @@ import {STEPS, stageTag, stepIndex} from '@/components/stage';
 import type {JobView, Layer, ProjectDetail, ValidationResult} from '@/lib/shared/types';
 import {findingTime} from '@/lib/shared/validation';
 import {stageName} from '@/lib/shared/stages';
+import {pendingBlocksText} from '@/lib/shared/text';
 
 export default function ReelPage() {
 	const {slug} = useParams<{slug: string}>();
@@ -176,6 +177,9 @@ export default function ReelPage() {
 		});
 	// «Вернуться к тексту»: the reopened text goes to the same edit --approve-text job (the old versions keep their base).
 	const reapproveText = async (script: string): Promise<string | null> => {
+		// Changes staged on the current cut would land at its old times once the text changes the cut.
+		const blocked = pendingBlocksText(pending.length);
+		if (blocked) return blocked;
 		try {
 			const r = await api<{job: JobView; warning: string | null}>(`/api/projects/${slug}/text`, {method: 'POST', body: JSON.stringify({script, reopen: true})});
 			if (r.warning) setActionError(r.warning);
