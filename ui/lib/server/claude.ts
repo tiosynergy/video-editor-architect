@@ -81,7 +81,7 @@ export function claudeJob(slug: string, version: number | null, request: string)
 export const shellArgs = (args: readonly string[], win = process.platform === 'win32'): string[] => (win ? args.map((a) => (/[\s()*&|<>^]/.test(a) ? `"${a}"` : a)) : [...args]);
 
 export function spawnClaude(cwd: string, prompt: string, args: readonly string[] = CLAUDE_ARGS): ChildProcess {
-	const child = spawn(bin(), shellArgs(args), {cwd, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}, windowsHide: true, shell: process.platform === 'win32'});
+	const child = spawn(bin(), shellArgs(args), {cwd, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1', PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}, windowsHide: true, shell: process.platform === 'win32'});
 	child.stdin?.end(prompt, 'utf8');
 	return child;
 }

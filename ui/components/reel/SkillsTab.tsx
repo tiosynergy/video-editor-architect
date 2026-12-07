@@ -5,7 +5,7 @@ import {Checkmark, Close, Play} from '@carbon/icons-react';
 import NextLink from 'next/link';
 import {useCallback, useEffect, useState} from 'react';
 import {api, useJobs} from '@/components/JobsProvider';
-import {inputLabel, stageLabel, type ReelSkills, type SkillRun} from '@/lib/shared/skill-adapter';
+import {inputLabel, lowerFirst, stageLabel, type ReelSkills, type SkillRun} from '@/lib/shared/skill-adapter';
 
 const time = (iso: string) => new Date(iso).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
 
@@ -104,6 +104,8 @@ export function SkillsTab({slug, onCount}: {slug: string; onCount?: (n: {applied
 				{inReel.map((a) => {
 					const run = lastRun(a.skill);
 					const blocked = a.status !== 'connected';
+					// A skill that reads another one's result waits until that result is applied here.
+					const waitsFor = a.inputs.filter((i) => i.startsWith('resultado:')).map((i) => i.slice('resultado:'.length)).filter((s) => !data.applied.some((x) => x.skill === s));
 					return (
 						<article key={a.skill} className={`rf-skill-card${a.open ? '' : ' rf-skill-card--later'}`}>
 							<div className="rf-row" style={{justifyContent: 'space-between', alignItems: 'baseline'}}>
@@ -112,7 +114,7 @@ export function SkillsTab({slug, onCount}: {slug: string; onCount?: (n: {applied
 							</div>
 							<p className="rf-skill-desc">{a.summary}</p>
 							<p className="rf-skill-meta">
-								Прочитает: {a.inputs.map((i) => inputLabel(i, titleOf).toLowerCase()).join(', ')} · Даст: {a.output}
+								Прочитает: {a.inputs.map((i) => lowerFirst(inputLabel(i, titleOf))).join(', ')} · Даст: {a.output}
 							</p>
 							{blocked ? (
 								<InlineNotification kind="warning" lowContrast hideCloseButton title={a.status === 'changed' ? 'Скилл изменился' : 'Скилл удалён'} subtitle={a.status === 'changed' ? 'Проверьте его в Настройках, потом запускайте.' : 'Поставьте его снова или отключите.'} />
@@ -130,9 +132,10 @@ export function SkillsTab({slug, onCount}: {slug: string; onCount?: (n: {applied
 											onChange={(e) => setRequests({...requests, [a.skill]: e.target.value})}
 										/>
 									) : null}
-									<Button size="sm" renderIcon={Play} disabled={busy || run?.status === 'running'} onClick={() => void post({action: 'run', skill: a.skill, request: requests[a.skill] ?? ''})}>
-										{run && run.status !== 'failed' ? 'Запустить ещё раз' : 'Запустить'}
+									<Button size="sm" renderIcon={Play} disabled={busy || run?.status === 'running' || waitsFor.length > 0} onClick={() => void post({action: 'run', skill: a.skill, request: requests[a.skill] ?? ''})}>
+										{run && run.status !== 'failed' && run.status !== 'running' ? 'Запустить ещё раз' : 'Запустить'}
 									</Button>
+									{waitsFor.length ? <span className="rf-muted" style={{fontSize: '0.8rem'}}>Сначала примените «{waitsFor.map(titleOf).join('», «')}»: этот скилл работает с ним.</span> : null}
 								</div>
 							) : (
 								<p className="rf-muted" style={{fontSize: '0.8rem'}}>Станет доступен, когда рилс дойдёт до этапа «{stageLabel(a.stage)}».</p>

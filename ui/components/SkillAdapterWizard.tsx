@@ -3,7 +3,7 @@
 import {Button, Checkbox, ComposedModal, InlineLoading, InlineNotification, ModalBody, ModalFooter, ModalHeader, ProgressIndicator, ProgressStep, RadioTile, TextArea, TextInput, TileGroup} from '@carbon/react';
 import {useEffect, useState} from 'react';
 import {api} from '@/components/JobsProvider';
-import {BASE_INPUTS, inputLabel, stageLabel, STAGES, type AdapterInput, type AdapterListing, type AdapterStage, type SkillAdapter} from '@/lib/shared/skill-adapter';
+import {BASE_INPUTS, inputLabel, lowerFirst, stageLabel, STAGES, type AdapterInput, type AdapterListing, type AdapterStage, type SkillAdapter} from '@/lib/shared/skill-adapter';
 
 export type WizardDraft = Pick<SkillAdapter, 'skill' | 'title' | 'summary' | 'stage' | 'inputs' | 'output' | 'scripts' | 'command'>;
 
@@ -125,7 +125,7 @@ export function SkillAdapterWizard({draft, connected, python, onClose, onSaved}:
 								</fieldset>
 								<div className="rf-panel rf-stack rf-adapter-summary" style={{gap: '0.4rem'}}>
 									<strong>Что будет, когда вы нажмёте «Запустить» на этапе «{stageLabel(d.stage)}»</strong>
-									<span>Claude Code получит отдельную папку только с этим: {d.inputs.map((i) => inputLabel(i, titleOf).toLowerCase()).join(', ')}.</span>
+									<span>Claude Code получит отдельную папку только с этим: {d.inputs.map((i) => lowerFirst(inputLabel(i, titleOf))).join(', ')}.</span>
 									<span>{d.scripts.length ? `Сможет запускать: ${d.scripts.map((s) => `${python} ${s}`).join(', ')}.` : 'Запускать программы не сможет.'}</span>
 									<span>Не сможет: ходить в интернет, менять монтаж, файлы вне своей папки, делать коммиты.</span>
 									<span>Результат («{d.output}») появится во вкладке «Скиллы» рилса. В рилс он попадёт только после вашего «Применить».</span>

@@ -6,7 +6,7 @@ import NextLink from 'next/link';
 import {useCallback, useEffect, useState} from 'react';
 import {api} from '@/components/JobsProvider';
 import {blankDraft, SkillAdapterWizard, type WizardDraft} from '@/components/SkillAdapterWizard';
-import {inputLabel, stageLabel, type AdapterListing} from '@/lib/shared/skill-adapter';
+import {inputLabel, lowerFirst, stageLabel, type AdapterListing} from '@/lib/shared/skill-adapter';
 import type {SkillsListing} from '@/lib/shared/skills';
 
 const STATUS: Record<string, {text: string; type: 'green' | 'red' | 'warm-gray'}> = {
@@ -164,7 +164,7 @@ export function SkillAdaptersPanel() {
 									</div>
 									<p className="rf-skill-desc">{a.summary}</p>
 									<p className="rf-skill-meta">
-										Читает: {a.inputs.map((i) => inputLabel(i, titleOf).toLowerCase()).join(', ')} · Создаёт: {a.output}
+										Читает: {a.inputs.map((i) => lowerFirst(inputLabel(i, titleOf))).join(', ')} · Создаёт: {a.output}
 										{a.scripts.length ? ` · Запускает: ${a.scripts.join(', ')}` : ''}
 									</p>
 									<p className="rf-skill-meta">
