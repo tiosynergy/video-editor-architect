@@ -38,7 +38,7 @@
  * - Audio: 48 kHz → atrim por tramo → asetpts → afade de 15 ms de entrada y de salida DENTRO de cada tramo
  *   (sin solape entre tramos) → concat → [atempo=F → muestras exactas].
  * - Correcciones del estilo activo (profile.json → motor.correccion, lib/correction.ts): voz, luz y color medidos en el
- *   original, ruido y nitidez; solo sobre los tramos que se quedan. Sin el campo (o con --sin-correccion) no hay ninguna.
+ *   original, estabilización (solo si la cámara tiembla: lib/stabilize.ts), ruido y nitidez; solo sobre los tramos que se quedan. Sin el campo (o con --sin-correccion) no hay ninguna.
  * - libx264 -crf 15 -preset medium -g 15 -pix_fmt yuv420p; AAC 48 kHz 256k estéreo; +faststart.
  * - Al final verifica con ffprobe: 1440×2560, 30/1, sin rotación y |audio − video| ≤ 1 cuadro. Si no, código 1.
  *
@@ -63,6 +63,7 @@ import {
 	type FiltrosCorreccion,
 	type MedicionImagen,
 } from './lib/correction.ts';
+import {filtroEstabilizar, medirTemblor, NOMBRE_TRF, type MedicionTemblor} from './lib/stabilize.ts';
 import {esIdentidad, filtroRecorte, leerEncuadre, problemasRecorte, type Recorte} from './lib/framing.ts';
 import {leerPerfilMotor} from './lib/style-profile.ts';
 import {correr, fallo} from './lib/failure.ts';
@@ -292,7 +293,7 @@ export function construirFiltro(
 	const n = tramos.length;
 	const etiquetas = (prefijo: string): string => tramos.map((_, i) => `[${prefijo}${i}]`).join('');
 	const partes = [
-		`[0:${indices.video}]${recorte ? `${filtroRecorte(recorte)},` : ''}fps=${FPS}:start_time=0,split=${n}${etiquetas('vs')}`,
+		`[0:${indices.video}]${correccion.original ? `${correccion.original},` : ''}${recorte ? `${filtroRecorte(recorte)},` : ''}fps=${FPS}:start_time=0,split=${n}${etiquetas('vs')}`,
 		`[0:${indices.audio}]aresample=${MUESTREO}:async=1:first_pts=0,asplit=${n}${etiquetas('as')}`,
 	];
 	const acelerar = velocidad !== 1;
@@ -452,7 +453,7 @@ export type ResultadoBase = {
 	correccion: CorreccionAplicada | null;
 };
 
-export type CorreccionAplicada = {activa: CorreccionActiva; medicion: MedicionImagen | null; ajuste: AjusteImagen | null; estilo: string | null};
+export type CorreccionAplicada = {activa: CorreccionActiva; medicion: MedicionImagen | null; ajuste: AjusteImagen | null; temblor: MedicionTemblor | null; estilo: string | null};
 
 export type OpcionesBase = {
 	slug: string;
@@ -617,7 +618,7 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 			segundos: (performance.now() - t0) / 1000,
 			encuadre,
 			velocidad,
-			correccion: (registro.correccion as CorreccionAplicada | undefined) ?? (activa ? {activa, medicion: null, ajuste: null, estilo: motor?.origen.estilo ?? null} : null),
+			correccion: (registro.correccion as CorreccionAplicada | undefined) ?? (activa ? {activa, medicion: null, ajuste: null, temblor: null, estilo: motor?.origen.estilo ?? null} : null),
 		};
 	}
 
@@ -631,9 +632,14 @@ export async function generarBase(opciones: OpcionesBase): Promise<ResultadoBase
 			// La imagen se mide sobre lo que se ve (después del encuadre): lo mismo da la medición en 1080p y en 4K.
 			const medicion = activa.imagen ? medirImagen(original, sondeo.video.indice, encuadre?.recorte ? filtroRecorte(encuadre.recorte) : '', `измерить свет и цвет ${slug}`) : null;
 			const ajuste = medicion && activa.imagen ? ajusteImagen(medicion, activa.imagen) : null;
-			correccion = {activa, medicion, ajuste, estilo: motor?.origen.estilo ?? null};
+			// Estabilización: detecta y mide sobre el original entero; solo se aplica si la cámara tiembla de verdad.
+			const temblor = activa.estabilizacion
+				? medirTemblor(original, sondeo.video.indice, sondeo.video.anchoVisible, resolve(dir, NOMBRE_TRF), activa.estabilizacion, `измерить тряску ${slug}`)
+				: null;
+			correccion = {activa, medicion, ajuste, temblor, estilo: motor?.origen.estilo ?? null};
 		}
-		const filtros = filtrosCorreccion(activa, correccion?.ajuste ?? null);
+		const estabilizar = correccion?.temblor?.estabilizar && activa?.estabilizacion ? filtroEstabilizar(correccion.temblor.trf, activa.estabilizacion) : '';
+		const filtros = filtrosCorreccion(activa, correccion?.ajuste ?? null, estabilizar);
 		const filtro = construirFiltro(tramos, {video: sondeo.video.indice, audio: sondeo.audio!.indice}, encuadre?.recorte ?? null, F, lienzo, filtros);
 		await correrFfmpeg(argumentosBase(original, temporal, filtro), {
 			que: `собрать базу ${slug}`,
@@ -715,7 +721,7 @@ export function resumenBase(r: ResultadoBase): string {
 		const sinAcelerar = totalCuadros(r.tramos) / FPS;
 		lineas.push(`  скорость ×${r.velocidad.factor} (${r.velocidad.origen}): ${sinAcelerar.toFixed(3)} с без ускорения → ${(sinAcelerar / r.velocidad.factor).toFixed(3)} с, тон тот же (atempo)`);
 	}
-	const c = r.correccion ? resumenCorreccion(r.correccion.activa, r.correccion.ajuste) : null;
+	const c = r.correccion ? resumenCorreccion(r.correccion.activa, r.correccion.ajuste, r.correccion.temblor) : null;
 	if (c) lineas.push(`  ${c}`);
 	const e = r.encuadre;
 	if (e?.recorte) {

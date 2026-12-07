@@ -44,6 +44,7 @@ export type StyleForm = {
 	corr_voz: CorrectionLevel;
 	corr_imagen: CorrectionLevel;
 	corr_ruido: CorrectionLevel;
+	corr_estab: CorrectionLevel;
 };
 
 export const DEFAULT_FORM: StyleForm = {
@@ -76,6 +77,7 @@ export const DEFAULT_FORM: StyleForm = {
 	corr_voz: 'off',
 	corr_imagen: 'off',
 	corr_ruido: 'off',
+	corr_estab: 'off',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -104,7 +106,7 @@ export function validateStyleForm(f: StyleForm, creating: boolean): string[] {
 	range(e, 'стикеров в минуту', f.stickers_por_min, 0, 20);
 	range(e, 'зумов в минуту', f.zooms_por_min, 0, 20);
 	range(e, 'сила зума', f.zoom_escala, 1.05, 1.5);
-	for (const k of ['corr_voz', 'corr_imagen', 'corr_ruido'] as const) {
+	for (const k of ['corr_voz', 'corr_imagen', 'corr_ruido', 'corr_estab'] as const) {
 		if (!CORRECTION_LEVELS.includes(f[k])) e.push('коррекция: уровень «выкл», «мягко», «средне» или «сильно»');
 	}
 	if (f.perfiles.length > 20 || f.reels.length > 50) e.push('слишком много ссылок');
@@ -157,14 +159,15 @@ export function formFromProfile(id: string, entry: {nombre?: string; resumen?: s
 		corr_voz: level(obj(motor.correccion).voz),
 		corr_imagen: level(obj(motor.correccion).imagen),
 		corr_ruido: level(obj(motor.correccion).ruido),
+		corr_estab: level(obj(motor.correccion).estabilizacion),
 	};
 }
 
 /** motor.correccion after the form: null when everything is off (the base comes out as before). */
-export function correctionFromForm(f: Pick<StyleForm, 'corr_voz' | 'corr_imagen' | 'corr_ruido'>, decision: string): Json | null {
+export function correctionFromForm(f: Pick<StyleForm, 'corr_voz' | 'corr_imagen' | 'corr_ruido' | 'corr_estab'>, decision: string): Json | null {
 	const lv = (v: CorrectionLevel) => (v === 'off' ? null : v);
-	if (f.corr_voz === 'off' && f.corr_imagen === 'off' && f.corr_ruido === 'off') return null;
-	return {voz: lv(f.corr_voz), imagen: lv(f.corr_imagen), ruido: lv(f.corr_ruido), decision};
+	if (f.corr_voz === 'off' && f.corr_imagen === 'off' && f.corr_ruido === 'off' && f.corr_estab === 'off') return null;
+	return {voz: lv(f.corr_voz), imagen: lv(f.corr_imagen), ruido: lv(f.corr_ruido), estabilizacion: lv(f.corr_estab), decision};
 }
 
 export const CORRECTION_TEXT: Record<CorrectionLevel, string> = {off: 'выкл', suave: 'мягко', media: 'средне', fuerte: 'сильно'};
@@ -210,7 +213,7 @@ export function profileFromForm(base: Json, f: StyleForm, today: string): Json {
 				nota_cara: f.puede_tapar_cara ? `${DECISION}: слои могут закрывать лицо` : `${DECISION}: слои не закрывают рот`,
 			},
 			ritmo: {tarjetas_por_min: f.tarjetas_por_min, stickers_por_min: f.stickers_por_min, tarjetas_con_emoji: f.tarjetas_con_emoji, fuente},
-			correccion: correctionFromForm(f, `${DECISION}: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}`),
+			correccion: correctionFromForm(f, `${DECISION}: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}, стабилизация ${CORRECTION_TEXT[f.corr_estab]}`),
 			zooms: f.zooms_por_min > 0 ? {por_min: f.zooms_por_min, escala: f.zoom_escala, transicion: f.zoom_transicion, decision: `${DECISION}: зумов в минуту: ${f.zooms_por_min}`} : null,
 			decisiones: [...decisiones, {fecha: today, tema: 'MG-Studio', nota: 'параметры стиля изменены в мастере'}],
 		},
@@ -236,7 +239,7 @@ export function sourcesFromForm(base: Json, f: StyleForm, today: string): Json {
 export function historyLine(f: StyleForm, today: string, creating: boolean, prev?: Pick<StyleForm, 'lo_que_le_gusta' | 'lo_que_no'>): string {
 	const parts = [creating ? `создан в MG-Studio на основе «${f.base}»` : 'параметры изменены в MG-Studio'];
 	parts.push(`скорость ×${f.velocidad}, паузы > ${f.hueco_minimo_s} с, субтитры по ${f.subs_min}–${f.subs_max} слова, карточек/мин: ${f.tarjetas_por_min}, стикеров/мин: ${f.stickers_por_min}, зумов/мин: ${f.zooms_por_min}`);
-	parts.push(`коррекция: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}`);
+	parts.push(`коррекция: голос ${CORRECTION_TEXT[f.corr_voz]}, свет и цвет ${CORRECTION_TEXT[f.corr_imagen]}, шум ${CORRECTION_TEXT[f.corr_ruido]}, стабилизация ${CORRECTION_TEXT[f.corr_estab]}`);
 	const changed = (k: 'lo_que_le_gusta' | 'lo_que_no') => !prev || prev[k].trim() !== f[k].trim();
 	if (f.lo_que_le_gusta.trim() && changed('lo_que_le_gusta')) parts.push(`нравится: «${f.lo_que_le_gusta.trim().replace(/\s+/g, ' ')}»`);
 	if (f.lo_que_no.trim() && changed('lo_que_no')) parts.push(`не нравится: «${f.lo_que_no.trim().replace(/\s+/g, ' ')}»`);

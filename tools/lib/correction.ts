@@ -11,6 +11,7 @@
  *   apagados), exposición (gamma hacia una media de 0.45) y dominante de color. Protección de piel: la dominante solo
  *   se corrige en lo que pasa de una banda de tolerancia (la piel en cuadro empuja U/V un poco hacia lo cálido, y eso
  *   se deja) y con tope; la saturación nunca sube más de ×1.08.
+ * - estabilizacion: vid.stab en dos pasadas, solo si la cámara tiembla de verdad (lib/stabilize.ts).
  * - ruido: hqdn3d (ruido de sensor en cuartos oscuros) antes de escalar, y cas (nitidez adaptativa) después, para
  *   compensar el suavizado y el recorte del encuadre.
  *
@@ -29,17 +30,19 @@ export const CorreccionMotorEsquema = z.looseObject({
 	voz: NivelEsquema,
 	imagen: NivelEsquema,
 	ruido: NivelEsquema,
+	/** vid.stab en dos pasadas, solo si la temblequera medida pasa del umbral (lib/stabilize.ts). */
+	estabilizacion: NivelEsquema,
 	decision: z.string().min(1).optional(),
 });
 export type CorreccionMotor = z.infer<typeof CorreccionMotorEsquema>;
 
 /** Lo que de verdad se aplica (sin las apagadas). null = nada. */
-export type CorreccionActiva = {voz?: Nivel; imagen?: Nivel; ruido?: Nivel};
+export type CorreccionActiva = {voz?: Nivel; imagen?: Nivel; ruido?: Nivel; estabilizacion?: Nivel};
 
 export function correccionActiva(c: CorreccionMotor | null | undefined): CorreccionActiva | null {
 	if (!c) return null;
 	const activa: CorreccionActiva = {};
-	for (const k of ['voz', 'imagen', 'ruido'] as const) {
+	for (const k of ['voz', 'imagen', 'ruido', 'estabilizacion'] as const) {
 		const n = c[k];
 		if (n) activa[k] = n;
 	}
@@ -214,6 +217,8 @@ export function filtroNitidez(nivel: Nivel): string {
 
 /** Lo que construirFiltro de base.ts mete en cada cadena. Campos vacíos = nada. */
 export type FiltrosCorreccion = {
+	/** Video del original, primero de todo (antes del encuadre y de fps): la estabilización. */
+	original: string;
 	/** Audio, después del concat de los tramos (antes de atempo). */
 	audio: string;
 	/** Video, después del concat de los tramos y antes de escalar al lienzo. */
@@ -222,16 +227,17 @@ export type FiltrosCorreccion = {
 	lienzo: string;
 };
 
-export const SIN_FILTROS: FiltrosCorreccion = Object.freeze({audio: '', video: '', lienzo: ''});
+export const SIN_FILTROS: FiltrosCorreccion = Object.freeze({original: '', audio: '', video: '', lienzo: ''});
 
-export function filtrosCorreccion(c: CorreccionActiva | null, ajuste: AjusteImagen | null): FiltrosCorreccion {
+/** `estabilizar`: el filtro de lib/stabilize.ts si la medición dijo que hace falta (si no, vacío). */
+export function filtrosCorreccion(c: CorreccionActiva | null, ajuste: AjusteImagen | null, estabilizar = ''): FiltrosCorreccion {
 	if (!c) return SIN_FILTROS;
 	const video = [c.ruido ? filtroRuido(c.ruido) : '', c.imagen && ajuste ? filtroImagen(ajuste) : ''].filter(Boolean).join(',');
-	return {audio: c.voz ? filtroVoz(c.voz) : '', video, lienzo: c.ruido ? filtroNitidez(c.ruido) : ''};
+	return {original: c.estabilizacion ? estabilizar : '', audio: c.voz ? filtroVoz(c.voz) : '', video, lienzo: c.ruido ? filtroNitidez(c.ruido) : ''};
 }
 
 /** Una línea en ruso para el resumen de base.ts. */
-export function resumenCorreccion(c: CorreccionActiva | null, ajuste: AjusteImagen | null): string | null {
+export function resumenCorreccion(c: CorreccionActiva | null, ajuste: AjusteImagen | null, temblor: {temblor_px: number; estabilizar: boolean} | null = null): string | null {
 	if (!c) return null;
 	const nombre: Record<Nivel, string> = {suave: 'мягко', media: 'средне', fuerte: 'сильно'};
 	const partes: string[] = [];
@@ -242,5 +248,14 @@ export function resumenCorreccion(c: CorreccionActiva | null, ajuste: AjusteImag
 		);
 	}
 	if (c.ruido) partes.push(`шум и резкость ${nombre[c.ruido]}`);
+	if (c.estabilizacion) {
+		partes.push(
+			temblor
+				? temblor.estabilizar
+					? `стабилизация ${nombre[c.estabilizacion]} (тряска ${temblor.temblor_px} px)`
+					: `стабилизация не понадобилась (тряска ${temblor.temblor_px} px)`
+				: `стабилизация ${nombre[c.estabilizacion]}`,
+		);
+	}
 	return `коррекция: ${partes.join(', ')}`;
 }

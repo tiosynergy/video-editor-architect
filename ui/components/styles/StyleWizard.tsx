@@ -27,15 +27,16 @@ const STEPS = [
 	{label: 'Основа', hint: 'название и с чего начать'},
 	{label: 'Референсы', hint: 'на кого равняемся'},
 	{label: 'Темп', hint: 'скорость и паузы'},
-	{label: 'Звук и картинка', hint: 'голос, свет, шум'},
+	{label: 'Звук и картинка', hint: 'голос, свет, шум, тряска'},
 	{label: 'Текст и слои', hint: 'субтитры, карточки, зумы'},
 	{label: 'Проверка', hint: 'сохранить'},
 ];
 
-const CORRECTIONS: Array<{key: 'corr_voz' | 'corr_imagen' | 'corr_ruido'; label: string; help: string}> = [
+const CORRECTIONS: Array<{key: 'corr_voz' | 'corr_imagen' | 'corr_ruido' | 'corr_estab'; label: string; help: string}> = [
 	{key: 'corr_voz', label: 'Улучшение голоса', help: 'Срез гула, шумодав, мягкие «с/ш», ровная громкость фраз'},
 	{key: 'corr_imagen', label: 'Авто-свет и цвет', help: 'Чёрные и белые точки, экспозиция лица, тёплый или холодный оттенок лампы'},
 	{key: 'corr_ruido', label: 'Шум картинки и резкость', help: 'Убирает зерно в тёмной комнате и возвращает резкость после кадрирования'},
+	{key: 'corr_estab', label: 'Стабилизация', help: 'Сначала измеряет тряску: со штатива ничего не меняется, с рук картинка успокаивается и чуть приближается'},
 ];
 
 const NO_VA_TEXT: Record<string, string> = {
@@ -257,7 +258,7 @@ export function StyleWizard({initial, styles}: Props) {
 							</dd>
 							<dt>Коррекция</dt>
 							<dd>
-								голос {CORRECTION_TEXT[form.corr_voz]}, свет и цвет {CORRECTION_TEXT[form.corr_imagen]}, шум и резкость {CORRECTION_TEXT[form.corr_ruido]}
+								голос {CORRECTION_TEXT[form.corr_voz]}, свет и цвет {CORRECTION_TEXT[form.corr_imagen]}, шум и резкость {CORRECTION_TEXT[form.corr_ruido]}, стабилизация {CORRECTION_TEXT[form.corr_estab]}
 							</dd>
 							<dt>Не бывает</dt>
 							<dd>{form.no_va.length ? form.no_va.map((x) => NO_VA_TEXT[x] ?? x).join(', ') : '—'}</dd>
