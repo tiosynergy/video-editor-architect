@@ -58,7 +58,9 @@ function send(method: string, url: string, body: Blob | string | null, headers: 
 
 export function uploadFile(file: File, onProgress: (p: UploadProgress) => void): UploadHandle {
 	const key = STORE + fileKey(file);
-	let cancelled = false;
+	// cancel(): the server copy is deleted too; pause() (leaving the page): it stays, to resume with the same file.
+	let stopped: 'cancel' | 'pause' | null = null;
+	const paused = () => new UploadFailure('загрузка приостановлена: выберите тот же файл, чтобы продолжить', true);
 	let current: XMLHttpRequest | null = null;
 	let id: string | null = null;
 	const samples: {t: number; bytes: number}[] = [];
@@ -91,6 +93,7 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 				throw new UploadFailure(r?.body.error ?? 'нет связи с MG-Studio', true);
 			}
 		}
+		if (stopped === 'pause') throw paused();
 		if (!id) {
 			const r = await send('POST', '/api/uploads', JSON.stringify({name: file.name, size: file.size}), {'Content-Type': 'application/json'}).catch(() => null);
 			if (!r) throw new UploadFailure('нет связи с MG-Studio', true);
@@ -98,15 +101,16 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 			id = r.body.id;
 			localStorage.setItem(key, id);
 		}
-		// Cancelled while the upload was being created: cancel() did not know its id yet.
-		if (cancelled) {
+		// Stopped while the upload was being created or looked up: cancel() did not know its id yet.
+		if (stopped === 'pause') throw paused();
+		if (stopped === 'cancel') {
 			localStorage.removeItem(key);
 			await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
 			throw new UploadFailure('загрузка отменена', false);
 		}
 		report(received);
 		let failures = 0;
-		while (!cancelled) {
+		while (!stopped) {
 			// All bytes are on the server but no result came (it stopped while checking the video): sending the last byte
 			// again makes it check and answer.
 			const start = received >= file.size ? file.size - 1 : received;
@@ -117,7 +121,7 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 			} catch {
 				r = null;
 			}
-			if (cancelled) break;
+			if (stopped) break;
 			if (r && r.status === 200) {
 				failures = 0;
 				if (r.body.done) {
@@ -154,20 +158,21 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 			}
 			if (s?.status === 200 && typeof s.body.received === 'number') received = s.body.received;
 		}
+		if (stopped === 'pause') throw paused();
 		throw new UploadFailure('загрузка отменена', false);
 	})();
 
 	return {
 		done,
 		cancel: async () => {
-			cancelled = true;
+			stopped = 'cancel';
 			current?.abort();
 			localStorage.removeItem(key);
 			if (id) await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
 		},
 		pause: () => {
 			// Stops sending but keeps what the server has: picking the same file again resumes.
-			cancelled = true;
+			if (!stopped) stopped = 'pause';
 			current?.abort();
 		},
 	};
