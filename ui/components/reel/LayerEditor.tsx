@@ -49,7 +49,8 @@ function TimeField({id, label, value, playhead, onChange}: {id: string; label: s
  * «Изменения режиссуры» writes them all to director-notes.json and runs the director once.
  */
 export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAdd, onClose}: Props) {
-	const key = layer ? layerKey(layer) : draft ? `new-${draft.from}` : 'none';
+	// A new card from another phrase (even one starting on the same word) is another form: its text, end and «added» reset.
+	const key = layer ? layerKey(layer) : draft ? `new-${draft.from}-${draft.to}-${draft.text}` : 'none';
 	// A part of a split prompt is edited as the whole prompt it comes from.
 	const partOf = (() => {
 		if (layer?.kind !== 'tarjeta' || layer.variante !== 'prompt') return null;
@@ -70,7 +71,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		setTo(layer?.to ?? draft?.to ?? 0);
 		setAdded(false);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [key, startText, layer?.from, layer?.to]);
+	}, [key, startText, layer?.from, layer?.to, draft?.from, draft?.to]);
 
 	if (!layer && !draft) return null;
 
