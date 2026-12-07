@@ -60,6 +60,8 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 	const key = STORE + fileKey(file);
 	// cancel(): the server copy is deleted too; pause() (leaving the page): it stays, to resume with the same file.
 	let stopped: 'cancel' | 'pause' | null = null;
+	/** The upload cancel() already asked the server to delete. */
+	let deleted: string | null = null;
 	const paused = () => new UploadFailure('загрузка приостановлена: выберите тот же файл, чтобы продолжить', true);
 	let current: XMLHttpRequest | null = null;
 	let id: string | null = null;
@@ -105,7 +107,7 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 		if (stopped === 'pause') throw paused();
 		if (stopped === 'cancel') {
 			localStorage.removeItem(key);
-			await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
+			if (deleted !== id) await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
 			throw new UploadFailure('загрузка отменена', false);
 		}
 		report(received);
@@ -167,8 +169,11 @@ export function uploadFile(file: File, onProgress: (p: UploadProgress) => void):
 		cancel: async () => {
 			stopped = 'cancel';
 			current?.abort();
+			// Also after a failure: the id may be known only from localStorage (the lookup itself failed).
+			const target = id ?? localStorage.getItem(key);
 			localStorage.removeItem(key);
-			if (id) await send('DELETE', `/api/uploads/${id}`, null, {}).catch(() => undefined);
+			deleted = target;
+			if (target) await send('DELETE', `/api/uploads/${target}`, null, {}).catch(() => undefined);
 		},
 		pause: () => {
 			// Stops sending but keeps what the server has: picking the same file again resumes.

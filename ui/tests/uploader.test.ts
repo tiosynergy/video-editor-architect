@@ -92,4 +92,21 @@ describe('uploader: leaving the page is not cancelling', () => {
 		await expect(h.done).rejects.toMatchObject({retryable: true});
 		expect(store.get(key)).toBe(ID);
 	});
+
+	it('cancel() after a failure that could be retried still deletes what was sent', async () => {
+		const {uploadFile} = await import('@/lib/client/uploader');
+		const h = uploadFile(file, () => undefined);
+		await tick();
+		FakeXhr.pending.shift()!.answer({status: 503, body: {error: 'занят'}});
+		await expect(h.done).rejects.toMatchObject({retryable: true});
+		const cancelling = h.cancel();
+		await tick();
+		FakeXhr.pending.shift()!.answer({status: 200, body: {}});
+		await cancelling;
+		expect(FakeXhr.sent).toEqual([
+			{method: 'GET', url: `/api/uploads/${ID}`},
+			{method: 'DELETE', url: `/api/uploads/${ID}`},
+		]);
+		expect(store.has(key)).toBe(false);
+	});
 });

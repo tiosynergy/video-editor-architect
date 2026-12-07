@@ -23,7 +23,7 @@ import {uploadFile, UploadFailure, type UploadDone, type UploadHandle} from '@/l
 import {localDate, topicFromFile} from '@/lib/shared/slug';
 import {stateText, styleName} from '@/lib/shared/style-labels';
 import type {CreatorProfile, ProjectSummary, StyleEntry} from '@/lib/shared/types';
-import {formatBytes, formatDuration, progressText, VIDEO_ACCEPT, VIDEO_EXT} from '@/lib/shared/upload';
+import {fileKey, formatBytes, formatDuration, progressText, VIDEO_ACCEPT, VIDEO_EXT} from '@/lib/shared/upload';
 import {slugDe, slugLibre} from '../../../tools/lib/slug.ts';
 
 type Input = {name: string; path: string; bytes: number; mtime: string};
@@ -51,7 +51,9 @@ export default function NewReelPage() {
 	const router = useRouter();
 	const {run} = useJobs();
 	const [video, setVideo] = useState<Video | null>(null);
+	// The upload of the file shown: kept after a failure that can be retried, so «убрать» can still delete what was sent.
 	const upload = useRef<UploadHandle | null>(null);
+	const uploadKey = useRef<string | null>(null);
 	const [inputs, setInputs] = useState<Input[]>([]);
 	const [taken, setTaken] = useState<Set<string>>(new Set());
 	const [date, setDate] = useState(localDate());
@@ -86,7 +88,10 @@ export default function NewReelPage() {
 
 	const startUpload = useCallback(
 		(file: File) => {
-			void upload.current?.cancel();
+			// The same file again (a retry): its sent part stays to resume; another file: the old upload goes.
+			if (upload.current && uploadKey.current === fileKey(file)) upload.current.pause();
+			else void upload.current?.cancel();
+			uploadKey.current = null;
 			setError(null);
 			suggestTopic(file.name);
 			if (!VIDEO_EXT.test(file.name)) {
@@ -97,6 +102,7 @@ export default function NewReelPage() {
 			setVideo({kind: 'upload', file, state: 'uploading', received: 0, speed: null});
 			const handle = uploadFile(file, (p) => setVideo((v) => (v?.kind === 'upload' && v.file === file && v.state === 'uploading' ? {...v, received: p.received, speed: p.speed} : v)));
 			upload.current = handle;
+			uploadKey.current = fileKey(file);
 			handle.done.then(
 				(done) => {
 					if (upload.current !== handle) return;
@@ -105,8 +111,8 @@ export default function NewReelPage() {
 				},
 				(e: unknown) => {
 					if (upload.current !== handle) return;
-					upload.current = null;
 					const f = e instanceof UploadFailure ? e : new UploadFailure(String(e), true);
+					if (!f.retryable) upload.current = null;
 					setVideo({kind: 'upload', file, state: 'failed', error: f.message, retryable: f.retryable});
 				},
 			);
