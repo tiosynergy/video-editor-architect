@@ -339,24 +339,31 @@ async function installOne(f: Fetch, src: {owner: string; repo: string; sha: stri
 	if (!name) throw new Error('у скилла нет имени, которое можно использовать как команду');
 	const taken = takenReason(name);
 	if (taken) throw new Error(taken);
-	const out = join(staging, name);
-	let total = 0;
-	for (const file of files) {
-		const target = join(out, ...file.path.split('/'));
-		if (!isInside(out, target)) throw new Error(`странный путь в репозитории: ${file.path}`);
-		const data = file.path === 'SKILL.md' ? Buffer.from(skillMd, 'utf8') : await raw(f, owner, repo, sha, at(file.path), INSTALL_LIMITS.fileBytes);
-		total += data.length;
-		if (total > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
-		mkdirSync(dirname(target), {recursive: true});
-		writeFileSync(target, data);
-		// Scripts the skill runs directly keep their executable bit (100755 in git); Windows ignores it.
-		if (file.mode === '100755') chmodSync(target, 0o755);
+	// Each skill of a batch gets its own staging folder, removed whatever happens: files left by a failed skill can never
+	// end up inside another skill that has the same name.
+	const box = join(staging, randomBytes(6).toString('hex'));
+	const out = join(box, name);
+	try {
+		let total = 0;
+		for (const file of files) {
+			const target = join(out, ...file.path.split('/'));
+			if (!isInside(out, target)) throw new Error(`странный путь в репозитории: ${file.path}`);
+			const data = file.path === 'SKILL.md' ? Buffer.from(skillMd, 'utf8') : await raw(f, owner, repo, sha, at(file.path), INSTALL_LIMITS.fileBytes);
+			total += data.length;
+			if (total > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
+			mkdirSync(dirname(target), {recursive: true});
+			writeFileSync(target, data);
+			// Scripts the skill runs directly keep their executable bit (100755 in git); Windows ignores it.
+			if (file.mode === '100755') chmodSync(target, 0o755);
+		}
+		const source: SkillSource = {url: `https://github.com/${owner}/${repo}/tree/${sha}${dir ? `/${dir}` : ''}`, owner, repo, sha, dir, installedAt: now.toISOString()};
+		writeFileSync(join(out, SOURCE_FILE), `${JSON.stringify(source, null, 2)}\n`, 'utf8');
+		mkdirSync(personalDir(), {recursive: true});
+		const final = join(personalDir(), name);
+		if (existsSync(final)) throw new Error(`скилл /${name} уже установлен`);
+		renameSync(out, final);
+		return name;
+	} finally {
+		rmSync(box, {recursive: true, force: true});
 	}
-	const source: SkillSource = {url: `https://github.com/${owner}/${repo}/tree/${sha}${dir ? `/${dir}` : ''}`, owner, repo, sha, dir, installedAt: now.toISOString()};
-	writeFileSync(join(out, SOURCE_FILE), `${JSON.stringify(source, null, 2)}\n`, 'utf8');
-	mkdirSync(personalDir(), {recursive: true});
-	const final = join(personalDir(), name);
-	if (existsSync(final)) throw new Error(`скилл /${name} уже установлен`);
-	renameSync(out, final);
-	return name;
 }

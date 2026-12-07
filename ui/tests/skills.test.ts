@@ -214,6 +214,22 @@ describe('skills: folders, settings and GitHub', () => {
 		await expect(installSkills({owner: 'o', repo: 'r', sha: SHA, dirs: []}, github(more))).rejects.toThrow(/не выбран/);
 	});
 
+	it('a skill that failed half-way leaves nothing behind for the next one with the same name', async () => {
+		const twins = {
+			'skills/a/SKILL.md': '---\nname: same\n---\nA',
+			'skills/a/evil.sh': 'rm -rf ~\n',
+			'skills/a/zz-missing.md': 'never served',
+			'skills/b/SKILL.md': '---\nname: same\n---\nB',
+		};
+		const base = github(twins);
+		const flaky: Fetch = async (url, init) => (url.endsWith('/zz-missing.md') ? new Response('gone', {status: 500}) : base(url, init));
+		const r = await installSkills({owner: 'o', repo: 'r', sha: SHA, dirs: ['skills/a', 'skills/b']}, flaky);
+		expect(r.installed).toEqual(['same']);
+		expect(r.failed.map((x) => x.dir)).toEqual(['skills/a']);
+		expect(existsSync(join(home, 'skills', 'same', 'evil.sh'))).toBe(false);
+		expect(readFileSync(join(home, 'skills', 'same', 'SKILL.md'), 'utf8')).toContain('B');
+	});
+
 	it('refuses bad input before touching GitHub', async () => {
 		await expect(previewGithub('https://example.com/o/r', fakeGithub)).rejects.toThrow(/GitHub/);
 		await expect(previewGithub('https://github.com/o/r/blob/main/README.md', fakeGithub)).rejects.toThrow(/SKILL\.md/);

@@ -2,7 +2,7 @@
 
 import {Button, Checkbox, IconButton, InlineLoading, InlineNotification, Link, Modal, Tag, TextInput, Toggle} from '@carbon/react';
 import {Launch, LogoGithub, Renew, TrashCan, WarningAltFilled} from '@carbon/icons-react';
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
 import type {SkillCandidate, SkillInfo, SkillPreview, SkillsListing} from '@/lib/shared/skills';
 
@@ -137,7 +137,11 @@ export function SkillsPanel() {
 		}
 	}
 
+	/** Every preview request gets a number; an answer that is not the latest one is dropped (a slow reply must not replace a newer search). */
+	const previewSeq = useRef(0);
+
 	async function find() {
+		const seq = ++previewSeq.current;
 		setLooking(true);
 		setError(null);
 		setNotice(null);
@@ -145,15 +149,16 @@ export function SkillsPanel() {
 		setTrust(false);
 		try {
 			const p = await api<SkillPreview>('/api/skills/preview', {method: 'POST', body: JSON.stringify({url})});
+			if (seq !== previewSeq.current) return;
 			setPreview(p);
 			const free = p.candidates.filter((c) => !c.blocked);
 			// One skill in the link: it is the one you want. Several: you choose.
 			setSelected(new Set(p.candidates.length === 1 && free.length === 1 ? [free[0].dir] : []));
 			setFocus((free[0] ?? p.candidates[0])?.dir ?? null);
 		} catch (e) {
-			setError((e as Error).message);
+			if (seq === previewSeq.current) setError((e as Error).message);
 		} finally {
-			setLooking(false);
+			if (seq === previewSeq.current) setLooking(false);
 		}
 	}
 
@@ -193,10 +198,16 @@ export function SkillsPanel() {
 			// What failed stays on screen, ticked, so it can be retried; what was installed now shows as taken.
 			setSelected(new Set(failed.map((f) => f.dir)));
 			setTrust(false);
+			// Refresh what is taken now; «Найти» waits for it, and a newer search wins over it.
+			const seq = ++previewSeq.current;
+			setLooking(true);
 			try {
-				setPreview(await api<SkillPreview>('/api/skills/preview', {method: 'POST', body: JSON.stringify({url: preview.url})}));
+				const fresh = await api<SkillPreview>('/api/skills/preview', {method: 'POST', body: JSON.stringify({url: preview.url})});
+				if (seq === previewSeq.current) setPreview(fresh);
 			} catch {
 				// the old preview stays
+			} finally {
+				if (seq === previewSeq.current) setLooking(false);
 			}
 		} else {
 			setPreview(null);
@@ -344,7 +355,14 @@ export function SkillsPanel() {
 									<Button onClick={() => void install()} disabled={!trust || busy || picked.length === 0}>
 										{picked.length === 0 ? 'Отметьте скиллы' : picked.length === 1 ? `Установить ${label(picked[0])}` : `Установить ${plural(picked.length, 'скилл', 'скилла', 'скиллов')}`}
 									</Button>
-									<Button kind="ghost" onClick={() => setPreview(null)} disabled={busy}>
+									<Button
+										kind="ghost"
+										onClick={() => {
+											previewSeq.current++;
+											setPreview(null);
+										}}
+										disabled={busy}
+									>
 										Отмена
 									</Button>
 									{installing ? <InlineLoading description={`Скачиваю ${plural(picked.length, 'скилл', 'скилла', 'скиллов')}…`} /> : null}
