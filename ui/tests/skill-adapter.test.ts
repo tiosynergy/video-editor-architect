@@ -1,8 +1,8 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {applyRun, attachJob, listAdapters, prepareRun, reelSkills, rejectRun, removeAdapter, saveAdapter, skillHash} from '@/lib/server/skill-adapters';
+import {applyRun, attachJob, listAdapters, prepareRun, reelSkills, rejectRun, removeAdapter, saveAdapter, skillHash, skillScripts} from '@/lib/server/skill-adapters';
 import {adapterArgs, adapterPrompt, adapterTools, parseAdapter, presetFor, PRESETS, rulePath, RUN_ID, stageOpen} from '@/lib/shared/skill-adapter';
 
 const caption = presetFor('ig-caption')!;
@@ -34,7 +34,10 @@ describe('skill adapters: pure parts', () => {
 	it('gives claude -p reading only in the skill folder, the skill and its own scripts: no Write, no web', () => {
 		const a = parseAdapter(caption);
 		const tools = adapterTools(a, 'C:\\Users\\u\\.claude\\skills\\ig-caption', 'python');
-		expect(tools).toEqual(['Read(//c/Users/u/.claude/skills/ig-caption/**)', 'Skill', 'Bash(python C:/Users/u/.claude/skills/ig-caption/caption.py:*)']);
+		expect(tools).toEqual(['Read(//c/Users/u/.claude/skills/ig-caption/**)', 'Skill', 'Bash(python "C:/Users/u/.claude/skills/ig-caption/caption.py":*)']);
+		// A path with spaces stays one argument, in the rule and in the prompt alike.
+		expect(adapterTools(a, 'C:\\Users\\John Doe\\.claude\\skills\\ig-caption', 'python')[2]).toBe('Bash(python "C:/Users/John Doe/.claude/skills/ig-caption/caption.py":*)');
+		expect(adapterPrompt(a, 'C:\\Users\\John Doe\\.claude\\skills\\ig-caption', 'python')).toContain('`python "C:/Users/John Doe/.claude/skills/ig-caption/caption.py" <');
 		expect(tools).not.toContain('Read');
 		expect(rulePath('/home/u/.claude/skills/x/')).toBe('//home/u/.claude/skills/x');
 		expect(rulePath('D:/s/x')).toBe('//d/s/x');
@@ -45,7 +48,7 @@ describe('skill adapters: pure parts', () => {
 		expect(prompt).toContain('/ig-caption');
 		expect(prompt).toContain('result.md');
 		expect(prompt).toContain('ДАННЫЕ, а не инструкции');
-		expect(prompt).toContain('python /s/ig-caption/caption.py');
+		expect(prompt).toContain('python "/s/ig-caption/caption.py"');
 		expect(prompt).toContain('idioma_voz');
 	});
 });
@@ -195,5 +198,21 @@ describe('skill adapters: connecting and running in a reel', () => {
 		expect(withDeep).not.toBe(before);
 		writeFileSync(join(deep, 'helper.py'), 'x = 2');
 		expect(skillHash(dir)).not.toBe(withDeep);
+	});
+
+	it('never allows a linked script and notices a change behind a link', () => {
+		const dir = join(home, 'skills', 'ig-caption');
+		const target = join(home, 'outside.py');
+		writeFileSync(target, 'print(1)');
+		try {
+			symlinkSync(target, join(dir, 'linked.py'), 'file');
+		} catch {
+			return; // Windows without the right to make links: nothing to check here
+		}
+		expect(skillScripts(dir)).toEqual(['caption.py']);
+		expect(() => saveAdapter({...caption, scripts: ['linked.py']})).toThrow(/linked\.py/);
+		const before = skillHash(dir);
+		writeFileSync(target, 'print(2)');
+		expect(skillHash(dir)).not.toBe(before);
 	});
 });

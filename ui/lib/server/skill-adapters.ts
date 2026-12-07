@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash, randomBytes} from 'node:crypto';
-import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {
 	adapterArgs,
@@ -66,14 +66,23 @@ export function skillDir(skill: string): string | null {
 /** Fingerprint of a skill folder (names and contents of its files, MG-Studio's own .mg-source.json left out). */
 export function skillHash(dir: string): string {
 	const h = createHash('sha256');
-	// Every depth counts (an approved script may import a deep helper); a link is hashed as a link, never followed.
+	// Every depth counts (an approved script may import a deep helper). A link counts by its target and, for a file,
+	// by the target's contents, so pointing it elsewhere or changing that file asks again. Linked folders are not walked.
 	const walk = (d: string, prefix: string) => {
 		for (const name of readdirSync(d).sort()) {
 			if (name === '.mg-source.json' || name === '__pycache__') continue;
 			const full = join(d, name);
 			const st = lstatSync(full);
-			if (st.isSymbolicLink()) h.update(`${prefix}${name}\0link\0`);
-			else if (st.isDirectory()) walk(full, `${prefix}${name}/`);
+			if (st.isSymbolicLink()) {
+				h.update(`${prefix}${name}\0link\0`);
+				try {
+					h.update(readlinkSync(full)).update('\0');
+					if (statSync(full).isFile()) h.update(readFileSync(full));
+				} catch {
+					h.update('broken');
+				}
+				h.update('\0');
+			} else if (st.isDirectory()) walk(full, `${prefix}${name}/`);
 			// Every file counts, whatever its size (the installer allows up to 5 MiB): a changed script must ask again.
 			else h.update(`${prefix}${name}\0`).update(readFileSync(full)).update('\0');
 		}
@@ -82,10 +91,10 @@ export function skillHash(dir: string): string {
 	return h.digest('hex').slice(0, 16);
 }
 
-/** Python scripts at the top of a skill folder: what an adapter may allow. */
+/** Python scripts at the top of a skill folder, real files only (a link may point anywhere): what an adapter may allow. */
 export function skillScripts(dir: string): string[] {
 	try {
-		return readdirSync(dir).filter((n) => /\.py$/.test(n) && statSync(join(dir, n)).isFile()).sort();
+		return readdirSync(dir).filter((n) => /\.py$/.test(n) && lstatSync(join(dir, n)).isFile()).sort();
 	} catch {
 		return [];
 	}
