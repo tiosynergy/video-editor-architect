@@ -426,3 +426,19 @@ describe('two equal long prompts at different moments keep their own queue keys'
 		expect(pendingKeyOf(notes, part('k1', 6, 12))).toBe(pendingKeyOf(notes, {...part('k0', 2, 6), text: 'Составь подробный план запуска проекта:', label: 'x'}));
 	});
 });
+
+describe('a forced sticker written by its catalog id (id_catalogo, no asset)', () => {
+	const notes: Notes = {stickers_forzados: [{id_catalogo: 'logo-apple', desde: 4, hasta: 6}]};
+	const layer = {asset: 'library/stickers/logos/apple.png', catalog: 'logo-apple', removeKey: 'k2', from: 4, to: 6};
+
+	it('is recognised by the catalog id of the layer: its time can change and removing it takes it out of the notes', () => {
+		expect(isForcedStickerLayer(notes, layer)).toBe(true);
+		expect(removeLayer(notes, {layer: 'sticker', removeKey: 'k2', asset: layer.asset, catalog: layer.catalog, at: {from: 4, to: 6}})).toEqual({stickers_forzados: []});
+		expect(setStickerTime(notes, layer.asset, 7, 9, {from: 4, to: 6}, 'logo-apple').stickers_forzados).toEqual([{id_catalogo: 'logo-apple', desde: 7, hasta: 9}]);
+	});
+
+	it('a director sticker of the same catalog entry elsewhere is not it', () => {
+		expect(isForcedStickerLayer(notes, {...layer, removeKey: 'sticker:apple', from: 12, to: 14})).toBe(false);
+		expect(isForcedStickerLayer(notes, {...layer, removeKey: 'k5', from: 12, to: 14})).toBe(false);
+	});
+});

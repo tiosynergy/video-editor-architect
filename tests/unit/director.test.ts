@@ -690,6 +690,8 @@ describe('director v2', () => {
 		expect(plan.stickers.map((x) => x.mascota?.pose)).toEqual(['lado', 'celebrando']);
 		// Cada sticker del borrador lleva su concepto: MG-Studio lo quita con "sticker:<concepto>", que no cambia con los ids.
 		expect(plan.stickers.every((x) => typeof x.concepto === 'string' && x.concepto.length > 0)).toBe(true);
+		// Y su id de catálogo: un sticker forzado con "id_catalogo" (sin asset) se reconoce por él.
+		expect(plan.stickers.every((x) => typeof x.catalogo === 'string' && x.catalogo.length > 0)).toBe(true);
 		expect(plan.decisiones.find((d) => d.id === 'k1')!.avisos.join(' ')).toMatch(/заменён/);
 	});
 });

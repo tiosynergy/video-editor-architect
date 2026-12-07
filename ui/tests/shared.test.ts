@@ -148,6 +148,8 @@ describe('layers', () => {
 			],
 		});
 		expect(l.map((x) => x.removeKey)).toEqual(['sticker:dinero', 'k2']);
+		const withCatalog = layersOf({stickers: [{id: 'k3', desde: 1, hasta: 2, asset: 'library/stickers/logos/apple.png', catalogo: 'logo-apple'}]});
+		expect(withCatalog[0].catalog).toBe('logo-apple');
 	});
 });
 

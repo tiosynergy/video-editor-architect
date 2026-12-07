@@ -46,9 +46,9 @@ export type WordLike = {i?: number; t: string; d: number};
 /** One change waiting for «Применить и пересобрать». `key` is the layer it touches: a newer change of it replaces the older one. */
 export type PendingChange =
 	| {id: string; kind: 'card'; key: string; label: string; oldText: string | null; variante?: ForcedCard['variante']; card: CardDraft; at?: At}
-	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean; at?: At}
+	| {id: string; kind: 'remove'; key: string; label: string; layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; catalog?: string; prompt?: boolean; at?: At}
 	| {id: string; kind: 'titular'; key: string; label: string; text: string}
-	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; from: number; to: number; at?: At}
+	| {id: string; kind: 'sticker-time'; key: string; label: string; asset: string; catalog?: string; from: number; to: number; at?: At}
 	/** A long forced prompt the director split into several cards: its whole text changes, its time and other keys stay. */
 	| {id: string; kind: 'prompt-text'; key: string; label: string; oldText: string; text: string; at?: At};
 
@@ -157,9 +157,13 @@ const forcedCardAt = (notes: Notes, text: string, at?: At): number | 'ambiguous'
 	return pickByTime(list.flatMap((t, i) => (sameText(t.texto, text) ? [i] : [])), (i) => list[i], at);
 };
 
-const forcedStickerAt = (notes: Notes, asset: string, at?: At): number | 'ambiguous' | -1 => {
+/** A forced sticker is written with its asset or with its catalog id (id_catalogo); the layer on screen has both. */
+const sameSticker = (s: ForcedSticker, asset: string | undefined, catalog: string | undefined): boolean =>
+	(asset !== undefined && s.asset === asset) || (catalog !== undefined && s.id_catalogo === catalog);
+
+const forcedStickerAt = (notes: Notes, asset: string | undefined, at?: At, catalog?: string): number | 'ambiguous' | -1 => {
 	const list = notes.stickers_forzados ?? [];
-	return pickByTime(list.flatMap((s, i) => (s.asset === asset ? [i] : [])), (i) => list[i], at);
+	return pickByTime(list.flatMap((s, i) => (sameSticker(s, asset, catalog) ? [i] : [])), (i) => list[i], at);
 };
 
 /** The forced card a card on screen comes from: the same text, or (a long prompt is split into several cards) the one prompt that holds it. */
@@ -189,8 +193,8 @@ export const isForcedCard = (notes: Notes, text: string): boolean => forcedIndex
 export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.stickers_forzados ?? []).some((s) => s.asset === asset);
 
 /** Is this sticker on screen one of the notes (not the director's own with the same asset)? Ambiguous counts as yes: the editor then explains. */
-export const isForcedStickerLayer = (notes: Notes, l: {asset?: string; removeKey: string | null; from: number; to: number}, words?: readonly WordLike[]): boolean =>
-	Boolean(l.asset) && !(l.removeKey ?? '').startsWith('sticker:') && forcedStickerAt(notes, l.asset!, {from: l.from, to: l.to, words}) !== -1;
+export const isForcedStickerLayer = (notes: Notes, l: {asset?: string; catalog?: string; removeKey: string | null; from: number; to: number}, words?: readonly WordLike[]): boolean =>
+	Boolean(l.asset || l.catalog) && !(l.removeKey ?? '').startsWith('sticker:') && forcedStickerAt(notes, l.asset, {from: l.from, to: l.to, words}, l.catalog) !== -1;
 
 /**
  * The key of a pending change for a layer: one per layer, so a newer change replaces the older one. All the parts of a
@@ -228,7 +232,7 @@ export function applyCardEdit(notes: Notes, oldText: string | null, card: CardDr
 }
 
 /** Takes a layer out: a forced card or sticker leaves the notes, anything from the draft goes to quitar. */
-export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; prompt?: boolean; at?: At}): Notes {
+export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' | 'other'; removeKey: string; asset?: string; catalog?: string; prompt?: boolean; at?: At}): Notes {
 	if (target.layer === 'tarjeta') {
 		// A part of a split prompt takes the whole forced prompt with it: quitar only filters the director's own candidates.
 		const m = findForcedCard(notes, target.removeKey, target.prompt === true, target.at);
@@ -236,8 +240,8 @@ export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' 
 		if (m) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== m.index)};
 	}
 	// A sticker removed by its concept («sticker:dinero») is the director's own: never one of the notes, even with the same asset.
-	if (target.layer === 'sticker' && target.asset && !target.removeKey.startsWith('sticker:')) {
-		const k = forcedStickerAt(notes, target.asset, target.at);
+	if (target.layer === 'sticker' && (target.asset || target.catalog) && !target.removeKey.startsWith('sticker:')) {
+		const k = forcedStickerAt(notes, target.asset, target.at, target.catalog);
 		if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
 		if (k >= 0) return {...notes, stickers_forzados: (notes.stickers_forzados ?? []).filter((_, i) => i !== k)};
 	}
@@ -252,9 +256,9 @@ export function setTitular(notes: Notes, text: string): Notes {
 }
 
 /** New time of a forced sticker. A sticker from the draft has no stable name to move it by: the editor only offers «Убрать». */
-export function setStickerTime(notes: Notes, asset: string, from: number, to: number, at?: At): Notes {
+export function setStickerTime(notes: Notes, asset: string, from: number, to: number, at?: At, catalog?: string): Notes {
 	const stickers = [...(notes.stickers_forzados ?? [])];
-	const k = forcedStickerAt(notes, asset, at);
+	const k = forcedStickerAt(notes, asset, at, catalog);
 	if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
 	if (k < 0) throw new Error('время можно менять только у стикера, добавленного вручную');
 	const {desde_palabra: _gone, ...rest} = stickers[k];
@@ -279,11 +283,11 @@ export function applyChange(notes: Notes, c: PendingChange, words?: readonly Wor
 		case 'card':
 			return applyCardEdit(notes, c.oldText, c.card, c.variante, at);
 		case 'remove':
-			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, prompt: c.prompt, at});
+			return removeLayer(notes, {layer: c.layer, removeKey: c.removeKey, asset: c.asset, catalog: c.catalog, prompt: c.prompt, at});
 		case 'titular':
 			return setTitular(notes, c.text);
 		case 'sticker-time':
-			return setStickerTime(notes, c.asset, c.from, c.to, at);
+			return setStickerTime(notes, c.asset, c.from, c.to, at, c.catalog);
 		case 'prompt-text':
 			return setPromptText(notes, c.oldText, c.text, at);
 	}

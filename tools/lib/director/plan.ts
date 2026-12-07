@@ -875,6 +875,8 @@ export function planear(e: EntradasPlan): Plan {
 				sfx: null,
 				// El nombre estable de un sticker del borrador: "quitar": ["sticker:<concepto>"] lo quita aunque cambien los ids.
 				...(x.origen === 'borrador' && x.cand?.sticker ? {concepto: x.cand.sticker.concepto} : {}),
+				// Su id en el catálogo: un sticker forzado con "id_catalogo" (sin asset) se reconoce por él en MG-Studio.
+				catalogo: elegido.o.id,
 			});
 			const poseAntes = poseAnterior;
 			poseAnterior = elegido.o.pose ?? null;
