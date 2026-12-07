@@ -80,13 +80,23 @@ export function claudeJob(slug: string, version: number | null, request: string)
 /** Windows runs claude.cmd through cmd.exe, which splits on spaces: quote the (constant) arguments there. */
 export const shellArgs = (args: readonly string[], win = process.platform === 'win32'): string[] => (win ? args.map((a) => (/[\s()*&|<>^]/.test(a) ? `"${a}"` : a)) : [...args]);
 
-export function spawnClaude(cwd: string, prompt: string): ChildProcess {
-	const child = spawn(bin(), shellArgs(CLAUDE_ARGS), {cwd, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}, windowsHide: true, shell: process.platform === 'win32'});
+export function spawnClaude(cwd: string, prompt: string, args: readonly string[] = CLAUDE_ARGS): ChildProcess {
+	const child = spawn(bin(), shellArgs(args), {cwd, env: {...process.env, FORCE_COLOR: '0', NO_COLOR: '1'}, windowsHide: true, shell: process.platform === 'win32'});
 	child.stdin?.end(prompt, 'utf8');
 	return child;
 }
 
 type Block = {type?: string; text?: string; name?: string; input?: Record<string, unknown>};
+/** The final answer of a stream-json run (the `result` event), or null for any other line. */
+export function claudeResult(raw: string): string | null {
+	try {
+		const e = JSON.parse(raw) as StreamEvent;
+		return e.type === 'result' && !e.is_error && typeof e.result === 'string' ? e.result : null;
+	} catch {
+		return null;
+	}
+}
+
 type StreamEvent = {type?: string; subtype?: string; message?: {content?: Block[] | string}; result?: string; is_error?: boolean; total_cost_usd?: number; num_turns?: number};
 
 const short = (v: unknown, n = 90) => {
