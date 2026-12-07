@@ -20,6 +20,7 @@ import {
 	type SkillRunStatus,
 } from '@/lib/shared/skill-adapter';
 import {isSkillName, REQUIRED_SKILLS} from '@/lib/shared/skills';
+import {parseProposedText} from '@/lib/shared/text';
 import type {CheckedCommand} from './commands';
 import {getJob} from './jobs';
 import {isInside, isValidSlug, projectDir, repoRoot} from './root';
@@ -72,7 +73,8 @@ export function skillHash(dir: string): string {
 			const full = join(d, name);
 			const st = statSync(full);
 			if (st.isDirectory()) walk(full, `${prefix}${name}/`, depth + 1);
-			else if (st.size <= 2_000_000) h.update(`${prefix}${name}\0`).update(readFileSync(full)).update('\0');
+			// Every file counts, whatever its size (the installer allows up to 5 MiB): a changed script must ask again.
+			else h.update(`${prefix}${name}\0`).update(readFileSync(full)).update('\0');
 		}
 	};
 	walk(dir, '', 0);
@@ -194,12 +196,17 @@ function readText(file: string): string | null {
 }
 
 /** Text of the approved reel, its headline and the creator's profile (without the corpus/keys parts). */
-function inputText(slug: string, input: AdapterInput, request: string): string {
+function inputText(slug: string, input: AdapterInput, request: string, checkpoint: string | null): string {
 	const dir = projectDir(slug);
 	if (input === 'texto') {
 		const t = readText(join(dir, 'approved-text.txt'));
-		if (!t?.trim()) throw new Error('текст рилса ещё не утверждён: скиллу нечего читать');
-		return t;
+		if (t?.trim()) return t;
+		// Approved without changes: edit.ts writes no approved-text.txt, and the proposal is the approved text.
+		const approved = checkpoint !== null && checkpoint !== 'texto';
+		const proposed = approved ? readText(join(dir, 'proposed-text.md')) : null;
+		const script = proposed ? parseProposedText(proposed).script : '';
+		if (!script.trim()) throw new Error('текст рилса ещё не утверждён: скиллу нечего читать');
+		return script;
 	}
 	if (input === 'titular') {
 		const versions = (() => {
@@ -209,11 +216,11 @@ function inputText(slug: string, input: AdapterInput, request: string): string {
 				return [];
 			}
 		})();
-		for (const f of [...versions.map((v) => `edit-v${v}.json`), 'direction.json']) {
-			const t = (readJson(join(dir, f)) as {titular?: {texto?: unknown}} | null)?.titular?.texto;
-			if (typeof t === 'string' && t.trim()) return t.replace(/\n/g, ' ');
-		}
-		return '(заголовка нет)';
+		// The latest edit decides, also when it has no headline; the director's draft only before any edit.
+		const latest = versions.map((v) => readJson(join(dir, `edit-v${v}.json`))).find((e) => e && typeof e === 'object');
+		const source = (latest ?? readJson(join(dir, 'direction.json'))) as {titular?: {texto?: unknown} | null} | null;
+		const t = source?.titular?.texto;
+		return typeof t === 'string' && t.trim() ? t.replace(/\n/g, ' ') : '(заголовка нет)';
 	}
 	if (input === 'creador') {
 		const c = (readJson(join(repoRoot(), 'creator.json')) ?? {}) as Record<string, unknown>;
@@ -242,7 +249,7 @@ export function prepareRun(slug: string, skill: string, request: string, checkpo
 	const clean = request.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
 	if (clean.length > 500) throw new Error('пожелание длиннее 500 символов');
 	if (reelSkills(slug, checkpoint).runs.some((r) => r.skill === skill && r.status === 'running')) throw new Error(`«${a.title}» уже работает для этого рилса`);
-	const inputs = a.inputs.map((i) => [i, inputText(slug, i, clean)] as const);
+	const inputs = a.inputs.map((i) => [i, inputText(slug, i, clean, checkpoint)] as const);
 	const id = `${skill}-${stamp(now)}`;
 	const runDir = join(runsRoot(slug), id);
 	mkdirSync(runDir, {recursive: true});
@@ -295,6 +302,8 @@ function runOf(slug: string, id: string, applied?: Applied): SkillRun | null {
 	if (meta.status === 'applied' && applied?.[meta.skill]?.runId !== id) status = 'replaced';
 	else if (meta.status) status = meta.status;
 	else if (jobState === 'queued' || jobState === 'running') status = 'running';
+	// A job that failed, was cancelled or cut off may have left a half-done result: it is not offered.
+	else if (jobState === 'failed' || jobState === 'cancelled' || jobState === 'interrupted') status = 'failed';
 	else if (result?.trim()) status = 'ready';
 	else status = 'failed';
 	return {id, skill: meta.skill, title: meta.title, at: meta.at, jobId: meta.jobId, status, result: result?.trim() ? result : null, request: meta.request, appliedAt: meta.appliedAt ?? null};
@@ -325,6 +334,7 @@ export function applyRun(slug: string, runId: string, now = new Date()): void {
 	const run = runOf(slug, runId);
 	if (!run) throw new Error('запуск не найден');
 	if (run.status === 'running') throw new Error('скилл ещё работает');
+	if (run.status !== 'ready' && run.status !== 'replaced') throw new Error('этот запуск не закончился успешно: его результат применить нельзя');
 	if (!run.result) throw new Error('у этого запуска нет результата');
 	writeFileSync(join(skillsRoot(slug), `${run.skill}.md`), run.result, 'utf8');
 	const applied = readApplied(slug);

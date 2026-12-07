@@ -71,6 +71,8 @@ export function SkillsTab({slug, onCount}: {slug: string; onCount?: (n: {applied
 	const inReel = data.available.filter((a) => a.stage !== 'claude-code');
 	const outside = data.available.filter((a) => a.stage === 'claude-code');
 	const lastRun = (skill: string) => data.runs.find((r) => r.skill === skill) ?? null;
+	// Results still waiting for a decision stay on screen even after a newer run, so none gets lost.
+	const shownRuns = (skill: string) => data.runs.filter((r, i, all) => r.skill === skill && (r.status === 'ready' || all.findIndex((x) => x.skill === skill) === i));
 
 	return (
 		<div className="rf-stack rf-reel-skills" style={{gap: '1rem'}}>
@@ -140,7 +142,9 @@ export function SkillsTab({slug, onCount}: {slug: string; onCount?: (n: {applied
 							) : (
 								<p className="rf-muted" style={{fontSize: '0.8rem'}}>Станет доступен, когда рилс дойдёт до этапа «{stageLabel(a.stage)}».</p>
 							)}
-							{run ? <RunView run={run} busy={busy} onApply={() => void post({action: 'apply', run: run.id})} onReject={() => void post({action: 'reject', run: run.id})} onLog={() => run.jobId && setOpenLog(run.jobId)} /> : null}
+							{shownRuns(a.skill).map((r) => (
+								<RunView key={r.id} run={r} busy={busy} onApply={() => void post({action: 'apply', run: r.id})} onReject={() => void post({action: 'reject', run: r.id})} onLog={() => r.jobId && setOpenLog(r.jobId)} />
+							))}
 						</article>
 					);
 				})}

@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {applyRun, listAdapters, prepareRun, reelSkills, rejectRun, removeAdapter, saveAdapter, skillHash} from '@/lib/server/skill-adapters';
+import {applyRun, attachJob, listAdapters, prepareRun, reelSkills, rejectRun, removeAdapter, saveAdapter, skillHash} from '@/lib/server/skill-adapters';
 import {adapterArgs, adapterPrompt, adapterTools, parseAdapter, presetFor, PRESETS, RUN_ID, stageOpen} from '@/lib/shared/skill-adapter';
 
 const caption = presetFor('ig-caption')!;
@@ -145,6 +145,32 @@ describe('skill adapters: connecting and running in a reel', () => {
 		applyRun('reel-a', c.run.id);
 		const h = prepareRun('reel-a', 'ig-human', '', 'listo', new Date('2026-12-07T18:01:00Z'));
 		expect(readFileSync(join(h.command.cwd, 'resultado-ig-caption.md'), 'utf8')).toBe('Подпись — с тире');
+	});
+
+	it('reads the proposal when the text was approved unchanged, and the latest edit for the headline', () => {
+		saveAdapter(caption);
+		const dir = join(repo, 'projects', 'reel-a');
+		rmSync(join(dir, 'approved-text.txt'));
+		writeFileSync(join(dir, 'proposed-text.md'), '## Текст\n\nПервая фраза.\n\nВторая фраза.\n');
+		writeFileSync(join(dir, 'edit-v1.json'), JSON.stringify({titular: {texto: 'Старый'}}));
+		writeFileSync(join(dir, 'edit-v2.json'), JSON.stringify({titular: null}));
+		expect(() => prepareRun('reel-a', 'ig-caption', '', 'texto')).toThrow();
+		const {command} = prepareRun('reel-a', 'ig-caption', '', 'listo');
+		expect(readFileSync(join(command.cwd, 'texto.txt'), 'utf8')).toContain('Вторая фраза');
+		expect(readFileSync(join(command.cwd, 'titular.txt'), 'utf8')).toBe('(заголовка нет)');
+	});
+
+	it('does not offer a result left by a run whose job failed', async () => {
+		saveAdapter(caption);
+		const {command, run} = prepareRun('reel-a', 'ig-caption', '', 'listo');
+		const {enqueue, getJob} = await import('@/lib/server/jobs');
+		// A command the queue cannot start fails at once (no tsx in the temporary repository).
+		const job = enqueue({command: 'validate', args: ['reel-a'], heavy: false, label: 'x', slug: 'reel-a'});
+		attachJob('reel-a', run.id, job.id);
+		expect(getJob(job.id)?.status).toBe('failed');
+		writeFileSync(command.resultFile, 'половина');
+		expect(reelSkills('reel-a', 'listo').runs[0].status).toBe('failed');
+		expect(() => applyRun('reel-a', run.id)).toThrow(/не закончился успешно/);
 	});
 
 	it('fingerprints a skill by its files, not by MG-Studio\'s source note', () => {
