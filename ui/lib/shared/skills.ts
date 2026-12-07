@@ -208,11 +208,11 @@ export function safeRelPath(path: string): boolean {
 
 export type TreeEntry = {path: string; type: string; mode?: string; size?: number};
 
-/** Folders under `base` that hold a SKILL.md, without skills nested inside another found skill. */
+/** Folders under `base` that hold a real SKILL.md (a symlink is never copied), without skills nested inside another found skill. */
 export function skillDirs(tree: TreeEntry[], base: string): string[] {
 	const prefix = base ? `${base}/` : '';
 	const dirs = tree
-		.filter((e) => e.type === 'blob' && (e.path === `${prefix}SKILL.md` || (e.path.startsWith(prefix) && e.path.endsWith('/SKILL.md'))))
+		.filter((e) => e.type === 'blob' && e.mode !== '120000' && (e.path === `${prefix}SKILL.md` || (e.path.startsWith(prefix) && e.path.endsWith('/SKILL.md'))))
 		.map((e) => e.path.slice(0, -'SKILL.md'.length).replace(/\/$/, ''))
 		.sort((a, b) => a.length - b.length || a.localeCompare(b));
 	const kept: string[] = [];

@@ -1,6 +1,6 @@
 import 'server-only';
 import {randomBytes} from 'node:crypto';
-import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {
@@ -284,6 +284,7 @@ export async function installSkill(input: {owner: string; repo: string; sha: str
 		const tree = await treeAt(f, owner, repo, sha, dir);
 		if (!tree || !skillDirs(tree, dir).includes(dir)) throw new Error('в этой папке нет SKILL.md');
 		const {files} = skillFiles(tree, dir);
+		if (!files.some((e) => e.path === 'SKILL.md')) throw new Error('в этой папке нет SKILL.md');
 		const bytes = files.reduce((n, e) => n + (e.size ?? 0), 0);
 		if (files.length > INSTALL_LIMITS.files || bytes > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
 		const at = (p: string) => (dir ? `${dir}/${p}` : p);
@@ -302,6 +303,8 @@ export async function installSkill(input: {owner: string; repo: string; sha: str
 			if (total > INSTALL_LIMITS.bytes) throw new Error('скилл слишком большой');
 			mkdirSync(dirname(target), {recursive: true});
 			writeFileSync(target, data);
+			// Scripts the skill runs directly keep their executable bit (100755 in git); Windows ignores it.
+			if (file.mode === '100755') chmodSync(target, 0o755);
 		}
 		const source: SkillSource = {url: `https://github.com/${owner}/${repo}/tree/${sha}${dir ? `/${dir}` : ''}`, owner, repo, sha, dir, installedAt: now.toISOString()};
 		writeFileSync(join(out, SOURCE_FILE), `${JSON.stringify(source, null, 2)}\n`, 'utf8');

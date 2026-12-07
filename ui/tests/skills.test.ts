@@ -1,4 +1,4 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
@@ -55,6 +55,7 @@ describe('skills: pure parts', () => {
 		expect(skillDirs(tree, '')).toEqual(['skills/pdf', 'skills/docx']);
 		expect(skillDirs(tree, 'skills/docx')).toEqual(['skills/docx']);
 		expect(skillDirs([{path: 'SKILL.md', type: 'blob'}], '')).toEqual(['']);
+		expect(skillDirs([{path: 'x/SKILL.md', type: 'blob', mode: '120000'}, {path: 'x/a.md', type: 'blob'}], '')).toEqual([]);
 		const {files, skipped} = skillFiles(tree, 'skills/pdf');
 		expect(files.map((f) => f.path)).toEqual(['SKILL.md', 'scripts/run.py', 'inner/SKILL.md']);
 		expect(skipped).toEqual(['link', 'sub']);
@@ -112,7 +113,7 @@ describe('skills: folders, settings and GitHub', () => {
 		if (p === '/repos/o/r') return json({default_branch: 'main'});
 		if (p === '/repos/o/r/commits/main') return json({sha: SHA});
 		if (p.startsWith('/repos/o/r/commits/')) return json({message: 'No commit'}, 422);
-		const tree = Object.entries(files).map(([path, text]) => ({path, type: 'blob', size: text.length}));
+		const tree = Object.entries(files).map(([path, text]) => ({path, type: 'blob', mode: path.endsWith('.py') ? '100755' : '100644', size: text.length}));
 		if (p === `/repos/o/r/git/trees/${SHA}` && u.search === '') return json({sha: SHA, truncated: false, tree: [{path: 'skills', type: 'tree', sha: 'b'.repeat(40)}, {path: 'README.md', type: 'blob'}]});
 		if (p === `/repos/o/r/git/trees/${SHA}`) return json({sha: SHA, truncated: false, tree});
 		if (p === `/repos/o/r/git/trees/${'b'.repeat(40)}` && u.search === '') return json({sha: 'b', truncated: false, tree: [{path: 'pdf', type: 'tree', sha: 'c'.repeat(40)}]});
@@ -140,6 +141,10 @@ describe('skills: folders, settings and GitHub', () => {
 
 		expect(await installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'}, fakeGithub)).toEqual({name: 'pdf-tools'});
 		expect(readFileSync(join(home, 'skills', 'pdf-tools', 'scripts', 'run.py'), 'utf8')).toBe('print(1)\n');
+		if (process.platform !== 'win32') {
+			expect(statSync(join(home, 'skills', 'pdf-tools', 'scripts', 'run.py')).mode & 0o111).not.toBe(0);
+			expect(statSync(join(home, 'skills', 'pdf-tools', 'SKILL.md')).mode & 0o111).toBe(0);
+		}
 		expect(JSON.parse(readFileSync(join(home, 'skills', 'pdf-tools', '.mg-source.json'), 'utf8'))).toMatchObject({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'});
 		await expect(installSkill({owner: 'o', repo: 'r', sha: SHA, dir: 'skills/pdf'}, fakeGithub)).rejects.toThrow(/уже установлен/);
 		expect((await previewGithub('o/r', fakeGithub)).candidates[0].blocked).toMatch(/уже установлен/);
