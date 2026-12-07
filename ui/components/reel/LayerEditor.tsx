@@ -3,7 +3,7 @@
 import {Button, InlineNotification, TextArea, TextInput} from '@carbon/react';
 import {Close, Save, TrashCan} from '@carbon/icons-react';
 import {useEffect, useState} from 'react';
-import {findForcedCard, isForcedCard, isForcedSticker, MAX_CARD, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
+import {findForcedCard, isForcedStickerLayer, MAX_CARD, pendingKeyOf, newChangeId, validateCardText, validateTimes, type CardDraft, type Notes, type PendingChange} from '@/lib/shared/direction';
 import type {Layer} from '@/lib/shared/types';
 import {KIND} from './Minimap';
 import {layerKey} from './LayersTab';
@@ -101,7 +101,8 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		const textError = validateCardText(text, variante);
 		const timeError = validateTimes(from, to, duration);
 		const changed = !layer || text.trim() !== (layer.text ?? '').trim() || Math.abs(from - layer.from) > 1e-3 || Math.abs(to - layer.to) > 1e-3;
-		const forced = layer ? isForcedCard(notes, layer.text ?? layer.label) : false;
+		const forcedMatch = layer ? findForcedCard(notes, layer.text ?? layer.label, false, at) : null;
+		const forced = forcedMatch !== null;
 		const removal: PendingChange | null = layer?.removeKey ? {id: newChangeId(), kind: 'remove', key: layerKey(layer), label: layer.label, layer: 'tarjeta', removeKey: layer.removeKey, prompt, at} : null;
 		const match = layer ? findForcedCard(notes, layer.text ?? layer.label, prompt, at) : null;
 		if (match && 'ambiguous' in match) {
@@ -115,7 +116,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 		if (layer && match?.part) {
 			const whole = match.whole;
 			const wholeError = validateCardText(text, 'prompt');
-			const partKey = `prompt-${whole}`;
+			const partKey = pendingKeyOf(notes, layer);
 			return (
 				<section className="rf-panel rf-stack" style={{gap: '0.75rem'}}>
 					{header}
@@ -191,7 +192,7 @@ export function LayerEditor({layer, draft, notes, duration, playhead, busy, onAd
 
 	const l = layer!;
 	if (l.kind === 'sticker') {
-		const forced = l.asset ? isForcedSticker(notes, l.asset) : false;
+		const forced = isForcedStickerLayer(notes, l);
 		const timeError = validateTimes(from, to, duration);
 		const removal: PendingChange | null = l.removeKey || forced ? {id: newChangeId(), kind: 'remove', key: layerKey(l), label: l.label, layer: 'sticker', removeKey: l.removeKey ?? l.label, asset: l.asset, at} : null;
 		return (

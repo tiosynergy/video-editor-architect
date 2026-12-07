@@ -98,12 +98,20 @@ const forcedIndex = (notes: Notes, text: string): number => (notes.tarjetas_forz
 const AT_TOLERANCE_S = 0.05;
 
 /**
- * Which of several entries of the notes (same text or asset) is the one on screen: the only one whose time in the notes
- * holds the layer's time. One candidate is taken as it is (the director may have moved it a little); none or several
- * holding it → ambiguous, so a change never lands on the wrong entry.
+ * Which entry of the notes (same text or asset) is the layer on screen, by its time:
+ * - one candidate: it, unless its time in the notes does not even touch the layer's (then the layer is the director's
+ *   own, with the same text or asset somewhere else: -1). A small shift by the director still counts as it;
+ * - several: the only one whose time holds the layer's; none or several holding it → ambiguous, so a change never lands
+ *   on the wrong entry.
+ * An entry placed by a word (desde_palabra, no seconds) cannot be told by time.
  */
 export function pickByTime(candidates: readonly number[], times: (i: number) => {desde?: number; hasta?: number}, at?: At): number | 'ambiguous' | -1 {
-	if (candidates.length <= 1) return candidates[0] ?? -1;
+	if (candidates.length === 0) return -1;
+	if (candidates.length === 1) {
+		const t = times(candidates[0]);
+		const timed = at && typeof t.desde === 'number' && typeof t.hasta === 'number';
+		return timed && (t.hasta! < at.from - AT_TOLERANCE_S || t.desde! > at.to + AT_TOLERANCE_S) ? -1 : candidates[0];
+	}
 	if (!at) return 'ambiguous';
 	const holding = candidates.filter((i) => {
 		const t = times(i);
@@ -148,6 +156,22 @@ const STICKER_AMBIGUOUS = 'в заметках несколько таких с�
 export const isForcedCard = (notes: Notes, text: string): boolean => forcedIndex(notes, text) >= 0;
 export const isForcedSticker = (notes: Notes, asset: string): boolean => (notes.stickers_forzados ?? []).some((s) => s.asset === asset);
 
+/** Is this sticker on screen one of the notes (not the director's own with the same asset)? Ambiguous counts as yes: the editor then explains. */
+export const isForcedStickerLayer = (notes: Notes, l: {asset?: string; removeKey: string | null; from: number; to: number}): boolean =>
+	Boolean(l.asset) && !(l.removeKey ?? '').startsWith('sticker:') && forcedStickerAt(notes, l.asset!, {from: l.from, to: l.to}) !== -1;
+
+/**
+ * The key of a pending change for a layer: one per layer, so a newer change replaces the older one. All the parts of a
+ * long forced prompt share the key of the whole prompt: removing one part and editing another touch the same entry.
+ */
+export function pendingKeyOf(notes: Notes, l: {kind: string; id: string; text?: string; label: string; variante?: ForcedCard['variante']; from: number; to: number}): string {
+	if (l.kind === 'tarjeta' && l.variante === 'prompt') {
+		const m = findForcedCard(notes, l.text ?? l.label, true, {from: l.from, to: l.to});
+		if (m && !('ambiguous' in m) && m.part) return `prompt-${m.whole}`;
+	}
+	return `${l.kind}-${l.id}`;
+}
+
 /**
  * A card with new text or time. A forced card changes in place (its other keys stay); a card from the draft goes to
  * quitar by its old text and comes back as a forced card; oldText null adds a new card.
@@ -178,7 +202,8 @@ export function removeLayer(notes: Notes, target: {layer: 'tarjeta' | 'sticker' 
 		if (m && 'ambiguous' in m) throw new Error(PART_AMBIGUOUS);
 		if (m) return {...notes, tarjetas_forzadas: (notes.tarjetas_forzadas ?? []).filter((_, i) => i !== m.index)};
 	}
-	if (target.layer === 'sticker' && target.asset) {
+	// A sticker removed by its concept («sticker:dinero») is the director's own: never one of the notes, even with the same asset.
+	if (target.layer === 'sticker' && target.asset && !target.removeKey.startsWith('sticker:')) {
 		const k = forcedStickerAt(notes, target.asset, target.at);
 		if (k === 'ambiguous') throw new Error(STICKER_AMBIGUOUS);
 		if (k >= 0) return {...notes, stickers_forzados: (notes.stickers_forzados ?? []).filter((_, i) => i !== k)};
