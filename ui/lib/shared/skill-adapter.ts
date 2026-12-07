@@ -173,10 +173,22 @@ export const inputFile = (i: AdapterInput): string => (i.startsWith('resultado:'
 
 export const RESULT_FILE = 'result.md';
 
-/** Tools for `claude -p`: read files, load the skill, run its own scripts. No Write/Edit: acceptEdits lets it write only inside the run folder. */
+/** A folder as a Claude Code permission path: `//` and an absolute POSIX path (C:\x → //c/x on Windows). */
+export function rulePath(dir: string): string {
+	const posix = dir.replace(/\\/g, '/').replace(/\/+$/, '');
+	const drive = /^([A-Za-z]):\//.exec(posix);
+	return drive ? `//${drive[1].toLowerCase()}${posix.slice(2)}` : `/${posix}`;
+}
+
+/**
+ * Tools for `claude -p`. No bare Read/Glob/Grep: they would let it read any file on the computer. Claude Code itself
+ * allows reads inside the run folder (the working directory), `Read(<skill folder>/**)` adds the skill's own files,
+ * and nothing else can be read. No Write/Edit: acceptEdits lets it write only inside the run folder.
+ * Scripts: only those of the adapter, by full path.
+ */
 export function adapterTools(a: SkillAdapter, skillDir: string, python: string): string[] {
 	const dir = skillDir.replace(/\\/g, '/');
-	return ['Read', 'Glob', 'Grep', 'Skill', ...a.scripts.map((s) => `Bash(${python} ${dir}/${s}:*)`)];
+	return [`Read(${rulePath(skillDir)}/**)`, 'Skill', ...a.scripts.map((s) => `Bash(${python} ${dir}/${s}:*)`)];
 }
 
 export function adapterArgs(a: SkillAdapter, skillDir: string, python: string): string[] {

@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash, randomBytes} from 'node:crypto';
-import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {
 	adapterArgs,
@@ -66,18 +66,19 @@ export function skillDir(skill: string): string | null {
 /** Fingerprint of a skill folder (names and contents of its files, MG-Studio's own .mg-source.json left out). */
 export function skillHash(dir: string): string {
 	const h = createHash('sha256');
-	const walk = (d: string, prefix: string, depth: number) => {
-		if (depth > 4) return;
+	// Every depth counts (an approved script may import a deep helper); a link is hashed as a link, never followed.
+	const walk = (d: string, prefix: string) => {
 		for (const name of readdirSync(d).sort()) {
 			if (name === '.mg-source.json' || name === '__pycache__') continue;
 			const full = join(d, name);
-			const st = statSync(full);
-			if (st.isDirectory()) walk(full, `${prefix}${name}/`, depth + 1);
+			const st = lstatSync(full);
+			if (st.isSymbolicLink()) h.update(`${prefix}${name}\0link\0`);
+			else if (st.isDirectory()) walk(full, `${prefix}${name}/`);
 			// Every file counts, whatever its size (the installer allows up to 5 MiB): a changed script must ask again.
 			else h.update(`${prefix}${name}\0`).update(readFileSync(full)).update('\0');
 		}
 	};
-	walk(dir, '', 0);
+	walk(dir, '');
 	return h.digest('hex').slice(0, 16);
 }
 

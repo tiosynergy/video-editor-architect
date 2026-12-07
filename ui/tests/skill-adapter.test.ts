@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {applyRun, attachJob, listAdapters, prepareRun, reelSkills, rejectRun, removeAdapter, saveAdapter, skillHash} from '@/lib/server/skill-adapters';
-import {adapterArgs, adapterPrompt, adapterTools, parseAdapter, presetFor, PRESETS, RUN_ID, stageOpen} from '@/lib/shared/skill-adapter';
+import {adapterArgs, adapterPrompt, adapterTools, parseAdapter, presetFor, PRESETS, rulePath, RUN_ID, stageOpen} from '@/lib/shared/skill-adapter';
 
 const caption = presetFor('ig-caption')!;
 
@@ -31,10 +31,13 @@ describe('skill adapters: pure parts', () => {
 		expect(stageOpen('claude-code', 'listo')).toBe(false);
 	});
 
-	it('gives claude -p only reading, the skill and its own scripts: no Write, no web', () => {
+	it('gives claude -p reading only in the skill folder, the skill and its own scripts: no Write, no web', () => {
 		const a = parseAdapter(caption);
 		const tools = adapterTools(a, 'C:\\Users\\u\\.claude\\skills\\ig-caption', 'python');
-		expect(tools).toEqual(['Read', 'Glob', 'Grep', 'Skill', 'Bash(python C:/Users/u/.claude/skills/ig-caption/caption.py:*)']);
+		expect(tools).toEqual(['Read(//c/Users/u/.claude/skills/ig-caption/**)', 'Skill', 'Bash(python C:/Users/u/.claude/skills/ig-caption/caption.py:*)']);
+		expect(tools).not.toContain('Read');
+		expect(rulePath('/home/u/.claude/skills/x/')).toBe('//home/u/.claude/skills/x');
+		expect(rulePath('D:/s/x')).toBe('//d/s/x');
 		const args = adapterArgs(a, '/s/ig-caption', 'python3');
 		expect(args).toContain('acceptEdits');
 		expect(args.slice(args.indexOf('--disallowedTools'))).toEqual(['--disallowedTools', 'WebFetch', 'WebSearch', 'Task']);
@@ -178,5 +181,13 @@ describe('skill adapters: connecting and running in a reel', () => {
 		const before = skillHash(dir);
 		writeFileSync(join(dir, '.mg-source.json'), '{}');
 		expect(skillHash(dir)).toBe(before);
+		// A change at any depth counts.
+		const deep = join(dir, 'a', 'b', 'c', 'd', 'e', 'f');
+		mkdirSync(deep, {recursive: true});
+		writeFileSync(join(deep, 'helper.py'), 'x = 1');
+		const withDeep = skillHash(dir);
+		expect(withDeep).not.toBe(before);
+		writeFileSync(join(deep, 'helper.py'), 'x = 2');
+		expect(skillHash(dir)).not.toBe(withDeep);
 	});
 });
