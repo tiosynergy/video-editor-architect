@@ -1,4 +1,4 @@
-import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -96,6 +96,17 @@ describe('POST /api/projects/[slug]/text with reopen', () => {
 		expect(r.status).toBe(200);
 		expect(r.json.job?.args).toEqual(['--slug', 'r1', '--approve-text', 'projects/r1/edited-text-ui.md']);
 		expect(readFileSync(join(root, 'projects', 'r1', 'edited-text-ui.md'), 'utf8')).toContain(SCRIPT);
+	});
+
+	it('approving the unchanged proposal sets aside an edited text sent before (cuts.ts may have rejected it)', async () => {
+		const reel = join(root, 'projects', 'r1');
+		writeFileSync(join(reel, 'edited-text-ui.md'), '## Текст\n\nСлова не из записи.\n');
+		const r = await post({script: SCRIPT});
+		expect(r.json.job?.args).toEqual(['--slug', 'r1', '--approve-text']);
+		expect(existsSync(join(reel, 'edited-text-ui.md'))).toBe(false);
+		expect(readFileSync(join(reel, 'edited-text-ui.prev.md'), 'utf8')).toContain('Слова не из записи.');
+		const {getProject} = await import('@/lib/server/projects');
+		expect(getProject('r1')?.approvedText).toBeNull();
 	});
 
 	it('a restored phrase in its place passes without a warning', async () => {
