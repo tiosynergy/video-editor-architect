@@ -4,6 +4,7 @@ import {join, relative} from 'node:path';
 import type {Checkpoint, Layer, MediaFile, ProjectDetail, ProjectSummary, ProposedText, SpokenWord, StageRecord} from '@/lib/shared/types';
 import {changedPaths, wordEditsSinceBuild, type VersionOrigin} from '@/lib/shared/direction';
 import {parseProposedText} from '@/lib/shared/text';
+import {approvedTextOf} from './approved-text';
 import {projectFailureMessages} from './failures';
 import {previewSources} from './preview';
 import {insideRepo, isValidSlug, projectDir, repoRoot} from './root';
@@ -230,7 +231,8 @@ export function getProject(slug: string): ProjectDetail | null {
 		versions,
 		media: mediaOf(dir),
 		proposedText,
-		approvedText: readText(join(dir, 'approved-text.txt')),
+		// The newest of the approved, the just-sent and the proposed text: a restart or a re-approval never shows the old one.
+		approvedText: approvedTextOf(dir),
 		...(({words, starts}) => ({spoken: words, spokenStarts: starts}))(spokenOf(dir)),
 		versionBases: versionBasesOf(dir, versions),
 		directionMd: readText(join(dir, 'direction.md')),

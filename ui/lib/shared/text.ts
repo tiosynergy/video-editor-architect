@@ -179,3 +179,25 @@ export function archivedTitle(b: {archive: string; date: string | null}): string
 	const when = b.date ? new Date(b.date).toLocaleString('ru-RU', {dateStyle: 'medium', timeStyle: 'short'}) : null;
 	return `Собрана на прежнем тексте${when ? `; текст поменяли ${when}` : ''}. Её база хранится в bases/${b.archive}: версия открывается и рендерится как раньше.`;
 }
+
+/** One of the reel's text files, as read from disk: when it was last written and what it holds. */
+export type TextFile = {mtimeMs: number; text: string};
+
+/**
+ * The text the reel goes with now, out of the three files that can hold it: proposed-text.md (cuts.ts, a new proposal),
+ * approved-text.txt (cuts.ts --aplicar-texto, the applied one) and edited-text-ui.md (MG-Studio, sent to the rebuild
+ * but maybe not applied yet). The newest wins: a new proposal (the editing started over) makes an older approval
+ * stale, and a text just sent stands until cuts.ts writes it as approved. null when the proposal is the current text.
+ * Ties go to the approved text (it is written last from the edited one), then to the edited one.
+ */
+export function currentApprovedText(files: {proposed: TextFile | null; approved: TextFile | null; edited: TextFile | null}): string | null {
+	const {proposed} = files;
+	// An empty file holds no text: it is as if it were not there.
+	const approved = files.approved?.text.trim() ? files.approved : null;
+	const script = files.edited ? parseProposedText(files.edited.text).script : '';
+	const edited = files.edited && script ? {mtimeMs: files.edited.mtimeMs, text: script} : null;
+	const after = (a: TextFile, b: TextFile | null) => b === null || a.mtimeMs >= b.mtimeMs;
+	if (approved && after(approved, proposed) && after(approved, edited)) return approved.text;
+	if (edited && after(edited, proposed) && (approved === null || edited.mtimeMs > approved.mtimeMs)) return edited.text;
+	return null;
+}

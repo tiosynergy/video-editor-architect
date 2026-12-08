@@ -179,6 +179,8 @@ export default function ReelPage() {
 		act(async () => {
 			const r = await api<{job: JobView; warning: string | null}>(`/api/projects/${slug}/text`, {method: 'POST', body: JSON.stringify(script === null ? {} : {script})});
 			if (r.warning) setActionError(r.warning);
+			// The window «Текст» shows the text just sent at once, not the old one until the whole rebuild ends.
+			load();
 		});
 	// «Вернуться к тексту»: the reopened text goes to the same edit --approve-text job (the old versions keep their base).
 	const reapproveText = async (script: string): Promise<string | null> => {
@@ -188,6 +190,7 @@ export default function ReelPage() {
 		try {
 			const r = await api<{job: JobView; warning: string | null}>(`/api/projects/${slug}/text`, {method: 'POST', body: JSON.stringify({script, reopen: true})});
 			if (r.warning) setActionError(r.warning);
+			load();
 			return null;
 		} catch (e) {
 			return (e as Error).message;
