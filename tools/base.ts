@@ -39,7 +39,8 @@
  *   (sin solape entre tramos) → concat → [atempo=F → muestras exactas].
  * - Correcciones del estilo activo (profile.json → motor.correccion, lib/correction.ts): voz, luz y color medidos en el
  *   original, estabilización (solo si la cámara tiembla: lib/stabilize.ts), ruido y nitidez; solo sobre los tramos que se quedan. Sin el campo (o con --sin-correccion) no hay ninguna.
- * - libx264 -crf 15 -preset medium -g 15 -pix_fmt yuv420p; AAC 48 kHz 256k estéreo; +faststart.
+ * - libx264 -crf 15 -preset veryfast -g 15 -pix_fmt yuv420p; AAC 48 kHz 256k estéreo; +faststart. La base es un
+ *   intermedio (Remotion la vuelve a codificar): con crf 15 veryfast se ve igual y codifica ~2–3× más rápido que medium.
  * - Al final verifica con ffprobe: 1440×2560, 30/1, sin rotación y |audio − video| ≤ 1 cuadro. Si no, código 1.
  *
  * Por qué fps=30 va antes del trim: así cada tramo empieza y termina en un cuadro exacto de la salida
@@ -92,7 +93,7 @@ export const MUESTRAS_POR_CUADRO = MUESTREO / FPS; // 1600
 export const FADE_MS = 15;
 export const MUESTRAS_FADE = Math.round((MUESTREO * FADE_MS) / 1000); // 720
 export const CODIFICACION = {
-	video: {codec: 'libx264', crf: 15, preset: 'medium', g: 15, pix_fmt: 'yuv420p'},
+	video: {codec: 'libx264', crf: 15, preset: 'veryfast', g: 15, pix_fmt: 'yuv420p'},
 	audio: {codec: 'aac', bitrate: '256k', muestreo: MUESTREO, canales: 2},
 } as const;
 export const NOMBRE_BASE = 'base.mp4';

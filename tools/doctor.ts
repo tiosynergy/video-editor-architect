@@ -52,7 +52,7 @@ export const FILTROS_REQUERIDOS = [
 	'astats',
 ] as const;
 
-export const LLAVES = ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'APIFY_TOKEN'] as const;
+export const LLAVES = ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'APIFY_TOKEN', 'GROQ_API_KEY', 'XAI_API_KEY'] as const;
 
 /** scale_vt es de VideoToolbox (solo macOS): en Windows y Linux no se pide. */
 export function filtrosRequeridos(s: Sistema = sistema()): string[] {

@@ -131,4 +131,9 @@ export type CreatorProfile = {
 	idioma: string;
 	idioma_voz: string | null;
 	estilo_activo: string | null;
+	/** creator.json → transcripcion: where speech is recognised (tools/transcribe.ts). */
+	transcripcion: SpeechSettings;
 };
+
+export type SpeechEngine = 'local' | 'grok' | 'groq';
+export type SpeechSettings = {motor: SpeechEngine; modelo_local: 'large-v3' | 'small'; tope_usd: number | null};
