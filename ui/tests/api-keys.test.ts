@@ -3,6 +3,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {keysFile, keyStatus, removeKey, saveKey} from '@/lib/server/api-keys';
+import {withDefaultLimit} from '@/lib/shared/speech';
 
 const KEY = 'xai-FAKEFAKEFAKEFAKEFAKE1234';
 const home = () => mkdtempSync(join(tmpdir(), 'mg-keys-'));
@@ -42,5 +43,13 @@ describe('speech keys (.env)', () => {
 			expect(message).toMatch(/не похоже на ключ/);
 			expect(message).not.toContain(KEY);
 		}
+	});
+});
+
+describe('speech panel default limit', () => {
+	it('a cloud engine saved without a limit gets the shown $0.05', () => {
+		expect(withDefaultLimit({motor: 'grok', modelo_local: 'large-v3', tope_usd: null}).tope_usd).toBe(0.05);
+		expect(withDefaultLimit({motor: 'groq', modelo_local: 'large-v3', tope_usd: 0.2}).tope_usd).toBe(0.2);
+		expect(withDefaultLimit({motor: 'local', modelo_local: 'small', tope_usd: null}).tope_usd).toBeNull();
 	});
 });

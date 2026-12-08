@@ -3,6 +3,7 @@
 import {Button, InlineNotification, Layer, NumberInput, PasswordInput, Select, SelectItem, Stack, Tag} from '@carbon/react';
 import {useCallback, useEffect, useState} from 'react';
 import {api} from '@/components/JobsProvider';
+import {DEFAULT_LIMIT_USD, withDefaultLimit} from '@/lib/shared/speech';
 import type {CreatorProfile, SpeechEngine, SpeechSettings} from '@/lib/shared/types';
 
 type KeyName = 'XAI_API_KEY' | 'GROQ_API_KEY';
@@ -47,7 +48,9 @@ export function SpeechPanel() {
 	async function saveSettings() {
 		if (!profile || !speech) return;
 		try {
-			const p = await api<CreatorProfile>('/api/creator', {method: 'PUT', body: JSON.stringify({transcripcion: speech})});
+			// What is sent is what the panel shows: a cloud engine with no limit yet gets the displayed default.
+			const transcripcion = withDefaultLimit(speech);
+			const p = await api<CreatorProfile>('/api/creator', {method: 'PUT', body: JSON.stringify({transcripcion})});
 			setProfile(p);
 			setSpeech(p.transcripcion);
 			setSaved('Настройки распознавания сохранены');
@@ -117,16 +120,13 @@ export function SpeechPanel() {
 							min={0.01}
 							max={5}
 							step={0.01}
-							value={speech.tope_usd ?? 0.05}
+							value={speech.tope_usd ?? DEFAULT_LIMIT_USD}
 							onChange={(_e, {value}) => set({tope_usd: typeof value === 'number' ? value : Number(value) || null})}
 						/>
 					)}
 					<div className="rf-row">
 						<Button
-							onClick={() => {
-								if (speech.motor !== 'local' && speech.tope_usd === null) set({tope_usd: 0.05});
-								void saveSettings();
-							}}
+							onClick={() => void saveSettings()}
 						>
 							Сохранить
 						</Button>
