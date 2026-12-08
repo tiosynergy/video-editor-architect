@@ -157,5 +157,13 @@ describe('idiomaDelReel: con idioma_voz "auto", el idioma que detectó transcrib
 		writeFileSync(join(dir, 'transcript.json'), JSON.stringify({idioma: 'uk'}));
 		expect(idiomaDelReel(dir, () => 'auto')).toBe('uk');
 		expect(idiomaDelReel(dir, () => 'es')).toBe('es');
+		// transcribe.ts guarda "auto" tal cual: decide lo dicho (transcript-base.json se lee primero).
+		writeFileSync(join(dir, 'transcript.json'), JSON.stringify({idioma: 'auto'}));
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({idioma: 'auto', palabras: [{t: 'Практикуйте'}, {t: 'усвідомленість'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('uk');
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({palabras: [{t: 'Привет'}, {t: 'мир'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('ru');
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({palabras: [{t: 'Hola'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('auto');
 	});
 });

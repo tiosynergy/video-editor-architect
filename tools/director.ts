@@ -40,6 +40,7 @@ import type {DemoDisponible} from './lib/director/moments.ts';
 import {leerCara, type Cara} from './lib/face.ts';
 import {leerEstiloDirector} from './lib/director/style.ts';
 import {esIdiomaVoz, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creator.ts';
+import {tieneCirilico} from '../src/style/writing-systems.ts';
 import {configStickers, configTarjetas, configTitular, leerEstilo as leerEstiloJson, RUTA_ESTILO} from './lib/style.ts';
 import {informeDireccion} from './lib/director/report.ts';
 import {leerNotas, planear, type Notas, type Plan} from './lib/director/plan.ts';
@@ -71,8 +72,10 @@ function estilosDeEstiloJson(idioma: IdiomaVoz | null): Edicion['estilos'] | und
 }
 
 /**
- * El idioma de la voz de ESTE reel: el de creator.json, o con "auto" el que detectó transcribe.ts (transcript.json →
- * idioma). Sin él, la fuente del titular de la plantilla (sin cirílico) no se cambia por Inter y validate.ts (R14) frena.
+ * El idioma de la voz de ESTE reel: el de creator.json; con "auto", el de transcript.json si trae uno concreto, y si
+ * no (transcribe.ts guarda "auto" tal cual), el que dicen las letras de lo dicho: cirílico con і/ї/є/ґ → uk, otro
+ * cirílico → ru. Sin esto, la fuente del titular de la plantilla (sin cirílico) no se cambia por Inter y validate.ts
+ * (R14) frena el borrador.
  */
 export function idiomaDelReel(dir: string, creador: () => IdiomaVoz | null = () => idiomaVozDe(leerCreador())): IdiomaVoz | null {
 	let idioma: IdiomaVoz | null = null;
@@ -82,11 +85,15 @@ export function idiomaDelReel(dir: string, creador: () => IdiomaVoz | null = () 
 		idioma = null;
 	}
 	if (idioma !== null && idioma !== 'auto') return idioma;
-	try {
-		const detectado = (JSON.parse(readFileSync(join(dir, 'transcript.json'), 'utf8')) as {idioma?: unknown}).idioma;
-		if (esIdiomaVoz(detectado) && detectado !== 'auto') return detectado;
-	} catch {
-		// Sin transcript.json legible: se queda como estaba.
+	for (const archivo of ['transcript-base.json', 'transcript.json']) {
+		try {
+			const t = JSON.parse(readFileSync(join(dir, archivo), 'utf8')) as {idioma?: unknown; palabras?: Array<{t?: unknown}>};
+			if (esIdiomaVoz(t.idioma) && t.idioma !== 'auto') return t.idioma;
+			const texto = (t.palabras ?? []).map((p) => (typeof p.t === 'string' ? p.t : '')).join(' ');
+			if (tieneCirilico(texto)) return /[іїєґ]/iu.test(texto) ? 'uk' : 'ru';
+		} catch {
+			// Sin ese archivo legible: el siguiente.
+		}
 	}
 	return idioma;
 }
