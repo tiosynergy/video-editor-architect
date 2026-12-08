@@ -254,3 +254,34 @@ export function correctionProblem(from: string, to: string): string | null {
 	if (wordKey(from) === wordKey(to)) return 'Написание не изменилось.';
 	return null;
 }
+
+const bare = (w: string): string => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+/**
+ * What whisper wrote at the place of a word of the script (from `spoken`, every word of the recording in order),
+ * found by the words around it: the script may already carry another spelling («хайлйті» where whisper heard
+ * «хелеці»). The word itself when the recording has it; null when its neighbours are not found either.
+ */
+export function heardAt(script: string, span: WordSpan, spoken: readonly string[]): string | null {
+	const keys = spoken.map(wordKey);
+	const own = wordKey(span.text);
+	if (keys.includes(own)) return bare(span.text);
+	const spans = wordSpans(script);
+	const at = spans.findIndex((s) => s.start === span.start);
+	if (at < 0) return null;
+	const k = spans.map((s) => wordKey(s.text));
+	const matches = (p: number, run: readonly string[]) => p >= 0 && p + run.length <= keys.length && run.every((w, q) => keys[p + q] === w);
+	for (const n of [3, 2, 1]) {
+		const before = k.slice(Math.max(0, at - n), at);
+		const after = k.slice(at + 1, at + 1 + n);
+		const candidates: number[] = [];
+		for (let p = 0; p < keys.length; p++) {
+			const okBefore = before.length === n && matches(p - n, before);
+			const okAfter = after.length === n && matches(p + 1, after);
+			if (okBefore && okAfter) return bare(spoken[p]);
+			if (okBefore || okAfter) candidates.push(p);
+		}
+		if (candidates.length > 0) return bare(spoken[candidates[0]]);
+	}
+	return null;
+}

@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {correctionProblem, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
+import {correctionProblem, heardAt, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
 import {cleanVocabulary, correctionError, correctionKey} from '@/lib/shared/vocabulary';
 
 describe('«Исправить слово»', () => {
@@ -19,6 +19,14 @@ describe('«Исправить слово»', () => {
 		expect(respell(script, sameWord(script, 'хелеці'), 'хайлайті')).toBe('Почитати в цьому хайлайті.\n\nДокладніше про «хайлайті», ok?');
 		const first = sameWord(script, 'хелеці').slice(0, 1);
 		expect(respell(script, first, ' хайлайті ')).toBe('Почитати в цьому хайлайті.\n\nДокладніше про «Хелеці», ok?');
+	});
+
+	it('says what whisper wrote at that place, even when the script already spells it another way', () => {
+		const spoken = ['почитати', 'в', 'цьому', 'хелеці.', 'Докладніше', 'про', 'хелеці'];
+		const edited = 'почитати в цьому хайлйті. Докладніше про хелеці';
+		expect(heardAt(edited, wordAt(edited, edited.indexOf('хайлйті'))!, spoken)).toBe('хелеці');
+		expect(heardAt(edited, wordAt(edited, edited.indexOf('цьому'))!, spoken)).toBe('цьому');
+		expect(heardAt('зовсім інше', wordAt('зовсім інше', 0)!, spoken)).toBeNull();
 	});
 
 	it('is one word for one word, with no similarity threshold', () => {

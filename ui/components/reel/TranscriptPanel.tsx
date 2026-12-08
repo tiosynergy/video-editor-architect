@@ -4,7 +4,7 @@ import {Button, Checkbox, InlineNotification, Modal, TextArea, TextInput} from '
 import {Edit, Pen, Reset, Undo} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
-import {correctionProblem, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, type WordSpan} from '@/lib/shared/text';
+import {correctionProblem, heardAt, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
 import type {ProjectDetail} from '@/lib/shared/types';
 
 type Props = {
@@ -87,7 +87,9 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		const span = el ? wordAt(script, el.selectionStart, el.selectionEnd) : null;
 		setFixError(null);
 		setFixDone(null);
-		setFix({span, from: span ? span.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') : '', to: '', all: false, remember: false});
+		// «Как распознано» is what whisper wrote there, even when the script already spells it another way.
+		const heard = span ? (heardAt(script, span, project.spoken) ?? span.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')) : '';
+		setFix({span, from: heard, to: '', all: false, remember: false});
 	}
 
 	async function applyFix() {
@@ -97,7 +99,9 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 			setFixError(problem);
 			return;
 		}
-		const spans = fix.all || !fix.span ? sameWord(script, fix.from) : [fix.span];
+		// Everywhere: the heard spelling and the one under the cursor (the script may carry either).
+		const everywhere = [...sameWord(script, fix.from), ...(fix.span ? sameWord(script, fix.span.text) : [])].filter((s, i, all) => all.findIndex((x) => x.start === s.start) === i);
+		const spans = fix.all || !fix.span ? everywhere : [fix.span];
 		if (spans.length === 0) {
 			setFixError(`«${fix.from}» нет в тексте.`);
 			return;
@@ -117,7 +121,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		}
 	}
 
-	const fixCount = fix && fix.from ? sameWord(script, fix.from).length : 0;
+	const fixCount = fix && fix.from ? new Set([...sameWord(script, fix.from), ...(fix.span ? sameWord(script, fix.span.text) : [])].map((s) => s.start)).size : 0;
 
 	return (
 		<section className="rf-panel rf-stack">
@@ -172,7 +176,13 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 							labelText="Как распознано"
 							value={fix.from}
 							readOnly={fix.span !== null}
-							helperText={fix.span ? undefined : 'Курсор не стоял на слове: впишите его, исправлю все такие места.'}
+							helperText={
+								fix.span
+									? wordKey(fix.span.text) !== wordKey(fix.from)
+										? `Так услышал whisper. В тексте сейчас: «${fix.span.text}».`
+										: 'Так услышал whisper.'
+									: 'Курсор не стоял на слове: впишите его, исправлю все такие места.'
+							}
 							onChange={(e) => setFix({...fix, from: e.target.value})}
 						/>
 						<TextInput id="fix-to" labelText="Как правильно" value={fix.to} autoFocus onChange={(e) => setFix({...fix, to: e.target.value})} />
