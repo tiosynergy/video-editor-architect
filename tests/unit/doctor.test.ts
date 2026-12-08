@@ -131,6 +131,7 @@ describe('llaves: estado sin valor (HOME temporal con .env falso)', () => {
 			['GEMINI_API_KEY', 'presente (archivo)'],
 			['GOOGLE_API_KEY', 'presente (entorno)'],
 			['APIFY_TOKEN', 'presente (archivo)'],
+			['GROQ_API_KEY', 'falta'],
 		]);
 		const serializado = JSON.stringify(r);
 		for (const valor of [FALSO_ARCHIVO, FALSO_EXPORT, FALSO_ENTORNO]) expect(serializado).not.toContain(valor);
@@ -144,7 +145,7 @@ describe('llaves: estado sin valor (HOME temporal con .env falso)', () => {
 
 	it('marca falta cuando no existe el archivo ni la variable', () => {
 		const home = carpetaTemporal('doctor-home-vacio-');
-		expect(estadoLlaves(LLAVES, {home, env: {}}).map((l) => l.estado)).toEqual(['falta', 'falta', 'falta']);
+		expect(estadoLlaves(LLAVES, {home, env: {}}).map((l) => l.estado)).toEqual(['falta', 'falta', 'falta', 'falta']);
 	});
 
 	it('la tabla y las notas tampoco muestran el valor', () => {

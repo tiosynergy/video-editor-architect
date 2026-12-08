@@ -4,12 +4,16 @@
 /**
  * transcribe.ts <slug> — Etapa 2 de /edit: transcripción por palabra con tiempos confiables.
  *
- * Uso (desde la raíz):  npx tsx tools/transcribe.ts <slug> [--forzar] [--idioma es|en|uk|ru|auto]
+ * Uso (desde la raíz):  npx tsx tools/transcribe.ts <slug> [--forzar] [--idioma es|en|uk|ru|auto] [--motor local|groq] [--si-gasto=US$]
  *
  * Idioma de la voz: --idioma, o creator.json → idioma_voz, o creator.json → idioma (español por defecto).
  *
  * (a) Tramos de voz: whisper-vad-speech-segments (silero) sobre projects/<slug>/audio16k.wav.
  *     Se unen los tramos separados por < 0.3 s y se les agrega 0.2 s de margen → segments.json.
+ *     Luego los tramos vecinos se juntan en ventanas contiguas del WAV (hueco ≤ 3 s, ventana ≤ 28 s):
+ *     whisper codifica SIEMPRE 30 s de audio por llamada, así que 31 frases de 2 s costaban 31 pasadas
+ *     del encoder y en una ventana caben varias (3 min de crudo: 31 → ~6 pasadas). La ventana es un trozo
+ *     continuo del original, así que los tiempos siguen exactos; el silencio que queda dentro lo filtra (d).
  * (b) Cada tramo se recorta del WAV (exacto a la muestra) y se transcribe aparte con whisper-cli
  *     (large-v3, DTW, -sns, el vocabulario como prompt), SIN --vad: con --vad, -ojf deja los
  *     tiempos por palabra en una línea de tiempo sin silencios.
@@ -22,7 +26,10 @@
  *     entre palabras ancla que coinciden en las dos versiones.
  * (g) Correcciones de vocabulary.json ("cloud" → "Claude"); la palabra original queda en t_whisper.
  *
- * Todo es local y gratis (whisper.cpp + ffmpeg); no usa llaves ni red.
+ * Por defecto todo es local y gratis (whisper.cpp + ffmpeg); no usa llaves ni red.
+ * Con `--motor groq` (o creator.json → transcripcion.motor = "groq") las ventanas van a Groq (lib/groq.ts):
+ * de pago, pide --si-gasto=<US$> o creator.json → transcripcion.tope_usd, y la llave GROQ_API_KEY.
+ * El VAD sigue local; no hay segunda opinión (usaría el whisper local, que es justo lo lento).
  */
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -35,7 +42,10 @@ import {parsearWhisperJson, type PalabraWhisper} from './lib/whisper-json';
 import {ajustarInicios} from './lib/voice-onset';
 import {esSlugValido, REGLA_SLUG} from './lib/slug';
 import {binarioWhisper, carpetaWhisperInstalada, comoInstalar, rutaModeloWhisper} from './lib/platform';
-import {esIdiomaVoz, IDIOMAS_VOZ, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creator';
+import {esIdiomaVoz, IDIOMAS_VOZ, idiomaVozDe, leerCreador, type Creador, type IdiomaVoz} from './lib/creator';
+import {estimarCostoGroq, GROQ, palabrasDeGroq, pedirGroq, type Fetch} from './lib/groq';
+import {obtenerLlave} from './lib/keys';
+import {exigirSiGasto} from './lib/spending';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -46,6 +56,9 @@ export const PARAMETROS = {
 	hilos: 8,
 	unirMenosDeS: 0.3,
 	margenS: 0.2,
+	/** Ventanas de whisper: tramos vecinos con hueco ≤ ventanaHuecoMaxS se juntan hasta ventanaMaxS. */
+	ventanaMaxS: 28,
+	ventanaHuecoMaxS: 3,
 	descartarBajoMedianaDb: 30,
 	/** Ancho de ventana para la mediana de energía de la voz. */
 	ventanaEnergiaS: 0.02,
@@ -208,6 +221,29 @@ export function armarTramos(
 			fin: alinear(Math.min(duracionS, t.fin + Math.min(margenS, huecoDespues / 2))),
 		};
 	});
+}
+
+/**
+ * Junta tramos vecinos en ventanas contiguas para whisper: hueco entre ellos ≤ `huecoMaxS` y la ventana
+ * entera ≤ `ventanaMaxS`. Cada ventana va del inicio del primer tramo al fin del último (el audio de en medio
+ * se queda tal cual, así los tiempos de whisper siguen en la línea del original). Un tramo más largo que
+ * `ventanaMaxS` queda solo. Los índices se renumeran desde 0.
+ */
+export function agruparEnVentanas(
+	tramos: Tramo[],
+	ventanaMaxS: number = PARAMETROS.ventanaMaxS,
+	huecoMaxS: number = PARAMETROS.ventanaHuecoMaxS,
+): Tramo[] {
+	const ventanas: Tramo[] = [];
+	for (const t of [...tramos].sort((a, b) => a.inicio - b.inicio)) {
+		const ultima = ventanas.at(-1);
+		if (ultima && t.inicio - ultima.fin <= huecoMaxS && Math.max(ultima.fin, t.fin) - ultima.inicio <= ventanaMaxS) {
+			ultima.fin = Math.max(ultima.fin, t.fin);
+		} else {
+			ventanas.push({i: ventanas.length, inicio: t.inicio, fin: t.fin});
+		}
+	}
+	return ventanas;
 }
 
 // ───────────────────────── (b) whisper por tramo ─────────────────────────
@@ -408,45 +444,123 @@ export interface OpcionesTranscripcion {
 	idioma?: IdiomaVoz;
 }
 
-/** (a)–(d): tramos, whisper por tramo, desplazamiento y filtro de energía. */
-export function transcribirAudio(rutaWav: string, opciones: OpcionesTranscripcion): ResultadoTranscripcion {
-	const avisar = opciones.avisar ?? ((m: string) => console.error(m));
-	const h = opciones.herramientas ?? ubicarHerramientas();
-	const wav = leerWav(rutaWav, 16000);
-	mkdirSync(opciones.dirTramos, {recursive: true});
+/** Audio, voz del VAD y ventanas de whisper de un WAV (a): lo comparten el motor local y Groq. */
+export interface VentanasAudio {
+	wav: Wav;
+	tramosVad: TramoVad[];
+	frases: Tramo[];
+	tramos: Tramo[];
+}
 
+export function ventanasDeAudio(rutaWav: string, h: Herramientas): VentanasAudio {
+	const wav = leerWav(rutaWav, 16000);
 	const tramosVad = detectarVoz(rutaWav, h, wav.duracionS);
 	if (tramosVad.length === 0) {
 		throw fallo('транскрибировать', `VAD не нашёл речь в ${basename(rutaWav)}`, 'проверьте, что в исходнике есть ваш голос (послушайте его или проверьте дорожку через ffprobe), и запустите снова', 2);
 	}
-	const tramos = armarTramos(tramosVad, wav.duracionS, wav.frecuencia);
-	const prompt = promptVocabulario();
-	avisar(`Отрезки речи: ${tramosVad.length} от VAD → ${tramos.length} отрезков (${basename(rutaWav)}, ${wav.duracionS.toFixed(1)} с).`);
+	const frases = armarTramos(tramosVad, wav.duracionS, wav.frecuencia);
+	return {wav, tramosVad, frases, tramos: agruparEnVentanas(frases)};
+}
 
+/** (c)+(d): palabras por ventana → energía y filtro de alucinaciones. */
+export function resultadoDePalabras(v: VentanasAudio, porTramo: PalabraWhisper[][], prompt: string): ResultadoTranscripcion {
+	const {wav, tramosVad, tramos} = v;
 	const todas: PalabraCruda[] = [];
-	const porTramo = transcribirTramos(wav, tramos, opciones.dirTramos, h, prompt, opciones.forzar ?? false, opciones.idioma, avisar);
 	tramos.forEach((tramo, k) => {
-		for (const p of porTramo[k]) {
+		for (const p of porTramo[k] ?? []) {
 			const intervalo = intervaloAmplio(p);
 			const energiaDbfs = intervalo ? energiaEnIntervalo(wav, intervalo[0], intervalo[1]) : -Infinity;
 			todas.push({...p, tramo: tramo.i, energiaDbfs: Math.round(energiaDbfs * 100) / 100});
 		}
 	});
-
 	const medianaVozDbfs = medianaDeVoz(wav, tramosVad);
 	const umbralDbfs = medianaVozDbfs - PARAMETROS.descartarBajoMedianaDb;
-	const palabras = todas.filter((p) => p.energiaDbfs >= umbralDbfs);
-	const descartadas = todas.filter((p) => !(p.energiaDbfs >= umbralDbfs));
 	return {
 		tramosVad,
 		tramos,
-		palabras,
-		descartadas,
+		palabras: todas.filter((p) => p.energiaDbfs >= umbralDbfs),
+		descartadas: todas.filter((p) => !(p.energiaDbfs >= umbralDbfs)),
 		medianaVozDbfs: Math.round(medianaVozDbfs * 100) / 100,
 		umbralDbfs: Math.round(umbralDbfs * 100) / 100,
 		duracionS: wav.duracionS,
 		prompt,
 	};
+}
+
+/** (a)–(d): tramos, whisper por tramo, desplazamiento y filtro de energía. */
+export function transcribirAudio(rutaWav: string, opciones: OpcionesTranscripcion): ResultadoTranscripcion {
+	const avisar = opciones.avisar ?? ((m: string) => console.error(m));
+	const h = opciones.herramientas ?? ubicarHerramientas();
+	mkdirSync(opciones.dirTramos, {recursive: true});
+	const v = ventanasDeAudio(rutaWav, h);
+	const prompt = promptVocabulario();
+	avisar(`Отрезки речи: ${v.tramosVad.length} от VAD → ${v.frases.length} фраз → ${v.tramos.length} окон whisper (${basename(rutaWav)}, ${v.wav.duracionS.toFixed(1)} с).`);
+	const porTramo = transcribirTramos(v.wav, v.tramos, opciones.dirTramos, h, prompt, opciones.forzar ?? false, opciones.idioma, avisar);
+	return resultadoDePalabras(v, porTramo, prompt);
+}
+
+/**
+ * (b) con Groq: cada ventana va como WAV a la nube. Caché por ventana (`groq-NNN.json` + `.key` con el hash de
+ * las muestras y los parámetros), así repetir la etapa no vuelve a cobrar.
+ */
+export async function transcribirVentanasGroq(
+	v: VentanasAudio,
+	opciones: {dirTramos: string; llave: string; idioma: IdiomaVoz; prompt: string; forzar?: boolean; avisar?: (m: string) => void},
+	hacerFetch?: Fetch,
+): Promise<PalabraWhisper[][]> {
+	const avisar = opciones.avisar ?? (() => {});
+	mkdirSync(opciones.dirTramos, {recursive: true});
+	const salida: PalabraWhisper[][] = [];
+	let hechos = 0;
+	for (const t of v.tramos) {
+		const nombre = `groq-${String(t.i).padStart(3, '0')}`;
+		const a = muestraEn(v.wav, t.inicio);
+		const b = muestraEn(v.wav, t.fin);
+		const muestras = v.wav.muestras.subarray(a, b);
+		const clave = createHash('sha256')
+			.update(Buffer.from(muestras.buffer, muestras.byteOffset, muestras.byteLength))
+			.update(`\u0000${v.wav.frecuencia}\u0000${GROQ.modelo}\u0000${opciones.idioma}\u0000${opciones.prompt}`)
+			.digest('hex');
+		const rutaJson = join(opciones.dirTramos, `${nombre}.json`);
+		const rutaClave = join(opciones.dirTramos, `${nombre}.key`);
+		let respuesta;
+		if (!opciones.forzar && existsSync(rutaJson) && existsSync(rutaClave) && readFileSync(rutaClave, 'utf8').trim() === clave) {
+			respuesta = JSON.parse(readFileSync(rutaJson, 'utf8'));
+		} else {
+			const rutaTramo = join(opciones.dirTramos, `${nombre}.wav`);
+			escribirWav(rutaTramo, muestras, v.wav.frecuencia);
+			respuesta = await pedirGroq(new Uint8Array(readFileSync(rutaTramo)), {llave: opciones.llave, idioma: opciones.idioma, prompt: opciones.prompt, nombre}, hacerFetch);
+			writeFileSync(rutaJson, `${JSON.stringify(respuesta)}\n`);
+			writeFileSync(rutaClave, `${clave}\n`);
+		}
+		salida.push(palabrasDeGroq(respuesta, a / v.wav.frecuencia, b / v.wav.frecuencia));
+		hechos++;
+		avisar(`  Groq: ${hechos}/${v.tramos.length} окон`);
+	}
+	return salida;
+}
+
+/** Motor de transcripción: `--motor local|groq` manda; si no, creator.json → transcripcion.motor; si no, local. */
+export function motorDe(args: readonly string[], creador: Pick<Creador, 'transcripcion'>): 'local' | 'groq' {
+	const i = args.indexOf('--motor');
+	if (i !== -1) {
+		const valor = args[i + 1];
+		if (valor !== 'local' && valor !== 'groq') {
+			throw fallo('транскрибировать', `--motor ${valor ?? '(пусто)'} — неизвестный способ`, 'используйте --motor local или --motor groq', 2);
+		}
+		return valor;
+	}
+	return creador.transcripcion?.motor ?? 'local';
+}
+
+/**
+ * Argumentos para el candado de gasto: --si-gasto de la línea de comandos manda; si no viene, el tope fijo
+ * que escribió el creador (creator.json → transcripcion.tope_usd) cuenta como su "sí" para este video.
+ */
+export function argsGasto(args: readonly string[], creador: Pick<Creador, 'transcripcion'>): string[] {
+	if (args.some((a) => a.startsWith('--si-gasto'))) return [...args];
+	const tope = creador.transcripcion?.tope_usd;
+	return tope ? [...args, `--si-gasto=${tope}`] : [...args];
 }
 
 // ───────────────────────── (e) método de la compuerta ─────────────────────────
@@ -805,8 +919,8 @@ export function idiomaDeVoz(args: readonly string[], leer: () => IdiomaVoz = () 
 async function main(): Promise<void> {
 	const args = process.argv.slice(2);
 	const forzar = args.includes('--forzar');
-	const iIdioma = args.indexOf('--idioma');
-	const slug = args.find((a, i) => !a.startsWith('--') && (iIdioma === -1 || i !== iIdioma + 1));
+	const valoresDe = new Set(['--idioma', '--motor'].map((f) => args.indexOf(f)).filter((i) => i !== -1).map((i) => i + 1));
+	const slug = args.find((a, i) => !a.startsWith('--') && !valoresDe.has(i));
 	if (!slug) {
 		throw fallo('транскрибировать', 'не указан slug проекта', 'запустите `npx tsx tools/transcribe.ts <slug>` (папка в projects/)', 2);
 	}
@@ -820,10 +934,27 @@ async function main(): Promise<void> {
 	}
 
 	const idioma = idiomaDeVoz(args);
-	const calibracion = leerCalibracion();
+	const creador = leerCreador();
+	const motor = motorDe(args, creador);
 	const h = ubicarHerramientas();
-	console.error(`Язык речи: ${idioma}`);
-	const r = transcribirAudio(rutaWav, {dirTramos: join(dirProyecto, 'segments'), forzar, herramientas: h, idioma});
+	const dirTramos = join(dirProyecto, 'segments');
+	console.error(`Язык речи: ${idioma}; распознавание: ${motor === 'groq' ? `Groq (${GROQ.modelo}, в облаке)` : 'локально (whisper.cpp)'}`);
+	let r: ResultadoTranscripcion;
+	if (motor === 'groq') {
+		const v = ventanasDeAudio(rutaWav, h);
+		const estimado = estimarCostoGroq(v.tramos);
+		// Candado ANTES de la red (regla 2): --si-gasto o el tope fijo de creator.json.
+		exigirSiGasto(argsGasto(args, creador), {servicio: 'Groq', estimadoUsd: estimado});
+		const llave = obtenerLlave('GROQ_API_KEY');
+		const prompt = promptVocabulario();
+		console.error(`Отрезки речи: ${v.tramosVad.length} от VAD → ${v.frases.length} фраз → ${v.tramos.length} окон для Groq (≈US$${estimado.toFixed(4)})`);
+		const porTramo = await transcribirVentanasGroq(v, {dirTramos, llave, idioma, prompt, forzar, avisar: (m) => console.error(m)});
+		r = resultadoDePalabras(v, porTramo, prompt);
+	} else {
+		r = transcribirAudio(rutaWav, {dirTramos, forzar, herramientas: h, idioma});
+	}
+	// Groq no da t_dtw: su inicio es el de la palabra, sin la k calibrada para el whisper local.
+	const calibracion: Calibracion = motor === 'groq' ? {metodo: 'offsets', k_ms: 0, fuente: 'Groq: start по словам, без калибровки k'} : leerCalibracion();
 
 	writeFileSync(
 		join(dirProyecto, 'segments.json'),
@@ -845,14 +976,10 @@ async function main(): Promise<void> {
 	const calEnergia = leerCalibracionEnergia();
 	const finTramoMs = (p: PalabraWhisper) => (r.tramos[(p as PalabraCruda).tramo]?.fin ?? r.duracionS) * 1000;
 	const base = palabrasFinales(r.palabras, calibracion.metodo, calibracion.k_ms, finTramoMs);
-	const {palabras: revisadas, revisiones} = segundaOpinion(rutaWav, base, {
-		dirTramos: join(dirProyecto, 'segments'),
-		herramientas: h,
-		metodo: calibracion.metodo,
-		kMs: calibracion.k_ms,
-		forzar,
-		idioma,
-	});
+	const {palabras: revisadas, revisiones} =
+		motor === 'groq'
+			? {palabras: base, revisiones: [] as ReturnType<typeof segundaOpinion>['revisiones']}
+			: segundaOpinion(rutaWav, base, {dirTramos, herramientas: h, metodo: calibracion.metodo, kMs: calibracion.k_ms, forzar, idioma});
 	for (const rev of revisiones) {
 		console.error(`  второе мнение ${rev.desde_s.toFixed(2)} с: "${rev.original}" → "${rev.alternativa}" (${rev.aplicada ? 'применено' : 'не применено'}: ${rev.motivo})`);
 	}
@@ -864,7 +991,8 @@ async function main(): Promise<void> {
 			{
 				metodo: calibracion.metodo,
 				k_ms: calibracion.k_ms,
-				modelo: `${basename(h.modelo)} (whisper.cpp ${h.version})`,
+				motor,
+				modelo: motor === 'groq' ? `${GROQ.modelo} (Groq)` : `${basename(h.modelo)} (whisper.cpp ${h.version})`,
 				calibracion: calibracion.fuente,
 				ajuste_energia: calEnergia ? {umbral_db: calEnergia.umbralDb, desplazamiento_ms: calEnergia.desplazamientoMs, palabras_ajustadas: ajustadas} : null,
 				idioma,

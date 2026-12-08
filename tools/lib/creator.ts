@@ -77,6 +77,15 @@ export const CreadorEsquema = z.looseObject({
 	voz: z.string().min(1).nullable().default(null),
 	/** Opcional: modelo de whisper para match.ts (EDITOR_WHISPER_MODELO manda). */
 	whisper_modelo: z.string().min(1).nullable().default(null),
+	/**
+	 * Opcional: dónde se transcribe. "local" (whisper.cpp en esta PC, gratis) o "groq" (en la nube, de pago).
+	 * `tope_usd` es tu "sí" fijo al gasto POR VIDEO: transcribe.ts no pasa de ese monto sin --si-gasto.
+	 * Lo escribes tú (regla 2); sin este campo todo sigue local.
+	 */
+	transcripcion: z
+		.object({motor: z.enum(['local', 'groq']).default('local'), tope_usd: z.number().positive().max(5).nullable().default(null)})
+		.nullable()
+		.default(null),
 });
 
 export type Creador = z.infer<typeof CreadorEsquema>;

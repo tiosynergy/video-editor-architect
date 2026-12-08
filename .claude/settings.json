@@ -152,6 +152,10 @@
         {
           "name": "APIFY_TOKEN",
           "mode": "deny"
+        },
+        {
+          "name": "GROQ_API_KEY",
+          "mode": "deny"
         }
       ]
     }
