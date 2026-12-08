@@ -1062,6 +1062,8 @@ export interface Alineacion {
 	pares: ParAlineado[];
 	/** Tokens de tu texto que no se encontraron en el audio (en ese orden). */
 	faltantes: number[];
+	/** Palabras del audio que tu texto escribe distinto, en el mismo lugar: token ↔ palabra (ver `sustituirEnSuLugar`). */
+	sustituciones?: {t: number; w: number}[];
 }
 
 /** Costos enteros (exactos en punto flotante): usar una palabra fuera de la propuesta, saltar, no encontrar. */
@@ -1088,6 +1090,64 @@ export function esCorreccion(tuya: string, audio: string): boolean {
 	const largo = Math.max([...tuya].length, [...audio].length);
 	if (tuya === audio || Math.min([...tuya].length, [...audio].length) < 3) return false;
 	return distanciaLetras(tuya, audio) <= (largo > 5 ? 2 : 1);
+}
+
+/**
+ * Tu palabra reescribe, en su mismo lugar, una palabra que whisper escribió muy distinto («хайлайці» por «хелеці»):
+ * se acepta si ambas tienen ≥ 3 letras (como en `esCorreccion`: «да» por «не» cambiaría el sentido) y se parecen al
+ * menos un poco (distancia ≤ 60 % de la más larga, redondeado hacia abajo). Así un nombre mal oído se corrige sin
+ * tocar el corte, pero una palabra totalmente nueva («кіт» por «собака») sigue sin entrar.
+ */
+export function esReescritura(tuya: string, audio: string): boolean {
+	const a = [...tuya].length;
+	const b = [...audio].length;
+	if (Math.min(a, b) < 3) return false;
+	return distanciaLetras(tuya, audio) <= Math.floor(Math.max(a, b) * 0.6);
+}
+
+/**
+ * Tokens que no se encontraron pero ocupan exactamente el hueco de palabras del audio entre sus vecinos ya
+ * alineados (r tokens seguidos ↔ r palabras seguidas; al principio o al final del texto, las r palabras pegadas al
+ * vecino): son la misma palabra con otra ortografía. Se emparejan 1:1 con ese hueco, con el corte de esa palabra.
+ * No añade ni reordena nada: si el hueco no mide lo mismo o alguna palabra no se parece (`esReescritura`), siguen faltando.
+ */
+export function sustituirEnSuLugar(alineacion: Alineacion, tokens: readonly Token[], palabras: readonly Palabra[]): Alineacion {
+	const faltan = alineacion.faltantes;
+	if (faltan.length === 0) return alineacion;
+	const pares = [...alineacion.pares];
+	const quedan: number[] = [];
+	const sustituciones: {t: number; w: number}[] = [...(alineacion.sustituciones ?? [])];
+	let a = 0;
+	while (a < faltan.length) {
+		let b = a;
+		while (b + 1 < faltan.length && faltan[b + 1] === faltan[b] + 1) b++;
+		const t0 = faltan[a];
+		const r = b - a + 1;
+		const antes = [...alineacion.pares].reverse().find((p) => p.t1 < t0);
+		const despues = alineacion.pares.find((p) => p.t0 > faltan[b]);
+		let w0 = -1;
+		if (antes && despues) {
+			if (despues.w0 - antes.w1 - 1 === r) w0 = antes.w1 + 1;
+		} else if (antes) {
+			if (antes.w1 + r < palabras.length) w0 = antes.w1 + 1;
+		} else if (despues) {
+			if (despues.w0 - r >= 0) w0 = despues.w0 - r;
+		}
+		const ok =
+			w0 >= 0 &&
+			Array.from({length: r}, (_, k) => k).every((k) =>
+				clavesDe(palabras[w0 + k]).some((c) => esReescritura(tokens[t0 + k].norm, c)),
+			);
+		for (let k = 0; k < r; k++) {
+			if (ok) {
+				pares.push({t0: t0 + k, t1: t0 + k, w0: w0 + k, w1: w0 + k});
+				sustituciones.push({t: t0 + k, w: w0 + k});
+			} else quedan.push(t0 + k);
+		}
+		a = b + 1;
+	}
+	pares.sort((x, y) => x.t0 - y.t0);
+	return {pares, faltantes: quedan, sustituciones};
 }
 
 /**
@@ -1217,7 +1277,7 @@ export function alinearTexto(
 		}
 		j = pj;
 	}
-	return {pares: pares.reverse(), faltantes: faltantes.reverse()};
+	return sustituirEnSuLugar({pares: pares.reverse(), faltantes: faltantes.reverse()}, tokens, palabras);
 }
 
 /** Explica, para el creador, por qué cada token faltante no se pudo usar. */
@@ -1376,7 +1436,7 @@ export function textoPropuestoMd(d: DatosTexto): string {
 		'Это то, что останется в видео. Чтобы что-то убрать, удалите это из текста (только из раздела «Текст»).',
 		'Чтобы вернуть отброшенную фразу, вставьте её на место. Затем запустите:',
 		`  npx tsx tools/cuts.ts ${d.slug} --aplicar-texto projects/${d.slug}/proposed-text.md`,
-		'Я могу только убирать или возвращать сказанное в аудио: добавлять слова или менять порядок нельзя.',
+		'Я могу только убирать или возвращать сказанное в аудио: добавлять слова или менять порядок нельзя, а исправить написание слова на его месте можно.',
 		'-->',
 		'',
 		`- Исходник: ${seg(d.duracionOriginalS)} → база: ${seg(d.duracionBaseS)}${d.velocidad !== undefined && d.velocidad !== 1 ? ` на ×${d.velocidad} (${seg(d.duracionBaseS * d.velocidad)} без ускорения)` : ''} (${pct(cambio)}), отрезков: ${d.keep.length}.`,
@@ -1508,6 +1568,11 @@ export interface ResultadoCortes {
 	calibracion: {archivo: string; sha256: string; cambios: string[]} | null;
 	/** De dónde salió huecoMinimoS si no fue de la calibración (--hueco-minimo o style/pauses.json). */
 	aires: {huecoMinimoS: number; umbralSobrePisoDb?: number; fuente: string} | null;
+	/**
+	 * Palabras que tu texto escribe distinto de whisper (mismo corte, tu ortografía): lo que oyó whisper → lo tuyo.
+	 * `enSuLugar`: muy distinta, aceptada solo por ocupar el lugar exacto de esa palabra (típico de un nombre mal oído).
+	 */
+	correcciones: {audio: string; texto: string; enSuLugar: boolean}[];
 	segundos: number;
 }
 
@@ -1597,6 +1662,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 	let seleccion = propuesta;
 	let salida: PalabraSalida[] = palabras.flatMap((w, j) => (propuesta[j] ? [{t: w.t, desde: j, hasta: j}] : []));
 	const juntas = new Set<number>();
+	const correcciones: {audio: string; texto: string; enSuLugar: boolean}[] = [];
 	let textoAprobado: {ruta: string; tokens: Token[]; contenido: string} | null = null;
 	if (opciones.aplicarTexto !== undefined) {
 		const ruta = resolve(opciones.aplicarTexto);
@@ -1618,7 +1684,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 			throw fallo(
 				'применить утверждённый текст',
 				`${explicaciones.length === 1 ? '1 слова из вашего текста нет' : `${explicaciones.length} слов из вашего текста нет`} в аудио в таком порядке: ${lista}`,
-				'уберите их или оставьте так, как вы их сказали (я могу только убирать или возвращать то, что есть в аудио, но не добавлять и не переставлять); если whisper неправильно услышал название, добавьте исправление в library/vocabulary.json и транскрибируйте снова',
+				'уберите их или оставьте так, как вы их сказали (я могу только убирать или возвращать то, что есть в аудио, но не добавлять и не переставлять; написание слова можно исправить, если оно стоит на том же месте и похоже на услышанное); если whisper неправильно услышал название, добавьте исправление в library/vocabulary.json и транскрибируйте снова',
 				2,
 				{faltantes: alineacion.faltantes.map((k) => tokens[k])},
 			);
@@ -1636,6 +1702,16 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 			} else {
 				salida.push({t: tokens[par.t0].texto, desde: par.w0, hasta: par.w1});
 			}
+		}
+		// Palabras que escribiste distinto de whisper: van en el resumen para sugerir library/vocabulary.json.
+		const enSuLugar = new Set((alineacion.sustituciones ?? []).map((x) => x.t));
+		for (const par of alineacion.pares) {
+			if (par.t0 !== par.t1 || par.w0 !== par.w1) continue;
+			const w = palabras[par.w0];
+			if (clavesDe(w, equivalencias).includes(tokens[par.t0].norm)) continue;
+			const audio = w.t.replace(/[^\p{L}\p{N}'’-]+/gu, '');
+			const texto = tokens[par.t0].texto.replace(/[^\p{L}\p{N}'’-]+/gu, '');
+			if (audio && texto && !correcciones.some((c) => c.audio === audio && c.texto === texto)) correcciones.push({audio, texto, enSuLugar: enSuLugar.has(par.t0)});
 		}
 		textoAprobado = {ruta, tokens, contenido};
 	}
@@ -1693,7 +1769,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 					? {archivo: relativa(calibracion.archivo), sha256: calibracion.sha256, cambios: calibracion.cambios}
 					: {archivo: null, nota: opciones.parametros !== undefined ? 'явные параметры' : 'значения по умолчанию (нет calibration-cuts.json)'},
 				texto: textoAprobado
-					? {modo, archivo: relativa(textoAprobado.ruta), sha256: sha256Texto(textoAprobado.contenido)}
+					? {modo, archivo: relativa(textoAprobado.ruta), sha256: sha256Texto(textoAprobado.contenido), correcciones}
 					: {modo, archivo: ARCHIVOS.textoPropuesto},
 				duracion_original_s: redondo6(duracionOriginalS),
 				duracion_base_s: redondo6(duracionBaseS),
@@ -1827,6 +1903,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 		respaldo,
 		calibracion: calibracion ? {archivo: calibracion.archivo, sha256: calibracion.sha256, cambios: calibracion.cambios} : null,
 		aires,
+		correcciones,
 		segundos,
 	};
 }
@@ -1851,6 +1928,15 @@ export function resumenResultado(r: ResultadoCortes): string {
 			: []),
 		`  Файлы: ${relativa(r.archivos.cortes)}, ${relativa(r.archivos.transcripcionBase)}, ${relativa(r.archivos.texto)} (${r.segundos.toFixed(2)} s).`,
 	];
+	if (r.correcciones.length > 0) {
+		lineas.push(`  Исправленное написание (звук и тайминг слова те же, в субтитрах ваш вариант): ${r.correcciones.map((c) => `«${c.audio}» → «${c.texto}»`).join(', ')}.`);
+		const nombres = r.correcciones.filter((c) => c.enSuLugar);
+		if (nombres.length > 0) {
+			lineas.push(
+				`  Если это название, которое whisper слышит неправильно, добавьте в library/vocabulary.json → "correcciones": ${nombres.map((c) => `"${c.audio.toLowerCase()}": "${c.texto}"`).join(', ')} (тогда в следующих рилсах оно сразу будет написано правильно).`,
+			);
+		}
+	}
 	if (r.respaldo) lineas.push(`  В вашем ${ARCHIVOS.textoPropuesto} были ручные правки: сохранил их в ${relativa(r.respaldo)} перед перезаписью.`);
 	if (r.modo === 'propuesta') {
 		lineas.push(`  Следующий шаг: проверьте ${relativa(r.archivos.texto)}; если что-то убираете или возвращаете, запустите npx tsx tools/cuts.ts ${r.slug} --aplicar-texto ${relativa(r.archivos.texto)}.`);
