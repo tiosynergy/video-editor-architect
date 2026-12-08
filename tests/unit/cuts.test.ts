@@ -618,6 +618,8 @@ describe('cuts.ts: alinear el texto aprobado', () => {
 		expect(alinearTexto(tok('мій кіт спить тут завжди'), audio, todo).faltantes).toEqual([4]);
 		expect(esReescritura('хаилаиці', 'хелеці')).toBe(true);
 		expect(esReescritura('собака', 'кіт')).toBe(false);
+		expect(esReescritura('да', 'не')).toBe(false);
+		expect(alinearTexto(tok('я да готов'), [{i: 0, t: 'я', d: 0, h: 0.5}, {i: 1, t: 'не', d: 1, h: 1.5}, {i: 2, t: 'готов', d: 2, h: 2.5}], [true, true, true]).faltantes).toEqual([1]);
 	});
 });
 

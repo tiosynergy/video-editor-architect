@@ -1094,13 +1094,15 @@ export function esCorreccion(tuya: string, audio: string): boolean {
 
 /**
  * Tu palabra reescribe, en su mismo lugar, una palabra que whisper escribió muy distinto («хайлайці» por «хелеці»):
- * se acepta si se parecen al menos un poco (distancia ≤ 60 % de la más larga, mínimo 2). Así un nombre mal oído se
- * corrige sin tocar el corte, pero una palabra totalmente nueva («кіт» por «собака») sigue sin entrar.
+ * se acepta si ambas tienen ≥ 3 letras (como en `esCorreccion`: «да» por «не» cambiaría el sentido) y se parecen al
+ * menos un poco (distancia ≤ 60 % de la más larga, redondeado hacia abajo). Así un nombre mal oído se corrige sin
+ * tocar el corte, pero una palabra totalmente nueva («кіт» por «собака») sigue sin entrar.
  */
 export function esReescritura(tuya: string, audio: string): boolean {
-	if (!tuya || !audio) return false;
-	const largo = Math.max([...tuya].length, [...audio].length);
-	return distanciaLetras(tuya, audio) <= Math.max(2, Math.ceil(largo * 0.6));
+	const a = [...tuya].length;
+	const b = [...audio].length;
+	if (Math.min(a, b) < 3) return false;
+	return distanciaLetras(tuya, audio) <= Math.floor(Math.max(a, b) * 0.6);
 }
 
 /**
