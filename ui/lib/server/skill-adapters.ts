@@ -21,6 +21,7 @@ import {
 } from '@/lib/shared/skill-adapter';
 import {isSkillName, REQUIRED_SKILLS} from '@/lib/shared/skills';
 import {parseProposedText} from '@/lib/shared/text';
+import {approvedTextOf} from './approved-text';
 import type {CheckedCommand} from './commands';
 import {getJob} from './jobs';
 import {isInside, isValidSlug, projectDir, repoRoot} from './root';
@@ -230,9 +231,10 @@ function readText(file: string): string | null {
 function inputText(slug: string, input: AdapterInput, request: string, checkpoint: string | null): string {
 	const dir = projectDir(slug);
 	if (input === 'texto') {
-		const t = readText(join(dir, 'approved-text.txt'));
+		const t = approvedTextOf(dir);
 		if (t?.trim()) return t;
-		// Approved without changes: edit.ts writes no approved-text.txt, and the proposal is the approved text.
+		// Approved without changes: edit.ts writes no approved-text.txt, and the proposal is the approved text
+		// (an approved-text.txt older than the proposal belongs to an earlier run and does not count).
 		const approved = checkpoint !== null && checkpoint !== 'texto';
 		const proposed = approved ? readText(join(dir, 'proposed-text.md')) : null;
 		const script = proposed ? parseProposedText(proposed).script : '';

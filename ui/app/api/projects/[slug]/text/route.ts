@@ -1,5 +1,5 @@
 import {slugParam} from '@/lib/server/slug-param';
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {checkCommand} from '@/lib/server/commands';
 import {errorResponse, guard} from '@/lib/server/guard';
@@ -53,6 +53,12 @@ export async function POST(request: Request, ctx: {params: Promise<{slug: string
 				writeFileSync(file, replaceScript(raw, body.script));
 				args.push(relative(repoRoot(), file).split('\\').join('/'));
 			}
+		}
+		if (args.length === 3) {
+			// Approved as proposed: an edited text sent earlier (maybe rejected by cuts.ts) is no longer the reel's text,
+			// and the window «Текст» must not show it. It is kept aside, not deleted.
+			const pending = join(dir, 'edited-text-ui.md');
+			if (existsSync(pending)) renameSync(pending, join(dir, 'edited-text-ui.prev.md'));
 		}
 		let job;
 		try {
