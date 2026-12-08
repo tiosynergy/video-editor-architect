@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {describe, expect, it} from 'vitest';
-import {agruparEnVentanas, presetDtw, type Tramo} from '../../tools/transcribe';
+import {agruparEnVentanas, calibracionLocal, presetDtw, type Tramo} from '../../tools/transcribe';
 
 const t = (i: number, inicio: number, fin: number): Tramo => ({i, inicio, fin});
 
@@ -55,5 +55,13 @@ describe('presetDtw', () => {
 		expect(presetDtw('/m/ggml-large-v3-turbo-q5_0.bin')).toBe('large.v3.turbo');
 		expect(presetDtw('/m/ggml-medium.en.bin')).toBe('medium.en');
 		expect(presetDtw('/m/raro.bin')).toBe('large.v3');
+	});
+});
+
+describe('calibracionLocal', () => {
+	it('la k calibrada solo para large-v3; small usa t_dtw sin k', () => {
+		const k = {metodo: 'offsets' as const, k_ms: -19, fuente: 'x'};
+		expect(calibracionLocal({modelo: '/m/ggml-large-v3.bin'}, () => k as never)).toBe(k);
+		expect(calibracionLocal({modelo: String.raw`C:\m\ggml-small.bin`}, () => k as never)).toMatchObject({metodo: 't_dtw', k_ms: 0});
 	});
 });

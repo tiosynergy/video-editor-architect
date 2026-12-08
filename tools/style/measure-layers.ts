@@ -89,7 +89,7 @@ import {asegurarOcr, comandoOcr, compactarTexto, idiomasOcrDelCreador, lanzarOcr
 import {
 	ajustarPorEnergia,
 	aplicarCorrecciones,
-	leerCalibracion,
+	calibracionLocal,
 	leerCalibracionEnergia,
 	leerCorrecciones,
 	palabrasFinales,
@@ -452,8 +452,10 @@ export async function transcribirReel(
 	mkdirSync(dirTrabajo, {recursive: true});
 	const ruta = join(dir, 'transcript.json');
 	const st = statSync(video);
-	const cal = leerCalibracion();
-	const firma = {video: basename(video), bytes: st.size, mtimeMs: st.mtimeMs, metodo: cal.metodo, k_ms: cal.k_ms};
+	// El modelo puede ser large-v3 o small (el que haya): su calibración y su nombre entran en la firma.
+	const h = ubicarHerramientas();
+	const cal = calibracionLocal(h);
+	const firma = {video: basename(video), bytes: st.size, mtimeMs: st.mtimeMs, metodo: cal.metodo, k_ms: cal.k_ms, modelo: basename(h.modelo)};
 	if (existsSync(ruta)) {
 		try {
 			const previa = JSON.parse(readFileSync(ruta, 'utf8')) as {fuente_video?: typeof firma; palabras?: PalabraFinal[]};
@@ -466,7 +468,6 @@ export async function transcribirReel(
 	}
 	const wav = join(dirTrabajo, 'audio16k.wav');
 	await correrFfmpeg(['-v', 'error', '-nostdin', '-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], {que: `извлечь звук из ${basename(video)}`});
-	const h = ubicarHerramientas();
 	const idioma = idiomaVozDe(leerCreador());
 	const r = transcribirAudio(wav, {dirTramos: join(dirTrabajo, 'segments'), herramientas: h, avisar, idioma});
 	const finTramoMs = (p: PalabraCruda) => (r.tramos[p.tramo]?.fin ?? r.duracionS) * 1000;

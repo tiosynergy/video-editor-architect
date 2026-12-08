@@ -677,6 +677,14 @@ export function ajustarPorEnergia(rutaWav: string, palabras: PalabraFinal[], cal
 }
 
 /** Lee el método y la k de style/calibration-timing.json; si no existe: offsets, k = 0. */
+/**
+ * La calibración que toca al whisper local: la k de style/calibration-timing.json se midió con large-v3; con otro
+ * modelo (small) se usa su t_dtw sin k. La usan transcribe.ts y quien transcriba por su cuenta (measure-layers).
+ */
+export function calibracionLocal(h: Pick<Herramientas, 'modelo'>, leer: () => Calibracion = () => leerCalibracion()): Calibracion {
+	return basename(h.modelo) === MODELOS_LOCALES['large-v3'] ? leer() : {metodo: 't_dtw', k_ms: 0, fuente: `${basename(h.modelo)}: t_dtw без калибровки k (калибровка снята для large-v3)`};
+}
+
 export function leerCalibracion(ruta = join(RAIZ, 'style', 'calibration-timing.json')): Calibracion {
 	if (!existsSync(ruta)) return {metodo: 'offsets', k_ms: 0, fuente: 'по умолчанию (нет style/calibration-timing.json)'};
 	let datos: {metodo?: unknown; k_ms?: unknown};
@@ -1040,9 +1048,7 @@ async function main(): Promise<void> {
 	const calibracion: Calibracion =
 		nube
 			? {metodo: 'offsets', k_ms: 0, fuente: `${nube.nombre}: start по словам, без калибровки k`}
-			: basename(h.modelo) === MODELOS_LOCALES['large-v3']
-				? leerCalibracion()
-				: {metodo: 't_dtw', k_ms: 0, fuente: `${basename(h.modelo)}: t_dtw без калибровки k (калибровка снята для large-v3)`};
+			: calibracionLocal(h);
 
 	writeFileSync(
 		join(dirProyecto, 'segments.json'),
