@@ -31,9 +31,11 @@ import {
 	ENV_PYTHON_UTF8,
 	MODELO_VAD,
 	MODELO_WHISPER,
+	MODELO_WHISPER_SMALL,
 	motorVision,
 	pythonVenv,
 	rutaModeloWhisper,
+	rutaModeloWhisperDisponible,
 	rutaModelos,
 	sistema,
 	type Sistema,
@@ -511,10 +513,24 @@ export const DEPENDENCIAS: readonly Dependencia[] = [
 	{item: 'ffprobe', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoFfprobe(c.s)},
 	{item: 'whisper-cli', obligatorio: true, sistemas: TODOS, revisar: (c) => chequeoBinarioWhisper('whisper-cli', c.s)},
 	{
+		item: 'Модель small',
+		obligatorio: false,
+		sistemas: TODOS,
+		revisar: (c) => ({...chequeoArchivo('Модель small', rutaModeloWhisper('whisper-small', {env: c.env, home: c.home}), 450_000_000, `${comoInstalar('modelo-whisper-small', c.s)} (${MODELO_WHISPER_SMALL})`), obligatorio: false}),
+	},
+	{
+		// Opcional: install.ts no la baja por defecto (pesada; ver AVISO_LARGE_V3 en install.ts).
 		item: 'Модель large-v3',
+		obligatorio: false,
+		sistemas: TODOS,
+		revisar: (c) => ({...chequeoArchivo('Модель large-v3', rutaModeloWhisper('whisper', {env: c.env, home: c.home}), 2_900_000_000, `${comoInstalar('modelo-whisper', c.s)} (${MODELO_WHISPER})`), obligatorio: false}),
+	},
+	{
+		// Hace falta al menos un modelo para transcribir en esta PC (small o large-v3).
+		item: 'Модель whisper (small или large-v3)',
 		obligatorio: true,
 		sistemas: TODOS,
-		revisar: (c) => chequeoArchivo('Модель large-v3', rutaModeloWhisper('whisper', {env: c.env, home: c.home}), 2_900_000_000, `${comoInstalar('modelo-whisper', c.s)} (${MODELO_WHISPER})`),
+		revisar: (c) => chequeoArchivo('Модель whisper', rutaModeloWhisperDisponible({env: c.env, home: c.home}), 450_000_000, `${comoInstalar('modelo-whisper-small', c.s)} (${MODELO_WHISPER_SMALL})`),
 	},
 	{
 		item: 'VAD silero',

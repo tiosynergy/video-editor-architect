@@ -25,9 +25,12 @@
  *     Node solo se avisa (es lo que está corriendo esto).
  *   - Linux: lo que pide sudo (ffmpeg, Chrome, librerías de Playwright) se imprime para que lo corras tú.
  *     uv con su instalador oficial (sin sudo), whisper.cpp con el build oficial de Ubuntu de sus releases.
- *   - Todos: .venv de Python 3.12 con uv y tools/py/requirements.txt, modelos de whisper (large-v3 ~3.1 GB)
+ *   - Todos: .venv de Python 3.12 con uv y tools/py/requirements.txt, el modelo de whisper small (~0.5 GB)
  *     y VAD silero a la carpeta de modelos (descarga reanudable, tamaño y sha256 revisados), fuentes OFL
  *     (lib/ofl-fonts.ts) y el Chromium de Playwright.
+ *
+ * large-v3 (~3.1 GB, más preciso y mucho más pesado) es OPCIONAL: no entra en el plan por defecto, solo con
+ * `--solo modelo-whisper`, y el plan avisa qué computadora hace falta para trabajar cómodo con él.
  *
  * Nunca usa sudo por su cuenta y nunca pide ni escribe llaves.
  */
@@ -49,6 +52,7 @@ import {
 	INSTALACION,
 	MODELO_VAD,
 	MODELO_WHISPER,
+	MODELO_WHISPER_SMALL,
 	nombreEjecutable,
 	pythonVenv,
 	RAIZ_PROYECTO,
@@ -71,6 +75,7 @@ export type IdComponente =
 	| 'fuentes'
 	| 'whisper-cpp'
 	| 'modelo-vad'
+	| 'modelo-whisper-small'
 	| 'modelo-whisper'
 	| 'yt-dlp'
 	| 'chrome'
@@ -84,6 +89,8 @@ type Componente = {
 	sistemas: readonly Sistema[];
 	/** Comprobaciones de doctor.ts (`item` de DEPENDENCIAS) que deben pasar. Sin esto, la revisa install.ts. */
 	items?: readonly string[];
+	/** No entra en el plan por defecto: solo si se pide con --solo. */
+	opcional?: true;
 };
 
 const TODOS: readonly Sistema[] = ['mac', 'windows', 'linux'];
@@ -103,8 +110,23 @@ export const COMPONENTES: readonly Componente[] = [
 	{id: 'chromium-playwright', titulo: 'Chromium для Playwright', sistemas: TODOS, items: ['Chromium для Playwright']},
 	{id: 'swift', titulo: 'Swift (Command Line Tools из Xcode)', sistemas: ['mac'], items: ['swiftc']},
 	{id: 'vision-swift', titulo: 'Apple Vision (Swift-бинарники OCR, лица, силуэта и обрезки)', sistemas: ['mac']},
-	{id: 'modelo-whisper', titulo: `Модель whisper large-v3 (${MODELO_WHISPER})`, sistemas: TODOS, items: ['Модель large-v3']},
+	{id: 'modelo-whisper-small', titulo: `Модель whisper small (${MODELO_WHISPER_SMALL})`, sistemas: TODOS, items: ['Модель small']},
+	{id: 'modelo-whisper', titulo: `Модель whisper large-v3, дополнительно (${MODELO_WHISPER})`, sistemas: TODOS, items: ['Модель large-v3'], opcional: true},
 ];
+
+/** Lo que entra en el plan sin --solo (todo menos lo opcional). */
+export function componentesPorDefecto(s: Sistema): IdComponente[] {
+	return componentesDe(s)
+		.filter((c) => !c.opcional)
+		.map((c) => c.id);
+}
+
+/**
+ * Qué computadora hace falta para large-v3 sin sufrir (medido 2026-12: i5-7500 de 4 núcleos con HDD tarda ~20 min
+ * en 3 min de video, y la carga del modelo de 3 GB desde HDD 1–4 min con poca RAM libre).
+ */
+export const AVISO_LARGE_V3 =
+	'large-v3 точнее small, но тяжёлая: ~3,1 ГБ на диске и ~4 ГБ оперативной памяти во время работы. Для комфортной работы нужен процессор от 8 ядер (или видеокарта NVIDIA от 6 ГБ со сборкой whisper.cpp под CUDA), SSD и от 16 ГБ памяти. На 4 ядрах с HDD 3 минуты видео распознаются ~20 минут; на слабом ПК лучше small или облако (Grok/Groq).';
 
 export const IDS_COMPONENTES: readonly IdComponente[] = COMPONENTES.map((c) => c.id);
 
@@ -154,9 +176,12 @@ export const URL_MODELO_WHISPER = `https://huggingface.co/ggerganov/whisper.cpp/
 export const URL_MODELO_VAD = `https://huggingface.co/ggml-org/whisper-vad/resolve/main/${MODELO_VAD}`;
 /** Tamaños publicados en Hugging Face (x-linked-size, 2026-10-11). Al bajar se vuelven a pedir con su sha256. */
 export const BYTES_MODELO_WHISPER = 3_095_033_483;
+export const URL_MODELO_WHISPER_SMALL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODELO_WHISPER_SMALL}`;
+export const BYTES_MODELO_WHISPER_SMALL = 487_601_967;
 export const BYTES_MODELO_VAD = 885_098;
 /** Lo mínimo para darlos por completos (lo mismo que pide doctor.ts). */
 const MINIMO_WHISPER = 2_900_000_000;
+const MINIMO_WHISPER_SMALL = 450_000_000;
 const MINIMO_VAD = 100_000;
 
 export const API_RELEASES_WHISPER = 'https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=30';
@@ -197,7 +222,7 @@ export function elegirAssetWhisper(releases: unknown, nombre: string): AssetEleg
 
 export type Accion =
 	| {tipo: 'comandos'; argvs: string[][]}
-	| {tipo: 'modelo'; cual: 'whisper' | 'vad'; url: string; destino: string}
+	| {tipo: 'modelo'; cual: 'whisper' | 'whisper-small' | 'vad'; url: string; destino: string}
 	| {tipo: 'whisper-release'; asset: string; carpeta: string}
 	| {tipo: 'script-remoto'; url: string; interprete: string}
 	| {tipo: 'fuentes'}
@@ -223,6 +248,7 @@ export type EntradaPlan = {
 	python: string;
 	hayVenv: boolean;
 	modeloWhisper: string;
+	modeloWhisperSmall: string;
 	modeloVad: string;
 	carpetaWhisper: string;
 	/** cli.js de playwright (null si falta npm ci). */
@@ -278,7 +304,15 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 		case 'fuentes':
 			return {...base, accion: {tipo: 'fuentes'}, dependeDe: ['venv'], bytesAprox: 3_000_000, nota: 'OFL-1.1 из google/fonts на фиксированном коммите, с sha256.'};
 		case 'modelo-whisper':
-			return {...base, accion: {tipo: 'modelo', cual: 'whisper', url: URL_MODELO_WHISPER, destino: e.modeloWhisper}, dependeDe: [], bytesAprox: BYTES_MODELO_WHISPER, nota: 'Можно прервать и продолжить: снова запустите установщик, он продолжит с места остановки.'};
+			return {
+				...base,
+				accion: {tipo: 'modelo', cual: 'whisper', url: URL_MODELO_WHISPER, destino: e.modeloWhisper},
+				dependeDe: [],
+				bytesAprox: BYTES_MODELO_WHISPER,
+				nota: `⚠ ${AVISO_LARGE_V3} Можно прервать и продолжить: снова запустите установщик, он продолжит с места остановки.`,
+			};
+		case 'modelo-whisper-small':
+			return {...base, accion: {tipo: 'modelo', cual: 'whisper-small', url: URL_MODELO_WHISPER_SMALL, destino: e.modeloWhisperSmall}, dependeDe: [], bytesAprox: BYTES_MODELO_WHISPER_SMALL, nota: 'Понимает русский и украинский; можно прервать и продолжить.'};
 		case 'modelo-vad':
 			return {...base, accion: {tipo: 'modelo', cual: 'vad', url: URL_MODELO_VAD, destino: e.modeloVad}, dependeDe: [], bytesAprox: BYTES_MODELO_VAD};
 		case 'chromium-playwright':
@@ -369,7 +403,7 @@ export function barra(hechos: number, total: number | undefined, ancho = 24): st
 	return `[${'#'.repeat(llenos)}${'-'.repeat(ancho - llenos)}] ${String(Math.floor(f * 100)).padStart(3)}%  ${tamano(hechos)} de ${tamano(total)}`;
 }
 
-export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s: Sistema; arch: string; node?: string; home?: string}): string {
+export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s: Sistema; arch: string; node?: string; home?: string; solo?: readonly string[] | null}): string {
 	const lineas: string[] = [`Установщик · Claude Video Editor (${op.s}, ${op.arch})`, ''];
 	if (plan.listos.length) lineas.push(`Уже есть (${plan.listos.length}): ${plan.listos.map((id) => tituloDe(id, op.s)).join(' · ')}`, '');
 	if (!plan.pasos.length) {
@@ -391,7 +425,7 @@ export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s:
 	const usaGestor = gestor !== null && plan.pasos.some((p) => p.accion.tipo === 'comandos' && p.bytesAprox === undefined);
 	const descargas = total > 0 ? `Всего скачается ~${tamano(total)}${usaGestor ? ` плюс то, что скачает ${gestor}` : ''}` : usaGestor ? `Объём загрузки покажет ${gestor} при установке` : 'Ничего не скачивается';
 	lineas.push('', `${descargas} · автоматических шагов: ${automaticos}, вручную: ${plan.pasos.length - automaticos}.`);
-	lineas.push('Пока ничего не установлено. Чтобы установить: npx tsx tools/install.ts --si');
+	lineas.push(`Пока ничего не установлено. Чтобы установить: npx tsx tools/install.ts${op.solo?.length ? ` --solo ${op.solo.join(',')}` : ''} --si`);
 	return lineas.join('\n');
 }
 
@@ -653,10 +687,15 @@ async function ejecutarPaso(p: Paso, s: Sistema, raiz: string): Promise<string[]
 			return [];
 		case 'modelo': {
 			const publicado = await infoHuggingFace(a.url);
-			const esperado: Esperado = {...publicado, minimo: a.cual === 'whisper' ? MINIMO_WHISPER : MINIMO_VAD};
-			if (!publicado.bytes) esperado.bytes = a.cual === 'whisper' ? BYTES_MODELO_WHISPER : BYTES_MODELO_VAD;
-			await descargar(a.url, a.destino, esperado, a.cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD);
-			return publicado.sha256 ? [] : [`${a.cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD}: проверил размер (Hugging Face не дал sha256).`];
+			const datos = {
+				whisper: {minimo: MINIMO_WHISPER, bytes: BYTES_MODELO_WHISPER, archivo: MODELO_WHISPER},
+				'whisper-small': {minimo: MINIMO_WHISPER_SMALL, bytes: BYTES_MODELO_WHISPER_SMALL, archivo: MODELO_WHISPER_SMALL},
+				vad: {minimo: MINIMO_VAD, bytes: BYTES_MODELO_VAD, archivo: MODELO_VAD},
+			}[a.cual];
+			const esperado: Esperado = {...publicado, minimo: datos.minimo};
+			if (!publicado.bytes) esperado.bytes = datos.bytes;
+			await descargar(a.url, a.destino, esperado, datos.archivo);
+			return publicado.sha256 ? [] : [`${datos.archivo}: проверил размер (Hugging Face не дал sha256).`];
 		}
 		case 'whisper-release':
 			return instalarWhisperRelease(a.asset, a.carpeta, s);
@@ -741,6 +780,7 @@ export function entradaPlan(ctx: Contexto, estado: Partial<Record<IdComponente, 
 		python,
 		hayVenv: existsSync(python),
 		modeloWhisper: rutaModeloWhisper('whisper', {env: ctx.env, home: ctx.home}),
+		modeloWhisperSmall: rutaModeloWhisper('whisper-small', {env: ctx.env, home: ctx.home}),
 		modeloVad: rutaModeloWhisper('vad', {env: ctx.env, home: ctx.home}),
 		carpetaWhisper: join(dirname(rutaModelos(ctx.env, ctx.home)), 'whisper'),
 		playwrightCli: rutaPlaywrightCli(ctx.raiz),
@@ -758,9 +798,7 @@ async function main(): Promise<void> {
 	refrescarPath(ctx.s);
 	usarProxyDelEntorno();
 	const solo = leerSolo(values.solo, ctx.s);
-	const ids = componentesDe(ctx.s)
-		.map((c) => c.id)
-		.filter((id) => !solo || solo.includes(id));
+	const ids = solo ? componentesDe(ctx.s).map((c) => c.id).filter((id) => solo.includes(id)) : componentesPorDefecto(ctx.s);
 	console.log('Проверяю, что есть на этом компьютере…');
 	const estado: Partial<Record<IdComponente, boolean>> = {};
 	for (const id of ids) estado[id] = revisarComponente(id, ctx).ok;
@@ -771,7 +809,10 @@ async function main(): Promise<void> {
 		.map((c) => c.id);
 
 	const plan = armarPlan(entradaPlan(ctx, estado));
-	console.log(textoPlan(plan, {s: ctx.s, arch: process.arch, node: process.execPath}));
+	console.log(textoPlan(plan, {s: ctx.s, arch: process.arch, node: process.execPath, solo}));
+	if (!ids.includes('modelo-whisper') && !revisarComponente('modelo-whisper', ctx).ok) {
+		console.log(`\nДополнительно (не входит в установку по умолчанию): модель large-v3. ${AVISO_LARGE_V3}\nПоставить её отдельно: npx tsx tools/install.ts --solo modelo-whisper --si`);
+	}
 	if (!values.si || !plan.pasos.length) return;
 
 	const {resultados, avisos} = await ejecutarPlan(plan.pasos, [...plan.listos, ...listosFuera], ctx);

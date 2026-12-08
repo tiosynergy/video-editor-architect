@@ -91,7 +91,7 @@ export function SpeechPanel() {
 		<section className="rf-panel">
 			<h3>Распознавание речи</h3>
 			<p className="rf-muted" style={{marginBottom: '1rem'}}>
-				Локально бесплатно, но на слабом ПК долго (large-v3: ~20 минут на 3 минуты видео). В облаке — секунды и меньше цента за ролик.
+				Локально бесплатно: модель small ставится вместе с программой. В облаке — секунды и меньше цента за ролик.
 			</p>
 			{error ? <InlineNotification kind="error" title="Ошибка" subtitle={error} onClose={() => setError(null)} /> : null}
 			<Layer>
@@ -105,12 +105,12 @@ export function SpeechPanel() {
 						<Select
 							id="modelo_local"
 							labelText="Модель whisper"
-							helperText="small в разы быстрее, но ошибается заметно чаще"
+							helperText="large-v3 точнее, но ставится отдельно (npx tsx tools/install.ts --solo modelo-whisper --si) и для комфортной работы нужен мощный ПК: на 4 ядрах 3 минуты видео распознаются ~20 минут"
 							value={speech.modelo_local}
 							onChange={(e) => set({modelo_local: e.target.value as SpeechSettings['modelo_local']})}
 						>
-							<SelectItem value="large-v3" text="large-v3 (точнее, 3 ГБ)" />
-							<SelectItem value="small" text="small (быстрее, 0,5 ГБ)" />
+							<SelectItem value="small" text="small (быстрее, 0,5 ГБ, по умолчанию)" />
+							<SelectItem value="large-v3" text="large-v3 (точнее, 3 ГБ, ставится отдельно)" />
 						</Select>
 					) : (
 						<NumberInput

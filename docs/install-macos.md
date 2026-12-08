@@ -21,7 +21,7 @@ npm run setup          # shows the plan: what is missing, the command for each p
 npm run setup -- --yes # installs it, step by step
 ```
 
-It installs only what is missing: ffmpeg, uv, yt-dlp, whisper.cpp and Chrome with Homebrew; the Python `.venv`; the whisper large-v3 model (**about 3.1 GB**, the download resumes if it gets cut) and the silero VAD; the OCR and face packages; Playwright's Chromium; the OFL fonts; and it compiles Apple Vision if `swiftc` is there. Each step is checked right after, and it ends with "listo X de Y (Z omitidos)". `--solo uv,venv` limits it to some pieces.
+It installs only what is missing: ffmpeg, uv, yt-dlp, whisper.cpp and Chrome with Homebrew; the Python `.venv`; the whisper small model (**about 0.5 GB**) and the silero VAD; the more accurate large-v3 (**about 3.1 GB**) is optional and only installed with `--solo modelo-whisper` (it needs a strong machine to be comfortable); the OCR and face packages; Playwright's Chromium; the OFL fonts; and it compiles Apple Vision if `swiftc` is there. Each step is checked right after, and it ends with "listo X de Y (Z omitidos)". `--solo uv,venv` limits it to some pieces.
 
 It never uses `sudo` and never touches your keys. What needs your password, it prints for you to run: Homebrew itself (if you do not have it) and `xcode-select --install`. Then run `npx tsx tools/doctor.ts` to confirm.
 

@@ -86,8 +86,11 @@ export const CreadorEsquema = z.looseObject({
 		.object({
 			motor: z.enum(['local', 'grok', 'groq']).default('local'),
 			tope_usd: z.number().positive().max(5).nullable().default(null),
-			/** Modelo del whisper local: "large-v3" (3 GB, el más preciso) o "small" (~0.5 GB, varias veces más rápido en CPU). */
-			modelo_local: z.enum(['large-v3', 'small']).default('large-v3'),
+			/**
+			 * Modelo del whisper local: "small" (~0.5 GB, el que instala install.ts; varias veces más rápido en CPU) o
+			 * "large-v3" (~3 GB, más preciso; se instala aparte: install.ts --solo modelo-whisper).
+			 */
+			modelo_local: z.enum(['large-v3', 'small']).default('small'),
 		})
 		.nullable()
 		.default(null),
