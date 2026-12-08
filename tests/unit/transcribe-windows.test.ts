@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {describe, expect, it} from 'vitest';
-import {agruparEnVentanas, type Tramo} from '../../tools/transcribe';
+import {agruparEnVentanas, presetDtw, type Tramo} from '../../tools/transcribe';
 
 const t = (i: number, inicio: number, fin: number): Tramo => ({i, inicio, fin});
 
@@ -45,5 +45,15 @@ describe('agruparEnVentanas', () => {
 		}
 		const v = agruparEnVentanas(frases);
 		expect(v.length).toBeLessThanOrEqual(8);
+	});
+});
+
+describe('presetDtw', () => {
+	it('elige el preset de --dtw según el archivo del modelo', () => {
+		expect(presetDtw('/m/ggml-large-v3.bin')).toBe('large.v3');
+		expect(presetDtw(String.raw`C:\models\ggml-small.bin`)).toBe('small');
+		expect(presetDtw('/m/ggml-large-v3-turbo-q5_0.bin')).toBe('large.v3.turbo');
+		expect(presetDtw('/m/ggml-medium.en.bin')).toBe('medium.en');
+		expect(presetDtw('/m/raro.bin')).toBe('large.v3');
 	});
 });

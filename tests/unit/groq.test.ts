@@ -2,7 +2,8 @@
 import {describe, expect, it} from 'vitest';
 import {FalloEditor} from '../../tools/lib/failure';
 import {estimarCostoGroq, GROQ, palabrasDeGroq, pedirGroq, type Fetch} from '../../tools/lib/groq';
-import {argsGasto, motorDe} from '../../tools/transcribe';
+import {argsGasto, estimarCostoNube, motorDe, PROVEEDORES} from '../../tools/transcribe';
+import {palabrasDeXai, pedirXai, XAI} from '../../tools/lib/xai';
 
 describe('estimarCostoGroq', () => {
 	it('cobra al menos 10 s por ventana', () => {
@@ -101,5 +102,35 @@ describe('motorDe y argsGasto', () => {
 		expect(argsGasto(['x'], {transcripcion: {motor: 'groq', tope_usd: 0.05}})).toEqual(['x', '--si-gasto=0.05']);
 		expect(argsGasto(['x', '--si-gasto=0.01'], {transcripcion: {motor: 'groq', tope_usd: 0.05}})).toEqual(['x', '--si-gasto=0.01']);
 		expect(argsGasto(['x'], {transcripcion: {motor: 'groq', tope_usd: null}})).toEqual(['x']);
+	});
+});
+
+describe('Grok (xAI)', () => {
+	it('palabras: suma el inicio de la ventana y recorta al fin', () => {
+		const p = palabrasDeXai({words: [{text: 'Привіт', start: 0.24, end: 0.48}, {text: 'світ', start: 4.9, end: 6}]}, 2, 7);
+		expect(p).toEqual([
+			{texto: 'Привіт', inicioOffsetsMs: 2240, inicioDtwMs: null, finMs: 2480, p: 1, segmento: 0, tokens: 1},
+			{texto: 'світ', inicioOffsetsMs: 6900, inicioDtwMs: null, finMs: 7000, p: 1, segmento: 0, tokens: 1},
+		]);
+	});
+
+	it('pedido: model y language antes que file, llave en Authorization', async () => {
+		let body: FormData | null = null;
+		let headers: Record<string, string> = {};
+		const f: Fetch = async (url, init) => {
+			expect(url).toBe(XAI.url);
+			body = init.body;
+			headers = init.headers;
+			return {ok: true, status: 200, json: async () => ({words: []}), text: async () => ''};
+		};
+		await pedirXai(new Uint8Array(10), {llave: 'k-prueba', idioma: 'uk', nombre: 'grok-000'}, f, async () => {});
+		expect([...body!.keys()]).toEqual(['model', 'language', 'file']);
+		expect(body!.get('model')).toBe('grok-voice-transcribe-2.0');
+		expect(headers.Authorization).toBe('Bearer k-prueba');
+	});
+
+	it('costo: US$0.10 la hora, sin mínimo; motorDe acepta grok', () => {
+		expect(estimarCostoNube(PROVEEDORES.grok, [{inicio: 0, fin: 36}])).toBeCloseTo(0.001, 6);
+		expect(motorDe(['x', '--motor', 'grok'], {transcripcion: null})).toBe('grok');
 	});
 });

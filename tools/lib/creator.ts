@@ -78,12 +78,17 @@ export const CreadorEsquema = z.looseObject({
 	/** Opcional: modelo de whisper para match.ts (EDITOR_WHISPER_MODELO manda). */
 	whisper_modelo: z.string().min(1).nullable().default(null),
 	/**
-	 * Opcional: dónde se transcribe. "local" (whisper.cpp en esta PC, gratis) o "groq" (en la nube, de pago).
+	 * Opcional: dónde se transcribe. "local" (whisper.cpp en esta PC, gratis), "grok" (xAI) o "groq" (en la nube, de pago).
 	 * `tope_usd` es tu "sí" fijo al gasto POR VIDEO: transcribe.ts no pasa de ese monto sin --si-gasto.
 	 * Lo escribes tú (regla 2); sin este campo todo sigue local.
 	 */
 	transcripcion: z
-		.object({motor: z.enum(['local', 'groq']).default('local'), tope_usd: z.number().positive().max(5).nullable().default(null)})
+		.object({
+			motor: z.enum(['local', 'grok', 'groq']).default('local'),
+			tope_usd: z.number().positive().max(5).nullable().default(null),
+			/** Modelo del whisper local: "large-v3" (3 GB, el más preciso) o "small" (~0.5 GB, varias veces más rápido en CPU). */
+			modelo_local: z.enum(['large-v3', 'small']).default('large-v3'),
+		})
 		.nullable()
 		.default(null),
 });

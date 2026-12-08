@@ -5,6 +5,7 @@ import {useEffect, useState} from 'react';
 import {ClaudeConnectionPanel} from '@/components/ClaudeConnectionPanel';
 import {SkillAdaptersPanel} from '@/components/SkillAdaptersPanel';
 import {SkillsPanel} from '@/components/SkillsPanel';
+import {SpeechPanel} from '@/components/SpeechPanel';
 import {api, useJobs} from '@/components/JobsProvider';
 import type {CreatorProfile} from '@/lib/shared/types';
 
@@ -23,7 +24,9 @@ export default function SettingsPage() {
 	async function save() {
 		if (!profile) return;
 		try {
-			setProfile(await api<CreatorProfile>('/api/creator', {method: 'PUT', body: JSON.stringify(profile)}));
+			// transcripcion belongs to the «Распознавание речи» panel: this form never sends it back stale.
+			const {transcripcion: _speech, ...fields} = profile;
+			setProfile(await api<CreatorProfile>('/api/creator', {method: 'PUT', body: JSON.stringify(fields)}));
 			setSaved(true);
 			setError(null);
 		} catch (e) {
@@ -51,6 +54,8 @@ export default function SettingsPage() {
 			{error ? <InlineNotification kind="error" title="Ошибка" subtitle={error} onClose={() => setError(null)} /> : null}
 
 			<ClaudeConnectionPanel />
+
+			<SpeechPanel />
 
 			<SkillAdaptersPanel />
 
