@@ -17,6 +17,7 @@ import {leerCortes} from '../../tools/base.ts';
 import {
 	alinearTexto,
 	esCorreccion,
+	esReescritura,
 	analizarEnergia,
 	armarTranscripcionBase,
 	construirKeep,
@@ -593,6 +594,30 @@ describe('cuts.ts: alinear el texto aprobado', () => {
 	it('las palabras que no están en el audio quedan como faltantes', () => {
 		const a = alinearTexto(tok('Vas a hacer un súper folder'), palabras, propuesta);
 		expect(a.faltantes).toEqual([4]);
+	});
+
+	it('reescribe en su lugar un nombre que whisper oyó muy distinto («хелеці» → «хайлайці»), con el corte de esa palabra', () => {
+		const audio: Palabra[] = ['почитати', 'в', 'цьому', 'хелеці.', 'Докладніше', 'про', 'хелеці'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		const prop = [true, true, true, true, false, false, false];
+		const fin = alinearTexto(tok('почитати в цьому хайлайці.'), audio, prop);
+		expect(fin.faltantes).toEqual([]);
+		expect(fin.pares.map((p) => [p.t0, p.w0])).toEqual([[0, 0], [1, 1], [2, 2], [3, 3]]);
+		expect(fin.sustituciones).toEqual([{t: 3, w: 3}]);
+		const medio = alinearTexto(tok('в цьому хайлайці Докладніше'), audio, prop);
+		expect(medio.faltantes).toEqual([]);
+		expect(medio.pares.map((p) => p.w0)).toEqual([1, 2, 3, 4]);
+		const inicio = alinearTexto(tok('Почитаті в цьому'), audio, prop);
+		expect(inicio.pares.map((p) => p.w0)).toEqual([0, 1, 2]);
+	});
+
+	it('no reescribe si no hay hueco del mismo tamaño o la palabra no se parece (no añade ni reordena)', () => {
+		const audio: Palabra[] = ['мій', 'кіт', 'спить', 'тут'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		const todo = [true, true, true, true];
+		expect(alinearTexto(tok('мій собака спить тут'), audio, todo).faltantes).toEqual([1]);
+		expect(alinearTexto(tok('мій кіт дуже спить тут'), audio, todo).faltantes).toEqual([2]);
+		expect(alinearTexto(tok('мій кіт спить тут завжди'), audio, todo).faltantes).toEqual([4]);
+		expect(esReescritura('хаилаиці', 'хелеці')).toBe(true);
+		expect(esReescritura('собака', 'кіт')).toBe(false);
 	});
 });
 
