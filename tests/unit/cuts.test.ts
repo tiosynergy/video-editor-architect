@@ -16,6 +16,7 @@ import {afterAll, describe, expect, it} from 'vitest';
 import {leerCortes} from '../../tools/base.ts';
 import {
 	alinearTexto,
+	explicarFaltantes,
 	esCorreccion,
 	esReescritura,
 	analizarEnergia,
@@ -610,16 +611,47 @@ describe('cuts.ts: alinear el texto aprobado', () => {
 		expect(inicio.pares.map((p) => p.w0)).toEqual([0, 1, 2]);
 	});
 
-	it('no reescribe si no hay hueco del mismo tamaño o la palabra no se parece (no añade ni reordena)', () => {
+	it('modo «Исправить»: en su lugar cualquier ortografía entra, sin umbral de parecido («хайлайті» por «хелеці»)', () => {
+		const audio: Palabra[] = ['дивіться', 'в', 'цих', 'хелеці', 'нижче'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		const todo = audio.map(() => true);
+		expect(esReescritura('хайлайті', 'хелеці')).toBe(false); // el umbral viejo la rechazaba
+		const a = alinearTexto(tok('дивіться в цих хайлайті нижче'), audio, todo);
+		expect(a.faltantes).toEqual([]);
+		expect(a.sustituciones).toEqual([{t: 3, w: 3}]);
+		const gato: Palabra[] = ['мій', 'кіт', 'спить', 'тут'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		expect(alinearTexto(tok('мій собака спить тут'), gato, [true, true, true, true]).faltantes).toEqual([]);
+	});
+
+	it('no reescribe si el hueco no mide lo mismo, si la palabra es corta o si vuelve un trozo cortado que no se parece', () => {
 		const audio: Palabra[] = ['мій', 'кіт', 'спить', 'тут'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
 		const todo = [true, true, true, true];
-		expect(alinearTexto(tok('мій собака спить тут'), audio, todo).faltantes).toEqual([1]);
 		expect(alinearTexto(tok('мій кіт дуже спить тут'), audio, todo).faltantes).toEqual([2]);
 		expect(alinearTexto(tok('мій кіт спить тут завжди'), audio, todo).faltantes).toEqual([4]);
+		// «кіт» lo había quitado la propuesta: «собака» encima no lo trae de vuelta; «кот» (parecida) sí.
+		expect(alinearTexto(tok('мій собака спить тут'), audio, [true, false, true, true]).faltantes).toEqual([1]);
+		expect(alinearTexto(tok('мій кот спить тут'), audio, [true, false, true, true]).faltantes).toEqual([]);
 		expect(esReescritura('хаилаиці', 'хелеці')).toBe(true);
-		expect(esReescritura('собака', 'кіт')).toBe(false);
 		expect(esReescritura('да', 'не')).toBe(false);
-		expect(alinearTexto(tok('я да готов'), [{i: 0, t: 'я', d: 0, h: 0.5}, {i: 1, t: 'не', d: 1, h: 1.5}, {i: 2, t: 'готов', d: 2, h: 2.5}], [true, true, true]).faltantes).toEqual([1]);
+		const corto: Palabra[] = [{i: 0, t: 'я', d: 0, h: 0.5}, {i: 1, t: 'не', d: 1, h: 1.5}, {i: 2, t: 'готов', d: 2, h: 2.5}];
+		expect(alinearTexto(tok('я да готов'), corto, [true, true, true]).faltantes).toEqual([1]);
+		// Con la corrección explícita («Исправить слово»: corrections.json del proyecto) la corta sí entra.
+		expect(alinearTexto(tok('я да готов'), corto, [true, true, true], new Map([['не', ['да']], ['да', ['не']]])).faltantes).toEqual([]);
+	});
+
+	it('el error dice qué escuchó whisper en ese lugar', () => {
+		const audio: Palabra[] = [
+			{i: 0, t: 'я', d: 0, h: 0.5},
+			{i: 1, t: 'не', d: 1, h: 1.5},
+			{i: 2, t: 'Claude', t_whisper: 'Cloud', d: 2, h: 2.5},
+			{i: 3, t: 'готов', d: 3, h: 3.5},
+		];
+		const todo = [true, true, true, true];
+		const corta = tok('я да Claude готов');
+		expect(explicarFaltantes(alinearTexto(corta, audio, todo), corta, audio)[0]).toContain('whisper услышал здесь «не»');
+		const nueva = tok('я не Claude очень готов');
+		expect(explicarFaltantes(alinearTexto(nueva, audio, todo), nueva, audio)[0]).toContain('между «Cloud» и «готов» в записи ничего не сказано');
+		const dos = tok('я не вообще совсем готов');
+		expect(explicarFaltantes(alinearTexto(dos, audio, todo), dos, audio)[0]).toContain('whisper услышал «Cloud»');
 	});
 });
 
@@ -707,6 +739,22 @@ describe('cuts.ts: etapa completa sobre un proyecto de prueba', () => {
 		await expect(ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta})).rejects.toSatisfy(
 			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('не в этом месте'),
 		);
+	});
+
+	it('una palabra corta solo se corrige con corrections.json del proyecto («Исправить слово» de MG-Studio)', async () => {
+		const ruta = join(raiz, 'corta.txt');
+		writeFileSync(ruta, 'Primero abre Claude. Vas a hacer un nuevo folder. Y luego la corres.');
+		await expect(ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta})).rejects.toSatisfy(
+			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('whisper услышал здесь «lo»'),
+		);
+		const correcciones = join(dir, 'corrections.json');
+		writeFileSync(correcciones, JSON.stringify({correcciones: {lo: 'la'}}));
+		try {
+			const r = await ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta});
+			expect(r.texto).toBe('Primero abre Claude. Vas a hacer un nuevo folder. Y luego la corres.');
+		} finally {
+			rmSync(correcciones, {force: true});
+		}
 	});
 
 	it('con las mismas entradas escribe cuts.json byte por byte igual (así base.ts no vuelve a codificar)', async () => {

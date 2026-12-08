@@ -69,6 +69,7 @@ import {leerPerfilMotor} from './lib/style-profile.ts';
 import {duracionBase, esVelocidadValida, FPS, remapearIntervalo, validarKeep, VELOCIDAD_MAX, VELOCIDAD_MIN, type Tramo} from './lib/remap.ts';
 import {detectarTomas, normalizarPalabra, OPCIONES_TOMAS, type Frase} from './lib/takes.ts';
 import {renombrarSeguro} from './lib/rename.ts';
+import {leerUnVocabulario, rutasVocabulario} from './lib/vocabulary.ts';
 
 const USO = 'npx tsx tools/cuts.ts <slug> [--aplicar-texto <файл>] [--sin-calibracion] [--velocidad F] [--hueco-minimo S]';
 
@@ -1095,8 +1096,8 @@ export function esCorreccion(tuya: string, audio: string): boolean {
 /**
  * Tu palabra reescribe, en su mismo lugar, una palabra que whisper escribió muy distinto («хайлайці» por «хелеці»):
  * se acepta si ambas tienen ≥ 3 letras (como en `esCorreccion`: «да» por «не» cambiaría el sentido) y se parecen al
- * menos un poco (distancia ≤ 60 % de la más larga, redondeado hacia abajo). Así un nombre mal oído se corrige sin
- * tocar el corte, pero una palabra totalmente nueva («кіт» por «собака») sigue sin entrar.
+ * menos un poco (distancia ≤ 60 % de la más larga, redondeado hacia abajo). Solo se usa para una palabra que la
+ * propuesta había quitado (ver `sustituirEnSuLugar`): las de la propuesta se corrigen sin mirar el parecido.
  */
 export function esReescritura(tuya: string, audio: string): boolean {
 	const a = [...tuya].length;
@@ -1105,18 +1106,32 @@ export function esReescritura(tuya: string, audio: string): boolean {
 	return distanciaLetras(tuya, audio) <= Math.floor(Math.max(a, b) * 0.6);
 }
 
+/** Palabras de menos letras no se corrigen por posición: «да» por «не» cambiaría el sentido (para eso, «Исправить слово»). */
+const LETRAS_MINIMAS_CORRECCION = 3;
+
 /**
- * Tokens que no se encontraron pero ocupan exactamente el hueco de palabras del audio entre sus vecinos ya
- * alineados (r tokens seguidos ↔ r palabras seguidas; al principio o al final del texto, las r palabras pegadas al
- * vecino): son la misma palabra con otra ortografía. Se emparejan 1:1 con ese hueco, con el corte de esa palabra.
- * No añade ni reordena nada: si el hueco no mide lo mismo o alguna palabra no se parece (`esReescritura`), siguen faltando.
+ * Modo «Исправить» (como Correct de Descript): tokens que no se encontraron pero ocupan exactamente el hueco de
+ * palabras del audio entre sus vecinos ya alineados (r tokens seguidos ↔ r palabras seguidas; al principio o al final
+ * del texto, las r palabras pegadas al vecino) son esas mismas palabras con otra ortografía. Se emparejan 1:1 con ese
+ * hueco: el corte, el sonido y el tiempo son los de la palabra del audio; el texto (los subtítulos) es el tuyo.
+ * No hay umbral de parecido para las palabras de la propuesta («хайлайті» por «хелеці» entra). Siguen faltando:
+ * un hueco de otro tamaño (añadir o quitar palabras no es corregir), palabras de menos de 3 letras (en el texto o en
+ * el audio) y, si la palabra del audio la había quitado la propuesta, una que no se parece (`esReescritura`): así no
+ * vuelve un trozo cortado con otro texto encima.
  */
-export function sustituirEnSuLugar(alineacion: Alineacion, tokens: readonly Token[], palabras: readonly Palabra[]): Alineacion {
+export function sustituirEnSuLugar(
+	alineacion: Alineacion,
+	tokens: readonly Token[],
+	palabras: readonly Palabra[],
+	propuesta: readonly boolean[] = palabras.map(() => true),
+	equivalencias: ReadonlyMap<string, string[]> = new Map(),
+): Alineacion {
 	const faltan = alineacion.faltantes;
 	if (faltan.length === 0) return alineacion;
 	const pares = [...alineacion.pares];
 	const quedan: number[] = [];
 	const sustituciones: {t: number; w: number}[] = [...(alineacion.sustituciones ?? [])];
+	const letras = (x: string) => [...x].length;
 	let a = 0;
 	while (a < faltan.length) {
 		let b = a;
@@ -1135,9 +1150,12 @@ export function sustituirEnSuLugar(alineacion: Alineacion, tokens: readonly Toke
 		}
 		const ok =
 			w0 >= 0 &&
-			Array.from({length: r}, (_, k) => k).every((k) =>
-				clavesDe(palabras[w0 + k]).some((c) => esReescritura(tokens[t0 + k].norm, c)),
-			);
+			Array.from({length: r}, (_, k) => k).every((k) => {
+				const tuya = tokens[t0 + k].norm;
+				const claves = clavesDe(palabras[w0 + k], equivalencias);
+				if (letras(tuya) < LETRAS_MINIMAS_CORRECCION || claves.some((c) => letras(c) < LETRAS_MINIMAS_CORRECCION)) return false;
+				return propuesta[w0 + k] === true || claves.some((c) => esReescritura(tuya, c));
+			});
 		for (let k = 0; k < r; k++) {
 			if (ok) {
 				pares.push({t0: t0 + k, t1: t0 + k, w0: w0 + k, w1: w0 + k});
@@ -1151,29 +1169,33 @@ export function sustituirEnSuLugar(alineacion: Alineacion, tokens: readonly Toke
 }
 
 /**
- * Correcciones de library/vocabulary.json ({"cloud": "Claude"}) como equivalencias para alinear tu texto: así
- * "Claude" en tu texto empata con "Cloud" en una transcripción que todavía no pasó por las correcciones. Solo se
- * lee; si el archivo no existe o no se puede leer, no hay equivalencias (transcribe.ts ya valida ese archivo).
+ * Correcciones de library/vocabulary.json, vocabulary.local.json y del proyecto (corrections.json, las que guardó
+ * «Исправить слово» de MG-Studio) como equivalencias para alinear tu texto: así "Claude" en tu texto empata con
+ * "Cloud" en una transcripción que todavía no pasó por las correcciones. Solo se lee; un archivo que no existe o no
+ * se puede leer no aporta nada (transcribe.ts ya valida el vocabulario).
  */
-export function leerEquivalencias(ruta = resolve(RAIZ, 'library', 'vocabulary.json')): Map<string, string[]> {
+export function leerEquivalencias(rutas: string | readonly string[] = rutasVocabulario()): Map<string, string[]> {
 	const mapa = new Map<string, string[]>();
-	let datos: {correcciones?: unknown};
-	try {
-		datos = JSON.parse(readFileSync(ruta, 'utf8')) as {correcciones?: unknown};
-	} catch {
-		return mapa;
-	}
-	if (!datos.correcciones || typeof datos.correcciones !== 'object') return mapa;
-	for (const [de, a] of Object.entries(datos.correcciones as Record<string, unknown>)) {
-		if (typeof a !== 'string') continue;
-		const clave = de.trim().split(/\s+/).map(normalizarPalabra).join('');
-		const valor = normalizarPalabra(a);
-		if (!clave || !valor || clave === valor) continue;
-		mapa.set(clave, [...(mapa.get(clave) ?? []), valor]);
-		mapa.set(valor, [...(mapa.get(valor) ?? []), clave]);
+	for (const ruta of typeof rutas === 'string' ? [rutas] : rutas) {
+		let correcciones: Record<string, string>;
+		try {
+			correcciones = leerUnVocabulario(ruta).correcciones;
+		} catch {
+			continue;
+		}
+		for (const [de, a] of Object.entries(correcciones)) {
+			const clave = de.trim().split(/\s+/).map(normalizarPalabra).join('');
+			const valor = normalizarPalabra(a);
+			if (!clave || !valor || clave === valor) continue;
+			mapa.set(clave, [...new Set([...(mapa.get(clave) ?? []), valor])]);
+			mapa.set(valor, [...new Set([...(mapa.get(valor) ?? []), clave])]);
+		}
 	}
 	return mapa;
 }
+
+/** Исправления одного рилса (MG-Studio → «Исправить слово»): projects/<slug>/corrections.json, misma forma que vocabulary.json. */
+export const ARCHIVO_CORRECCIONES_PROYECTO = 'corrections.json';
 
 /** Claves con que una palabra del audio empata con tu texto: la palabra, lo que escribió whisper y sus equivalencias. */
 function clavesDe(p: Palabra, equivalencias: ReadonlyMap<string, string[]> = new Map()): string[] {
@@ -1277,10 +1299,16 @@ export function alinearTexto(
 		}
 		j = pj;
 	}
-	return sustituirEnSuLugar({pares: pares.reverse(), faltantes: faltantes.reverse()}, tokens, palabras);
+	return sustituirEnSuLugar({pares: pares.reverse(), faltantes: faltantes.reverse()}, tokens, palabras, propuesta, equivalencias);
 }
 
-/** Explica, para el creador, por qué cada token faltante no se pudo usar. */
+/** Cómo escribió whisper una palabra del audio (sin la puntuación). */
+const oido = (p: Palabra): string => (p.t_whisper ?? p.t).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+/**
+ * Explica, para el creador, por qué cada token faltante no se pudo usar, y siempre qué escuchó whisper en ese lugar
+ * (lo que dice la transcripción antes de cualquier corrección), para que sepa qué corregir.
+ */
 export function explicarFaltantes(
 	alineacion: Alineacion,
 	tokens: readonly Token[],
@@ -1288,17 +1316,36 @@ export function explicarFaltantes(
 	equivalencias: ReadonlyMap<string, string[]> = new Map(),
 ): string[] {
 	const todas = new Set(palabras.flatMap((p) => clavesDe(p, equivalencias)));
+	const faltan = new Set(alineacion.faltantes);
 	return alineacion.faltantes.map((ti) => {
 		const tok = tokens[ti];
 		const antes = [...alineacion.pares].reverse().find((p) => p.t1 < ti);
 		const despues = alineacion.pares.find((p) => p.t0 > ti);
 		const etiqueta = `«${tok.texto}» (строка ${tok.linea})`;
 		if (todas.has(tok.norm)) return `${etiqueta} есть в аудио, но не в этом месте (повтор или другой порядок?)`;
-		if (antes && despues && despues.w0 - antes.w1 - 1 >= 1 && despues.w0 - antes.w1 - 1 <= 3) {
-			const dice = palabras.slice(antes.w1 + 1, despues.w0).map((p) => p.t).join(' ');
-			return `${etiqueta} нет в аудио: там сказано «${dice}»`;
+		// Cuántos tokens seguidos faltan alrededor de este (los que comparten el mismo hueco).
+		let r0 = ti;
+		while (faltan.has(r0 - 1)) r0--;
+		let r1 = ti;
+		while (faltan.has(r1 + 1)) r1++;
+		const r = r1 - r0 + 1;
+		const w0 = antes ? antes.w1 + 1 : despues ? Math.max(0, despues.w0 - r) : 0;
+		const w1 = despues ? despues.w0 - 1 : antes ? Math.min(palabras.length - 1, antes.w1 + r) : -1;
+		const hueco = palabras.slice(w0, w1 + 1);
+		if (antes && despues && hueco.length === 0) {
+			return `${etiqueta} — новое слово: между «${oido(palabras[antes.w1])}» и «${oido(palabras[despues.w0])}» в записи ничего не сказано`;
 		}
-		return `${etiqueta} нет в аудио`;
+		if (hueco.length === 0 || hueco.length > 6) return `${etiqueta} нет в аудио`;
+		const dice = hueco.map(oido).join(' ');
+		if (hueco.length !== r) {
+			return `${etiqueta} нет в аудио: на этом месте whisper услышал «${dice}» (слов: ${hueco.length}, в вашем тексте: ${r}; исправлять можно только слово на слово)`;
+		}
+		const k = ti - r0;
+		const suya = hueco[k];
+		if ([...tok.norm].length < LETRAS_MINIMAS_CORRECCION || [...normalizarPalabra(oido(suya))].length < LETRAS_MINIMAS_CORRECCION) {
+			return `${etiqueta}: whisper услышал здесь «${oido(suya)}»; короткие слова сами не заменяю (смысл может перевернуться), исправьте его через «Исправить слово»`;
+		}
+		return `${etiqueta}: whisper услышал здесь «${oido(suya)}», но этот кусок вырезан из предложенного текста, а слова не похожи; верните фразу или исправьте через «Исправить слово»`;
 	});
 }
 
@@ -1531,8 +1578,8 @@ export interface OpcionesCortes {
 	 * <carpeta de proyectos>/../style/calibration-cuts.json; si no existe, quedan los valores por defecto.
 	 */
 	calibracion?: string | false;
-	/** Ruta de vocabulary.json (sus correcciones valen como equivalencias al alinear tu texto). */
-	vocabulario?: string;
+	/** Rutas del vocabulario (sus correcciones valen como equivalencias al alinear tu texto); por defecto el común y el local. Las del proyecto (corrections.json) se suman siempre. */
+	vocabulario?: string | readonly string[];
 	/**
 	 * Velocidad de la base (--velocidad F, de 0.5 a 2; 1 = sin acelerar). Sin valor: la mediana de tus pares de
 	 * calibration-cuts.json si está marcada consistente; si no, ×1 (ver resolverVelocidadCortes).
@@ -1676,7 +1723,8 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 		if (tokens.length === 0) {
 			throw fallo('применить утверждённый текст', `в ${relativa(ruta)} нет слов (или раздел "## Guion" пуст)`, 'впишите сценарий, который должен остаться, и запустите снова', 2);
 		}
-		const equivalencias = leerEquivalencias(opciones.vocabulario);
+		const rutasVoc = opciones.vocabulario === undefined ? rutasVocabulario() : typeof opciones.vocabulario === 'string' ? [opciones.vocabulario] : opciones.vocabulario;
+		const equivalencias = leerEquivalencias([...rutasVoc, join(dir, ARCHIVO_CORRECCIONES_PROYECTO)]);
 		const alineacion = alinearTexto(tokens, palabras, propuesta, equivalencias);
 		if (alineacion.faltantes.length > 0) {
 			const explicaciones = explicarFaltantes(alineacion, tokens, palabras, equivalencias);
@@ -1684,7 +1732,7 @@ export async function ejecutarCortes(opciones: OpcionesCortes): Promise<Resultad
 			throw fallo(
 				'применить утверждённый текст',
 				`${explicaciones.length === 1 ? '1 слова из вашего текста нет' : `${explicaciones.length} слов из вашего текста нет`} в аудио в таком порядке: ${lista}`,
-				'уберите их или оставьте так, как вы их сказали (я могу только убирать или возвращать то, что есть в аудио, но не добавлять и не переставлять; написание слова можно исправить, если оно стоит на том же месте и похоже на услышанное); если whisper неправильно услышал название, добавьте исправление в library/vocabulary.json и транскрибируйте снова',
+				'уберите их или оставьте так, как вы их сказали (я могу только убирать или возвращать то, что есть в аудио, но не добавлять и не переставлять; написание слова на том же месте можно менять как угодно, звук и тайминг останутся от услышанного слова); если whisper неправильно услышал название, в MG-Studio нажмите «Исправить слово» (там же «Исправить везде» и «Запомнить в словаре») или добавьте исправление в library/vocabulary.local.json',
 				2,
 				{faltantes: alineacion.faltantes.map((k) => tokens[k])},
 			);
@@ -1933,7 +1981,7 @@ export function resumenResultado(r: ResultadoCortes): string {
 		const nombres = r.correcciones.filter((c) => c.enSuLugar);
 		if (nombres.length > 0) {
 			lineas.push(
-				`  Если это название, которое whisper слышит неправильно, добавьте в library/vocabulary.json → "correcciones": ${nombres.map((c) => `"${c.audio.toLowerCase()}": "${c.texto}"`).join(', ')} (тогда в следующих рилсах оно сразу будет написано правильно).`,
+				`  Если это название, которое whisper слышит неправильно, добавьте в словарь (MG-Studio → «Исправить слово» → «Запомнить в словаре», или library/vocabulary.local.json → "correcciones"): ${nombres.map((c) => `"${c.audio.toLowerCase()}": "${c.texto}"`).join(', ')} (тогда в следующих рилсах оно сразу будет написано правильно).`,
 			);
 		}
 	}

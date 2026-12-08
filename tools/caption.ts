@@ -26,6 +26,7 @@ import {esCirilico, esVerboCirilico} from './lib/director/cyrillic.ts';
 import {RELLENO} from './lib/director/moments.ts';
 import {DETERMINANTES, GENERICOS, limpiar, normalizar, PARADAS, terminaFrase, type Palabra} from './lib/director/text.ts';
 import {correr, esPrincipal, fallo} from './lib/failure.ts';
+import {terminosDelVocabulario} from './lib/vocabulary.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {esSlugValido, REGLA_SLUG} from './lib/slug.ts';
 
@@ -153,8 +154,7 @@ export function escribirPie(slug: string, proyectos: string = DIR_PROYECTOS): {p
 	const crudo = (creador as Record<string, unknown>).pie;
 	const r = PieCreadorEsquema.safeParse(crudo ?? {});
 	if (!r.success) throw fallo('прочитать creator.json', `у "pie" неправильная форма (${r.error.issues.map((i) => `pie.${i.path.join('.')}: ${i.message}`).join('; ')})`, 'используйте {"pie": {"hashtags_fijos": ["#ia"], "cierre": "…"}}', 2);
-	const rutaVoc = join(RAIZ, 'library', 'vocabulary.json');
-	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'прочитать словарь', 'проверьте library/vocabulary.json') as {terminos?: unknown}).terminos as unknown[] | undefined) ?? []).filter((x): x is string => typeof x === 'string') : [];
+	const terminos = terminosDelVocabulario();
 	const idioma = idiomaVozDe(creador);
 	const pie = armarPie({palabras, titular, idioma: idioma === 'auto' ? creador.idioma : idioma, config: r.data, terminos});
 	const rutaJson = join(dir, 'caption.json');

@@ -50,6 +50,7 @@ Thumbs.db
 !/style/styles/neutral-base/
 !/style/styles/_template/
 /style/styles/styles.local.json
+/library/vocabulary.local.json
 
 # Accesos de Remotion: los crea `npm ci` (tools/prepare-public.ts) según el sistema.
 /public/
