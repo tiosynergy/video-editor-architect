@@ -39,6 +39,7 @@ import {bandaLibre, crearContexto, franjaDeEdicion, franjaDeEstilo} from './layo
 import type {DemoDisponible} from './lib/director/moments.ts';
 import {leerCara, type Cara} from './lib/face.ts';
 import {leerEstiloDirector} from './lib/director/style.ts';
+import {esIdiomaVoz, idiomaVozDe, leerCreador, type IdiomaVoz} from './lib/creator.ts';
 import {configStickers, configTarjetas, configTitular, leerEstilo as leerEstiloJson, RUTA_ESTILO} from './lib/style.ts';
 import {informeDireccion} from './lib/director/report.ts';
 import {leerNotas, planear, type Notas, type Plan} from './lib/director/plan.ts';
@@ -59,14 +60,35 @@ const USO = 'npx tsx tools/director.ts <slug> [--semilla s] [--sin-sfx] [--forza
 
 /** sha256 del contenido sin la llave "huella" (para saber si alguien editó direction.json a mano). */
 /** titular/tarjetas/stickers de style/style.json (config de cada capa), o undefined si no hay style.json válido. */
-function estilosDeEstiloJson(): Edicion['estilos'] | undefined {
+function estilosDeEstiloJson(idioma: IdiomaVoz | null): Edicion['estilos'] | undefined {
 	if (!existsSync(RUTA_ESTILO)) return undefined;
 	try {
 		const e = leerEstiloJson().estilo;
-		return {titular: configTitular(e), tarjetas: configTarjetas(e), stickers: configStickers(e)};
+		return {titular: configTitular(e, idioma), tarjetas: configTarjetas(e), stickers: configStickers(e)};
 	} catch {
 		return undefined;
 	}
+}
+
+/**
+ * El idioma de la voz de ESTE reel: el de creator.json, o con "auto" el que detectó transcribe.ts (transcript.json →
+ * idioma). Sin él, la fuente del titular de la plantilla (sin cirílico) no se cambia por Inter y validate.ts (R14) frena.
+ */
+export function idiomaDelReel(dir: string, creador: () => IdiomaVoz | null = () => idiomaVozDe(leerCreador())): IdiomaVoz | null {
+	let idioma: IdiomaVoz | null = null;
+	try {
+		idioma = creador();
+	} catch {
+		idioma = null;
+	}
+	if (idioma !== null && idioma !== 'auto') return idioma;
+	try {
+		const detectado = (JSON.parse(readFileSync(join(dir, 'transcript.json'), 'utf8')) as {idioma?: unknown}).idioma;
+		if (esIdiomaVoz(detectado) && detectado !== 'auto') return detectado;
+	} catch {
+		// Sin transcript.json legible: se queda como estaba.
+	}
+	return idioma;
 }
 
 export const EXT_MUSICA = /\.(mp3|m4a|aac|wav|ogg|flac)$/i;
@@ -246,7 +268,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 	} else avisos.push(`нет subtitles.json: беру полосу субтитров из стиля (${franja.y0}–${franja.y1})`);
 	// Estilos medidos de cada capa (style/style.json → config): el layout mide las cajas con las MISMAS fuentes y
 	// tamaños que dibuja el render (van en direction.json → estilos y armar-edl los pasa a la EDL).
-	const estilosMedidos = estilosDeEstiloJson();
+	const estilosMedidos = estilosDeEstiloJson(idiomaDelReel(dir));
 	const ctx = crearContexto({cara, estilo, franja, semilla, estilos: estilosMedidos});
 
 	const catalogos = leerCatalogosStickers();
