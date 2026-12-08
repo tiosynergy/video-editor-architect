@@ -9,8 +9,11 @@ import {
 	armarPlan,
 	assetWhisper,
 	barra,
+	AVISO_LARGE_V3,
 	BYTES_MODELO_WHISPER,
+	BYTES_MODELO_WHISPER_SMALL,
 	componentesDe,
+	componentesPorDefecto,
 	desdeDonde,
 	elegirAssetWhisper,
 	formatearArgv,
@@ -39,6 +42,7 @@ function entrada(s: Sistema, faltan: IdComponente[] | 'todo', extra: Partial<Ent
 		python: s === 'windows' ? 'C:\\proyecto\\.venv\\Scripts\\python.exe' : '/proyecto/.venv/bin/python',
 		hayVenv: false,
 		modeloWhisper: '/casa/.cache/video-editor/modelos/ggml-large-v3.bin',
+		modeloWhisperSmall: '/casa/.cache/video-editor/modelos/ggml-small.bin',
 		modeloVad: '/casa/.cache/video-editor/modelos/ggml-silero-v5.1.2.bin',
 		carpetaWhisper: '/casa/.cache/video-editor/whisper',
 		playwrightCli: '/proyecto/node_modules/playwright/cli.js',
@@ -122,7 +126,9 @@ describe('plan por sistema', () => {
 				['uv', 'pip', 'install', '--python', e.python, '-r', expect.stringMatching(/requirements\.txt$/)],
 			]);
 			expect(paso(pasos, 'fuentes').dependeDe).toEqual(['venv']);
+			expect(paso(pasos, 'modelo-whisper-small')).toMatchObject({accion: {tipo: 'modelo', cual: 'whisper-small', destino: e.modeloWhisperSmall}, bytesAprox: BYTES_MODELO_WHISPER_SMALL});
 			expect(paso(pasos, 'modelo-whisper')).toMatchObject({accion: {tipo: 'modelo', cual: 'whisper', destino: e.modeloWhisper}, bytesAprox: BYTES_MODELO_WHISPER});
+			expect(paso(pasos, 'modelo-whisper').nota).toContain(AVISO_LARGE_V3);
 			expect(paso(pasos, 'modelo-vad').accion).toMatchObject({tipo: 'modelo', cual: 'vad', destino: e.modeloVad});
 			expect(argvsDe([paso(pasos, 'chromium-playwright')])).toEqual([['/bin/node', '/proyecto/node_modules/playwright/cli.js', 'install', 'chromium']]);
 			// El modelo pesado va al final.
@@ -161,6 +167,28 @@ describe('plan por sistema', () => {
 		expect(texto).toContain('~3.1 GB');
 		expect(texto).toContain('Пока ничего не установлено');
 		expect(texto).toContain('--si');
+	});
+});
+
+describe('modelos de whisper', () => {
+	it('por defecto se instala small; large-v3 es opcional y solo entra con --solo', () => {
+		for (const s of ['mac', 'windows', 'linux'] as const) {
+			const ids = componentesPorDefecto(s);
+			expect(ids).toContain('modelo-whisper-small');
+			expect(ids).not.toContain('modelo-whisper');
+			expect(leerSolo('modelo-whisper', s)).toEqual(['modelo-whisper']);
+		}
+	});
+
+	it('el aviso de large-v3 dice cuánto pesa y qué computadora hace falta', () => {
+		expect(AVISO_LARGE_V3).toMatch(/3,1 ГБ/);
+		expect(AVISO_LARGE_V3).toMatch(/8 ядер/);
+		expect(AVISO_LARGE_V3).toMatch(/SSD/);
+	});
+
+	it('con --solo, el comando para instalar repite --solo', () => {
+		const plan = armarPlan(entrada('windows', ['modelo-whisper']));
+		expect(textoPlan(plan, {s: 'windows', arch: 'x64', solo: ['modelo-whisper']})).toContain('npx tsx tools/install.ts --solo modelo-whisper --si');
 	});
 });
 

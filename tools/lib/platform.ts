@@ -220,7 +220,7 @@ export function faltaParaVision(c: ComandoVision, existe: (ruta: string) => bool
 
 // ───────────────────────────── cómo instalar cada cosa (datos, no ifs regados) ─────────────────────────────
 
-export type Dependencia = 'node' | 'ffmpeg' | 'uv' | 'yt-dlp' | 'whisper-cpp' | 'chrome' | 'swift' | 'modelo-whisper' | 'modelo-vad';
+export type Dependencia = 'node' | 'ffmpeg' | 'uv' | 'yt-dlp' | 'whisper-cpp' | 'chrome' | 'swift' | 'modelo-whisper' | 'modelo-whisper-small' | 'modelo-vad';
 
 /** Comando o instrucción para instalar cada dependencia en cada sistema (null = no aplica en ese sistema). */
 export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = {
@@ -236,9 +236,14 @@ export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = 
 	chrome: {mac: 'установите с https://www.google.com/chrome', windows: 'winget install Google.Chrome', linux: 'установите Google Chrome с https://www.google.com/chrome'},
 	swift: {mac: 'xcode-select --install', windows: null, linux: null},
 	'modelo-whisper': {
-		mac: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
-		windows: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
-		linux: 'скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей (или укажите путь в EDITOR_WHISPER_MODELO)',
+		mac: 'npx tsx tools/install.ts --solo modelo-whisper --si (дополнительно, ~3,1 ГБ; или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей, или укажите путь в EDITOR_WHISPER_MODELO)',
+		windows: 'npx tsx tools/install.ts --solo modelo-whisper --si (дополнительно, ~3,1 ГБ; или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей, или укажите путь в EDITOR_WHISPER_MODELO)',
+		linux: 'npx tsx tools/install.ts --solo modelo-whisper --si (дополнительно, ~3,1 ГБ; или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin в папку моделей, или укажите путь в EDITOR_WHISPER_MODELO)',
+	},
+	'modelo-whisper-small': {
+		mac: 'npx tsx tools/install.ts --solo modelo-whisper-small --si (или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin в папку моделей)',
+		windows: 'npx tsx tools/install.ts --solo modelo-whisper-small --si (или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin в папку моделей)',
+		linux: 'npx tsx tools/install.ts --solo modelo-whisper-small --si (или скачайте https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin в папку моделей)',
 	},
 	'modelo-vad': {
 		mac: 'скачайте https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin в папку моделей (или укажите путь в EDITOR_VAD_MODELO)',
@@ -256,6 +261,15 @@ export function comoInstalar(dep: Dependencia, s: Sistema = sistema()): string {
 
 export const MODELO_WHISPER = 'ggml-large-v3.bin';
 export const MODELO_VAD = 'ggml-silero-v5.1.2.bin';
+/** Modelo que instala install.ts por defecto (~0.5 GB); large-v3 (~3 GB) es opcional. */
+export const MODELO_WHISPER_SMALL = 'ggml-small.bin';
+
+export type CualModelo = 'whisper' | 'whisper-small' | 'vad';
+const ARCHIVO_MODELO: Record<CualModelo, string> = {whisper: MODELO_WHISPER, 'whisper-small': MODELO_WHISPER_SMALL, vad: MODELO_VAD};
+/** La variable de entorno de cada modelo (small no tiene: EDITOR_WHISPER_MODELO es "el modelo de whisper", y manda sobre los dos). */
+function variableModelo(cual: CualModelo, env: Entorno): string | undefined {
+	return cual === 'whisper' ? env.EDITOR_WHISPER_MODELO : cual === 'vad' ? env.EDITOR_VAD_MODELO : undefined;
+}
 
 /**
  * Respaldo heredado: carpetas `models/` de instalaciones viejas en el escritorio (`~/Desktop/<x>/models/` y
@@ -286,11 +300,11 @@ export function modelosHeredados(archivo: string, home: string = homedir(), exis
  * Rutas candidatas de un modelo de whisper, en orden: variable de entorno → carpeta de modelos → (respaldo
  * heredado) `modelosHeredados`. Ver `rutaModeloWhisper`.
  */
-export function candidatosModelo(cual: 'whisper' | 'vad', op: {env?: Entorno; home?: string; existe?: (ruta: string) => boolean} = {}): string[] {
+export function candidatosModelo(cual: CualModelo, op: {env?: Entorno; home?: string; existe?: (ruta: string) => boolean} = {}): string[] {
 	const env = op.env ?? process.env;
 	const home = op.home ?? homedir();
-	const variable = cual === 'whisper' ? env.EDITOR_WHISPER_MODELO : env.EDITOR_VAD_MODELO;
-	const archivo = cual === 'whisper' ? MODELO_WHISPER : MODELO_VAD;
+	const variable = variableModelo(cual, env);
+	const archivo = ARCHIVO_MODELO[cual];
 	return [...(variable?.trim() ? [variable.trim()] : []), join(rutaModelos(env, home), archivo), ...modelosHeredados(archivo, home, op.existe)];
 }
 
@@ -298,13 +312,25 @@ export function candidatosModelo(cual: 'whisper' | 'vad', op: {env?: Entorno; ho
  * Ruta del modelo de whisper (`whisper`) o del VAD silero (`vad`). La variable de entorno manda aunque no exista
  * (el error dirá esa ruta); si no, la primera candidata que exista; si ninguna, la de la carpeta de modelos.
  */
-export function rutaModeloWhisper(cual: 'whisper' | 'vad', op: {env?: Entorno; home?: string; existe?: (ruta: string) => boolean} = {}): string {
+export function rutaModeloWhisper(cual: CualModelo, op: {env?: Entorno; home?: string; existe?: (ruta: string) => boolean} = {}): string {
 	const env = op.env ?? process.env;
 	const existe = op.existe ?? existsSync;
 	const candidatos = candidatosModelo(cual, op);
-	const variable = cual === 'whisper' ? env.EDITOR_WHISPER_MODELO : env.EDITOR_VAD_MODELO;
-	if (variable?.trim()) return candidatos[0];
+	if (variableModelo(cual, env)?.trim()) return candidatos[0];
 	return candidatos.find((c) => existe(c)) ?? candidatos[0];
+}
+
+/**
+ * El modelo de reconocimiento que hay en esta PC cuando nadie eligió uno: EDITOR_WHISPER_MODELO manda; si no,
+ * large-v3 si está (el más preciso), si no small (el que instala install.ts por defecto). Si no hay ninguno,
+ * la ruta de small, para que el error diga cómo instalarlo.
+ */
+export function rutaModeloWhisperDisponible(op: {env?: Entorno; home?: string; existe?: (ruta: string) => boolean} = {}): string {
+	const env = op.env ?? process.env;
+	const existe = op.existe ?? existsSync;
+	const large = rutaModeloWhisper('whisper', op);
+	if (env.EDITOR_WHISPER_MODELO?.trim() || existe(large)) return large;
+	return rutaModeloWhisper('whisper-small', op);
 }
 
 // ───────────────────────── whisper.cpp ─────────────────────────

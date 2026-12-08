@@ -34,7 +34,7 @@ export const MAX_SPEND_USD = 5;
 function speech(v: unknown): SpeechSettings {
 	const r = (v && typeof v === 'object' ? v : {}) as Raw;
 	const motor = (SPEECH_ENGINES as readonly string[]).includes(r.motor as string) ? (r.motor as SpeechSettings['motor']) : 'local';
-	const modelo = (LOCAL_MODELS as readonly string[]).includes(r.modelo_local as string) ? (r.modelo_local as SpeechSettings['modelo_local']) : 'large-v3';
+	const modelo = (LOCAL_MODELS as readonly string[]).includes(r.modelo_local as string) ? (r.modelo_local as SpeechSettings['modelo_local']) : 'small';
 	const tope = typeof r.tope_usd === 'number' && r.tope_usd > 0 ? r.tope_usd : null;
 	return {motor, modelo_local: modelo, tope_usd: tope};
 }

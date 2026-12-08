@@ -29,7 +29,7 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {expandirRuta, idiomaVozDe, leerCreador, requerirHandle} from './lib/creator.ts';
 import {correr, esPrincipal, fallo} from './lib/failure';
-import {binarioWhisper, rutaModeloWhisper} from './lib/platform';
+import {binarioWhisper, rutaModeloWhisperDisponible} from './lib/platform';
 
 const ejecutarArchivo = promisify(execFile);
 
@@ -51,7 +51,7 @@ const CARPETA_VIDEOS = YTDLP ? join(YTDLP, 'data', 'videos') : SIN_CARPETA;
  * Modelo de whisper large-v3 (supuesto 8: whisper-cpp 1.8.4): EDITOR_WHISPER_MODELO manda; si no, creator.json →
  * whisper_modelo; si no, la carpeta de modelos (EDITOR_MODELOS, lib/platform.ts → rutaModeloWhisper).
  */
-const MODELO_WHISPER = CREADOR.whisper_modelo && !process.env.EDITOR_WHISPER_MODELO?.trim() ? expandirRuta(CREADOR.whisper_modelo) : rutaModeloWhisper('whisper');
+const MODELO_WHISPER = CREADOR.whisper_modelo && !process.env.EDITOR_WHISPER_MODELO?.trim() ? expandirRuta(CREADOR.whisper_modelo) : rutaModeloWhisperDisponible();
 const DUENO = CREADOR.handle;
 
 const SALIDA_AUDIO = join(RAIZ, 'tests', 'fixtures', 'match');

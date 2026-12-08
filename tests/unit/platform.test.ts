@@ -28,6 +28,7 @@ import {
 	nombreEjecutable,
 	pythonVenv,
 	rutaModeloWhisper,
+	rutaModeloWhisperDisponible,
 	rutaModelos,
 	scriptVision,
 	sistema,
@@ -110,6 +111,21 @@ describe('rutas de modelos y del .venv', () => {
 		expect(rutaModeloWhisper('whisper', {env: {...env, EDITOR_WHISPER_MODELO: '/no/hay.bin'}, home})).toBe('/no/hay.bin');
 		// Ninguno: la ruta de la carpeta de modelos (para decir dónde ponerlo).
 		expect(rutaModeloWhisper('vad', {env, home})).toBe(join(home, 'models', 'ggml-silero-v5.1.2.bin'));
+	});
+
+	it('modelo disponible: large-v3 si está, si no small (el de la instalación por defecto); la variable manda', () => {
+		const home = carpeta('plataforma-disp-');
+		const modelos = join(home, 'models');
+		const env = {EDITOR_MODELOS: modelos};
+		mkdirSync(modelos, {recursive: true});
+		// Nada instalado: la ruta de small, para que el error diga cómo instalarlo.
+		expect(rutaModeloWhisperDisponible({env, home})).toBe(join(modelos, 'ggml-small.bin'));
+		writeFileSync(join(modelos, 'ggml-small.bin'), 'x');
+		expect(rutaModeloWhisper('whisper-small', {env, home})).toBe(join(modelos, 'ggml-small.bin'));
+		expect(rutaModeloWhisperDisponible({env, home})).toBe(join(modelos, 'ggml-small.bin'));
+		writeFileSync(join(modelos, 'ggml-large-v3.bin'), 'x');
+		expect(rutaModeloWhisperDisponible({env, home})).toBe(join(modelos, 'ggml-large-v3.bin'));
+		expect(rutaModeloWhisperDisponible({env: {...env, EDITOR_WHISPER_MODELO: '/mio.bin'}, home})).toBe('/mio.bin');
 	});
 });
 
