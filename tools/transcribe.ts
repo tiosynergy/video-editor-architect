@@ -155,16 +155,20 @@ export interface Calibracion {
  * Modelos: EDITOR_WHISPER_MODELO / EDITOR_VAD_MODELO → carpeta de modelos (EDITOR_MODELOS o
  * ~/.cache/video-editor/models) → respaldo heredado (ver lib/platform.ts → rutaModeloWhisper).
  */
-export function ubicarHerramientas(modeloLocal: ModeloLocal = 'large-v3'): Herramientas {
-	const whisperCli = binarioWhisper('whisper-cli');
-	if (!whisperCli) {
+/**
+ * `soloVad`: para la nube basta con el VAD (whisper-vad-speech-segments + silero); no se exigen whisper-cli ni el
+ * modelo de reconocimiento local (~3 GB) que ese camino no usa.
+ */
+export function ubicarHerramientas(modeloLocal: ModeloLocal = 'large-v3', soloVad = false): Herramientas {
+	const whisperCli = binarioWhisper('whisper-cli') ?? (soloVad ? '' : null);
+	if (whisperCli === null) {
 		throw fallo('транскрибировать', `не нашёл whisper-cli (whisper.cpp): ни в EDITOR_WHISPER_CLI, ни в PATH, ни в ${carpetaWhisperInstalada()}`, `установите его (${comoInstalar('whisper-cpp')}) или укажите путь в EDITOR_WHISPER_CLI`, 2);
 	}
 	const vadCli = binarioWhisper('whisper-vad-speech-segments');
 	if (!vadCli) {
 		throw fallo(
 			'найти отрезки речи',
-			`не нашёл whisper-vad-speech-segments рядом с ${whisperCli}`,
+			`не нашёл whisper-vad-speech-segments${whisperCli ? ` рядом с ${whisperCli}` : ''}`,
 			'проверьте, что в вашем whisper.cpp есть этот бинарник (он есть в официальных сборках), или укажите путь в EDITOR_VAD_CLI',
 			2,
 		);
@@ -172,17 +176,18 @@ export function ubicarHerramientas(modeloLocal: ModeloLocal = 'large-v3'): Herra
 	// EDITOR_WHISPER_MODELO manda; si no, large-v3 por el camino de siempre, u otro modelo en la carpeta de modelos.
 	const modelo = modeloLocal === 'large-v3' || process.env.EDITOR_WHISPER_MODELO?.trim() ? rutaModeloWhisper('whisper') : join(rutaModelos(), MODELOS_LOCALES[modeloLocal]);
 	const modeloVad = rutaModeloWhisper('vad');
-	for (const [que, ruta, dep] of [
-		[`модель whisper ${basename(modelo)}`, modelo, 'modelo-whisper'],
-		['модель VAD silero', modeloVad, 'modelo-vad'],
-	] as const) {
+	const requeridos = [
+		...(soloVad ? [] : [[`модель whisper ${basename(modelo)}`, modelo, 'modelo-whisper'] as const]),
+		['модель VAD silero', modeloVad, 'modelo-vad'] as const,
+	];
+	for (const [que, ruta, dep] of requeridos) {
 		if (!existsSync(ruta)) {
 			throw fallo('транскрибировать', `не нашёл ${que} в ${ruta}`, comoInstalar(dep), 2);
 		}
 	}
 	let version = 'desconocida';
 	try {
-		version = /whisper[.-]cpp[\\/]([^\\/]+)[\\/]/.exec(realpathSync(whisperCli))?.[1] ?? version;
+		version = /whisper[.-]cpp[\\/]([^\\/]+)[\\/]/.exec(realpathSync(whisperCli || vadCli))?.[1] ?? version;
 	} catch {
 		// Sin versión no pasa nada: solo se anota.
 	}
@@ -1002,7 +1007,8 @@ async function main(): Promise<void> {
 	const idioma = idiomaDeVoz(args);
 	const creador = leerCreador();
 	const motor = motorDe(args, creador);
-	const h = ubicarHerramientas(creador.transcripcion?.modelo_local ?? 'large-v3');
+	// La nube solo necesita el VAD local: sin whisper-cli ni el modelo de 3 GB también funciona.
+	const h = ubicarHerramientas(creador.transcripcion?.modelo_local ?? 'large-v3', motor !== 'local');
 	const dirTramos = join(dirProyecto, 'segments');
 	const nube = motor === 'local' ? null : PROVEEDORES[motor];
 	console.error(`Язык речи: ${idioma}; распознавание: ${nube ? `${nube.nombre} (${nube.modelo}, в облаке)` : `локально (${basename(h.modelo)})`}`);
