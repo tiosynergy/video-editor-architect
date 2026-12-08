@@ -51,7 +51,17 @@ export function armarEdicion(slug: string, dirProyecto: string): Edicion {
 	if (!existsSync(join(dirProyecto, 'base.mp4')) || !existsSync(rutaManifest)) {
 		throw fallo('собрать монтаж', `нет projects/${slug}/base.mp4`, 'сначала запустите cuts.ts и base.ts', 2);
 	}
-	const manifest = leerJson(rutaManifest, 'прочитать manifest') as {etapas?: {base?: {verificacion?: {cuadros?: number}}}};
+	const manifest = leerJson(rutaManifest, 'прочитать manifest') as {etapas?: {base?: {estado?: string; verificacion?: {cuadros?: number}}}};
+	// base.ts marca la etapa "en-curso" antes de codificar: si sigue así, la base nueva no terminó (la cortaron,
+	// p. ej. al reiniciar MG-Studio a mitad) y el base.mp4 que queda es de los cortes anteriores.
+	if (manifest.etapas?.base?.estado === 'en-curso') {
+		throw fallo(
+			'собрать монтаж',
+			'сборка базы по новому тексту не закончилась: её прервали (например, MG-Studio перезапустили во время монтажа), а base.mp4 остался от прежней нарезки',
+			`снова утвердите текст в MG-Studio (или запустите base.ts ${slug}): база пересоберётся за несколько минут`,
+			2,
+		);
+	}
 	const cuadros = manifest.etapas?.base?.verificacion?.cuadros;
 	if (typeof cuadros !== 'number' || cuadros <= 0) {
 		throw fallo('собрать монтаж', 'в manifest нет проверенных кадров базы', `снова запустите base.ts ${slug}`, 2);

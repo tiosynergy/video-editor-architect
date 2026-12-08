@@ -3,7 +3,11 @@
  * El director con voz en ucraniano y ruso: cifras, pasos, listas, "називається X", preguntas de cierre, prompts dictados,
  * acciones de pantalla y conceptos de sticker. El español no cambia (lo cubre director.test.ts).
  */
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {idiomaDelReel} from '../../tools/director.ts';
 import {esCirilico, esVerboCirilico} from '../../tools/lib/director/cyrillic.ts';
 import {candidatosListas, candidatosStickers, candidatosTarjetas, detectarMarcas, esVerbo, momentosDemo} from '../../tools/lib/director/moments.ts';
 import {momentosPrompt} from '../../tools/lib/director/typing.ts';
@@ -143,5 +147,23 @@ describe('demos y stickers en cirílico', () => {
 		const s = candidatosStickers(p, []);
 		expect(s.map((x) => x.sticker!.concepto)).toEqual(['gratis']);
 		expect(s[0].sticker!.etiquetas).toContain('gratis');
+	});
+});
+
+describe('idiomaDelReel: con idioma_voz "auto", el idioma que detectó transcribe.ts', () => {
+	it('auto → el de transcript.json; un idioma fijo manda; sin transcript se queda auto', () => {
+		const dir = mkdtempSync(join(tmpdir(), 've-idioma-'));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('auto');
+		writeFileSync(join(dir, 'transcript.json'), JSON.stringify({idioma: 'uk'}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('uk');
+		expect(idiomaDelReel(dir, () => 'es')).toBe('es');
+		// transcribe.ts guarda "auto" tal cual: decide lo dicho (transcript-base.json se lee primero).
+		writeFileSync(join(dir, 'transcript.json'), JSON.stringify({idioma: 'auto'}));
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({idioma: 'auto', palabras: [{t: 'Практикуйте'}, {t: 'усвідомленість'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('uk');
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({palabras: [{t: 'Привет'}, {t: 'мир'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('ru');
+		writeFileSync(join(dir, 'transcript-base.json'), JSON.stringify({palabras: [{t: 'Hola'}]}));
+		expect(idiomaDelReel(dir, () => 'auto')).toBe('auto');
 	});
 });
