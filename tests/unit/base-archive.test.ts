@@ -170,6 +170,14 @@ describe('base-archive.ts — the old base stays with the versions made on it', 
 		expect(() => armarEdicion(slug, dir)).toThrow(/собрана на прежней базе/);
 	});
 
+	it('build-edl says the base rebuild was cut off when the manifest still has it in progress', () => {
+		const dir = reel();
+		writeFileSync(join(dir, 'manifest.json'), JSON.stringify({etapas: {base: {estado: 'en-curso', verificacion: {cuadros: 300}}}}));
+		expect(() => armarEdicion(slug, dir)).toThrow(/сборка базы по новому тексту не закончилась/);
+		writeFileSync(join(dir, 'manifest.json'), JSON.stringify({etapas: {base: {estado: 'terminada', verificacion: {cuadros: 300}}}}));
+		expect(() => armarEdicion(slug, dir)).not.toThrow();
+	});
+
 	it('the fingerprint reads only the ends but sees a change in size or in them', () => {
 		const dir = mkdtempSync(join(tmpdir(), 've-huella-'));
 		const a = join(dir, 'a.mp4');
