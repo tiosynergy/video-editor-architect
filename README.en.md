@@ -92,7 +92,9 @@ claude
 
 Inside Claude Code, type `/start` (saying "start" also works).
 
-`npm run setup` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp and its models, uv and Python, yt-dlp, Chromium and the fonts. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx tools/doctor.ts` confirms everything is there.
+`npm run setup` only installs what your system (macOS or Windows) is missing: ffmpeg, whisper.cpp with the small model (~0.5 GB), the VAD, uv and Python, yt-dlp, Chromium and the fonts. The more accurate large-v3 (~3.1 GB) is only installed on its own (`npx tsx tools/install.ts --solo modelo-whisper --si`) and wants a strong PC: 8+ cores, an SSD, 16 GB of RAM. It never uses `sudo` and never touches your keys; anything that needs your password is printed for you to run. Afterwards, `npx tsx tools/doctor.ts` confirms everything is there.
+
+**MG-Studio** (the editor in your browser): `npm run ui:install` once, then `npm run ui` and open http://127.0.0.1:3000. The first time you run `claude` it asks you to sign in (a browser opens; `/login` switches accounts).
 
 ## What it does
 
