@@ -4,7 +4,7 @@ import {Button, Checkbox, InlineNotification, Modal, TextArea, TextInput} from '
 import {Edit, Pen, Reset, Undo} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
-import {correctionProblem, heardAt, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
+import {bare, correctionProblem, heardIndex, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
 import type {ProjectDetail} from '@/lib/shared/types';
 
 type Props = {
@@ -41,7 +41,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 	const [open, setOpen] = useState(false);
 	const area = useRef<HTMLTextAreaElement>(null);
 	// «Исправить слово» (Descript's Correct): the spelling of a spoken word changes, its sound and timing do not.
-	const [fix, setFix] = useState<{span: WordSpan | null; from: string; to: string; all: boolean; remember: boolean} | null>(null);
+	const [fix, setFix] = useState<{span: WordSpan | null; from: string; heard: string | null; to: string; all: boolean; remember: boolean} | null>(null);
 	const [fixError, setFixError] = useState<string | null>(null);
 	const [fixSaving, setFixSaving] = useState(false);
 	const [fixDone, setFixDone] = useState<string | null>(null);
@@ -88,8 +88,13 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		setFixError(null);
 		setFixDone(null);
 		// «Как распознано» is what whisper wrote there, even when the script already spells it another way.
-		const heard = span ? (heardAt(script, span, project.spoken) ?? span.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')) : '';
-		setFix({span, from: heard, to: '', all: false, remember: false});
+		// Only when the place in the recording is clear; otherwise the creator says what whisper heard.
+		const i = span ? heardIndex(script, span, project.spoken) : null;
+		const from = i !== null ? bare(project.spoken[i]) : span ? bare(span.text) : '';
+		// The correction is kept under what whisper itself wrote ("cloud"), not the dictionary's spelling ("Claude"):
+		// transcribe.ts applies each correction once, to whisper's own word.
+		const heard = i !== null ? bare(project.spokenHeard?.[i] ?? project.spoken[i]) || from : null;
+		setFix({span, from, heard, to: '', all: false, remember: false});
 	}
 
 	async function applyFix() {
@@ -108,7 +113,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		}
 		setFixSaving(true);
 		try {
-			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.from, to: fix.to, remember: fix.remember})});
+			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.heard ?? fix.from, to: fix.to, remember: fix.remember})});
 			setScript(respell(script, spans, fix.to));
 			setFixDone(
 				`«${fix.from}» → «${fix.to.trim()}»${spans.length > 1 ? ` (${spans.length} раза)` : ''}: в субтитрах будет так, звук и тайминг от услышанного слова.${fix.remember ? ' Записал в словарь для следующих роликов.' : ''}`,
@@ -175,13 +180,18 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 							id="fix-from"
 							labelText="Как распознано"
 							value={fix.from}
-							readOnly={fix.span !== null}
+							readOnly={fix.heard !== null}
 							helperText={
-								fix.span
-									? wordKey(fix.span.text) !== wordKey(fix.from)
-										? `Так услышал whisper. В тексте сейчас: «${fix.span.text}».`
-										: 'Так услышал whisper.'
-									: 'Курсор не стоял на слове: впишите его, исправлю все такие места.'
+								fix.heard !== null
+									? [
+											wordKey(fix.heard) !== wordKey(fix.from) ? `whisper написал «${fix.heard}», словарь исправил на «${fix.from}».` : 'Так услышал whisper.',
+											fix.span && wordKey(fix.span.text) !== wordKey(fix.from) ? `В тексте сейчас: «${fix.span.text}».` : '',
+										]
+											.filter(Boolean)
+											.join(' ')
+									: fix.span
+										? 'Не могу точно понять, какое слово записи стоит здесь (рядом вырезанный кусок или повтор): впишите, как его распознал whisper.'
+										: 'Курсор не стоял на слове: впишите его, исправлю все такие места.'
 							}
 							onChange={(e) => setFix({...fix, from: e.target.value})}
 						/>

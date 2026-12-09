@@ -18,7 +18,7 @@ function readFile(path: string): Vocabulary {
 	if (!existsSync(path)) return {terminos: [], correcciones: {}};
 	let raw: unknown;
 	try {
-		raw = JSON.parse(readFileSync(path, 'utf8').replace(/^﻿/, ''));
+		raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
 	} catch {
 		throw new Error(`${path} — некорректный JSON: исправьте файл или удалите его`);
 	}
@@ -30,7 +30,7 @@ function writeFile(path: string, v: Vocabulary): void {
 	let rest: Record<string, unknown> = {};
 	if (existsSync(path)) {
 		try {
-			const raw = JSON.parse(readFileSync(path, 'utf8').replace(/^﻿/, '')) as unknown;
+			const raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')) as unknown;
 			if (raw && typeof raw === 'object' && !Array.isArray(raw)) rest = raw as Record<string, unknown>;
 		} catch {
 			// A broken file is replaced: what the page shows is what gets written.
@@ -89,27 +89,55 @@ function correctionsPath(slug: string): string {
 	return join(dir, PROJECT_CORRECTIONS);
 }
 
-export function readProjectCorrections(slug: string): Record<string, string> {
-	return readFile(correctionsPath(slug)).correcciones;
+/**
+ * A reel's corrections: heard word → every spelling the creator chose for it in this reel (two places of the same
+ * word may be fixed differently, «не» → «да» here and «ні» there; each one must stay allowed). A plain string from
+ * an older file counts as a list of one.
+ */
+export function readProjectCorrections(slug: string): Record<string, string[]> {
+	return readProjectFile(correctionsPath(slug));
+}
+
+function readProjectFile(path: string): Record<string, string[]> {
+	if (!existsSync(path)) return {};
+	let raw: unknown;
+	try {
+		raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+	} catch {
+		throw new Error(`${path} — некорректный JSON: исправьте файл или удалите его`);
+	}
+	const source = (raw as {correcciones?: unknown} | null)?.correcciones;
+	const out: Record<string, string[]> = {};
+	if (!source || typeof source !== 'object' || Array.isArray(source)) return out;
+	for (const [from, to] of Object.entries(source as Record<string, unknown>)) {
+		const key = correctionKey(from);
+		const list = (Array.isArray(to) ? to : [to]).filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim());
+		if (key && list.length > 0) out[key] = [...new Set([...(out[key] ?? []), ...list])];
+	}
+	return out;
 }
 
 /**
- * «Исправить слово»: `from` (as whisper wrote it) is spelled `to` in this reel. With `remember`, also in the
- * creator's dictionary: future transcriptions write it right away, and `to` becomes a term whisper is told about.
+ * «Исправить слово»: `from` (as whisper wrote it) is spelled `to` in this reel, added to the spellings already chosen
+ * for it. With `remember`, also in the creator's dictionary: future transcriptions write it right away (the newest
+ * choice wins there, under whisper's own word), and `to` becomes a term whisper is told about.
  */
-export function addCorrection(slug: string, from: string, to: string, remember: boolean): {project: Record<string, string>; vocabulary: VocabularyState} {
+export function addCorrection(slug: string, from: string, to: string, remember: boolean): {project: Record<string, string[]>; vocabulary: VocabularyState} {
 	const key = correctionKey(from);
 	const value = to.trim();
 	if (/\s/.test(key) || /\s/.test(value)) throw new Error('исправляется одно слово на одно слово: звук и тайминг берутся от одного услышанного слова');
 	const clean = cleanVocabulary({correcciones: {[key]: value}}, true).correcciones;
 	if (!clean[key]) throw new Error('исправление должно быть одним словом на одно слово');
 	const path = correctionsPath(slug);
-	const current = readFile(path);
-	writeFile(path, {terminos: current.terminos, correcciones: {...current.correcciones, [key]: value}});
+	const current = readProjectFile(path);
+	const next = {...current, [key]: [...new Set([...(current[key] ?? []), value])]};
+	const tmp = `${path}.tmp`;
+	writeFileSync(tmp, `${JSON.stringify({correcciones: next}, null, '\t')}\n`);
+	renameSync(tmp, path);
 	if (remember) {
 		const local = readFile(localVocabularyPath());
 		const terms = local.terminos.some((t) => t.toLocaleLowerCase() === value.toLocaleLowerCase()) ? local.terminos : [...local.terminos, value];
 		writeFile(localVocabularyPath(), {terminos: terms, correcciones: {...local.correcciones, [key]: value}});
 	}
-	return {project: readFile(path).correcciones, vocabulary: readVocabulary()};
+	return {project: readProjectFile(path), vocabulary: readVocabulary()};
 }

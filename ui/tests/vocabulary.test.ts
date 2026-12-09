@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {correctionProblem, heardAt, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
+import {correctionProblem, heardIndex, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
 import {cleanVocabulary, correctionError, correctionKey} from '@/lib/shared/vocabulary';
 
 describe('«Исправить слово»', () => {
@@ -24,9 +24,17 @@ describe('«Исправить слово»', () => {
 	it('says what whisper wrote at that place, even when the script already spells it another way', () => {
 		const spoken = ['почитати', 'в', 'цьому', 'хелеці.', 'Докладніше', 'про', 'хелеці'];
 		const edited = 'почитати в цьому хайлйті. Докладніше про хелеці';
-		expect(heardAt(edited, wordAt(edited, edited.indexOf('хайлйті'))!, spoken)).toBe('хелеці');
-		expect(heardAt(edited, wordAt(edited, edited.indexOf('цьому'))!, spoken)).toBe('цьому');
-		expect(heardAt('зовсім інше', wordAt('зовсім інше', 0)!, spoken)).toBeNull();
+		expect(heardIndex(edited, wordAt(edited, edited.indexOf('хайлйті'))!, spoken)).toBe(3);
+		expect(heardIndex(edited, wordAt(edited, edited.indexOf('цьому'))!, spoken)).toBe(2);
+		expect(heardIndex('зовсім інше', wordAt('зовсім інше', 0)!, spoken)).toBeNull();
+	});
+
+	it('does not guess when only one side matches and a cut piece sits next to the word (Codex review)', () => {
+		const spoken = 'one two three noise wrong four five six'.split(' ');
+		const script = 'one two three corrected four five six';
+		expect(heardIndex(script, wordAt(script, script.indexOf('corrected'))!, spoken)).toBeNull();
+		const both = 'one two three noise corrected four five six';
+		expect(heardIndex(both, wordAt(both, both.indexOf('corrected'))!, spoken)).toBe(4);
 	});
 
 	it('is one word for one word, with no similarity threshold', () => {
@@ -86,10 +94,12 @@ describe('dictionary and reel corrections on disk', () => {
 	it('«Исправить слово» writes the reel\'s corrections.json and, when asked, the dictionary', async () => {
 		const v = await load();
 		const r = v.addCorrection('r1', 'хелеці.', 'хайлайті', false);
-		expect(r.project).toEqual({'хелеці': 'хайлайті'});
+		expect(r.project).toEqual({'хелеці': ['хайлайті']});
 		expect(existsSync(join(root, 'library', 'vocabulary.local.json'))).toBe(false);
 		v.addCorrection('r1', 'не', 'да', true);
-		expect(v.readProjectCorrections('r1')).toEqual({'хелеці': 'хайлайті', 'не': 'да'});
+		v.addCorrection('r1', 'не', 'ні', false);
+		// The same heard word fixed differently in two places: both spellings stay allowed (Codex review).
+		expect(v.readProjectCorrections('r1')).toEqual({'хелеці': ['хайлайті'], 'не': ['да', 'ні']});
 		expect(local()).toEqual({terminos: ['да'], correcciones: {'не': 'да'}});
 		expect(() => v.addCorrection('r1', 'хелеці', 'хай лайті', false)).toThrow(/одно слово/);
 		expect(() => v.addCorrection('nope', 'a', 'b', false)).toThrow(/не найден/);

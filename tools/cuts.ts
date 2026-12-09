@@ -69,7 +69,7 @@ import {leerPerfilMotor} from './lib/style-profile.ts';
 import {duracionBase, esVelocidadValida, FPS, remapearIntervalo, validarKeep, VELOCIDAD_MAX, VELOCIDAD_MIN, type Tramo} from './lib/remap.ts';
 import {detectarTomas, normalizarPalabra, OPCIONES_TOMAS, type Frase} from './lib/takes.ts';
 import {renombrarSeguro} from './lib/rename.ts';
-import {leerUnVocabulario, rutasVocabulario} from './lib/vocabulary.ts';
+import {rutasVocabulario} from './lib/vocabulary.ts';
 
 const USO = 'npx tsx tools/cuts.ts <slug> [--aplicar-texto <файл>] [--sin-calibracion] [--velocidad F] [--hueco-minimo S]';
 
@@ -1022,7 +1022,7 @@ const APERTURA = /^[¿¡«“‘(\[{]+$/u;
  * si no, todo el archivo. Ignora comentarios HTML. La puntuación suelta ("—", "-") se pega a la palabra vecina.
  */
 export function leerTextoAprobado(contenido: string): Token[] {
-	const sinComentarios = contenido.replace(/^﻿/, '').replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
+	const sinComentarios = contenido.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
 	const lineas = sinComentarios.split(/\r?\n/);
 	let desde = 0;
 	let hasta = lineas.length;
@@ -1177,13 +1177,7 @@ export function sustituirEnSuLugar(
 export function leerEquivalencias(rutas: string | readonly string[] = rutasVocabulario()): Map<string, string[]> {
 	const mapa = new Map<string, string[]>();
 	for (const ruta of typeof rutas === 'string' ? [rutas] : rutas) {
-		let correcciones: Record<string, string>;
-		try {
-			correcciones = leerUnVocabulario(ruta).correcciones;
-		} catch {
-			continue;
-		}
-		for (const [de, a] of Object.entries(correcciones)) {
+		for (const [de, a] of correccionesDe(ruta)) {
 			const clave = de.trim().split(/\s+/).map(normalizarPalabra).join('');
 			const valor = normalizarPalabra(a);
 			if (!clave || !valor || clave === valor) continue;
@@ -1194,7 +1188,26 @@ export function leerEquivalencias(rutas: string | readonly string[] = rutasVocab
 	return mapa;
 }
 
-/** Исправления одного рилса (MG-Studio → «Исправить слово»): projects/<slug>/corrections.json, misma forma que vocabulary.json. */
+/**
+ * Pares (oído, escrito) de un archivo de correcciones. En corrections.json del proyecto un valor puede ser una lista:
+ * la misma palabra corregida distinto en dos lugares («не» → «да» aquí, «ні» allá), y todas valen.
+ */
+function correccionesDe(ruta: string): Array<[string, string]> {
+	let datos: unknown;
+	try {
+		if (!existsSync(ruta)) return [];
+		datos = JSON.parse(readFileSync(ruta, 'utf8').replace(/^\uFEFF/, ''));
+	} catch {
+		return [];
+	}
+	const c = (datos as {correcciones?: unknown} | null)?.correcciones;
+	if (!c || typeof c !== 'object' || Array.isArray(c)) return [];
+	return Object.entries(c as Record<string, unknown>).flatMap(([de, a]) =>
+		(Array.isArray(a) ? a : [a]).filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x): [string, string] => [de, x]),
+	);
+}
+
+/** Исправления одного рилса (MG-Studio → «Исправить слово»): projects/<slug>/corrections.json, {"correcciones": {"oído": ["escrito", …]}}. */
 export const ARCHIVO_CORRECCIONES_PROYECTO = 'corrections.json';
 
 /** Claves con que una palabra del audio empata con tu texto: la palabra, lo que escribió whisper y sus equivalencias. */

@@ -748,7 +748,8 @@ describe('cuts.ts: etapa completa sobre un proyecto de prueba', () => {
 			(e: unknown) => e instanceof FalloEditor && e.codigo === 2 && e.message.includes('whisper услышал здесь «lo»'),
 		);
 		const correcciones = join(dir, 'corrections.json');
-		writeFileSync(correcciones, JSON.stringify({correcciones: {lo: 'la'}}));
+		// Una lista: la misma palabra corregida distinto en dos lugares, y las dos valen.
+		writeFileSync(correcciones, JSON.stringify({correcciones: {lo: ['le', 'la']}}));
 		try {
 			const r = await ejecutarCortes({slug, proyectos, vocabulario, aplicarTexto: ruta});
 			expect(r.texto).toBe('Primero abre Claude. Vas a hacer un nuevo folder. Y luego la corres.');

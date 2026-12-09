@@ -65,6 +65,8 @@ export type ProjectDetail = ProjectSummary & {
 	spoken: string[];
 	/** When each of those words starts (s, transcript.json → d; NaN when unknown): which take of a repeated phrase it was. */
 	spokenStarts: number[];
+	/** What whisper wrote for each of those words before the dictionary's corrections (t_whisper, or the word itself). */
+	spokenHeard: string[];
 	/**
 	 * The version a word edit (/adjust) changes: the latest one, unless the text was approved again after it (it is on an
 	 * archived base: the edit then goes to the director's notes, null). null too before the first version.
