@@ -14,7 +14,7 @@ export const STAGES: {id: AdapterStage; label: string; hint: string}[] = [
 	{id: 'direccion', label: 'Режиссура', hint: 'заголовок, карточки, стикеры'},
 	{id: 'revision', label: 'Ревью', hint: 'черновик и проверки'},
 	{id: 'listo', label: 'Финал', hint: 'рилс готов: подпись, публикация'},
-	{id: 'claude-code', label: 'Только в Claude Code', hint: 'нужен браузер или диалог: MG-Studio даст готовую команду'},
+	{id: 'claude-code', label: 'Только в Claude Code', hint: 'нужен браузер, диалог или правка кода: MG-Studio даст готовую команду'},
 ];
 
 export const stageLabel = (s: AdapterStage): string => STAGES.find((x) => x.id === s)?.label ?? s;
@@ -115,7 +115,8 @@ export function parseAdapter(raw: unknown): SkillAdapter {
 // ---------------------------------------------------------------- presets
 
 /**
- * Ready adapters for known skills (instagram-agent-skill, MIT, github.com/Jakeschincariol/instagram-agent-skill).
+ * Ready adapters for known skills (instagram-agent-skill, MIT, github.com/Jakeschincariol/instagram-agent-skill;
+ * Remotion Agent Skills, github.com/remotion-dev/skills).
  * They are offered when such a skill is installed; the creator still approves each one.
  */
 export const PRESETS: Omit<SkillAdapter, 'skillHash' | 'approvedAt' | 'fromPreset'>[] = [
@@ -150,6 +151,20 @@ export const PRESETS: Omit<SkillAdapter, 'skillHash' | 'approvedAt' | 'fromPrese
 	{skill: 'ig-dm', title: 'Сообщения в директ', summary: 'Пишет сообщения в директ: ответ на ключевое слово, предложение коллаборации, напоминания.', stage: 'claude-code', inputs: [], output: 'сообщения', scripts: [], command: '/ig-dm <кому и зачем>'},
 	{skill: 'ig-comment', title: 'Комментарии к чужим постам', summary: 'Пишет живые комментарии к чужим постам и рилсам.', stage: 'claude-code', inputs: [], output: 'комментарии', scripts: [], command: '/ig-comment <вставьте пост>'},
 	{skill: 'ig-profile', title: 'Оценка профиля', summary: 'Оценивает профиль Instagram по 100-балльной шкале и переписывает слабые места.', stage: 'claude-code', inputs: [], output: 'оценка и правки профиля', scripts: [], command: '/ig-profile <вставьте профиль>'},
+	// Remotion Agent Skills (github.com/remotion-dev/skills, `npx skills add remotion-dev/skills -g`). They change the
+	// repository's Remotion code (src/), not one reel, so they run only in Claude Code. remotion-create (a new project),
+	// remotion-saas and remotion-license (checkout) have no preset: they are not about MG-Studio's own reel.
+	{skill: 'remotion-best-practices', title: 'Remotion: с чего начать', summary: 'Общий вход во все навыки Remotion: сам выбирает нужный, если непонятно, какой взять.', stage: 'claude-code', inputs: [], output: 'правка кода рилса', scripts: [], command: '/remotion-best-practices <что поменять в src/>'},
+	{skill: 'remotion-markup', title: 'Remotion: анимации и вёрстка', summary: 'Как писать компоненты рилса в src/reel: анимации, тайминг, шрифты, эффекты, звук.', stage: 'claude-code', inputs: [], output: 'правка компонентов', scripts: [], command: '/remotion-markup <какую анимацию или карточку сделать>'},
+	{skill: 'remotion-captions', title: 'Remotion: субтитры', summary: 'Отображение и анимация субтитров в Remotion; стиль и тайминг всё равно берутся из профиля стиля.', stage: 'claude-code', inputs: [], output: 'правка субтитров', scripts: [], command: '/remotion-captions <как должны выглядеть субтитры>'},
+	{skill: 'remotion-elements', title: 'Remotion: готовые элементы', summary: 'Ставит готовые компоненты (заголовки, фоны, графики, стили субтитров) из библиотек Elements.', stage: 'claude-code', inputs: [], output: 'новый компонент', scripts: [], command: '/remotion-elements <ссылка на элемент или что нужно>'},
+	{skill: 'remotion-interactivity', title: 'Remotion: правка в Studio', summary: 'Перестраивает разметку так, чтобы слои, тайминг и стили можно было двигать в Remotion Studio.', stage: 'claude-code', inputs: [], output: 'правка разметки', scripts: [], command: '/remotion-interactivity <какой компонент>'},
+	{skill: 'remotion-studio', title: 'Remotion: открыть Studio', summary: 'Запускает Remotion Studio, чтобы посмотреть композицию «Reel» в браузере.', stage: 'claude-code', inputs: [], output: 'превью в Studio', scripts: [], command: '/remotion-studio'},
+	{skill: 'remotion-render', title: 'Remotion: кадр или таймлайн', summary: 'Экспорт кадра или таймлайна OpenTimelineIO. Сам рилс по-прежнему рендерит MG-Studio (громкость −14 LUFS).', stage: 'claude-code', inputs: [], output: 'кадр или таймлайн', scripts: [], command: '/remotion-render <что экспортировать>'},
+	{skill: 'remotion-multimedia', title: 'Remotion: файлы видео и звука', summary: 'Метаданные и обработка видео и звука в браузере через Mediabunny.', stage: 'claude-code', inputs: [], output: 'ответ или правка кода', scripts: [], command: '/remotion-multimedia <вопрос о файле>'},
+	{skill: 'remotion-maps', title: 'Remotion: карты', summary: 'Анимированные карты и маршруты для вставок в рилс.', stage: 'claude-code', inputs: [], output: 'анимация карты', scripts: [], command: '/remotion-maps <какой маршрут показать>'},
+	{skill: 'remotion-docs', title: 'Remotion: документация', summary: 'Ищет в документации Remotion и отвечает по актуальному API.', stage: 'claude-code', inputs: [], output: 'ответ по документации', scripts: [], command: '/remotion-docs <вопрос>'},
+	{skill: 'remotion-upgrade', title: 'Remotion: обновить', summary: 'Обновляет Remotion и связанные пакеты. После него запустите тесты и пробный рендер.', stage: 'claude-code', inputs: [], output: 'новые версии пакетов', scripts: [], command: '/remotion-upgrade'},
 ];
 
 export const presetFor = (skill: string) => PRESETS.find((p) => p.skill === skill) ?? null;
