@@ -298,3 +298,12 @@ export function heardIndex(script: string, span: WordSpan, spoken: readonly stri
 	if ((before.length > 0 && sides[0] === 0) || (after.length > 0 && sides[1] === 0)) return null;
 	return p;
 }
+
+/**
+ * Whether word i is one piece of a word of whisper that the dictionary split into several ("Claudelanada" →
+ * "Claude de la nada": every piece keeps the same t_whisper). `heard` holds t_whisper per word, '' when untouched.
+ */
+export function isSplitPart(heard: readonly string[], i: number): boolean {
+	const h = heard[i] ?? '';
+	return h !== '' && (heard[i - 1] === h || heard[i + 1] === h);
+}

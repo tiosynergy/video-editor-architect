@@ -59,8 +59,9 @@ function spokenOf(dir: string): {words: string[]; starts: number[]; heard: strin
 	return {
 		words,
 		starts: list.map((p) => (typeof p?.d === 'number' ? p.d : Number.NaN)),
-		// What whisper itself wrote, before the dictionary's corrections ("cloud" where the text says "Claude").
-		heard: list.map((p, i) => (typeof p?.t_whisper === 'string' && p.t_whisper.trim() !== '' ? p.t_whisper : words[i])),
+		// What whisper itself wrote, before the dictionary's corrections ("cloud" where the text says "Claude"); '' when
+		// the dictionary did not touch the word.
+		heard: list.map((p) => (typeof p?.t_whisper === 'string' && p.t_whisper.trim() !== '' ? p.t_whisper : '')),
 	};
 }
 

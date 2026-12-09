@@ -4,7 +4,7 @@ import {Button, Checkbox, InlineNotification, Modal, TextArea, TextInput} from '
 import {Edit, Pen, Reset, Undo} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
 import {api} from '@/components/JobsProvider';
-import {bare, correctionProblem, heardIndex, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
+import {bare, correctionProblem, heardIndex, isSplitPart, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
 import type {ProjectDetail} from '@/lib/shared/types';
 
 type Props = {
@@ -41,7 +41,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 	const [open, setOpen] = useState(false);
 	const area = useRef<HTMLTextAreaElement>(null);
 	// «Исправить слово» (Descript's Correct): the spelling of a spoken word changes, its sound and timing do not.
-	const [fix, setFix] = useState<{span: WordSpan | null; from: string; heard: string | null; to: string; all: boolean; remember: boolean} | null>(null);
+	const [fix, setFix] = useState<{span: WordSpan | null; from: string; heard: string | null; part: boolean; to: string; all: boolean; remember: boolean} | null>(null);
 	const [fixError, setFixError] = useState<string | null>(null);
 	const [fixSaving, setFixSaving] = useState(false);
 	const [fixDone, setFixDone] = useState<string | null>(null);
@@ -93,8 +93,12 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		const from = i !== null ? bare(project.spoken[i]) : span ? bare(span.text) : '';
 		// The correction is kept under what whisper itself wrote ("cloud"), not the dictionary's spelling ("Claude"):
 		// transcribe.ts applies each correction once, to whisper's own word.
-		const heard = i !== null ? bare(project.spokenHeard?.[i] ?? project.spoken[i]) || from : null;
-		setFix({span, from, heard, to: '', all: false, remember: false});
+		const raw = i !== null ? (project.spokenHeard?.[i] ?? '') : '';
+		const heard = i !== null ? bare(raw || project.spoken[i]) || from : null;
+		// The dictionary split one word of whisper into several ("Claudelanada" → "Claude de la nada"): a dictionary
+		// entry for one piece would replace the whole rule and lose the rest, so only this reel is corrected.
+		const part = i !== null && isSplitPart(project.spokenHeard ?? [], i);
+		setFix({span, from, heard, part, to: '', all: false, remember: false});
 	}
 
 	async function applyFix() {
@@ -113,10 +117,10 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		}
 		setFixSaving(true);
 		try {
-			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.from, heard: fix.heard ?? fix.from, to: fix.to, remember: fix.remember})});
+			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.from, heard: fix.heard ?? fix.from, to: fix.to, remember: fix.remember && !fix.part})});
 			setScript(respell(script, spans, fix.to));
 			setFixDone(
-				`«${fix.from}» → «${fix.to.trim()}»${spans.length > 1 ? ` (${spans.length} раза)` : ''}: в субтитрах будет так, звук и тайминг от услышанного слова.${fix.remember ? ' Записал в словарь для следующих роликов.' : ''}`,
+				`«${fix.from}» → «${fix.to.trim()}»${spans.length > 1 ? ` (${spans.length} раза)` : ''}: в субтитрах будет так, звук и тайминг от услышанного слова.${fix.remember && !fix.part ? ' Записал в словарь для следующих роликов.' : ''}`,
 			);
 			setFix(null);
 		} catch (e) {
@@ -206,7 +210,9 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 						<Checkbox
 							id="fix-remember"
 							labelText="Запомнить в словаре: в следующих роликах писать сразу так"
-							checked={fix.remember}
+							helperText={fix.part ? `Словарь сам делает из «${fix.heard}» несколько слов: исправьте это правило в Настройках → «Словарь терминов и брендов».` : undefined}
+							disabled={fix.part}
+							checked={fix.remember && !fix.part}
 							onChange={(_, {checked}) => setFix({...fix, remember: checked})}
 						/>
 						{fixError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Не получилось" subtitle={fixError} /> : null}

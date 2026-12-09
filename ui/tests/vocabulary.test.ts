@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {correctionProblem, heardIndex, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
+import {correctionProblem, heardIndex, isSplitPart, respell, sameWord, wordAt, wordSpans} from '@/lib/shared/text';
 import {cleanVocabulary, correctionError, correctionKey} from '@/lib/shared/vocabulary';
 
 describe('«Исправить слово»', () => {
@@ -27,6 +27,14 @@ describe('«Исправить слово»', () => {
 		expect(heardIndex(edited, wordAt(edited, edited.indexOf('хайлйті'))!, spoken)).toBe(3);
 		expect(heardIndex(edited, wordAt(edited, edited.indexOf('цьому'))!, spoken)).toBe(2);
 		expect(heardIndex('зовсім інше', wordAt('зовсім інше', 0)!, spoken)).toBeNull();
+	});
+
+	it('knows a piece of a word the dictionary split (Codex review)', () => {
+		const heard = ['', 'Claudelanada', 'Claudelanada', 'Claudelanada', 'Claudelanada', '', 'chat gpt', '', ''];
+		expect(isSplitPart(heard, 1)).toBe(true);
+		expect(isSplitPart(heard, 4)).toBe(true);
+		expect(isSplitPart(heard, 6)).toBe(false);
+		expect(isSplitPart(heard, 7)).toBe(false);
 	});
 
 	it('does not guess when only one side matches and a cut piece sits next to the word (Codex review)', () => {
