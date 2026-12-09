@@ -300,10 +300,12 @@ export function heardIndex(script: string, span: WordSpan, spoken: readonly stri
 }
 
 /**
- * Whether word i is one piece of a word of whisper that the dictionary split into several ("Claudelanada" →
- * "Claude de la nada": every piece keeps the same t_whisper). `heard` holds t_whisper per word, '' when untouched.
+ * Whether word i may be one piece of a dictionary rule over several words: a word of whisper split into several
+ * ("Claudelanada" → "Claude de la nada") or several words replaced together ("cloud code" → "Claude Code"). A
+ * dictionary entry for that one piece would either replace the whole rule or never fire (transcribe.ts applies the
+ * longest rule once), so it is only corrected in the reel. Taken as such whenever a neighbour was changed by the
+ * dictionary too: the transcription does not say which rule did it. `heard` holds t_whisper per word, '' when untouched.
  */
 export function isSplitPart(heard: readonly string[], i: number): boolean {
-	const h = heard[i] ?? '';
-	return h !== '' && (heard[i - 1] === h || heard[i + 1] === h);
+	return (heard[i] ?? '') !== '' && ((heard[i - 1] ?? '') !== '' || (heard[i + 1] ?? '') !== '');
 }

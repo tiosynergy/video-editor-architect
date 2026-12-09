@@ -35,6 +35,9 @@ describe('«Исправить слово»', () => {
 		expect(isSplitPart(heard, 4)).toBe(true);
 		expect(isSplitPart(heard, 6)).toBe(false);
 		expect(isSplitPart(heard, 7)).toBe(false);
+		// "cloud code" → "Claude Code": each word keeps its own t_whisper (Codex review).
+		expect(isSplitPart(['', 'cloud', 'code', ''], 1)).toBe(true);
+		expect(isSplitPart(['', 'cloud', 'code', ''], 2)).toBe(true);
 	});
 
 	it('does not guess when only one side matches and a cut piece sits next to the word (Codex review)', () => {

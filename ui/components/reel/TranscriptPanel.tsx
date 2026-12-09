@@ -95,8 +95,8 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		// transcribe.ts applies each correction once, to whisper's own word.
 		const raw = i !== null ? (project.spokenHeard?.[i] ?? '') : '';
 		const heard = i !== null ? bare(raw || project.spoken[i]) || from : null;
-		// The dictionary split one word of whisper into several ("Claudelanada" → "Claude de la nada"): a dictionary
-		// entry for one piece would replace the whole rule and lose the rest, so only this reel is corrected.
+		// A piece of a dictionary rule over several words ("Claudelanada" → "Claude de la nada", "cloud code" →
+		// "Claude Code"): a dictionary entry for one piece would break the rule or never fire, so only this reel.
 		const part = i !== null && isSplitPart(project.spokenHeard ?? [], i);
 		setFix({span, from, heard, part, to: '', all: false, remember: false});
 	}
@@ -210,7 +210,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 						<Checkbox
 							id="fix-remember"
 							labelText="Запомнить в словаре: в следующих роликах писать сразу так"
-							helperText={fix.part ? `Словарь сам делает из «${fix.heard}» несколько слов: исправьте это правило в Настройках → «Словарь терминов и брендов».` : undefined}
+							helperText={fix.part ? 'Это слово часть правила словаря из нескольких слов: исправьте само правило в Настройках → «Словарь терминов и брендов».' : undefined}
 							disabled={fix.part}
 							checked={fix.remember && !fix.part}
 							onChange={(_, {checked}) => setFix({...fix, remember: checked})}
