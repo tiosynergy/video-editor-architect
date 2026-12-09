@@ -118,11 +118,12 @@ function readProjectFile(path: string): Record<string, string[]> {
 }
 
 /**
- * «Исправить слово»: `from` (as whisper wrote it) is spelled `to` in this reel, added to the spellings already chosen
- * for it. With `remember`, also in the creator's dictionary: future transcriptions write it right away (the newest
- * choice wins there, under whisper's own word), and `to` becomes a term whisper is told about.
+ * «Исправить слово»: `from` (the word of the transcription) is spelled `to` in this reel, added to the spellings
+ * already chosen for it. With `remember`, also in the creator's dictionary, under `heard` (what whisper itself wrote,
+ * maybe several words): future transcriptions write it right away (the newest choice wins there), and `to` becomes
+ * a term whisper is told about.
  */
-export function addCorrection(slug: string, from: string, to: string, remember: boolean): {project: Record<string, string[]>; vocabulary: VocabularyState} {
+export function addCorrection(slug: string, from: string, to: string, remember: boolean, heard?: string): {project: Record<string, string[]>; vocabulary: VocabularyState} {
 	const key = correctionKey(from);
 	const value = to.trim();
 	if (/\s/.test(key) || /\s/.test(value)) throw new Error('исправляется одно слово на одно слово: звук и тайминг берутся от одного услышанного слова');
@@ -137,7 +138,12 @@ export function addCorrection(slug: string, from: string, to: string, remember: 
 	if (remember) {
 		const local = readFile(localVocabularyPath());
 		const terms = local.terminos.some((t) => t.toLocaleLowerCase() === value.toLocaleLowerCase()) ? local.terminos : [...local.terminos, value];
-		writeFile(localVocabularyPath(), {terminos: terms, correcciones: {...local.correcciones, [key]: value}});
+		// The dictionary key is what whisper itself wrote, which may be several words the dictionary joined
+		// ("chat gpt" → "ChatGPT"); the reel's own key is the one word of the transcription (`from`).
+		const dictKey = heard !== undefined && correctionKey(heard) !== '' ? correctionKey(heard) : key;
+		const entry = cleanVocabulary({correcciones: {[dictKey]: value}}, true).correcciones;
+		if (!entry[dictKey]) throw new Error(`«${dictKey}» → «${value}»: такое исправление словарь не примет`);
+		writeFile(localVocabularyPath(), {terminos: terms, correcciones: {...local.correcciones, [dictKey]: value}});
 	}
 	return {project: readProjectFile(path), vocabulary: readVocabulary()};
 }

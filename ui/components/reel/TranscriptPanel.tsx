@@ -113,7 +113,7 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		}
 		setFixSaving(true);
 		try {
-			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.heard ?? fix.from, to: fix.to, remember: fix.remember})});
+			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.from, heard: fix.heard ?? fix.from, to: fix.to, remember: fix.remember})});
 			setScript(respell(script, spans, fix.to));
 			setFixDone(
 				`«${fix.from}» → «${fix.to.trim()}»${spans.length > 1 ? ` (${spans.length} раза)` : ''}: в субтитрах будет так, звук и тайминг от услышанного слова.${fix.remember ? ' Записал в словарь для следующих роликов.' : ''}`,

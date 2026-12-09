@@ -251,7 +251,7 @@ export function correctionProblem(from: string, to: string): string | null {
 	if (/\s/.test(from.trim())) return 'Исправляется одно слово за раз: выделите только его.';
 	if (wordKey(to) === '') return 'Впишите, как слово пишется правильно.';
 	if (/\s/.test(to.trim())) return 'Правильное написание должно быть одним словом: звук и тайминг берутся от одного услышанного слова.';
-	if (wordKey(from) === wordKey(to)) return 'Написание не изменилось.';
+	if (bare(from.trim()) === bare(to.trim())) return 'Написание не изменилось.';
 	return null;
 }
 

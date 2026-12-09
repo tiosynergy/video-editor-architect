@@ -1153,7 +1153,10 @@ export function sustituirEnSuLugar(
 			Array.from({length: r}, (_, k) => k).every((k) => {
 				const tuya = tokens[t0 + k].norm;
 				const claves = clavesDe(palabras[w0 + k], equivalencias);
-				if (letras(tuya) < LETRAS_MINIMAS_CORRECCION || claves.some((c) => letras(c) < LETRAS_MINIMAS_CORRECCION)) return false;
+				// El largo se mide en la palabra de la transcripción y en lo que escribió whisper, no en las otras
+				// ortografías permitidas (una «ai» elegida en otro lugar no vuelve corta a «cloud»).
+				const propias = clavesDe(palabras[w0 + k]);
+				if (letras(tuya) < LETRAS_MINIMAS_CORRECCION || propias.some((c) => letras(c) < LETRAS_MINIMAS_CORRECCION)) return false;
 				return propuesta[w0 + k] === true || claves.some((c) => esReescritura(tuya, c));
 			});
 		for (let k = 0; k < r; k++) {

@@ -634,6 +634,10 @@ describe('cuts.ts: alinear el texto aprobado', () => {
 		expect(esReescritura('да', 'не')).toBe(false);
 		const corto: Palabra[] = [{i: 0, t: 'я', d: 0, h: 0.5}, {i: 1, t: 'не', d: 1, h: 1.5}, {i: 2, t: 'готов', d: 2, h: 2.5}];
 		expect(alinearTexto(tok('я да готов'), corto, [true, true, true]).faltantes).toEqual([1]);
+		// Una ortografía corta elegida en otro lugar («cloud» → «ai») no vuelve corta a la palabra (revisión de Codex).
+		const nube: Palabra[] = ['hola', 'cloud', 'dice', 'cloud', 'fin'].map((t, i) => ({i, t, d: i, h: i + 0.5}));
+		const ai = new Map([['cloud', ['ai']], ['ai', ['cloud']]]);
+		expect(alinearTexto(tok('hola ai dice Gemini fin'), nube, nube.map(() => true), ai).faltantes).toEqual([]);
 		// Con la corrección explícita («Исправить слово»: corrections.json del proyecto) la corta sí entra.
 		expect(alinearTexto(tok('я да готов'), corto, [true, true, true], new Map([['не', ['да']], ['да', ['не']]])).faltantes).toEqual([]);
 	});

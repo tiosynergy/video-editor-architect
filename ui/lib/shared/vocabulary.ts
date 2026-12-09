@@ -77,7 +77,8 @@ export function cleanVocabulary(raw: unknown, strict = false): Vocabulary {
 			problem(error);
 			continue;
 		}
-		if (key === value.toLocaleLowerCase()) continue;
+		// Only an identical spelling is a no-op: «claude» → «Claude» fixes the capital letter, and transcribe.ts applies it.
+		if (key === value) continue;
 		correcciones[key] = value;
 	}
 	if (Object.keys(correcciones).length > MAX_CORRECTIONS) problem(`исправлений больше ${MAX_CORRECTIONS}`);

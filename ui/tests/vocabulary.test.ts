@@ -42,7 +42,8 @@ describe('«Исправить слово»', () => {
 		expect(correctionProblem('не', 'да')).toBeNull(); // explicit: the creator chose it
 		expect(correctionProblem('', 'x')).not.toBeNull();
 		expect(correctionProblem('хелеці', 'хай лайті')).not.toBeNull();
-		expect(correctionProblem('Хелеці.', 'хелеці')).not.toBeNull();
+		expect(correctionProblem('хелеці.', 'хелеці')).not.toBeNull();
+		expect(correctionProblem('claude', 'Claude')).toBeNull();
 	});
 });
 
@@ -50,7 +51,7 @@ describe('dictionary', () => {
 	it('cleans terms and corrections like the tools read them', () => {
 		const v = cleanVocabulary({terminos: [' Claude  Code ', 'claude code', '', 3], correcciones: {' «Хелеці», ': 'хайлайті', cloud: 'Claude', same: 'Same', 'chat gpt': 'ChatGPT', bad: 1}});
 		expect(v.terminos).toEqual(['Claude Code']);
-		expect(v.correcciones).toEqual({'хелеці': 'хайлайті', cloud: 'Claude', 'chat gpt': 'ChatGPT'});
+		expect(v.correcciones).toEqual({'хелеці': 'хайлайті', cloud: 'Claude', same: 'Same', 'chat gpt': 'ChatGPT'});
 		expect(correctionKey(' «Хелеці», ')).toBe('хелеці');
 	});
 
@@ -102,6 +103,13 @@ describe('dictionary and reel corrections on disk', () => {
 		expect(v.readProjectCorrections('r1')).toEqual({'хелеці': ['хайлайті'], 'не': ['да', 'ні']});
 		expect(local()).toEqual({terminos: ['да'], correcciones: {'не': 'да'}});
 		expect(() => v.addCorrection('r1', 'хелеці', 'хай лайті', false)).toThrow(/одно слово/);
+		// The dictionary had joined "chat gpt" into "ChatGPT": the reel keys the one word, the dictionary whisper's two (Codex review).
+		v.addCorrection('r1', 'ChatGPT', 'ЧатГПТ', true, 'chat gpt');
+		expect(v.readProjectCorrections('r1').chatgpt).toEqual(['ЧатГПТ']);
+		expect(local().correcciones['chat gpt']).toBe('ЧатГПТ');
+		// Only the capital letter changes: still a correction (Codex review).
+		v.changeLocalVocabulary({op: 'addCorrection', from: 'claude', to: 'Claude'});
+		expect(local().correcciones.claude).toBe('Claude');
 		expect(() => v.addCorrection('nope', 'a', 'b', false)).toThrow(/не найден/);
 	});
 });
