@@ -47,7 +47,7 @@ export async function POST(request: Request, ctx: {params: Promise<{slug: string
 				const transcript = join(dir, 'transcript.json');
 				const spoken = existsSync(transcript) ? spokenText(readFileSync(transcript, 'utf8')) : '';
 				if (!onlyDeletions(proposed.script, body.script) && !onlyDeletions(allowed, body.script) && !(spoken && onlyDeletions(spoken, body.script))) {
-					warning = 'В тексте есть слова не из записи или другой порядок: cuts.ts может отказаться применять его.';
+					warning = 'В тексте есть слова не из записи. Исправленное написание на том же месте монтаж примет (звук и тайминг останутся от услышанного слова), а новые слова и другой порядок — нет.';
 				}
 				const file = join(dir, 'edited-text-ui.md');
 				writeFileSync(file, replaceScript(raw, body.script));

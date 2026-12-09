@@ -51,6 +51,7 @@ import {leerVoz, rutaVoz} from './lib/director/voice.ts';
 import {leerPerfilMotor} from './lib/style-profile.ts';
 import {configZooms, planearZooms, type ZoomPlaneado} from './lib/director/zooms.ts';
 import {correr, esPrincipal, fallo} from './lib/failure.ts';
+import {terminosDelVocabulario} from './lib/vocabulary.ts';
 import {DIR_PROYECTOS, RAIZ} from './lib/manifest.ts';
 import {leerCatalogo, leerEstiloSfx, leerFuentesPermitidas, leerHistorial} from './lib/sfx.ts';
 import {esSlugValido, REGLA_SLUG} from './lib/slug.ts';
@@ -280,8 +281,7 @@ export async function dirigir(op: {slug: string; semilla?: string; sinSfx?: bool
 
 	const catalogos = leerCatalogosStickers();
 	avisos.push(...catalogos.avisos);
-	const rutaVoc = join(RAIZ, 'library', 'vocabulary.json');
-	const terminos = existsSync(rutaVoc) ? (((leerJson(rutaVoc, 'прочитать словарь', 'проверьте library/vocabulary.json') as {terminos?: unknown}).terminos as string[] | undefined) ?? []).filter((x) => typeof x === 'string') : [];
+	const terminos = terminosDelVocabulario();
 
 	let notas: Notas | null = null;
 	const rutaNotas = join(dir, 'director-notes.json');

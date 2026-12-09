@@ -8,6 +8,7 @@
  * Usan las fuentes reales de library/fonts/. Si faltan: `sh library/fonts/prepare.sh`.
  * Los proyectos de prueba viven en una carpeta temporal; no tocan projects/.
  */
+import {rutasVocabulario} from '../../tools/lib/vocabulary.ts';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -643,7 +644,7 @@ describe.runIf(HAY_FUENTES)('generarSubtitulos (projects/<slug>/subtitles.json)'
 		expect(archivo.origen.ancho_max).toContain('допущение');
 		expect(archivo.avisos.join(' ')).toContain('нет mini-style');
 		// Los términos salen de library/vocabulary.json del repo (los del creador; vacío en la plantilla).
-		expect(archivo.parametros.terminos_sin_partir).toEqual(leerTerminos(join(RAIZ, 'library', 'vocabulary.json')).terminos);
+		expect(archivo.parametros.terminos_sin_partir).toEqual(leerTerminos(rutasVocabulario(RAIZ)).terminos);
 		// Entra tal cual en una EDL válida con la duración de la base.
 		const edl = {...edicionVacia, duracion_s: FIX.duracionBase, subtitulos: archivo.subtitulos};
 		const v = EdicionValidada.safeParse(edl);

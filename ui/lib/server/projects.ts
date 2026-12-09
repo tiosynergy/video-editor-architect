@@ -52,10 +52,17 @@ export function versionBasesOf(dir: string, versions: number[]): ProjectDetail['
 }
 
 /** The words of transcript.json in order, with when each starts ([] when it cannot be read). */
-function spokenOf(dir: string): {words: string[]; starts: number[]} {
-	const t = readJson<{palabras?: {t?: unknown; d?: unknown}[]}>(join(dir, 'transcript.json'));
+function spokenOf(dir: string): {words: string[]; starts: number[]; heard: string[]} {
+	const t = readJson<{palabras?: {t?: unknown; d?: unknown; t_whisper?: unknown}[]}>(join(dir, 'transcript.json'));
 	const list = Array.isArray(t?.palabras) ? t.palabras : [];
-	return {words: list.map((p) => (typeof p?.t === 'string' ? p.t : '')), starts: list.map((p) => (typeof p?.d === 'number' ? p.d : Number.NaN))};
+	const words = list.map((p) => (typeof p?.t === 'string' ? p.t : ''));
+	return {
+		words,
+		starts: list.map((p) => (typeof p?.d === 'number' ? p.d : Number.NaN)),
+		// What whisper itself wrote, before the dictionary's corrections ("cloud" where the text says "Claude"); '' when
+		// the dictionary did not touch the word.
+		heard: list.map((p) => (typeof p?.t_whisper === 'string' && p.t_whisper.trim() !== '' ? p.t_whisper : '')),
+	};
 }
 
 function mediaOf(dir: string): MediaFile[] {
@@ -233,7 +240,7 @@ export function getProject(slug: string): ProjectDetail | null {
 		proposedText,
 		// The newest of the approved, the just-sent and the proposed text: a restart or a re-approval never shows the old one.
 		approvedText: approvedTextOf(dir),
-		...(({words, starts}) => ({spoken: words, spokenStarts: starts}))(spokenOf(dir)),
+		...(({words, starts, heard}) => ({spoken: words, spokenStarts: starts, spokenHeard: heard}))(spokenOf(dir)),
 		versionBases: versionBasesOf(dir, versions),
 		directionMd: readText(join(dir, 'direction.md')),
 		notes: notesRaw ? {quitar: notesRaw.quitar ?? [], raw: notesRaw} : null,

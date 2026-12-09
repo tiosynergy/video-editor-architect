@@ -201,3 +201,111 @@ export function currentApprovedText(files: {proposed: TextFile | null; approved:
 	if (edited && after(edited, proposed) && (approved === null || edited.mtimeMs > approved.mtimeMs)) return edited.text;
 	return null;
 }
+
+// ───────────────────────── «Исправить слово» ─────────────────────────
+
+/** A word as cuts.ts compares it (normalizarPalabra): lowercase, no accents, no punctuation. */
+export const wordKey = (w: string): string => strip(w).replace(/[^\p{L}\p{N}]/gu, '');
+
+export type WordSpan = {start: number; end: number; text: string};
+
+/** Every whole word of `script` (runs of non-space), with its place in the string. */
+export function wordSpans(script: string): WordSpan[] {
+	const out: WordSpan[] = [];
+	for (const m of script.matchAll(/\S+/gu)) out.push({start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, text: m[0]});
+	return out.filter((s) => wordKey(s.text) !== '');
+}
+
+/** The word under the cursor or the selection (the first one it touches), or null. */
+export function wordAt(script: string, from: number, to = from): WordSpan | null {
+	return wordSpans(script).find((s) => s.end >= from && s.start <= Math.max(from, to)) ?? null;
+}
+
+/** Where the same word appears (compared like cuts.ts, punctuation and case ignored). */
+export const sameWord = (script: string, word: string): WordSpan[] => wordSpans(script).filter((s) => wordKey(s.text) === wordKey(word));
+
+/** The letters of a word between its leading and trailing punctuation: «"хелеці,» → [«"», «хелеці», «,»]. */
+function splitPunctuation(token: string): [string, string, string] {
+	const m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su.exec(token);
+	return m ? [m[1], m[2], m[3]] : ['', token, ''];
+}
+
+/**
+ * Replaces the spelling of the words in `spans` (from wordSpans of the same `script`) by `to`, keeping each word's
+ * punctuation («хелеці.» → «хайлайті.»). The sound and timing stay those of the spoken word: cuts.ts maps the new
+ * spelling to the same place in the recording.
+ */
+export function respell(script: string, spans: readonly WordSpan[], to: string): string {
+	const word = to.trim();
+	let out = script;
+	for (const s of [...spans].sort((a, b) => b.start - a.start)) {
+		const [pre, , post] = splitPunctuation(s.text);
+		out = out.slice(0, s.start) + pre + word + post + out.slice(s.end);
+	}
+	return out;
+}
+
+/** A correction is one word for one word (cuts.ts maps it 1:1 to the spoken word); null when it is fine. */
+export function correctionProblem(from: string, to: string): string | null {
+	if (wordKey(from) === '') return 'Выделите в тексте слово, которое распозналось неправильно.';
+	if (/\s/.test(from.trim())) return 'Исправляется одно слово за раз: выделите только его.';
+	if (wordKey(to) === '') return 'Впишите, как слово пишется правильно.';
+	if (/\s/.test(to.trim())) return 'Правильное написание должно быть одним словом: звук и тайминг берутся от одного услышанного слова.';
+	if (bare(from.trim()) === bare(to.trim())) return 'Написание не изменилось.';
+	return null;
+}
+
+export const bare = (w: string): string => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+/**
+ * Which word of the recording (index into `spoken`, every word in order) a word of the script stands for, found by
+ * the word itself and its neighbours on both sides: the script may already carry another spelling («хайлйті» where
+ * whisper heard «хелеці»), and part of the recording around it may be cut. Null unless one place clearly wins: two
+ * places that match as well (one by the words before, the other by the words after) or a match on one side only
+ * while the script has words on both sides is ambiguous, and the page then asks the creator what was heard.
+ */
+export function heardIndex(script: string, span: WordSpan, spoken: readonly string[]): number | null {
+	const keys = spoken.map(wordKey);
+	const spans = wordSpans(script);
+	const at = spans.findIndex((s) => s.start === span.start);
+	if (at < 0) return null;
+	const k = spans.map((s) => wordKey(s.text));
+	const own = k[at];
+	const N = 3;
+	const before = k.slice(Math.max(0, at - N), at);
+	const after = k.slice(at + 1, at + 1 + N);
+	let best = 0;
+	let winners: number[] = [];
+	let sides: [number, number] = [0, 0];
+	for (let p = 0; p < keys.length; p++) {
+		let b = 0;
+		while (b < before.length && p - 1 - b >= 0 && keys[p - 1 - b] === before[before.length - 1 - b]) b++;
+		let a = 0;
+		while (a < after.length && p + 1 + a < keys.length && keys[p + 1 + a] === after[a]) a++;
+		const self = keys[p] === own ? 1 : 0;
+		const score = b + a + self * 2;
+		if (score === 0) continue;
+		if (score > best) {
+			best = score;
+			winners = [p];
+			sides = [b, a];
+		} else if (score === best) winners.push(p);
+	}
+	if (winners.length !== 1) return null;
+	const p = winners[0];
+	if (keys[p] === own) return p;
+	// Not the word itself: both neighbours must agree, unless the script has none on one side.
+	if ((before.length > 0 && sides[0] === 0) || (after.length > 0 && sides[1] === 0)) return null;
+	return p;
+}
+
+/**
+ * Whether word i may be one piece of a dictionary rule over several words: a word of whisper split into several
+ * ("Claudelanada" → "Claude de la nada") or several words replaced together ("cloud code" → "Claude Code"). A
+ * dictionary entry for that one piece would either replace the whole rule or never fire (transcribe.ts applies the
+ * longest rule once), so it is only corrected in the reel. Taken as such whenever a neighbour was changed by the
+ * dictionary too: the transcription does not say which rule did it. `heard` holds t_whisper per word, '' when untouched.
+ */
+export function isSplitPart(heard: readonly string[], i: number): boolean {
+	return (heard[i] ?? '') !== '' && ((heard[i - 1] ?? '') !== '' || (heard[i + 1] ?? '') !== '');
+}

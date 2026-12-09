@@ -48,6 +48,7 @@ import {GROQ, palabrasDeGroq, pedirGroq, type Fetch} from './lib/groq';
 import {palabrasDeXai, pedirXai, XAI} from './lib/xai';
 import {obtenerLlave} from './lib/keys';
 import {exigirSiGasto} from './lib/spending';
+import {rutasVocabulario, vocabularioOFallo} from './lib/vocabulary';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -284,18 +285,9 @@ export function agruparEnVentanas(
 
 // ───────────────────────── (b) whisper por tramo ─────────────────────────
 
-/** Prompt con los términos de library/vocabulary.json (los primeros N). */
-export function promptVocabulario(rutaVocabulario = join(RAIZ, 'library', 'vocabulary.json')): string {
-	if (!existsSync(rutaVocabulario)) return '';
-	try {
-		const vocabulario = JSON.parse(readFileSync(rutaVocabulario, 'utf8')) as {terminos?: unknown};
-		const terminos = Array.isArray(vocabulario.terminos)
-			? vocabulario.terminos.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
-			: [];
-		return terminos.slice(0, PARAMETROS.maxTerminosPrompt).join(', ');
-	} catch {
-		throw fallo('прочитать словарь', 'library/vocabulary.json — некорректный JSON', 'исправьте файл (должно быть {"terminos": [...], "correcciones": {...}})', 2);
-	}
+/** Prompt con los términos de library/vocabulary.json y vocabulary.local.json (los primeros N). */
+export function promptVocabulario(rutaVocabulario: string | readonly string[] = rutasVocabulario()): string {
+	return vocabularioOFallo(rutaVocabulario).terminos.slice(0, PARAMETROS.maxTerminosPrompt).join(', ');
 }
 
 export function argumentosWhisper(h: Herramientas, rutaTramo: string, baseSalida: string, prompt: string, idioma: IdiomaVoz = PARAMETROS.idioma): string[] {
@@ -919,13 +911,9 @@ export function segundaOpinion(
 
 // ───────────────────────── (g) correcciones de vocabulario ─────────────────────────
 
-/** Correcciones de library/vocabulary.json: {"cloud": "Claude", "cloud code": "Claude Code"}. */
-export function leerCorrecciones(rutaVocabulario = join(RAIZ, 'library', 'vocabulary.json')): Record<string, string> {
-	if (!existsSync(rutaVocabulario)) return {};
-	const datos = JSON.parse(readFileSync(rutaVocabulario, 'utf8')) as {correcciones?: unknown};
-	const c = datos.correcciones;
-	if (!c || typeof c !== 'object') return {};
-	return Object.fromEntries(Object.entries(c).filter((e): e is [string, string] => typeof e[1] === 'string' && e[0].trim() !== '' && e[1].trim() !== ''));
+/** Correcciones de library/vocabulary.json y vocabulary.local.json: {"cloud": "Claude", "cloud code": "Claude Code"}. */
+export function leerCorrecciones(rutaVocabulario: string | readonly string[] = rutasVocabulario()): Record<string, string> {
+	return vocabularioOFallo(rutaVocabulario).correcciones;
 }
 
 /**

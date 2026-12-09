@@ -6,6 +6,7 @@ import {ClaudeConnectionPanel} from '@/components/ClaudeConnectionPanel';
 import {SkillAdaptersPanel} from '@/components/SkillAdaptersPanel';
 import {SkillsPanel} from '@/components/SkillsPanel';
 import {SpeechPanel} from '@/components/SpeechPanel';
+import {VocabularyPanel} from '@/components/VocabularyPanel';
 import {api, useJobs} from '@/components/JobsProvider';
 import type {CreatorProfile} from '@/lib/shared/types';
 
@@ -56,6 +57,8 @@ export default function SettingsPage() {
 			<ClaudeConnectionPanel />
 
 			<SpeechPanel />
+
+			<VocabularyPanel />
 
 			<SkillAdaptersPanel />
 

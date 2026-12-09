@@ -1,9 +1,10 @@
 'use client';
 
-import {Button, InlineNotification, Modal, TextArea} from '@carbon/react';
-import {Edit, Reset, Undo} from '@carbon/icons-react';
+import {Button, Checkbox, InlineNotification, Modal, TextArea, TextInput} from '@carbon/react';
+import {Edit, Pen, Reset, Undo} from '@carbon/icons-react';
 import {useEffect, useRef, useState} from 'react';
-import {placeRestored, reopenWarning, secondsOf, TEXT_SAVED} from '@/lib/shared/text';
+import {api} from '@/components/JobsProvider';
+import {bare, correctionProblem, heardIndex, isSplitPart, placeRestored, reopenWarning, respell, sameWord, secondsOf, TEXT_SAVED, wordAt, wordKey, type WordSpan} from '@/lib/shared/text';
 import type {ProjectDetail} from '@/lib/shared/types';
 
 type Props = {
@@ -39,6 +40,11 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 	// After approval the text is context, not the task: it starts folded so the player and the decision get the room.
 	const [open, setOpen] = useState(false);
 	const area = useRef<HTMLTextAreaElement>(null);
+	// «Исправить слово» (Descript's Correct): the spelling of a spoken word changes, its sound and timing do not.
+	const [fix, setFix] = useState<{span: WordSpan | null; from: string; heard: string | null; part: boolean; to: string; all: boolean; remember: boolean} | null>(null);
+	const [fixError, setFixError] = useState<string | null>(null);
+	const [fixSaving, setFixSaving] = useState(false);
+	const [fixDone, setFixDone] = useState<string | null>(null);
 
 	useEffect(() => {
 		setScript(startText);
@@ -76,6 +82,56 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 		setScript(`${before}${sep(before)}${text}\n\n${after.replace(/^\n+/, '')}`);
 	}
 
+	function openFix() {
+		const el = area.current;
+		const span = el ? wordAt(script, el.selectionStart, el.selectionEnd) : null;
+		setFixError(null);
+		setFixDone(null);
+		// «Как распознано» is what whisper wrote there, even when the script already spells it another way.
+		// Only when the place in the recording is clear; otherwise the creator says what whisper heard.
+		const i = span ? heardIndex(script, span, project.spoken) : null;
+		const from = i !== null ? bare(project.spoken[i]) : span ? bare(span.text) : '';
+		// The correction is kept under what whisper itself wrote ("cloud"), not the dictionary's spelling ("Claude"):
+		// transcribe.ts applies each correction once, to whisper's own word.
+		const raw = i !== null ? (project.spokenHeard?.[i] ?? '') : '';
+		const heard = i !== null ? bare(raw || project.spoken[i]) || from : null;
+		// A piece of a dictionary rule over several words ("Claudelanada" → "Claude de la nada", "cloud code" →
+		// "Claude Code"): a dictionary entry for one piece would break the rule or never fire, so only this reel.
+		const part = i !== null && isSplitPart(project.spokenHeard ?? [], i);
+		setFix({span, from, heard, part, to: '', all: false, remember: false});
+	}
+
+	async function applyFix() {
+		if (!fix || fixSaving) return;
+		const problem = correctionProblem(fix.from, fix.to);
+		if (problem) {
+			setFixError(problem);
+			return;
+		}
+		// Everywhere: the heard spelling and the one under the cursor (the script may carry either).
+		const everywhere = [...sameWord(script, fix.from), ...(fix.span ? sameWord(script, fix.span.text) : [])].filter((s, i, all) => all.findIndex((x) => x.start === s.start) === i);
+		const spans = fix.all || !fix.span ? everywhere : [fix.span];
+		if (spans.length === 0) {
+			setFixError(`«${fix.from}» нет в тексте.`);
+			return;
+		}
+		setFixSaving(true);
+		try {
+			await api(`/api/projects/${encodeURIComponent(project.slug)}/corrections`, {method: 'POST', body: JSON.stringify({from: fix.from, heard: fix.heard ?? fix.from, to: fix.to, remember: fix.remember && !fix.part})});
+			setScript(respell(script, spans, fix.to));
+			setFixDone(
+				`«${fix.from}» → «${fix.to.trim()}»${spans.length > 1 ? ` (${spans.length} раза)` : ''}: в субтитрах будет так, звук и тайминг от услышанного слова.${fix.remember && !fix.part ? ' Записал в словарь для следующих роликов.' : ''}`,
+			);
+			setFix(null);
+		} catch (e) {
+			setFixError((e as Error).message);
+		} finally {
+			setFixSaving(false);
+		}
+	}
+
+	const fixCount = fix && fix.from ? new Set([...sameWord(script, fix.from), ...(fix.span ? sameWord(script, fix.span.text) : [])].map((s) => s.start)).size : 0;
+
 	return (
 		<section className="rf-panel rf-stack">
 			<div className="rf-row" style={{justifyContent: 'space-between'}}>
@@ -109,12 +165,73 @@ export function TranscriptPanel({project, editable, onApprove, busy, reopenable 
 			>
 				<p>{reopenWarning(project.versions.at(-1))}</p>
 			</Modal>
+			<Modal
+				open={fix !== null}
+				modalHeading="Исправить слово"
+				primaryButtonText={fixSaving ? 'Сохраняю…' : 'Исправить'}
+				primaryButtonDisabled={fixSaving}
+				secondaryButtonText="Отмена"
+				size="sm"
+				onRequestClose={() => setFix(null)}
+				onRequestSubmit={() => void applyFix()}
+			>
+				{fix ? (
+					<div className="rf-stack">
+						<p className="rf-muted" style={{margin: 0}}>
+							Меняется только написание в субтитрах. Звук и тайминг остаются от слова, которое услышал whisper, похожесть букв не важна.
+						</p>
+						<TextInput
+							id="fix-from"
+							labelText="Как распознано"
+							value={fix.from}
+							readOnly={fix.heard !== null}
+							helperText={
+								fix.heard !== null
+									? [
+											wordKey(fix.heard) !== wordKey(fix.from) ? `whisper написал «${fix.heard}», словарь исправил на «${fix.from}».` : 'Так услышал whisper.',
+											fix.span && wordKey(fix.span.text) !== wordKey(fix.from) ? `В тексте сейчас: «${fix.span.text}».` : '',
+										]
+											.filter(Boolean)
+											.join(' ')
+									: fix.span
+										? 'Не могу точно понять, какое слово записи стоит здесь (рядом вырезанный кусок или повтор): впишите, как его распознал whisper.'
+										: 'Курсор не стоял на слове: впишите его, исправлю все такие места.'
+							}
+							onChange={(e) => setFix({...fix, from: e.target.value})}
+						/>
+						<TextInput id="fix-to" labelText="Как правильно" value={fix.to} autoFocus onChange={(e) => setFix({...fix, to: e.target.value})} />
+						<Checkbox
+							id="fix-all"
+							labelText={`Исправить везде в ролике${fixCount > 0 ? ` (найдено: ${fixCount})` : ''}`}
+							checked={fix.all || fix.span === null}
+							disabled={fix.span === null}
+							onChange={(_, {checked}) => setFix({...fix, all: checked})}
+						/>
+						<Checkbox
+							id="fix-remember"
+							labelText="Запомнить в словаре: в следующих роликах писать сразу так"
+							helperText={fix.part ? 'Это слово часть правила словаря из нескольких слов: исправьте само правило в Настройках → «Словарь терминов и брендов».' : undefined}
+							disabled={fix.part}
+							checked={fix.remember && !fix.part}
+							onChange={(_, {checked}) => setFix({...fix, remember: checked})}
+						/>
+						{fixError ? <InlineNotification kind="error" lowContrast hideCloseButton title="Не получилось" subtitle={fixError} /> : null}
+					</div>
+				) : null}
+			</Modal>
 			{editing ? (
 				<>
 					<p className="rf-muted" style={{fontSize: '0.85rem', margin: 0}}>
-						Удаляй лишнее прямо в тексте. Можно исправить, как распозналось слово (тілі → цілі). Добавлять слова и менять порядок нельзя: монтаж режет только то, что сказано в записи.
+						Удаляйте лишнее прямо в тексте. Написание слова можно менять как угодно (хелеці → хайлайті): звук и тайминг останутся от услышанного слова. Для этого есть «Исправить слово» с «Исправить везде». Добавлять слова и менять порядок нельзя: монтаж режет только то, что сказано в записи.
 					</p>
 					<TextArea ref={area} id="script" labelText="Сценарий рилса (одна фраза на абзац)" hideLabel className="rf-script" rows={18} value={script} onChange={(e) => setScript(e.target.value)} />
+					<div className="rf-row">
+						<Button kind="tertiary" size="sm" renderIcon={Pen} onClick={openFix}>
+							Исправить слово
+						</Button>
+						<span className="rf-muted" style={{fontSize: '0.8rem'}}>Поставьте курсор на слово, которое распозналось неправильно.</span>
+					</div>
+					{fixDone ? <InlineNotification kind="success" lowContrast title="Исправлено" subtitle={fixDone} onClose={() => setFixDone(null)} /> : null}
 				</>
 			) : (
 				<>

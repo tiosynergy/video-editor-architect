@@ -41,6 +41,7 @@
  *   de mayúscula, borde, colores, duración mínima (p10), palabras por subtítulo (p50) y adelanto. Lo que falta usa
  *   el valor por defecto y queda marcado como supuesto en `origen`.
  */
+import {leerVocabulario, rutasVocabulario, VocabularioInvalido} from './lib/vocabulary.ts';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, relative, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -852,15 +853,13 @@ export function normalizarPalabras(entrada: readonly z.infer<typeof PalabraEntra
 	return palabras;
 }
 
-/** Nombres de varias palabras del vocabulario (library/vocabulary.json → terminos), para no partirlos. */
-export function leerTerminos(ruta: string): {terminos: string[]; aviso: string | null} {
-	if (!existsSync(ruta)) return {terminos: [], aviso: null};
+/** Nombres de varias palabras del vocabulario (library/vocabulary.json y vocabulary.local.json → terminos), para no partirlos. */
+export function leerTerminos(rutas: string | readonly string[]): {terminos: string[]; aviso: string | null} {
 	try {
-		const datos = JSON.parse(readFileSync(ruta, 'utf8')) as {terminos?: unknown};
-		const terminos = Array.isArray(datos.terminos) ? datos.terminos.filter((t): t is string => typeof t === 'string' && /\S\s+\S/.test(t.trim())) : [];
-		return {terminos, aviso: null};
-	} catch {
-		return {terminos: [], aviso: `${rutaLegible(ruta)} — невалидный JSON: при разбиении не защищаю названия вроде "Claude Code"`};
+		return {terminos: leerVocabulario(rutas).terminos.filter((t) => /\S\s+\S/.test(t)), aviso: null};
+	} catch (e) {
+		if (!(e instanceof VocabularioInvalido)) throw e;
+		return {terminos: [], aviso: `${rutaLegible(e.ruta)} — невалидный JSON: при разбиении не защищаю названия вроде "Claude Code"`};
 	}
 }
 
@@ -1160,7 +1159,7 @@ export async function generarSubtitulos(opciones: OpcionesSubtitulos): Promise<R
 	const estilo = resolverEstilo(parcial);
 	estilo.peso = pesoDisponible(estilo.fuente, estilo.peso);
 	estilo.resaltado.peso = pesoDisponible(estilo.fuente, estilo.resaltado.peso);
-	const vocabulario = leerTerminos(join(raiz, 'library', 'vocabulary.json'));
+	const vocabulario = leerTerminos(rutasVocabulario(raiz));
 	if (vocabulario.aviso) avisos.push(vocabulario.aviso);
 	const parametros: ParametrosAgrupador = {...PARAMETROS_POR_DEFECTO, ...(mini?.parametros ?? {}), terminos: vocabulario.terminos};
 	if (opciones.adelantoCuadros !== undefined) {
