@@ -32,12 +32,15 @@
  * large-v3 (~3.1 GB, más preciso y mucho más pesado) es OPCIONAL: no entra en el plan por defecto, solo con
  * `--solo modelo-whisper`, y el plan avisa qué computadora hace falta para trabajar cómodo con él.
  *
+ * Al final instala las dependencias de MG-Studio (ui/) y, con --si, arranca su servidor en segundo plano
+ * (http://127.0.0.1:3000) y abre el navegador; `--sin-ui` (`--no-ui`) no lo arranca.
+ *
  * Nunca usa sudo por su cuenta y nunca pide ni escribe llaves.
  */
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
-import {createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync} from 'node:fs';
+import {closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, renameSync, rmSync, statSync} from 'node:fs';
 import * as http from 'node:http';
 import {createRequire} from 'node:module';
 import {homedir, tmpdir} from 'node:os';
@@ -80,6 +83,7 @@ export type IdComponente =
 	| 'yt-dlp'
 	| 'chrome'
 	| 'chromium-playwright'
+	| 'mg-studio'
 	| 'swift'
 	| 'vision-swift';
 
@@ -99,15 +103,16 @@ const TODOS: readonly Sistema[] = ['mac', 'windows', 'linux'];
 export const COMPONENTES: readonly Componente[] = [
 	{id: 'gestor', titulo: 'Менеджер пакетов', sistemas: ['mac', 'windows']},
 	{id: 'node', titulo: 'Node ≥ 24', sistemas: TODOS, items: ['Node ≥ 24']},
-	{id: 'ffmpeg', titulo: 'ffmpeg y ffprobe', sistemas: TODOS, items: ['ffmpeg', 'ffprobe']},
+	{id: 'ffmpeg', titulo: 'ffmpeg и ffprobe', sistemas: TODOS, items: ['ffmpeg', 'ffprobe']},
 	{id: 'uv', titulo: 'uv (менеджер Python)', sistemas: TODOS, items: ['uv']},
 	{id: 'venv', titulo: '.venv на Python 3.12 (шрифты, OCR и лицо)', sistemas: TODOS, items: ['.venv (fonttools + pathops)', 'Vision (OCR, лицо, силуэт)']},
-	{id: 'fuentes', titulo: 'Fuentes OFL (library/fonts)', sistemas: TODOS},
-	{id: 'whisper-cpp', titulo: 'whisper.cpp (whisper-cli y whisper-vad-speech-segments)', sistemas: TODOS, items: ['whisper-cli', 'whisper-vad-speech-segments']},
-	{id: 'modelo-vad', titulo: `Modelo VAD silero (${MODELO_VAD})`, sistemas: TODOS, items: ['VAD silero']},
+	{id: 'fuentes', titulo: 'Шрифты OFL (library/fonts)', sistemas: TODOS},
+	{id: 'whisper-cpp', titulo: 'whisper.cpp (whisper-cli и whisper-vad-speech-segments)', sistemas: TODOS, items: ['whisper-cli', 'whisper-vad-speech-segments']},
+	{id: 'modelo-vad', titulo: `Модель VAD silero (${MODELO_VAD})`, sistemas: TODOS, items: ['VAD silero']},
 	{id: 'yt-dlp', titulo: 'yt-dlp (скачивать рилсы-образцы)', sistemas: TODOS, items: ['yt-dlp']},
 	{id: 'chrome', titulo: 'Google Chrome', sistemas: TODOS, items: ['Google Chrome']},
 	{id: 'chromium-playwright', titulo: 'Chromium для Playwright', sistemas: TODOS, items: ['Chromium для Playwright']},
+	{id: 'mg-studio', titulo: 'MG-Studio (интерфейс в браузере, зависимости ui/)', sistemas: TODOS},
 	{id: 'swift', titulo: 'Swift (Command Line Tools из Xcode)', sistemas: ['mac'], items: ['swiftc']},
 	{id: 'vision-swift', titulo: 'Apple Vision (Swift-бинарники OCR, лица, силуэта и обрезки)', sistemas: ['mac']},
 	{id: 'modelo-whisper-small', titulo: `Модель whisper small (${MODELO_WHISPER_SMALL})`, sistemas: TODOS, items: ['Модель small']},
@@ -164,9 +169,18 @@ export const BREW: Partial<Record<IdComponente, {paquete: string; cask?: boolean
 	ffmpeg: {paquete: 'ffmpeg'},
 	uv: {paquete: 'uv'},
 	'yt-dlp': {paquete: 'yt-dlp'},
-	'whisper-cpp': {paquete: 'whisper-cpp'},
+	// La fórmula se llama whisper.cpp desde 1.9 (whisper-cpp queda como nombre viejo).
+	'whisper-cpp': {paquete: 'whisper.cpp'},
 	chrome: {paquete: 'google-chrome', cask: true},
 };
+
+/** Qué sigue después de instalar (el orden de las guías: doctor → MG-Studio → Claude Code). */
+export const SIGUIENTES_PASOS = [
+	'Дальше:',
+	'  1. npx tsx tools/doctor.ts — проверка, что всё на месте.',
+	'  2. MG-Studio: с --si установщик запускает его сам; вручную — npm run ui и откройте http://127.0.0.1:3000.',
+	'  3. Claude Code: запустите claude в папке проекта и войдите в аккаунт (откроется браузер; сменить аккаунт — /login), затем /start.',
+].join('\n');
 
 export const INSTALAR_HOMEBREW = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"';
 export const INSTALAR_WINGET = 'установите "App Installer" из Microsoft Store (в нём winget): https://apps.microsoft.com/detail/9NBLGGH4NNS1';
@@ -255,6 +269,8 @@ export type EntradaPlan = {
 	playwrightCli: string | null;
 	/** Programa de Node (process.execPath). */
 	node: string;
+	/** npm-cli.js con el que correr npm sin shell (null = no se encontró). */
+	npmCli: string | null;
 };
 
 /** El paso que deja lista una pieza en un sistema (puro). */
@@ -324,6 +340,15 @@ export function pasoPara(id: IdComponente, e: EntradaPlan): Paso {
 				bytesAprox: 170_000_000,
 				...(s === 'linux' ? {nota: 'Если при запуске не хватает системных библиотек: sudo npx playwright install-deps chromium (запускаете вы).'} : {}),
 			};
+		case 'mg-studio':
+			if (!e.npmCli) return manual('npm run ui:install', 'Не нашёл npm рядом с Node: выполните это сами в папке проекта.');
+			return {
+				...base,
+				accion: {tipo: 'comandos', argvs: [[e.node, e.npmCli, 'install', '--prefix', join(e.raiz, 'ui')]]},
+				dependeDe: [],
+				bytesAprox: 400_000_000,
+				nota: 'То же, что npm run ui:install. После установки сервер MG-Studio запустится сам (--sin-ui — не запускать).',
+			};
 		case 'vision-swift': {
 			const v = (script: string, ...args: string[]) => ['bash', join(e.raiz, 'tools', 'vision', script), ...args];
 			return {...base, accion: {tipo: 'comandos', argvs: [v('build.sh', 'ocr', 'mask'), v('build-face.sh'), v('build-crop.sh')]}, dependeDe: ['swift']};
@@ -380,10 +405,16 @@ export function describirAccion(a: Accion, op: {node?: string; home?: string} = 
 	switch (a.tipo) {
 		case 'comandos':
 			return a.argvs
-				.map((argv) => (op.node && argv[0] === op.node && /playwright/.test(argv[1] ?? '') ? `npx playwright ${argv.slice(2).join(' ')}` : formatearArgv(argv.map(c))))
+				.map((argv) =>
+					op.node && argv[0] === op.node && /playwright/.test(argv[1] ?? '')
+						? `npx playwright ${argv.slice(2).join(' ')}`
+						: op.node && argv[0] === op.node && /npm-cli\.js$/.test(argv[1] ?? '')
+							? `npm ${argv.slice(2).map(c).join(' ')}`
+							: formatearArgv(argv.map(c)),
+				)
 				.join(' ; ');
 		case 'modelo':
-			return `bajar ${a.url} → ${c(a.destino)}`;
+			return `скачать ${a.url} → ${c(a.destino)}`;
 		case 'whisper-release':
 			return `скачать ${a.asset} (последний релиз ggml-org/whisper.cpp) → ${c(a.carpeta)}`;
 		case 'script-remoto':
@@ -400,19 +431,28 @@ export function barra(hechos: number, total: number | undefined, ancho = 24): st
 	if (!total || total <= 0) return `${tamano(hechos)}`;
 	const f = Math.min(1, Math.max(0, hechos / total));
 	const llenos = Math.round(f * ancho);
-	return `[${'#'.repeat(llenos)}${'-'.repeat(ancho - llenos)}] ${String(Math.floor(f * 100)).padStart(3)}%  ${tamano(hechos)} de ${tamano(total)}`;
+	return `[${'#'.repeat(llenos)}${'-'.repeat(ancho - llenos)}] ${String(Math.floor(f * 100)).padStart(3)}%  ${tamano(hechos)} из ${tamano(total)}`;
+}
+
+/** «1 шаг», «2 шага», «5 шагов». Pura. */
+export function palabraPasos(n: number): string {
+	const d = n % 10;
+	const c = n % 100;
+	if (d === 1 && c !== 11) return 'шаг';
+	if (d >= 2 && d <= 4 && (c < 12 || c > 14)) return 'шага';
+	return 'шагов';
 }
 
 export function textoPlan(plan: {pasos: Paso[]; listos: IdComponente[]}, op: {s: Sistema; arch: string; node?: string; home?: string; solo?: readonly string[] | null}): string {
 	const lineas: string[] = [`Установщик · Claude Video Editor (${op.s}, ${op.arch})`, ''];
 	if (plan.listos.length) lineas.push(`Уже есть (${plan.listos.length}): ${plan.listos.map((id) => tituloDe(id, op.s)).join(' · ')}`, '');
 	if (!plan.pasos.length) {
-		lineas.push('Ничего не нужно. Проверьте через: npx tsx tools/doctor.ts');
+		lineas.push('Ничего не нужно.', '', SIGUIENTES_PASOS);
 		return lineas.join('\n');
 	}
-	lineas.push(`Не хватает (${plan.pasos.length} ${plan.pasos.length === 1 ? 'шаг' : 'шагов'}):`);
+	lineas.push(`Не хватает (${plan.pasos.length} ${palabraPasos(plan.pasos.length)}):`);
 	plan.pasos.forEach((p, i) => {
-		const peso = p.bytesAprox ? ` · baja ~${tamano(p.bytesAprox)}` : '';
+		const peso = p.bytesAprox ? ` · скачает ~${tamano(p.bytesAprox)}` : '';
 		const aMano = p.accion.tipo === 'manual' ? ' · ЗАПУСКАЕТЕ ВЫ' : '';
 		const pendientes = p.dependeDe.filter((d) => !plan.listos.includes(d));
 		const dep = pendientes.length ? ` · после: ${pendientes.map((d) => tituloDe(d, op.s)).join(', ')}` : '';
@@ -558,6 +598,10 @@ export function revisarComponente(id: IdComponente, ctx: Contexto): Revision {
 		const faltan = fuentesFaltantes(ctx.raiz);
 		return {ok: faltan.length === 0, detalle: faltan.length ? `не хватает ${faltan.length}: ${faltan.join(', ')}` : 'все в library/fonts'};
 	}
+	if (id === 'mg-studio') {
+		const ok = existsSync(join(ctx.raiz, 'ui', 'node_modules', 'next', 'package.json'));
+		return {ok, detalle: ok ? 'зависимости ui/ установлены' : 'нет ui/node_modules (npm run ui:install)'};
+	}
 	if (id === 'vision-swift') {
 		const faltan = BINARIOS_VISION.filter((b) => !existsSync(binarioVision(b, ctx.raiz)));
 		return {ok: faltan.length === 0, detalle: faltan.length ? `не собрано: ${faltan.join(', ')}` : 'ocr, cara, mascara и recortar собраны'};
@@ -590,6 +634,91 @@ function rutaPlaywrightCli(raiz: string): string | null {
 		return existsSync(cli) ? cli : null;
 	} catch {
 		return null;
+	}
+}
+
+/**
+ * npm-cli.js para correr npm con Node sin shell (en Windows `npm` es un .cmd que spawn no abre sin shell).
+ * Primero el que dejó `npm run` (npm_execpath); si no, junto a Node (Windows) o en ../lib (macOS/Linux, Homebrew).
+ */
+export function rutaNpmCli(env: Entorno, node: string, existe: (r: string) => boolean = existsSync): string | null {
+	const candidatos = [
+		...(env.npm_execpath && /npm-cli\.js$/.test(env.npm_execpath) ? [env.npm_execpath] : []),
+		join(dirname(node), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+		join(dirname(node), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+	];
+	return candidatos.find((c) => existe(c)) ?? null;
+}
+
+export const URL_MG_STUDIO = 'http://127.0.0.1:3000';
+
+/** Cómo parar el servidor de MG-Studio que dejó corriendo el instalador. Pura. */
+export function comoPararMgStudio(s: Sistema, pid: number): string {
+	return s === 'windows' ? `taskkill /PID ${pid} /T /F` : `kill ${pid}`;
+}
+
+/** Comando para abrir una URL en el navegador del sistema. Pura. */
+export function argvAbrirUrl(s: Sistema, url: string): string[] {
+	return s === 'windows' ? ['cmd', '/c', 'start', '""', url] : s === 'mac' ? ['open', url] : ['xdg-open', url];
+}
+
+/** Código HTTP de MG-Studio (null = no contesta). */
+async function estadoMgStudio(timeoutMs = 3_000): Promise<number | null> {
+	try {
+		return (await fetch(URL_MG_STUDIO, {redirect: 'manual', signal: AbortSignal.timeout(timeoutMs)})).status;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Arranca MG-Studio (`next dev` de ui/, lo mismo que `npm run ui`) en segundo plano, espera a que conteste y
+ * abre el navegador. Si ya hay algo en :3000, no arranca otro. Devuelve líneas para el resumen.
+ */
+export async function arrancarMgStudio(raiz: string, s: Sistema): Promise<string[]> {
+	if ((await estadoMgStudio()) !== null) {
+		abrirNavegador(s);
+		return [`MG-Studio уже работает: ${URL_MG_STUDIO}`];
+	}
+	const next = join(raiz, 'ui', 'node_modules', 'next', 'dist', 'bin', 'next');
+	if (!existsSync(next)) return ['MG-Studio не запущен: нет зависимостей ui/. Выполните npm run ui:install, затем npm run ui.'];
+	const log = join(tmpdir(), 'mg-studio.log');
+	const salida = openSync(log, 'a');
+	const hijo = spawn(process.execPath, [next, 'dev', '-H', '127.0.0.1', '-p', '3000'], {
+		cwd: join(raiz, 'ui'),
+		detached: true,
+		stdio: ['ignore', salida, salida],
+		windowsHide: true,
+		env: entornoSinLlaves(),
+	});
+	hijo.unref();
+	closeSync(salida);
+	console.log(`\n▶ Запускаю MG-Studio (${URL_MG_STUDIO}), первый запуск может занять минуту…`);
+	const limite = Date.now() + 180_000;
+	while (Date.now() < limite) {
+		if (hijo.exitCode !== null) return [`MG-Studio не запустился (код ${hijo.exitCode}); лог: ${corta(log)}. Запустите вручную: npm run ui`];
+		// La primera compilación de `next dev` puede dar 500 unos segundos: se espera a una respuesta sana.
+		const estado = await estadoMgStudio(10_000);
+		if (estado !== null && estado < 500) {
+			abrirNavegador(s);
+			return [
+				`MG-Studio работает: ${URL_MG_STUDIO} (сервер в фоне, лог: ${corta(log)}).`,
+				`Остановить: ${comoPararMgStudio(s, hijo.pid ?? 0)}; запустить снова: npm run ui.`,
+			];
+		}
+		await new Promise((r) => setTimeout(r, 2_000));
+	}
+	return [`MG-Studio ещё не ответил за 3 минуты (pid ${hijo.pid}); подождите и откройте ${URL_MG_STUDIO}, лог: ${corta(log)}.`];
+}
+
+function abrirNavegador(s: Sistema): void {
+	const [programa, ...args] = argvAbrirUrl(s, URL_MG_STUDIO);
+	try {
+		const h = spawn(programa, args, {detached: true, stdio: 'ignore', windowsHide: true, ...(s === 'windows' ? {windowsVerbatimArguments: true} : {})});
+		h.on('error', () => {});
+		h.unref();
+	} catch {
+		// Sin navegador no pasa nada: la URL ya va en el resumen.
 	}
 }
 
@@ -785,13 +914,14 @@ export function entradaPlan(ctx: Contexto, estado: Partial<Record<IdComponente, 
 		carpetaWhisper: join(dirname(rutaModelos(ctx.env, ctx.home)), 'whisper'),
 		playwrightCli: rutaPlaywrightCli(ctx.raiz),
 		node: process.execPath,
+		npmCli: rutaNpmCli(process.env, process.execPath),
 	};
 }
 
 async function main(): Promise<void> {
-	const {values} = parseArgs({options: {si: {type: 'boolean', default: false}, solo: {type: 'string'}, ayuda: {type: 'boolean', short: 'h'}}, allowPositionals: false});
+	const {values} = parseArgs({options: {si: {type: 'boolean', default: false}, solo: {type: 'string'}, 'sin-ui': {type: 'boolean', default: false}, ayuda: {type: 'boolean', short: 'h'}}, allowPositionals: false});
 	if (values.ayuda) {
-		console.log('Использование: npx tsx tools/install.ts [--si] [--solo компонент,компонент]\nКомпоненты:' + componentesDe(sistema()).map((c) => c.id).join(', '));
+		console.log('Использование: npx tsx tools/install.ts [--si] [--solo компонент,компонент] [--sin-ui]\nКомпоненты: ' + componentesDe(sistema()).map((c) => c.id).join(', '));
 		return;
 	}
 	const ctx = contextoDoctor({raiz: RAIZ_PROYECTO});
@@ -813,15 +943,21 @@ async function main(): Promise<void> {
 	if (!ids.includes('modelo-whisper') && !revisarComponente('modelo-whisper', ctx).ok) {
 		console.log(`\nДополнительно (не входит в установку по умолчанию): модель large-v3. ${AVISO_LARGE_V3}\nПоставить её отдельно: npx tsx tools/install.ts --solo modelo-whisper --si`);
 	}
-	if (!values.si || !plan.pasos.length) return;
+	const arrancarUi = values.si && !values['sin-ui'] && ids.includes('mg-studio');
+	if (!values.si) return;
+	if (!plan.pasos.length) {
+		if (arrancarUi) for (const l of await arrancarMgStudio(ctx.raiz, ctx.s)) console.log(l);
+		return;
+	}
 
 	const {resultados, avisos} = await ejecutarPlan(plan.pasos, [...plan.listos, ...listosFuera], ctx);
 	console.log(`\nИтог: ${resumen(resultados)}`);
 	for (const r of resultados.filter((x) => x.estado !== 'listo')) {
-		const etiqueta = r.estado === 'fallo' ? '✖' : r.estado === 'a-mano' ? '→ запускаете вы' : '· omitido';
+		const etiqueta = r.estado === 'fallo' ? '✖' : r.estado === 'a-mano' ? '→ запускаете вы' : '· пропущено';
 		console.log(`  ${etiqueta} ${r.paso.titulo}: ${r.motivo ?? ''}`);
 	}
 	for (const a of avisos) console.log(`Примечание: ${a}`);
+	if (arrancarUi && revisarComponente('mg-studio', ctx).ok) for (const l of await arrancarMgStudio(ctx.raiz, ctx.s)) console.log(l);
 	const fallos = resultados.filter((r) => r.estado === 'fallo');
 	const pendientes = resultados.filter((r) => r.estado !== 'listo');
 	if (fallos.length) {
@@ -840,7 +976,7 @@ async function main(): Promise<void> {
 			2,
 		);
 	}
-	console.log('\nВсё готово. Проверьте через: npx tsx tools/doctor.ts');
+	console.log(`\nВсё готово.\n${SIGUIENTES_PASOS}`);
 }
 
 if (esPrincipal(import.meta.url)) void correr(main);

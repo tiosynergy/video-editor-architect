@@ -87,6 +87,7 @@ export const BANDERAS: Record<string, string> = {
 	'--style': '--estilo',
 	'--cap': '--tope',
 	'--no-framing': '--sin-encuadre',
+	'--no-ui': '--sin-ui',
 	'--framing': '--encuadre',
 	'--seed': '--semilla',
 	'--step': '--paso',

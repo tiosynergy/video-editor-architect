@@ -229,7 +229,7 @@ export const INSTALACION: Record<Dependencia, Record<Sistema, string | null>> = 
 	uv: {mac: 'brew install uv', windows: 'winget install astral-sh.uv', linux: 'curl -LsSf https://astral.sh/uv/install.sh | sh'},
 	'yt-dlp': {mac: 'brew install yt-dlp', windows: 'winget install yt-dlp.yt-dlp', linux: 'uv tool install yt-dlp'},
 	'whisper-cpp': {
-		mac: 'brew install whisper-cpp',
+		mac: 'brew install whisper.cpp',
 		windows: 'скачайте whisper-bin-x64.zip с https://github.com/ggml-org/whisper.cpp/releases, распакуйте и добавьте папку в PATH (или укажите путь в EDITOR_WHISPER_CLI); проще: npx tsx tools/install.ts --solo whisper-cpp --si',
 		linux: 'соберите whisper.cpp (https://github.com/ggml-org/whisper.cpp, cmake -B build && cmake --build build) и добавьте build/bin в PATH',
 	},

@@ -19,8 +19,13 @@ import {
 	formatearArgv,
 	leerInfoHuggingFace,
 	leerSolo,
+	palabraPasos,
+	argvAbrirUrl,
+	comoPararMgStudio,
+	rutaNpmCli,
 	pathAmpliado,
 	resumen,
+	SIGUIENTES_PASOS,
 	textoPlan,
 	verificarDescarga,
 	type EntradaPlan,
@@ -45,6 +50,7 @@ function entrada(s: Sistema, faltan: IdComponente[] | 'todo', extra: Partial<Ent
 		modeloWhisperSmall: '/casa/.cache/video-editor/modelos/ggml-small.bin',
 		modeloVad: '/casa/.cache/video-editor/modelos/ggml-silero-v5.1.2.bin',
 		carpetaWhisper: '/casa/.cache/video-editor/whisper',
+		npmCli: '/node/lib/node_modules/npm/bin/npm-cli.js',
 		playwrightCli: '/proyecto/node_modules/playwright/cli.js',
 		node: '/bin/node',
 		...extra,
@@ -77,7 +83,7 @@ describe('plan por sistema', () => {
 		expect(paso(pasos, 'ffmpeg').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', 'ffmpeg']]});
 		expect(paso(pasos, 'uv').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', 'uv']]});
 		expect(paso(pasos, 'yt-dlp').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', 'yt-dlp']]});
-		expect(paso(pasos, 'whisper-cpp').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', 'whisper-cpp']]});
+		expect(paso(pasos, 'whisper-cpp').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', 'whisper.cpp']]});
 		expect(paso(pasos, 'chrome').accion).toEqual({tipo: 'comandos', argvs: [['brew', 'install', '--cask', 'google-chrome']]});
 		expect(paso(pasos, 'ffmpeg').dependeDe).toEqual(['gestor']);
 		expect(paso(pasos, 'gestor').accion.tipo).toBe('manual');
@@ -192,6 +198,61 @@ describe('modelos de whisper', () => {
 	});
 });
 
+describe('texto en ruso', () => {
+	it('cuenta los pasos con la forma rusa correcta', () => {
+		expect([1, 2, 4, 5, 11, 12, 21, 22, 25].map(palabraPasos)).toEqual(['шаг', 'шага', 'шага', 'шагов', 'шагов', 'шагов', 'шаг', 'шага', 'шагов']);
+	});
+
+	it('el plan no trae palabras en español y dice qué sigue cuando no falta nada', () => {
+		const plan = armarPlan(entrada('windows', ['modelo-whisper-small', 'modelo-vad', 'ffmpeg']));
+		const texto = textoPlan(plan, {s: 'windows', arch: 'x64'});
+		expect(texto).toContain('3 шага');
+		expect(texto).not.toMatch(/\b(baja|bajar|Modelo|Fuentes| y )\b/);
+		const nada = textoPlan({pasos: [], listos: ['ffmpeg']}, {s: 'windows', arch: 'x64'});
+		expect(nada).toContain(SIGUIENTES_PASOS);
+		expect(nada).not.toMatch(/ y /);
+	});
+
+	it('qué sigue: doctor, MG-Studio y entrar a Claude Code, en ese orden', () => {
+		const i = (t: string) => SIGUIENTES_PASOS.indexOf(t);
+		expect(i('doctor.ts')).toBeGreaterThan(-1);
+		expect(i('npm run ui')).toBeGreaterThan(i('doctor.ts'));
+		expect(i('/login')).toBeGreaterThan(i('npm run ui'));
+	});
+});
+
+describe('MG-Studio', () => {
+	it('entra en la instalación por defecto e instala ui/ con npm sin shell', () => {
+		for (const s of ['mac', 'windows', 'linux'] as const) expect(componentesPorDefecto(s)).toContain('mg-studio');
+		const e = entrada('windows', ['mg-studio']);
+		const p = armarPlan(e).pasos.find((x) => x.componente === 'mg-studio')!;
+		expect(p.accion).toEqual({tipo: 'comandos', argvs: [[e.node, e.npmCli, 'install', '--prefix', join('/proyecto', 'ui')]]});
+		expect(textoPlan(armarPlan(e), {s: 'windows', arch: 'x64', node: e.node})).toContain('npm install --prefix');
+	});
+
+	it('sin npm-cli.js queda como paso manual', () => {
+		const p = armarPlan(entrada('mac', ['mg-studio'], {npmCli: null})).pasos[0];
+		expect(p.accion).toEqual({tipo: 'manual', instruccion: 'npm run ui:install'});
+	});
+
+	it('encuentra npm-cli.js: npm_execpath, junto a Node (Windows) o en ../lib (Homebrew)', () => {
+		const hay = (r: string) => (x: string) => x === r;
+		expect(rutaNpmCli({npm_execpath: '/x/npm-cli.js'}, '/n/node', hay('/x/npm-cli.js'))).toBe('/x/npm-cli.js');
+		const win = join('C:/node', 'node_modules', 'npm', 'bin', 'npm-cli.js');
+		expect(rutaNpmCli({}, join('C:/node', 'node.exe'), hay(win))).toBe(win);
+		const brew = join('/opt/homebrew/bin', '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js');
+		expect(rutaNpmCli({}, '/opt/homebrew/bin/node', hay(brew))).toBe(brew);
+		expect(rutaNpmCli({}, '/n/node', () => false)).toBeNull();
+	});
+
+	it('abre el navegador y dice cómo parar el servidor en cada sistema', () => {
+		expect(argvAbrirUrl('windows', 'http://127.0.0.1:3000')).toEqual(['cmd', '/c', 'start', '""', 'http://127.0.0.1:3000']);
+		expect(argvAbrirUrl('mac', 'u')).toEqual(['open', 'u']);
+		expect(comoPararMgStudio('windows', 42)).toBe('taskkill /PID 42 /T /F');
+		expect(comoPararMgStudio('mac', 42)).toBe('kill 42');
+	});
+});
+
 describe('--solo', () => {
 	it('acepta piezas del sistema y rechaza las que no son', () => {
 		expect(leerSolo(undefined, 'mac')).toBeNull();
@@ -279,8 +340,8 @@ describe('descargas', () => {
 	});
 
 	it('barra de progreso', () => {
-		expect(barra(50, 100, 10)).toBe('[#####-----]  50%  1 KB de 1 KB');
-		expect(barra(1.5e9, 3e9, 4)).toBe('[##--]  50%  1.5 GB de 3.0 GB');
+		expect(barra(50, 100, 10)).toBe('[#####-----]  50%  1 KB из 1 KB');
+		expect(barra(1.5e9, 3e9, 4)).toBe('[##--]  50%  1.5 GB из 3.0 GB');
 		expect(barra(2e6, undefined)).toBe('2 MB');
 	});
 });
